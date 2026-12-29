@@ -43,6 +43,13 @@ func _ready() -> void:
 	_weather = arena.get_parent().get("weather") if arena.get_parent() else null
 
 
+## Direction du soleil (Weather) : la lumière traverse les brins vus à contre-jour.
+func set_sun(d: Vector3) -> void:
+	if _tuft_mat:
+		_tuft_mat.set_shader_parameter("key_dir", d)
+		_wind = -1.0      # vent et force du soleil réglés de nouveau à la prochaine image
+
+
 func _process(_dt: float) -> void:
 	if _tufts.is_empty():
 		return
@@ -57,6 +64,7 @@ func _process(_dt: float) -> void:
 		if absf(w - _wind) > 0.01:
 			_wind = w
 			_tuft_mat.set_shader_parameter("wind", w)
+			_tuft_mat.set_shader_parameter("soleil", 0.0 if Weather.night else 1.0 - 0.58 * float(_weather.get("c")))
 
 
 # ---------------------------------------------------------------- touffes
@@ -70,12 +78,20 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	var AZ := d.half_z
 	var xl := arena.kind == Arena.STADE_XL
 	var wood := arena.kind == Arena.BOIS
+	# Teinte des touffes : vert moins vif au Stade et à la Clairière, assorti à leur sol.
+	var tb := arena.kind in Tribune.KINDS
+	# Bois : le vert jaune de la clairière peinte, pour que les nappes se fondent dans le sol.
+	var lo := Vector3(1.05, 0.8, 0.85) if tb else Vector3(1.25, 1.12, 0.8) if wood else Vector3(0.85, 0.9, 0.75)
+	var hi := Vector3(1.4, 1.0, 1.05) if tb else Vector3(1.6, 1.36, 1.0) if wood else Vector3(1.05, 1.1, 0.95)
 	var turf := PackedByteArray()
 	turf.resize(d.mud.size())
 	var ng := int((30000.0 if xl else 12000.0 if wood else 20000.0) * 1.5)
 	var nap := FastNoiseLite.new()          # bois : herbe haute par nappes, qui raccourcit vers leur bord
 	nap.seed = 11
 	nap.frequency = 0.075
+	var sec := FastNoiseLite.new()          # stades : plaques d'herbe sèche
+	sec.seed = 31
+	sec.frequency = 0.09
 	var nx := ceili(2.0 * AX / CHUNK)
 	var nz := ceili(2.0 * AZ / CHUNK)
 	var all := PackedFloat32Array()
@@ -95,21 +111,28 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 				turf[ci] = 2 if BoisData.grassy(x, z) else 1
 			if turf[ci] == 1:
 				continue
-			tall = smoothstep(-0.12, 0.35, nap.get_noise_2d(x, z)) * (1.0 - smoothstep(0.85, 1.25, Vector2((x + 22.0) / 47.0, (z + 8.0) / 34.0).length()))
-			if rng.randf() > tall * 1.3:
+			# Bord large et fondu, quelques touffes isolées entre les nappes.
+			var ce := 1.0 - smoothstep(0.85, 1.25, Vector2((x + 22.0) / 47.0, (z + 8.0) / 34.0).length())
+			tall = smoothstep(-0.22, 0.45, nap.get_noise_2d(x, z)) * ce
+			if rng.randf() > maxf(tall * tall * 1.5, 0.035 * ce):
 				continue
-		if _tar(x, z) > 0.03:
+		var ta := _tar(x, z)      # l'herbe va jusqu'au bord émietté du bitume, plus courte
+		if ta > (0.42 if tb and Quality.level() > 0 else 0.03):
 			continue
 		if d.mud[arena._cell(x, z)] > (0.4 if wood else 0.26):
 			continue
 		var s := rng.randf_range(0.7, 1.35)
-		var sy := rng.randf_range(0.8, 1.3) * lerpf(0.4, 1.0, tall)
+		var sy := rng.randf_range(0.8, 1.3) * lerpf(0.4, 1.0, tall) * (1.0 - 1.3 * ta if Quality.level() > 0 else 1.0)
 		var r := rng.randf() * 6.28
 		var y := arena.height_at(x, z) - 0.02
 		var b := Basis(Vector3.UP, r).scaled(Vector3(s, s * sy, s))
+		var te := Vector3(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y), rng.randf_range(lo.z, hi.z))
+		if tb and Quality.level() > 0:      # teinte par plaques : du vert à la paille (tuK du jeu web)
+			var pl := clampf((sec.get_noise_2d(x, z) * 0.5 + 0.08) * 2.6, 0.0, 1.0)
+			te = Vector3(1.2 + 0.6 * pl, 1.02 + 0.12 * pl, 0.86 - 0.16 * pl) * remap(te.y, lo.y, hi.y, 0.82, 1.18)
 		cid.append(clampi(int((x + AX) / CHUNK), 0, nx - 1) + clampi(int((z + AZ) / CHUNK), 0, nz - 1) * nx)
 		all.append_array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z,
-			rng.randf_range(0.85, 1.05), rng.randf_range(0.9, 1.1), rng.randf_range(0.75, 0.95), 1.0])
+			te.x, te.y, te.z, 1.0])
 		count += 1
 	# Regroupe les touffes par carré (un MultiMesh chacun).
 	var start := PackedInt32Array()
@@ -130,6 +153,10 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	_tuft_mat = ShaderMaterial.new()
 	_tuft_mat.shader = preload("res://shaders/grass_tuft.gdshader")
 	_tuft_mat.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft.webp"))
+	_tuft_mat.set_shader_parameter("feuille", 1.0 if Quality.level() > 0 else 0.0)
+	_tuft_mat.set_shader_parameter("reflet", 0.12 if tb else 1.0)
+	if wood:
+		_tuft_mat.set_shader_parameter("pied", Vector4(0.1, 0.115, 0.035, 1.0))
 	_tuft_mat.set_shader_parameter("g_origin", Vector2(d.origin_x, d.origin_z))
 	_tuft_mat.set_shader_parameter("g_size", Vector2(d.cells_x, d.cells_z))
 	if arena.marks:
@@ -162,7 +189,7 @@ func _tar(x: float, z: float) -> float:
 	return _rt.get_pixel(clampi(int((x + d.origin_x) * 4.0), 0, _rt.get_width() - 1), clampi(int((z + d.origin_z) * 4.0), 0, _rt.get_height() - 1)).g
 
 
-## 3 quads de 0,72 x 0,34 m tournés de 60°, normales vers le haut.
+## 3 quads de 0,72 x 0,34 m tournés de 60° et décalés de leur axe, normales vers le haut.
 static func _tuft_mesh() -> ArrayMesh:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -171,8 +198,9 @@ static func _tuft_mesh() -> ArrayMesh:
 	for k in 3:
 		var b := Basis(Vector3.UP, k * PI / 3.0)
 		var o := v.size()
+		var dec: float = [0.05, -0.06, 0.04][k]
 		for c in [[-0.36, 0.34, 0.0, 0.0], [0.36, 0.34, 1.0, 0.0], [-0.36, 0.0, 0.0, 1.0], [0.36, 0.0, 1.0, 1.0]]:
-			v.append(b * Vector3(c[0], c[1], 0.0))
+			v.append(b * Vector3(c[0], c[1], dec))
 			uv.append(Vector2(c[2], c[3]))
 			nm.append(Vector3.UP)
 		idx.append_array([o, o + 1, o + 2, o + 1, o + 3, o + 2])
@@ -211,11 +239,11 @@ func _build_pebbles(rng: RandomNumberGenerator) -> void:
 			continue
 		var s := rng.randf_range(0.018, 0.055) * (1.7 if rng.randf() < 0.1 else 1.0)
 		var b := Basis.from_euler(Vector3(rng.randf() * 6.0, rng.randf() * 6.0, rng.randf() * 6.0))
-		b = b.scaled_local(Vector3(s * rng.randf_range(0.8, 1.3), s * rng.randf_range(0.45, 0.7), s * rng.randf_range(0.8, 1.3)))
-		var y := arena.height_at(x, z) + s * 0.12
-		var g := rng.randf_range(0.13, 0.27) * (1.5 if dome else 1.0)
+		b = b.scaled_local(Vector3(s * rng.randf_range(0.95, 1.6), s * rng.randf_range(0.6, 0.95), s * rng.randf_range(0.95, 1.6)))
+		var y := arena.height_at(x, z) - s * 0.05
+		var g := (0.028 + 0.075 * pow(rng.randf(), 2.0)) * (1.5 if dome else 1.0)
 		buf.append_array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z,
-			g * rng.randf_range(1.0, 1.12), g * 0.9, g * 0.74, 1.0])
+			g * rng.randf_range(1.0, 1.2), g * 0.9, g * 0.7, 1.0])
 		n += 1
 	if n == 0:
 		return
@@ -239,7 +267,12 @@ func _build_pebbles(rng: RandomNumberGenerator) -> void:
 	add_child(mi)
 
 
-## Icosaèdre subdivisé une fois (IcosahedronGeometry(1, 1) de three.js), normales lissées.
+## Plans de taille des cailloux (normale, distance au centre) : la sphère coupée fait une pierre à facettes. Mêmes valeurs dans
+## docs/index.html (PEBP).
+const PEBP: Array[Plane] = [Plane(-0.42, 0.83, -0.37, 0.71), Plane(-0.67, -0.49, 0.55, 0.7), Plane(0.91, 0.22, 0.35, 0.68), Plane(0.34, 0.44, -0.83, 0.63), Plane(-0.65, -0.67, -0.34, 0.81), Plane(-0.16, 0.64, 0.75, 0.78), Plane(0.82, -0.54, 0.16, 0.77), Plane(-0.32, 0.02, -0.95, 0.72), Plane(0.18, -0.59, -0.79, 0.78)]
+
+
+## Icosaèdre subdivisé une fois (IcosahedronGeometry(1, 1) de three.js), taillé par PEBP, normales lissées.
 static func _ico_mesh() -> ArrayMesh:
 	var t := (1.0 + sqrt(5.0)) / 2.0
 	var vs: Array[Vector3] = [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
@@ -259,10 +292,15 @@ static func _ico_mesh() -> ArrayMesh:
 		for tri in [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]:
 			# Godot affiche les faces dont les sommets tournent dans le sens horaire.
 			v.append_array([tri[0], tri[2], tri[1]])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = v
-	arrays[Mesh.ARRAY_NORMAL] = v.duplicate()
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for q in v:
+		var k := 1.0
+		for pl in PEBP:
+			var t2 := q.dot(pl.normal)
+			if t2 > 0.01:
+				k = minf(k, pl.d / t2)
+		st.add_vertex(q * k)
+	st.index()
+	st.generate_normals()
+	return st.commit()

@@ -1,8 +1,9 @@
 class_name CarCamera
 extends Camera3D
 ## Caméra qui suit la voiture (updCam du jeu web, reference/web/index.html l. 2339-2353).
-## 4 vues (touche C ou bouton CAM), enregistrées dans la sauvegarde (clé « cam ») :
-## 0 poursuite, 1 proche, 2 aérienne éloignée, 3 cockpit (voiture vivante seulement, sans roulis).
+## 5 vues (touche C ou bouton CAM), enregistrées dans la sauvegarde (clé « cam ») :
+## 0 poursuite, 1 proche, 2 aérienne éloignée, 3 cockpit (voiture vivante seulement, sans roulis), 4 dynamique (plus basse et
+## plus proche, focale plus longue, regard loin devant ; ajoutée ensuite, d'où son numéro). Ordre du bouton : ORDER.
 ## Voiture HS ou fin du match : la caméra tourne lentement autour d'elle.
 ## Tour au doigt (TouchControls) : un doigt qui glisse hors des commandes fait tourner la caméra à 360° autour
 ## de la voiture (lacet) et la monte ou la baisse (élévation) ; elle reste là où on la laisse tant que la voiture
@@ -10,7 +11,8 @@ extends Camera3D
 ## droite (LOOK_MAX au plus) ; le regard revient vers l'avant dans les mêmes conditions.
 ## Secousses : chocs (shake_hit, appelé par car.gd et main.gd), roulage sur les jantes, Nawak.
 
-const NAMES := ["Poursuite", "Proche", "Aérienne", "Cockpit"]
+const NAMES := ["Poursuite", "Proche", "Aérienne", "Cockpit", "Dynamique"]
+const ORDER := [0, 4, 1, 2, 3]     # ordre du bouton (CAMO du jeu web)
 const ORBIT_YAW := TAU           # lacet (rad) d'un glissement sur toute la largeur de l'écran : un tour
 const ORBIT_PITCH := 2.0         # élévation (rad) d'un glissement sur toute la hauteur
 const EL_MIN := -0.1             # élévation de la caméra au-dessus du point visé (rad) : au ras du sol...
@@ -38,6 +40,12 @@ var _ob := Vector2.ZERO       # tour au doigt autour de la voiture : lacet et é
 var _ob_prev := Vector2.ZERO  # le même à l'image précédente (la caméra suit le doigt sans retard)
 var _ob_down := false         # un doigt est posé : la caméra reste où il la met
 var _el0 := 0.2               # élévation au repos de la vue (borne le tour vertical)
+var _rev_t := 0.0             # marche arrière : temps de recul continu (s, 1 au plus)
+var _rev_k := 0.0             # avancement du demi-tour (0 à 1)
+var _rev_on := false
+var _rev_s := 1.0             # côté du demi-tour
+var _sv := 0.0                # vue dynamique : vitesse lissée (0 à 1)
+var _fx := 0.0                # vue dynamique : champ ajouté par la vitesse (degrés)
 
 
 func _ready() -> void:
@@ -50,7 +58,7 @@ func _ready() -> void:
 	fov = 60.0
 	if not Main.no_save:
 		SaveGame.load_game()
-		mode = clampi(int((SaveGame.data["prefs"] as Dictionary).get("cam", 0)), 0, 3)
+		mode = clampi(int((SaveGame.data["prefs"] as Dictionary).get("cam", 0)), 0, 4)
 
 
 func _exit_tree() -> void:
@@ -68,7 +76,7 @@ static func shake_hit(a: Car, b: Car, s: float) -> void:
 
 
 func next_mode() -> void:
-	mode = (mode + 1) % 4
+	mode = ORDER[(ORDER.find(mode) + 1) % ORDER.size()]
 	if mode == 3 or mode == 0:     # entrée ou sortie du cockpit : regard et tour repartent de zéro
 		_ob = Vector2.ZERO
 		_ob_prev = Vector2.ZERO
@@ -114,6 +122,35 @@ func orbit_hold(on: bool) -> void:
 
 ## Position de la caméra autour du point visé (centre c, hauteur hy) : à distance d et hauteur hg au repos,
 ## sur la sphère de même rayon une fois tournée de ob (lacet, élévation) ; hd = cap de référence.
+## Marche arrière (voiture du joueur, vues de poursuite) : après 1 s de recul la caméra pivote d'un demi-tour en 0,9 s,
+## du côté du braquage, pour montrer où va la voiture ; elle revient en 0,6 s dès que la voiture repart en avant.
+## À l'arrêt elle ne bouge pas. Renvoie l'angle à ajouter au cap (rad). Même loi que camRev du jeu web.
+func _rev(dt: float, h: float, off := false) -> float:
+	if off or not target.is_player or not target.alive:
+		_rev_t = 0.0
+		_rev_k = 0.0
+		_rev_on = false
+		return 0.0
+	var main := get_parent() as Main
+	if main != null and main.state == Main.State.PLAY and not get_tree().paused:
+		var lv := target.linear_velocity
+		var v := lv.x * sin(h) + lv.z * cos(h)
+		if v < -1.5:
+			_rev_t = minf(1.0, _rev_t + dt)
+		elif not _rev_on:
+			_rev_t = 0.0      # recul continu : un arrêt remet le compte à zéro
+		elif v > 0.8 or (target.in_thr > 0.3 and v > -0.5):
+			_rev_t = maxf(0.0, _rev_t - dt * 4.0)
+		if _rev_t >= 1.0 and not _rev_on:
+			_rev_on = true
+			if _rev_k == 0.0:
+				_rev_s = -1.0 if target.in_steer < 0.0 else 1.0
+		elif _rev_t <= 0.0:
+			_rev_on = false
+		_rev_k = minf(1.0, _rev_k + dt / 0.9) if _rev_on else maxf(0.0, _rev_k - dt / 0.6)
+	return PI * _rev_k * _rev_k * (3.0 - 2.0 * _rev_k) * _rev_s
+
+
 func _arm(c: Vector3, hy: float, d: float, hg: float, hd: float, ob: Vector2) -> Vector3:
 	var dy := hg - hy
 	var r := sqrt(d * d + dy * dy)
@@ -183,12 +220,14 @@ func _process(dt: float) -> void:
 		near = 0.1
 	if ck:
 		_ob_prev = _ob
+		_rev(0.0, h, true)      # cockpit : le pivot repart de zéro
 		_cockpit(dt, tb, portrait)
 		_ready_once = true
 		return
 
-	var vm := 0 if mode == 3 else mode     # cockpit d'une voiture HS ou match fini : vue de poursuite
-	fov = (84.0 if portrait else 72.0) if vm == 2 else (74.0 if portrait else 60.0)
+	var dy := mode == 4                    # vue dynamique : une poursuite, avec ses propres cotes
+	var vm := 0 if mode >= 3 else mode     # cockpit d'une voiture HS ou match fini : vue de poursuite
+	fov = (84.0 if portrait else 72.0) if vm == 2 else (69.0 if portrait else 55.0) + _fx if dy else (74.0 if portrait else 60.0)
 	var c := tb.origin
 	var tp: Vector3
 	var lp: Vector3
@@ -213,17 +252,34 @@ func _process(dt: float) -> void:
 		_orb = 0.0
 		var dist: float = [L * 1.05 + 5.2, L * 0.7 + 3.4, 17.0, 17.0][vm]
 		var hg: float = [2.4 + H * 1.1, 1.7 + H * 0.7, 25.0, 25.0][vm]
+		var lean := 0.0
+		if dy:
+			# Vue dynamique (mêmes cotes que le jeu web) : plus basse et plus proche, 55° de champ, regard 8 m devant à
+			# 1,2 m ; à pleine vitesse le champ s'ouvre de 4° et la caméra recule de 3 % ; en glisse le regard penche de
+			# 30 % vers la trajectoire.
+			dist = L * 0.9 + 4.4
+			hg = 2.0 + H * 0.85
+			var lv := target.linear_velocity
+			var sp := Vector2(lv.x, lv.z).length()
+			_sv += (clampf(sp / 26.0, 0.0, 1.0) - _sv) * minf(1.0, dt * 2.5)
+			_fx = 4.0 * _sv
+			dist *= 1.0 + 0.03 * _sv
+			if sp > 4.0 and lv.x * sin(h) + lv.z * cos(h) > 0.0:
+				lean = angle_difference(h, atan2(lv.x, lv.z)) * 0.3 * clampf((sp - 4.0) / 6.0, 0.0, 1.0)
+		else:
+			_fx = 0.0
 		if portrait:
 			dist *= 1.3
 			hg *= 1.25
-		var hy := 0.0 if vm == 2 else 0.9     # hauteur visée au-dessus de la voiture
+		var hy := 0.0 if vm == 2 else 1.2 if dy else 0.9     # hauteur visée au-dessus de la voiture
 		_el0 = atan2(hg - hy, dist)
-		tp = _arm(c, hy, dist, hg, h, _ob)
-		shift = tp - _arm(c, hy, dist, hg, h, _ob_prev)
+		var fh := h + _rev(dt, h, vm == 2)
+		tp = _arm(c, hy, dist, hg, fh, _ob)
+		shift = tp - _arm(c, hy, dist, hg, fh, _ob_prev)
 		# Au repos la caméra regarde 4 m devant la voiture ; pendant un tour, la voiture revient au milieu de l'écran.
-		var la := 0.0 if vm == 2 else 4.0
+		var la := 0.0 if vm == 2 else 8.0 if dy else 4.0
 		la *= 1.0 - clampf(maxf(absf(_ob.x) / 0.6, absf(_ob.y) / 0.4), 0.0, 1.0)
-		lp = Vector3(c.x + sin(h + _ob.x) * la, c.y + hy, c.z + cos(h + _ob.x) * la)
+		lp = Vector3(c.x + sin(fh + _ob.x + lean) * la, c.y + hy, c.z + cos(fh + _ob.x + lean) * la)
 		if arena:
 			# Reste dans l'arène (pendant un tour : le bras se raccourcit, sans passer dans la voiture).
 			# City : la caméra reste dans la rue, à 1,8 m des façades (hors des stores), jamais dans un immeuble.
@@ -231,7 +287,7 @@ func _process(dt: float) -> void:
 			var lim := 2.5 if arena.blocks.is_empty() else lerpf(-1.0, 1.6, smoothstep(-54.0, -44.0, tp.x)) if arena.kind == Arena.VOLCAN else -1.8
 			var s := arena.psdf(tp.x, tp.z)
 			if s > lim:
-				if _ob == Vector2.ZERO:
+				if _ob == Vector2.ZERO and _rev_k <= 0.0:      # pendant le pivot, le bras se raccourcit comme pendant un tour
 					var n := arena.psdf_normal(tp.x, tp.z)
 					tp.x -= n.x * (s - lim)
 					tp.z -= n.y * (s - lim)

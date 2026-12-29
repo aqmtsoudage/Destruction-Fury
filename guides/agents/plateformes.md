@@ -14,7 +14,7 @@ Lire pour les plateformes, les exports ou le déploiement.
 | Android | abandonné (décembre 2026) |
 | Web (Godot) | préréglage « Web » (sans threads), puis `python3 tools/web_pack.py <export> <sortie>` : moteur et données compressés et découpés en morceaux de moins de 32 Mo pour la page hébergée. Retire `assets/vehicles/xq/` de la copie exportée (sinon les données passent de ~58 à ~124 Mo). |
 
-Il faut les modèles d'export de la même version de Godot (4.7.x). Les préréglages excluent déjà `tools/`, `reference/`, `docs/`, `*.zip`, `*.txt`, `*.md` et `evening_4k.jpg` (matière de nuages des outils). « iOS » et « Windows » excluent aussi `guides/` et `archive/` : leurs images de travail ajoutaient 134 Mo au jeu. « macOS » et « Web » ne les excluent pas encore.
+Il faut les modèles d'export de la même version de Godot (4.7.x). Les préréglages excluent déjà `tools/`, `reference/`, `docs/`, `*.zip`, `*.txt`, `*.md` et `evening_4k.jpg` (matière de nuages des outils). « iOS » et « Windows » excluent aussi `guides/` et `archive/` : leurs images de travail ajoutaient 134 Mo au jeu. « macOS » et « Web » ne les excluent pas encore. Celui du Web exclut en plus les images de xHigh et de PC (`*4k.jpg`, `*4k.webp`, `*_pc.webp`, `concrete2k.jpg`, `sable2k.jpg`).
 
 Windows : le `.exe` unique pèse environ 665 Mo (554 Mo compressé). Pour un envoi limité en taille, passer `binary_format/embed_pck` à `false` le temps de l'export : le `.exe` et le `.pck` de même nom se posent dans le même dossier.
 

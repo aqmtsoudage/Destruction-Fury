@@ -33,7 +33,7 @@ async function matchs([lim, NC, diff, graine, joueur]) {
   await vehNeed(Object.keys(TYPES)); if (DIFFS[diff]) DIFF = diff; nOpp = NC - 1; stamp = () => {}; render = () => {};
   /* rien à dessiner : ni lots de pièces, ni textures */
   if (typeof Lot !== 'undefined') { Lot.prototype.now = function () { return this }; Lot.prototype.make = function* () {} } Car.prototype.supBuild = function () {};
-  const M = { m: 0, dur: 0, n: 0, v: 0, stop: 0, pos: [0, 0, 0], hit: [0, 0, 0], wall: 0, car: 0, dq: 0, fell: 0, sunk: 0, us: 0, calls: 0, nan: 0, j: [0, 1].map(() => ({ m: 0, rank: 0, hits: 0, life: 0 })), o: { hits: 0, life: 0 } };
+  const M = { m: 0, dur: 0, n: 0, v: 0, stop: 0, pos: [0, 0, 0], hit: [0, 0, 0], wall: 0, car: 0, dq: 0, fell: 0, sunk: 0, pou: 0, us: 0, calls: 0, nan: 0, j: [0, 1].map(() => ({ m: 0, rank: 0, hits: 0, life: 0 })), o: { hits: 0, life: 0 } };
   /* trois zones de même surface autour du centre */
   const rr = []; for (let x = -AX; x < AX; x += 2) for (let z = -AZ; z < AZ; z += 2) if (adf(x + 1, z + 1) < -1.5) rr.push(((x + 1) / AX) ** 2 + ((z + 1) / AZ) ** 2);
   rr.sort((a, b) => a - b); const r1 = rr[Math.floor(rr.length / 3)], r2 = rr[Math.floor(rr.length * 2 / 3)], zone = c => { const r = (c.x / AX) ** 2 + (c.z / AZ) ** 2; return r < r1 ? 0 : r < r2 ? 1 : 2 };
@@ -51,7 +51,7 @@ async function matchs([lim, NC, diff, graine, joueur]) {
       if (A9 && i % 12 === 0) akWx(i ? H * 12 : 3.6); // Alaska : la neige qui tombe fait perdre de l'adhérence (3,6 s de compte à rebours)
       phys(H); state = 'attract'; left = 0;
       for (const c of cars) {
-        const l = last.get(c); if (!c.alive) { if (l) { M.fell += c.fell ? 1 : 0; M.sunk += c.sunk ? 1 : 0; last.delete(c) } continue }
+        const l = last.get(c); if (!c.alive) { if (l) { M.fell += c.fell ? 1 : 0; M.sunk += c.sunk ? 1 : 0; if (c.fell || c.sunk) M.pou += c.lastBy && c.lastBy !== c && simT - c.lastByT < (c.sunk ? 9 : 5) ? 1 : 0; last.delete(c) } continue }
         if (simT - c.lastHitT > 60) { c.die(true); M.dq++; continue } left++;
         if (c.lastHitT !== l[0]) { if (c.lastHitT - l[1] > .5) { M.hit[zone(c)]++; (c === p ? J : M.o).hits++ } l[0] = l[1] = c.lastHitT }
         (c === p ? J : M.o).life += H;
@@ -82,7 +82,7 @@ async function matchs([lim, NC, diff, graine, joueur]) {
     const M = await ev(matchs, [+(A.lim || 14), +(A.n || 8), A.diff || 'medium', +(A.graine || 1), +(A.joueur || 0)]), pc = v => { const t = v[0] + v[1] + v[2] || 1; return v.map(x => Math.round(x / t * 100)) }, h = pc(M.hit);
     if (M.nan) ko.push(`${M.nan} positions impossibles`);
     if (!M.m) ko.push('aucun match joué'); gap += (h[0] - h[2]) / LIST.length;
-    console.log(`arène ${String(a).padStart(2)} : ${M.m} matchs de ${(M.dur / M.m).toFixed(0)} s · présence ${pc(M.pos).join('/')} · chocs ${h.join('/')} · ${(M.v / M.n * 3.6).toFixed(0)} km/h, arrêt ${Math.round(M.stop / M.n * 100)} % · murs ${Math.round(M.wall / (M.wall + M.car) * 100)} % des dégâts · 60 s sans choc ${(M.dq / M.m).toFixed(2)} et chutes ${(M.fell / M.m).toFixed(2)}${M.sunk ? `, sous la glace ${(M.sunk / M.m).toFixed(2)}` : ''} par match · ${(M.us / M.calls).toFixed(1)} µs par calcul`);
+    console.log(`arène ${String(a).padStart(2)} : ${M.m} matchs de ${(M.dur / M.m).toFixed(0)} s · présence ${pc(M.pos).join('/')} · chocs ${h.join('/')} · ${(M.v / M.n * 3.6).toFixed(0)} km/h, arrêt ${Math.round(M.stop / M.n * 100)} % · murs ${Math.round(M.wall / (M.wall + M.car) * 100)} % des dégâts · 60 s sans choc ${(M.dq / M.m).toFixed(2)} et chutes ${(M.fell / M.m).toFixed(2)}${M.sunk ? `, sous la glace ${(M.sunk / M.m).toFixed(2)} (${(M.pou / M.m).toFixed(2)} des deux, poussées par un autre)` : ''} par match · ${(M.us / M.calls).toFixed(1)} µs par calcul`);
     if (A.joueur) { const mn = q => (q.hits / q.life * 60).toFixed(1); console.log(`           joueur : ${['conduit', 'à l\'arrêt'].map((n, i) => { const q = M.j[i]; return `${n}, place ${(q.rank / q.m).toFixed(1)} sur ${q.m} matchs, ${mn(q)} chocs par minute` }).join(' ; ')} ; les autres ${mn(M.o)}`) }
     for (const l of ko.slice(0, 6)) console.log('ECART arène', a, ':', l); bad += ko.length; await cx.close();
   } }));

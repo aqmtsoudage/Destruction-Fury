@@ -11,9 +11,7 @@ puis exporte assets/vehicles/cockpit/cockpit.glb, un nœud par pièce (et un fic
   needle       aiguille (pivot au centre du cadran, pointe vers +y)
   wheel_car    volant sport 3 branches (jante gainée, repère à midi, branches ajourées, moyeu)
   wheel_truck  grand volant de camion / car (bakélite, 4 branches)
-  glove_*_L/R  gants qui tiennent la jante (dans le repère du volant)
   column       colonne de direction et commodos (dans le repère du volant, vers +z)
-  sleeve       manche de combinaison plissée, bande cousue (longueur 1 suivant +z) : bras et avant-bras
   seat         siège baquet, harnais 5 points, buste et jambes du pilote
   shifter      levier de vitesses et soufflet
   mirror       rétroviseur intérieur (fixation au pare-brise)
@@ -21,6 +19,8 @@ puis exporte assets/vehicles/cockpit/cockpit.glb, un nœud par pièce (et un fic
   tube, pad, joint   arceau-cage : tube (longueur 1 suivant +z), mousse, nœud soudé
   net          filet de fenêtre côté pilote (0,62 x 0,32 m)
   floor        plancher et tunnel (1 x 1 m)
+Mains gantées et manches : fichiers bras_<niveau>.glb, écrits par tools/blender/mains.py, à relancer après
+ce script.
 
 Repère des pièces : celui du jeu (x à gauche, y en haut, z vers l'avant), converti pour Blender
 en (x, -z, y) ; l'export glTF (+Y en haut) rend le repère du jeu. Les matériaux (ck_*) ne servent
@@ -55,7 +55,7 @@ MATS = {
     'ck_gauge': ((0.02, 0.02, 0.02), 0.0, 0.4), 'ck_warn': ((0.02, 0.02, 0.02), 0.0, 0.4),
     'ck_label': ((0.6, 0.6, 0.6), 0.0, 0.5), 'ck_needle': ((0.9, 0.25, 0.02), 0.0, 0.4),
     'ck_fabric': ((0.03, 0.03, 0.035), 0.0, 0.9), 'ck_shell': ((0.02, 0.02, 0.022), 0.1, 0.35),
-    'ck_webbing': ((0.45, 0.03, 0.03), 0.0, 0.8), 'ck_glove': ((0.03, 0.03, 0.03), 0.0, 0.55),
+    'ck_webbing': ((0.45, 0.03, 0.03), 0.0, 0.8),
     'ck_suit': ((0.5, 0.12, 0.02), 0.0, 0.85), 'ck_cage': ((0.5, 0.5, 0.48), 0.6, 0.5),
     'ck_foam': ((0.015, 0.015, 0.015), 0.0, 0.95), 'ck_mirror': ((0.9, 0.9, 0.9), 1.0, 0.03),
     'ck_floor': ((0.05, 0.05, 0.05), 0.5, 0.6), 'ck_rubber': ((0.02, 0.02, 0.02), 0.0, 0.9),
@@ -710,7 +710,6 @@ WHEELS = {
     'car': dict(R=0.180, r=0.0155, rz=0.019, dish=0.03),
     'truck': dict(R=0.235, r=0.0135, rz=0.015, dish=0.07),
 }
-GRIP_A = math.radians(6.0)   # angle des mains depuis l'horizontale (9 h 15 - 3 h 15)
 
 
 def build_wheel_car():
@@ -765,40 +764,6 @@ def build_wheel_truck():
     return p
 
 
-def build_glove(kind, side):
-    """Gant (L : main gauche, à gauche du volant, côté +x) qui serre la jante. Repère du volant."""
-    w = WHEELS[kind]
-    R, r = w['R'], max(w['r'], w['rz'])
-    th = GRIP_A if side == 'L' else math.pi - GRIP_A
-    p = Part('glove_%s_%s' % (kind, side))
-    c = Vector((math.cos(th) * R, math.sin(th) * R, 0))
-    out = Vector((math.cos(th), math.sin(th), 0))           # vers l'extérieur de la jante
-    t = Vector((-math.sin(th), math.cos(th), 0))             # le long de la jante (vers le haut à gauche)
-    if side == 'R':
-        t = -t
-    ax = Vector((0, 0, 1))                                    # vers le tableau de bord
-    rf = r + 0.0105                                           # rayon de l'axe des doigts autour de la jante
-    # 4 doigts enroulés : de l'extérieur-côté pilote, par l'avant, jusqu'à l'intérieur
-    for k in range(4):
-        o = t * (0.026 - k * 0.0175)
-        fr = 0.0098 - 0.0006 * abs(k - 1.5)
-        path = []
-        for i in range(9):
-            phi = math.radians(-55 + (270 - 25 * (k == 3)) * i / 8)
-            path.append(c + o + (out * math.cos(phi) + ax * math.sin(phi)) * rf)
-        p.sweep(path, fr, 'ck_glove', sides=8)
-    # Dos de la main, paume, pouce, manchette
-    back = c + out * 0.030 - ax * 0.024 + t * 0.004
-    M = Matrix((out, t, ax)).transposed().to_4x4()
-    p.sphere(back, 1.0, 'ck_glove', seg=14, rings=8, scale=(0.027, 0.048, 0.030), rot=M)
-    p.sphere(c - out * 0.004 - ax * 0.027 - t * 0.012, 1.0, 'ck_glove', seg=12, rings=6, scale=(0.022, 0.034, 0.016), rot=M)
-    p.sweep([c + out * 0.018 - ax * 0.028 - t * 0.026, c - out * 0.010 - ax * 0.031 - t * 0.008, c - out * 0.024 - ax * 0.012 + t * 0.010],
-            [0.011, 0.010, 0.009], 'ck_glove', sides=8)
-    wrist = c + out * 0.052 - ax * 0.075 - t * 0.008
-    p.sweep([back - ax * 0.01, wrist, wrist + (out * 0.012 - ax * 0.045)], [0.030, 0.034, 0.040], 'ck_glove', sides=12)
-    return p, wrist
-
-
 def build_column():
     p = Part('column')
     # Repère du volant : la colonne part du moyeu vers +z (dans le tableau de bord)
@@ -808,32 +773,6 @@ def build_column():
         p.sweep([(sx * 0.05, -0.01, 0.13), (sx * 0.12, -0.005, 0.12), (sx * 0.15, 0.0, 0.112)], [0.006, 0.005, 0.005], 'ck_plastic', sides=8)
         p.sphere((sx * 0.152, 0.0, 0.112), 0.007, 'ck_plastic', seg=10, rings=6)
     p.cyl((-0.06, -0.035, 0.18), (-0.06, -0.035, 0.172), 0.012, 0.012, 'ck_chrome', seg=12)
-    return p
-
-
-def build_sleeve():
-    """Manche : plis au coude et au poignet, bande cousue sur le côté, bourrelet de poignet."""
-    p = Part('sleeve')
-    nu, nv = 18, 14
-    rows = []
-    for i in range(nu + 1):
-        t = i / nu
-        r = 0.041 + 0.008 * math.sin(math.pi * min(1.0, t * 1.15)) - 0.002 * t
-        crease = math.exp(-((t - 0.08) / 0.10) ** 2) + 0.9 * math.exp(-((t - 0.88) / 0.11) ** 2) + 0.25
-        row = []
-        for j in range(nv):
-            a = 2 * math.pi * j / nv
-            k = 0.0030 * crease * math.sin(t * 44 + 1.4 * math.sin(a) + 0.8 * math.sin(2 * a + 1.0))
-            k += 0.0016 * math.sin(3 * a + t * 9)
-            row.append(((r + k) * math.cos(a), (r + k) * math.sin(a), t))
-        rows.append(row)
-    vs, fs = p.grid(rows, 'ck_suit', closed_v=True)
-    # bande de tissu contrastée, face visible du siège (dessus, vers l'extérieur)
-    for k, f in enumerate(fs):
-        if k % nv in (3,):
-            f.material_index = p.mi('ck_stripe')
-    for row, flip in ((vs[0], False), (vs[-1], True)):
-        p.tag([p.bm.faces.new(list(reversed(row)) if flip else row)], 'ck_suit')
     return p
 
 
@@ -969,23 +908,16 @@ def main():
     Rw = rx(tilt)                                 # haut du volant vers l'avant
     objs['wheel_car'] = build_wheel_car().finish(Wc, rot=Rw)
     objs['column'] = build_column().finish(Wc, rot=Rw)
-    for s in ('L', 'R'):
-        g, _ = build_glove('car', s)
-        objs['glove_car_' + s] = g.finish(Wc, rot=Rw)
-    # Volant de camion et ses gants : à l'écart (cuisson isolée)
+    # Volant de camion : à l'écart (cuisson isolée)
     off = Vector((3.0, 1.0, 0.0))
     objs['wheel_truck'] = build_wheel_truck().finish(off, rot=rx(math.radians(38)))
-    for s in ('L', 'R'):
-        g, _ = build_glove('truck', s)
-        objs['glove_truck_' + s] = g.finish(off, rot=rx(math.radians(38)))
     objs['seat'] = build_seat().finish(E + Vector((0, -0.80, -0.22)), ao=True)
     objs['shifter'] = build_shifter().finish(Vector((0.02, FLOOR + 0.16, E.z + 0.42)))
     objs['mirror'] = build_mirror().finish(Vector((0, 1.34, 0.66)))
     objs['visor'] = build_visor().finish(Vector((0.34, 1.38, 0.62)))
     objs['floor'] = build_floor().finish(Vector((0, FLOOR, 0.2)), scale=(1.56, 1.0, 1.9))
     objs['net'] = build_net().finish(Vector((0.86, 1.02, 0.3)))
-    # Pièces répétées (arceau, manches) : pas de cuisson (occlusion neutre)
-    objs['sleeve'] = build_sleeve().finish(Vector((-3, 0, 0)), ao=False)
+    # Pièces répétées (arceau) : pas de cuisson (occlusion neutre)
     objs['tube'] = build_tube().finish(Vector((-3, 0, 1)), ao=False)
     objs['pad'] = build_pad().finish(Vector((-3, 0, 2.5)), ao=False)
     objs['joint'] = build_joint().finish(Vector((-3, 0, 4)), ao=False)
@@ -993,7 +925,7 @@ def main():
     tmp = []
     for s, sx in (('L', 1), ('R', -1)):
         sh = E + Vector((sx * 0.19, -0.25, -0.06))
-        th = GRIP_A if s == 'L' else math.pi - GRIP_A
+        th = math.radians(20) if s == 'L' else math.pi - math.radians(20)
         wr = Wc + (Rw.to_3x3() @ Vector((math.cos(th) * 0.232, math.sin(th) * 0.18, -0.075)))
         el = (sh + wr) * 0.5 + Vector((sx * 0.08, -0.12, 0))
         for a, b in ((sh, el), (el, wr)):
@@ -1012,7 +944,7 @@ def main():
     # --- cuisson de l'occlusion ambiante dans l'attribut de couleur « AO »
     sc = bpy.context.scene
     sc.render.bake.target = 'VERTEX_COLORS'
-    bake = [o for k, o in objs.items() if o.data.color_attributes.get('AO') and k not in ('sleeve', 'tube', 'pad', 'joint')]
+    bake = [o for k, o in objs.items() if o.data.color_attributes.get('AO') and k not in ('tube', 'pad', 'joint')]
     dashes = [o for o in bake if o.name.startswith('dash_')]
     for turn, dash in enumerate(dashes):
         for o in dashes:

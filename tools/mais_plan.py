@@ -62,9 +62,13 @@ PROPS = [["bale", bx - dr * (5.2 - k * 1.7), bz + sd * 4.6, 0] for bx, bz, dr in
 PROPS_DC = [["barrel", -80.5, -12.6, 0], ["barrel", -81.3, -12.2, 0], ["pumpkin", -46, 17.5, 0], ["pumpkin", -47, 18.6, 1], ["pumpkin", -45.6, 19, 2],
             ["rbale", -84, 21, .2], ["rbale", -61, 16, 2.2], ["crate", 58.2, 6.6, .1], ["crate", 59.1, 7.0, .5], ["barrel", 70.2, -6.6, 0],
             ["barrel", 71, -7, 0], ["pumpkin", 43, 22, 0], ["pumpkin", 44, 23, .5], ["pumpkin", 44.2, 21.8, 1], ["bale", 20, 39, .4], ["bale", 20.9, 40, 1.2],
-            ["barrel", -20, -38.5, 0], ["barrel", -20.8, -39.1, 0], ["scarecrow", -43, -39, .8], ["crate", -80, 1.5, .3]]
+            ["barrel", -20, -38.5, 0], ["barrel", -20.8, -39.1, 0], ["scarecrow", -43, -39, .8], ["crate", -80, 1.5, .3],
+            # devant la grange : bidons de lait, sacs de grain, brouette ; une brouette au bord de la percée est
+            ["churn", -67.3, -5.6, 0], ["churn", -67.9, -6.4, 0], ["sack", -66.0, -.8, .2], ["sack", -66.9, -.2, 1.0], ["barrow", -63.5, -9.6, .6],
+            ["barrow", 59.6, 9.4, 2.2], ["sack", 57.9, 9.6, .4]]
 PROPS_XQ = [["rbale", -86, -3, .1], ["rbale", -68, -28.5, 1.1], ["pumpkin", -48.4, 17.2, 0], ["pumpkin", -47.4, 16.8, .6], ["pumpkin", 45.2, 24, 0],
-            ["bale", 21.4, 38.6, 0], ["bale", -9.2, 38, .7], ["bale", -8.4, 39.1, 1.5], ["crate", 57.6, 7.9, .9], ["barrel", 70.6, -8, 0], ["crate", -65.6, -8.6, 0]]
+            ["bale", 21.4, 38.6, 0], ["bale", -9.2, 38, .7], ["bale", -8.4, 39.1, 1.5], ["crate", 57.6, 7.9, .9], ["barrel", 70.6, -8, 0], ["crate", -65.6, -8.6, 0],
+            ["churn", -67.5, -7.3, 0], ["sack", -65.2, -1.7, .5], ["churn", 70.9, -5.6, 0]]
 SPAWN_H = {9: np.pi, 11: 0.0}          # cap imposé (raccourci) ; les autres regardent le centre
 
 

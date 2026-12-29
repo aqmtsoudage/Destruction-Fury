@@ -9,6 +9,8 @@ extends MeshInstance3D
 
 const MAX := 6                       # coins au plus (camions à double essieu arrière)
 const FAR := 40.0                    # au-delà : caché (24 m en Low)
+const DARK_SPRING := {"g1": true}    # ressorts noirs d'origine, visibles entre le pneu et l'aile (web : SPRN)
+const ARM_PIVOT := {"g1": Vector2(0.405, 0.5)}    # bras arrière : hauteur et distance de son accroche, quand le passage de roue descend plus bas que le plancher (web : ARMP)
 
 static var _geo := {}
 static var _discs := {}
@@ -69,9 +71,24 @@ static func axles(car_: Car, t: Dictionary) -> Array:
 	return [[car_.a, true], [-car_.b, false]]
 
 
+## Demi-largeur de l'habitacle autour du point p : la plus grande des neuf cases voisines.
+static func _cabin(mur: Dictionary, p: Vector3) -> float:
+	var n: Array = mur["n"]
+	var h: Array = mur["h"]
+	var i := floori((p.z - float(mur["o"][0])) / float(mur["p"]))
+	var j := floori((p.y - float(mur["o"][1])) / float(mur["p"]))
+	var out := 0.0
+	for a in range(maxi(0, i - 1), mini(int(n[0]) - 1, i + 1) + 1):
+		for b in range(maxi(0, j - 1), mini(int(n[1]) - 1, j + 1) + 1):
+			out = maxf(out, h[a * int(n[1]) + b])
+	return out
+
+
 ## Fond des passages de roue d'une voiture (garniture btrim) reculé vers l'intérieur : l'arbre de roue et le bras se voient.
 ## Un passage modélisé à l'envers d'un côté est retourné vers la roue. Rend src s'il n'y a rien à faire.
-static func arch_in(car_: Car, src: Mesh) -> Mesh:
+## mur : peau et encombrement de l'habitacle (tools/veh_mur.py) quand celui-ci est dessiné ; le fond s'arrête à 1,5 cm de lui,
+## sinon les garnitures sortent dans le passage de roue.
+static func arch_in(car_: Car, src: Mesh, mur := {}) -> Mesh:
 	var t: Dictionary = VehicleTypes.TYPES[car_.type_id]
 	if (t["cat"] != "car" and t["cat"] != "suv") or src.get_surface_count() != 1:
 		return src
@@ -124,7 +141,7 @@ static func arch_in(car_: Car, src: Mesh) -> Mesh:
 			N[i] = -N[i]
 	for i in nv:
 		if wl[i]:
-			P[i].x -= signf(P[i].x) * 0.27
+			P[i].x -= signf(P[i].x) * (0.27 if not mur.has("h") else clampf(absf(P[i].x) - _cabin(mur, P[i]) - 0.015, 0.0, 0.27))
 	arr[Mesh.ARRAY_VERTEX] = P
 	arr[Mesh.ARRAY_NORMAL] = N
 	arr[Mesh.ARRAY_INDEX] = I
@@ -394,7 +411,7 @@ static func _build(car_: Car, t: Dictionary, ax: Array) -> Dictionary:
 	var ST := Color(0.55, 0.54, 0.52)
 	var GR := Color(0.24, 0.24, 0.24)
 	var RT := Color(0.24, 0.12, 0.06)
-	var SP := Color(0.42, 0.1, 0.05)
+	var SP := Color(0.045, 0.045, 0.048) if DARK_SPRING.has(car_.type_id) else Color(0.42, 0.1, 0.05)
 	var wheel_disc: bool = WheelMesh.parts(wr, ww, float(t.get("rk", 0.6)), car_.rim_own()).has("disc")   # la roue a déjà le sien
 	var q2: Array[Vector2] = []
 	for e in ax:
@@ -435,7 +452,8 @@ static func _build(car_: Car, t: Dictionary, ax: Array) -> Dictionary:
 					g.rod(a, Vector3(wx - W * 0.3, yb - 0.06 - wr, f * (-0.3 if front else 0.3)), 0.03, GR)
 					g.rod(a, Vector3(lerpf(xl, wx - W * 0.3, 0.5), (yb - 0.09 - wr) * 0.5, f * (-0.1 if front else 0.2)), 0.042, SP)
 				else:
-					g.rod(Vector3(o + 0.05, -0.02, 0), Vector3(maxf(wx - W * 0.33, o + 0.06), yb - 0.03 - wr, f * 0.44), 0.028, DK)
+					var piv: Vector2 = ARM_PIVOT.get(car_.type_id, Vector2(yb - 0.03, 0.44))
+					g.rod(Vector3(o + 0.05, -0.02, 0), Vector3(maxf(wx - W * 0.33, o + 0.06), piv.x - wr, f * piv.y), 0.028, DK)
 					g.coil(o + 0.07, f * 0.1, 0.0, top[ci], SP, DK, GR)
 				g.k = ci * 2 + 1
 				g.f = -1.0

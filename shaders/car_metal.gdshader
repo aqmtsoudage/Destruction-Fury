@@ -58,9 +58,9 @@ void fragment() {
 	if (env_k > 0.0 && FRONT_FACING) {
 		float x = 1.0 - clamp(dot(NORMAL, normalize(VIEW)), 0.0, 1.0);
 		float x5 = x * x * x * x * x;
-		vec3 f0 = mix(vec3(0.04), c, rmet);
+		vec3 f0 = mix(vec3(0.04), df_in(c), rmet);
 		vec3 f = (f0 + (vec3(1.0) - f0) * x5) * (1.0 - clamp(rg, 0.0, 1.0) * 0.8) * shade;
-		em = car_env(NORMAL, VIEW, INV_VIEW_MATRIX, clamp(rg, 0.0, 1.0) * 4.0) * f * 1.5 * env_k;
+		em = df_out(car_env(NORMAL, VIEW, INV_VIEW_MATRIX, clamp(rg, 0.0, 1.0) * 4.0) * f * env_k);
 	}
 	EMISSION = em;
 }

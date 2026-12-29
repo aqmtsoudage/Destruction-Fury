@@ -12,7 +12,7 @@ extends Node3D
 ##   donne la couleur qui, après le tonemap de Godot, s'affiche pareil (untonemap).
 ## - Ciel : photos de ciels réels (sky.gdshader, tools/gen_sky.py) fondues selon les nuages et le
 ##   brouillard, éclairs, variables globales df_sky et df_sky2. Les reflets « Simples » viennent
-##   d'un cube tiré de la photo du temps de départ (Backdrop.sky_env_cube).
+##   d'une bande précalculée par arène et par moment (Backdrop.arena_cube).
 ## - Météo (High et xHigh seulement, comme le jeu web) : soleil, couvert, pluie, orage,
 ##   brouillard. En « Auto », elle change toute seule, aussi derrière le menu. La pluie mouille
 ##   le sol et fait glisser (Car._surf). Stade, Clairière et Parking seulement : les autres
@@ -31,6 +31,9 @@ const KINDS := {
 	"storm": {"c": 1.0, "r": 1.0, "f": 0.38},
 	"fog": {"c": 0.45, "r": 0.0, "f": 1.0},
 }
+## Lumière du soleil diffusée par la brume (Environment.fog_sun_scatter), et sa part par arène (0,7 ailleurs).
+const BRUME_SOLEIL := 0.06
+const BRUME_ARENE := {Arena.CLAIRIERE: 1.0, Arena.SKATEPARK: 0.0, Arena.CASSE: 0.8, Arena.CITY: 0.8, Arena.MAIS: 0.8, Arena.COTE: 0.35, Arena.VOLCAN: 0.5}
 const NEXT := {"clear": ["cloudy", "fog"], "cloudy": ["clear", "rain"], "rain": ["cloudy", "storm"], "storm": ["rain"], "fog": ["clear", "cloudy"]}
 const MSG := {"clear": "Éclaircie !", "cloudy": "Le ciel se couvre", "rain": "La pluie arrive : ça glisse !", "storm": "Orage sur l'arène !", "fog": "Le brouillard tombe"}
 ## Choix du menu : [clé, texte].
@@ -186,8 +189,11 @@ var _hills: MeshInstance3D
 var _head: SpotLight3D
 var _head2: SpotLight3D
 var _lamp_pos := {}           # voiture → [hauteur, avant] de ses phares (hlY / hlZ du jeu web)
-## Cube de reflets peint à la main (reflets « Simples », voir Reflections).
+## Cube de reflets de l'arène (reflets « Simples », voir Reflections).
 var env_cube: Cubemap
+## Lumière du ciel de l'instant / celle de la bande de reflets (uniforme global df_env, sonde de Reflections).
+var env_gain := Vector3.ZERO
+var _env_ref := Color(1.0, 1.0, 1.0)   # lumière moyenne du ciel (linéaire) au départ
 
 
 func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky: ShaderMaterial) -> void:
@@ -236,8 +242,11 @@ func _ready() -> void:
 			_build_rain()
 		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor) ;
 		# Pacific Fury : la baie et le cap (CoteDecor) ; volcan : ses montagnes (VolcanDecor).
-		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and not _ak and not _bo and not _vo:
-			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night)
+		# Dôme : salle fermée, rien dehors.
+		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and arena.kind != Arena.DOME and not _ak and not _bo and not _vo:
+			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night, arena.kind in Tribune.KINDS)
+	elif arena.kind == Arena.CLAIRIERE and Quality.level() > 0:      # Standard : le fond de la forêt a aussi ses crêtes
+		_hills = Backdrop.build_hills(self, false, night, true)
 	start()
 	_apply_weather(0.0)
 
@@ -338,17 +347,17 @@ func _apply_time_of_day() -> void:
 		_f0 = 120.0
 		_f1 = 420.0
 		_hemi_s = Color.hex(0xbab6aeff)
-		_hemi_g = Color.hex(0x3a2e22ff)
-		_hemi_i = 0.5
+		_hemi_g = Color.hex(0x9a7850ff)      # le sable éclairé renvoie sa lumière au plafond et aux dessous
+		_hemi_i = 0.55
 		sun.light_color = lin(0xfff2e2)
 		# « Pleins feux » : la lumière principale est une rampe de projecteurs à 40° au-dessus du sable
 		# (Arena.DOME_KEY) au lieu d'un plafonnier vertical : les ornières et les rides portent une ombre.
-		# L'énergie compense l'incidence (cos 50° au lieu de cos 10°).
-		_sun_i = 2.6
+		# 2,6 blanchissait le sable et délavait les rouges.
+		_sun_i = 2.0
 		sd = Arena.DOME_KEY
 		fill.light_color = lin(0xfff0dd)
-		fill.light_energy = 0.35
-		expo = 1.1
+		fill.light_energy = 0.3
+		expo = 1.04
 	if _cn:
 		# Nuit au crépuscule : la dernière braise du couchant, basse à l'ouest, ourle d'orange les épaves, les gradins
 		# et les voitures ; le ciel bleu nuit éclaire les ombres. Le stade est éteint (ArenaDecor), seul l'atelier est
@@ -387,6 +396,17 @@ func _apply_time_of_day() -> void:
 		fill.light_energy = 0.32
 		fill_from = Vector3(40.0, 80.0, 20.0)      # presque à la verticale : pas de reflet parasite au sol
 		expo = 1.1
+	if (arena.kind == Arena.PARKING or arena.kind == Arena.STADE or arena.kind == Arena.STADE_XL) and not night:
+		# Parking, Stade et Stade XL de jour : soleil plus bas du côté de la lueur du ciel (30° au lieu de 49°), plus fort que le ciel :
+		# ombres longues, flancs modelés.
+		# Franc soleil sous des cumulus : lumière presque blanche, ombres bleutées par le ciel.
+		sd = Vector3(-74.0, 48.0, -37.0)
+		_sun_i = 3.5
+		sun.light_color = lin(0xffdcb0)
+		_hemi_s = Color.hex(0xa9c4ecff)
+		_hemi_g = Color.hex(0x4a4034ff)
+		_hemi_i = 0.78
+		fill.light_energy = 0.4
 	if _pz:
 		# Heure bleue : lumière du ciel encore bleue et assez forte pour lire les silhouettes, pas de lune
 		# dure ; brume bleu marine qui commence loin (hangars en silhouette) ; rebond chaud des lampadaires.
@@ -406,18 +426,19 @@ func _apply_time_of_day() -> void:
 		# Festival : la lumière qui fait les ombres vient des mâts de projecteurs (blanche, haute, du sud-est).
 		# Le ciel de l'heure bleue éclaire les ombres et la dernière lueur du couchant ourle les voitures
 		# d'ambre par l'ouest.
+		# 1,5 éclairait la place comme en plein jour : à 1,2, les fenêtres, les écrans et les phares ressortent.
 		sd = SkateData.SUN
-		sun.light_color = lin(0xf4f6ff)
-		_sun_i = 1.5
-		_f0 = 110.0
-		_f1 = 760.0
-		_hemi_s = Color.hex(0x6f88c8ff)
+		sun.light_color = lin(0xe6eeff)
+		_sun_i = 1.2
+		_f0 = 90.0
+		_f1 = 600.0
+		_hemi_s = Color.hex(0x5f7fd0ff)
 		_hemi_g = Color.hex(0x2e2c34ff)
-		_hemi_i = 0.5
-		fill.light_color = lin(0xff9a58)
-		fill.light_energy = 0.55
+		_hemi_i = 0.55
+		fill.light_color = lin(0xff8a40)
+		fill.light_energy = 1.0
 		fill_from = Vector3(SkateData.GLOW.x, 14.0, SkateData.GLOW.y)
-		expo = 1.12
+		expo = 1.08
 	if arena.kind == Arena.COTE:
 		# Pacific Fury : pas d'enceinte, on voit jusqu'au cap (850 m) et au large. La brume marine ne commence
 		# qu'après l'aire de jeu et n'efface le relief qu'à l'horizon.
@@ -446,12 +467,12 @@ func _apply_time_of_day() -> void:
 		_fc = Backdrop.SKIES["polar" if _tw else "polar_n"]
 		_hemi_s = Color.hex(0x6f80c4ff if _tw else 0x3a5596ff)
 		_hemi_g = Color.hex(0x464f7cff if _tw else 0x1e2b50ff)
-		_hemi_i = 0.62 if _tw else 0.46
+		_hemi_i = 0.52 if _tw else 0.46
 		sun.light_color = lin(0xc2d2ff if _tw else 0xc8d8ff)
 		_sun_i = 1.05 if _tw else 1.2
 		sd = AlaskaData.MOON
 		fill.light_color = lin(0xff9a8c if _tw else 0x5fe0b4)
-		fill.light_energy = 0.42 if _tw else 0.2
+		fill.light_energy = 1.3 if _tw else 0.2      # crépuscule : contre-jour rose franc, les voitures se détachent du bleu
 		fill_from = Vector3(AlaskaData.TWI.x, 0.22, AlaskaData.TWI.z) * 60.0 if _tw else Vector3(-10.0, 34.0, 60.0)
 		expo = 1.1
 		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
@@ -463,6 +484,8 @@ func _apply_time_of_day() -> void:
 		env.fog_depth_curve = 1.0
 		env.fog_density = 0.8
 		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 70.0 if hq else 0.0)
+		if hq:
+			sun.shadow_blur = 2.4       # ombres des troncs au bord adouci (jeu web : boShadow, sur le sol)
 	if _vo:
 		# Crépuscule volcanique : le soleil vient de passer derrière la crête du nord-ouest. Sa dernière lueur, mauve et
 		# rose, fait les ombres ; le ciel bleu violacé éclaire le reste ; l'appoint vient du cratère, au nord, et monte avec
@@ -473,7 +496,7 @@ func _apply_time_of_day() -> void:
 		_hemi_g = Color.hex(0x54393cff)
 		_hemi_i = 0.84
 		sun.light_color = lin(0xe8b4c8)
-		_sun_i = 0.98
+		_sun_i = 1.4        # assez forte pour modeler les colonnes et les voitures (même valeur dans le jeu web)
 		sd = VolcanData.KEY
 		fill.light_color = lin(0xff6a2a)
 		fill.light_energy = 0.12
@@ -487,18 +510,28 @@ func _apply_time_of_day() -> void:
 		expo = _exposure * 1.08
 	_exposure = expo / 1.08
 	env.tonemap_exposure = _exposure
-	if dome:
-		env_cube = Backdrop.env_cube(true, 256 if hq else 128, true)
+	# Brume dorée du côté du soleil (FGW du jeu web) ; ni sous un toit, ni en pleine nuit (la Casse, City et le Volcan
+	# n'ont qu'une lumière et gardent la leur), ni en Low.
+	env.fog_sun_scatter = 0.0
+	if Quality.level() > 0 and not _dome() and not _ak and (not night or _sole):
+		env.fog_sun_scatter = BRUME_SOLEIL * float(BRUME_ARENE.get(arena.kind, 0.7))
+	# Reflets « Simples » : la bande de l'arène et du moment, avec la lumière du ciel qu'elle représente.
+	env_cube = Backdrop.arena_cube(arena.kind, night, 256 if hq else 128)
+	_env_ref = (_hemi_s + _hemi_g) * 0.5 * _hemi_i
 	for l in _floods:
 		l.visible = night or dome
 	for b in _beams:
 		b.visible = (night and not _pz) or dome
 	if arena.decor:
 		arena.decor.set_night(night)
+	if arena.grass:
+		arena.grass.set_sun(sd.normalized())
 	if arena.ground_mat:
-		if arena.marks.mire:       # ombre propre des ornières de la boue
+		if arena.kind != Arena.DOME and arena.kind != Arena.COTE:       # ombre propre du relief et des ornières (ces deux sols ont la leur)
 			arena.ground_mat.set_shader_parameter("key_dir", sd.normalized())
 		arena.ground_mat.set_shader_parameter("shade_k", 1.0 if dawn() or _fr else 0.0)
+		if arena.kind == Arena.PARKING or arena.kind in Tribune.KINDS:     # face au soleil bas, le bitume sec ne blanchit plus
+			arena.ground_mat.set_shader_parameter("gloss", 1.0 if night else 0.4)
 		if _dk:     # sol mouillé et lanternes : aspect seulement, l'adhérence (wet) ne change pas
 			arena.ground_mat.set_shader_parameter("wet", CITY_WET)
 			arena.ground_mat.set_shader_parameter("lamp_k", CITY_LAMP)
@@ -558,6 +591,13 @@ func _set_hemi(i: float) -> void:
 	hemi_dn.light_color = dc
 	hemi_up.light_energy = i
 	hemi_dn.light_energy = i
+	# Les reflets suivent la lumière du ciel (nuages, soir des bois, éclair), comme cenvK du jeu web.
+	var c0 := (_hemi_s + _hemi_g) * 0.5 * i
+	var g := Vector3(c0.r / maxf(_env_ref.r, 0.001), c0.g / maxf(_env_ref.g, 0.001), c0.b / maxf(_env_ref.b, 0.001)).clampf(0.2, 3.0)
+	if not g.is_equal_approx(env_gain):
+		env_gain = g
+		RenderingServer.global_shader_parameter_set("df_env", g)
+		Reflections.follow(g)
 
 
 ## Règle key_gain et l'applique tout de suite : sous High, _process ne repasse pas par _apply_weather.
@@ -589,6 +629,11 @@ func _apply_weather(fl: float) -> void:
 	var fl_lin := untonemap(hz, _exposure)
 	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _fr else 1.5))
 	env.fog_light_color = fl_lin.linear_to_srgb()
+	if arena.decor and arena.decor.arbres:
+		var hk := _hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * (0.16 if _fr else 1.6)
+		# key_gain : au Skatepark les arbres suivent l'allumage des mâts (1 ailleurs).
+		arena.decor.arbres.light(sun.global_basis.z.normalized(), sun.light_color.srgb_to_linear() * (_sun_i * key_gain * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)),
+			_hemi_s * hk, _hemi_g * hk, fill.light_color.srgb_to_linear() * fill.light_energy, hz * sqrt((1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _fr else 1.5))), night)
 	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, -fl if _fr else fl * 0.8, _exposure))
 	RenderingServer.global_shader_parameter_set("df_sky2", Vector4(w.x, w.y, w.z, _strike))
 
@@ -654,7 +699,7 @@ func _bind_sky() -> void:
 	if arena.decor:
 		mats.append_array(arena.decor.sky_materials())
 	for i in 4:
-		var tex: Texture2D = Backdrop.sky_texture(n[i]) if need[i] and n[i] != "" else null
+		var tex: Texture2D = Backdrop.sky_texture(n[i]) if need[i] and n[i] != "" and not _dome() else null      # Dôme : fond noir, aucune photo
 		for m in mats:
 			m.set_shader_parameter(["sky_a", "sky_b", "sky_c", "sky_e"][i], tex)
 	for m in mats:
@@ -663,16 +708,6 @@ func _bind_sky() -> void:
 	sky_mat.set_shader_parameter("aurora_k", (0.8 if _tw else 1.0) if _ak else 0.0)
 	# Étoiles scintillantes (High et xHigh) : la photo de nuit seulement ; au crépuscule elles sont dans la photo.
 	sky_mat.set_shader_parameter("sky_stars", 1.0 if night and hq and not _sole else 0.0)
-	# Reflets « Simples » : la photo qui domine au départ (le cube peint du jeu web au Dôme).
-	if not _dome():
-		var k := 0
-		if w.z > 0.5 and n[3] != "":
-			k = 3
-		elif w.y > maxf(w.x, 1.0 - w.x - w.y):
-			k = 2
-		elif w.x > 1.0 - w.x - w.y:
-			k = 1
-		env_cube = Backdrop.sky_env_cube(n[k], 256 if hq else 128)
 
 
 ## Projecteurs du stade (High et xHigh, allumés la nuit et toujours au Dôme, quel que soit le

@@ -5,6 +5,7 @@ extends Node3D
 ##   assets/arenas/mais_loin_data.gd (tools/gen_mais_loin.py), avec son sol peint.
 ## - Mare : eau trouble qui reflète le ciel affiché (pond.gdshader). Les roseaux sont dans ArenaCorn.
 ## - Feuilles sèches que la rafale pousse au ras du sol, autour de la caméra.
+## - Arbres ronds du lointain en images (Arbres), à partir de Standard sur ordinateur.
 ## Mêmes données et mêmes réglages que MAISD dans docs/index.html.
 
 const LEAVES := [26, 50, 90, 140]      # feuilles en vol selon le niveau graphique
@@ -54,6 +55,12 @@ func _build_far() -> void:
 	var b := Marshalls.base64_to_raw(preload("res://assets/arenas/mais_loin_data.gd").B64)
 	var nv := b.decode_u32(4)
 	var ni := b.decode_u32(8)
+	var nb := b.decode_u32(12)             # indices avant les arbres ronds
+	var nt := b.decode_u32(16)             # arbres ronds
+	# Standard et plus sur ordinateur : les arbres ronds (derniers indices) laissent la place aux feuillus rendus dans
+	# Blender de la Clairière, petites images ; les peupliers restent en volume. Low et téléphones gardent le maillage
+	# entier (aucune image de plus). Même choix que MAISD dans docs/index.html.
+	var cartes := Quality.level() > 0 and not Quality._phone() and nt > 0
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
@@ -63,18 +70,29 @@ func _build_far() -> void:
 	c.resize(nv)
 	uv.resize(nv)
 	for i in nv:
-		var o := 12 + i * 14
+		var o := 20 + i * 14
 		v[i] = Vector3(b.decode_s16(o), b.decode_s16(o + 2), b.decode_s16(o + 4)) / 64.0
 		n[i] = Vector3(b.decode_s8(o + 6), b.decode_s8(o + 7), b.decode_s8(o + 8)) / 127.0
 		uv[i] = Vector2(b.decode_u8(o + 9) / 255.0, b.decode_u8(o + 13))
 		c[i] = Color8(b.decode_u8(o + 10), b.decode_u8(o + 11), b.decode_u8(o + 12))
 	var idx := PackedInt32Array()
-	idx.resize(ni)
-	var q := 12 + nv * 14
-	for i in range(0, ni, 3):              # Godot : faces dans le sens horaire
+	idx.resize(nb if cartes else ni)
+	var q := 20 + nv * 14
+	for i in range(0, idx.size(), 3):      # Godot : faces dans le sens horaire
 		idx[i] = b.decode_u16(q + i * 2)
 		idx[i + 1] = b.decode_u16(q + i * 2 + 4)
 		idx[i + 2] = b.decode_u16(q + i * 2 + 2)
+	# Peupliers (seules faces mates qui bougent encore au vent) : à part, avec leur feuillage calculé.
+	var peupliers := PackedInt32Array()
+	if cartes:
+		var reste := PackedInt32Array()
+		for i in range(0, idx.size(), 3):
+			var w := uv[idx[i]]
+			if w.x > 0.0 and w.x < 0.25 and is_equal_approx(w.y, 1.0):      # au-delà : pan de bâche libre
+				peupliers.append_array(idx.slice(i, i + 3))
+			else:
+				reste.append_array(idx.slice(i, i + 3))
+		idx = reste
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
@@ -94,6 +112,44 @@ func _build_far() -> void:
 	mi.material_override = _far
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	if cartes and not peupliers.is_empty():
+		var pv := PackedVector3Array()
+		var pn := PackedVector3Array()
+		var pc := PackedColorArray()
+		var pu := PackedVector2Array()
+		for i in peupliers:
+			pv.append(v[i])
+			pn.append(n[i])
+			pc.append(c[i])
+			pu.append(uv[i])
+		var pa := []
+		pa.resize(Mesh.ARRAY_MAX)
+		pa[Mesh.ARRAY_VERTEX] = pv
+		pa[Mesh.ARRAY_NORMAL] = pn
+		pa[Mesh.ARRAY_COLOR] = pc
+		pa[Mesh.ARRAY_TEX_UV] = pu
+		var pm := ArrayMesh.new()
+		pm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pa)
+		var pi := MeshInstance3D.new()
+		pi.name = "Peupliers"
+		pi.mesh = pm
+		var ps := ShaderMaterial.new()
+		ps.shader = preload("res://shaders/mais_peuplier.gdshader")
+		pi.material_override = ps
+		pi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(pi)
+	if cartes:
+		var l: Array = []
+		var t := q + ni * 2
+		for k in nt:
+			var o := t + k * 8
+			l.append([b.decode_s16(o) / 64.0, b.decode_s16(o + 2) / 64.0, b.decode_s16(o + 4) / 64.0, b.decode_u16(o + 6) / 64.0 / 8.0, [4, 5, 7][k % 3], fmod(k * 0.618, 1.0)])
+		decor.arbres = Arbres.new(l, true)
+		decor.arbres.lointain()
+		decor.add_child(decor.arbres)
+		for m in decor.arbres.materials():
+			decor._time_mats.append(m)
+			decor._wind_mats.append(m)
 
 
 ## Eau de la mare : un plan au bord irrégulier (MaisData.pond_edge, 15 cm plus large), posé 3 cm au-dessus du point

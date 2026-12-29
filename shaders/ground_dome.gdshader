@@ -5,7 +5,7 @@
 // - méso : rides de vent (période 14 cm, 7 mm, un seul vent pour toute l'arène) là où le sable est meuble
 //   (canal B de ground_rt), effacées dans les traces de roues et fondues avant de devenir plus fines
 //   qu'un pixel ;
-// - micro : grain de l'atlas du Dôme (case sable de 3 m, tools/blender/post_tex_dome.py), ou grain
+// - micro : sable en relief (inc/sable.gdshaderinc, carreau de 2 m, tools/blender/post_tex.py), ou grain
 //   procédural quand le réglage Textures vaut « Simples ».
 // Ornières : rut_tex est la carte de profondeur que lit aussi la physique (GroundMarks.rut_at, 1 octet =
 // 1 mm, 12 px/m) : le creux dessiné est celui où les roues s'enfoncent.
@@ -29,16 +29,7 @@ uniform int rut_steps = 0;                    // couches de parallaxe (0 : Low)
 uniform int sh_steps = 0;                     // pas de l'ombre propre
 uniform float rut_gain = 1.0;                 // Low : normales du creux renforcées
 uniform vec3 key_dir = vec3(-0.47, 0.64, -0.61);   // vers la rampe de projecteurs (Arena.DOME_KEY)
-#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-uniform sampler2D atlas_albedo : filter_linear_mipmap, repeat_disable;
-uniform sampler2D atlas_normal : filter_linear_mipmap, repeat_disable;
-#else
-uniform sampler2D atlas_albedo : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D atlas_normal : filter_linear_mipmap_anisotropic, repeat_disable;
-#endif
 
-const vec3 PM3 = vec3(0.5990105577339955, 0.5193351349872332, 0.3726357368106982);
-const float ST = 3.0;                         // la case sable couvre 3 m
 const float RPX = 12.0;                       // pixels par mètre de rut_tex
 const float DMAX = 0.16;                      // creux le plus profond (m)
 const vec2 WIND = vec2(0.866, 0.5);           // le vent des rides
@@ -58,16 +49,12 @@ float vn2(vec2 p) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hs2(i), hs2(i + vec2(1.0, 0.0)), f.x), mix(hs2(i + vec2(0.0, 1.0)), hs2(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-vec2 fy(vec2 uv) { return vec2(uv.x, 1.0 - uv.y); }
 vec3 srgb_lin(vec3 c) {
 	return mix(pow(c * 0.9478672986 + 0.0521327014, vec3(2.4)), c * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045))));
 }
-// Case sable de l'atlas (bas-droite), voir a_uv de ground.gdshader.
-vec2 a_uv(vec2 p, float h) {
-	vec2 u = (fract(p) * 0.984375 + 0.0078125) * 0.5;
-	return fy(clamp(u, vec2(h), vec2(0.5 - h)) + vec2(0.5, 0.0));
-}
 float rut(vec2 p) { return texture(rut_tex, (p + g_origin) / g_size).r * 0.255; }
+
+#include "res://shaders/inc/sable.gdshaderinc"
 
 void fragment() {
 	vec2 p0 = wp.xz;
@@ -137,21 +124,18 @@ void fragment() {
 	vec2 g_pn = vec2(0.0);
 	float g_pr = 0.8, g_pf = 0.0;
 	if (pbr) {
-		float fdd = 1.0 - smoothstep(28.0, 80.0, dist);
-		vec2 q1 = p / ST, q2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p * 0.43 / ST + 0.37;
-		vec2 k = vec2(1.0, -1.0) * 0.4921875;
-		vec2 dx1 = ddx / ST, dy1 = ddy / ST;
-		vec2 dx2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * ddx * 0.43 / ST, dy2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * ddy * 0.43 / ST;
-		float h1 = min(max(length(dx1 * k), length(dy1 * k)), 0.24);
-		float h2 = min(max(length(dx2 * k), length(dy2 * k)), 0.24);
-		vec2 a1 = a_uv(q1, h1), a2 = a_uv(q2, h2);
-		float bl = smoothstep(0.25, 0.75, vn2(p * 0.09 + 3.0));
-		vec3 al = mix(textureGrad(atlas_albedo, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_albedo, a2, dx2 * k, dy2 * k).rgb, bl);
-		vec3 nr = mix(textureGrad(atlas_normal, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_normal, a2, dx2 * k, dy2 * k).rgb, bl);
-		g_pn = (nr.rg * 2.0 - 1.0) * fdd;
-		g_pr = nr.b;
-		g_pf = fdd;
-		c *= mix(vec3(1.0), clamp(pow(al, vec3(2.2)) / PM3, 0.0, 3.0), fdd * 0.92);
+		float dh = 0.0;
+		if (macro_on > 0.5) {
+			// Sable arrosé : sombre et ferme par endroits, sec et meuble ailleurs.
+			vec2 mq = sab_mac(p);
+			dh = smoothstep(-0.12, 0.3, mq.y + 0.5 * (0.5 - loose));
+			c *= (1.0 + 0.5 * mq.x) * mix(vec3(1.0), vec3(0.66, 0.6, 0.54), dh);
+		}
+		vec4 sb = sable(p, cv, flt * (1.0 - 0.75 * wet), ddx, ddy, key_dir);
+		g_pn = sb.xy * (1.0 - 0.3 * dh);
+		g_pr = 0.92 - 0.2 * dh;
+		g_pf = 1.0 - smoothstep(28.0, 80.0, dist);
+		c *= (1.0 + 0.85 * sb.z) * (1.0 - 0.6 * sb.w);
 	} else {
 		// Textures « Simples » : grain procédural, chaque octave fondue avant de passer sous le pixel.
 		float f1 = 1.0 - smoothstep(0.35, 0.9, fp * 38.0), f2 = 1.0 - smoothstep(0.35, 0.9, fp * 9.0);
@@ -170,7 +154,7 @@ void fragment() {
 	// Rides de vent : sable meuble seulement (carte de boue), jamais dans une trace.
 	// Fondu : empreinte du pixel mesurée en travers des rides (le long du vent), pas le long des crêtes.
 	float fw = max(abs(dot(ddx, WIND)), abs(dot(ddy, WIND)));
-	float rm = smoothstep(0.35, 0.75, loose) * (1.0 - smoothstep(0.0, 0.006, da)) * (1.0 - smoothstep(0.2, 0.45, fw * RIP * 0.159)) * flt;
+	float rm = smoothstep(0.35, 0.75, loose) * (1.0 - smoothstep(0.0, 0.006, da)) * (1.0 - smoothstep(0.2, 0.45, fw * RIP * 0.159)) * flt * (pbr ? 0.0 : 1.0);      // le scan porte son propre relief
 	float rsl = 0.0;
 	if (rm > 0.0) {
 		float rs = dot(p, WIND) + (vn2(p * 0.23 + 5.0) - 0.5) * 1.6 + (vn2(p * 0.9 + 2.0) - 0.5) * 0.25;
@@ -183,7 +167,7 @@ void fragment() {
 	c *= 1.0 + 0.1 * clamp(length(gd) * 2.0, 0.0, 1.0) * (1.0 - wet) + 0.12 * berm;
 	c *= 1.0 - (rut_steps > 0 ? 0.18 : 0.34) * smoothstep(0.0, 0.1, dm);
 	c *= 1.0 - 0.7 * sh;
-	c *= vec3(0.74, 0.65, 0.5);        // blond du sable, même teinte que domeGround dans docs/index.html
+	c *= pbr && hq ? vec3(0.3, 0.243, 0.17) : vec3(0.37, 0.31, 0.226);      // blond du sable (presque blanc avant : le relief ne se voyait pas), même teinte que domeGround dans docs/index.html
 	ALBEDO = df_out(c);
 
 	float rf = rt.r;
@@ -207,6 +191,6 @@ void fragment() {
 	float fdet = dot(sx, r1);
 	n = normalize(abs(fdet) * n - sign(fdet) * (dbx * r1 + dby * r2));
 	// Creux (pente vers le fond), bourrelet (pente inverse hors du creux), rides et grain.
-	vec2 tn = gd * rut_gain * mix(1.0, -0.6, out_k) - WIND * rsl + g_pn * (pbr ? 1.1 : 1.0);
+	vec2 tn = gd * rut_gain * mix(1.0, -0.6, out_k) - WIND * rsl + g_pn * (pbr ? 2.0 : 1.0);
 	NORMAL = normalize(n + (VIEW_MATRIX * vec4(tn.x, 0.0, tn.y, 0.0)).xyz);
 }

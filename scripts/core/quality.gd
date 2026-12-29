@@ -1,18 +1,20 @@
 class_name Quality
 extends RefCounted
 ## Réglages de qualité graphique (étape 7), repris du jeu web (QP / QS / applyQS) :
-## 4 préréglages et des curseurs manuels, enregistrés dans la sauvegarde (clé "quality").
+## 5 préréglages (PC : xHigh avec les images les plus fines, absent du navigateur) et des curseurs manuels, enregistrés dans la
+## sauvegarde (clé "quality").
 ## mat : matériaux (niveau Low à xHigh, appliqué au match suivant ; HQ = mat ≥ 2, XQ = mat ≥ 3)
 ## res : résolution 3D (%) · sh : ombres · rf : reflets · gr : herbe en touffes (%)
 ## cr : public (%) · dc : décors (%) · pt : particules (%) · li : éclairages · tx : textures
-## lod : allègement en vue aérienne · dl : temps au sol des pièces arrachées (DEBRIS_LIFE).
+## lod : allègement en vue aérienne · dl : temps au sol des pièces arrachées (DEBRIS_LIFE) · fi : finition de l'image.
 
-const NAMES := ["Low", "Standard", "High", "xHigh"]
+const NAMES := ["Low", "Standard", "High", "xHigh", "PC"]
 const PRESETS := [
-	{"mat": 0, "res": 60, "sh": 1, "rf": 0, "gr": 0, "cr": 40, "dc": 40, "pt": 50, "li": 0, "tx": 0, "lod": 3, "dl": 1},
-	{"mat": 1, "res": 100, "sh": 3, "rf": 0, "gr": 0, "cr": 80, "dc": 70, "pt": 75, "li": 0, "tx": 1, "lod": 2, "dl": 2},
-	{"mat": 2, "res": 100, "sh": 5, "rf": 1, "gr": 70, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 2, "lod": 2, "dl": 3},
-	{"mat": 3, "res": 100, "sh": 5, "rf": 2, "gr": 100, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 3, "lod": 1, "dl": 4},
+	{"mat": 0, "res": 60, "sh": 1, "rf": 0, "gr": 0, "cr": 40, "dc": 40, "pt": 50, "li": 0, "tx": 0, "lod": 3, "dl": 1, "fi": 0},
+	{"mat": 1, "res": 100, "sh": 3, "rf": 0, "gr": 0, "cr": 80, "dc": 70, "pt": 75, "li": 0, "tx": 1, "lod": 2, "dl": 2, "fi": 0},
+	{"mat": 2, "res": 100, "sh": 5, "rf": 1, "gr": 70, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 2, "lod": 2, "dl": 3, "fi": 1},
+	{"mat": 3, "res": 100, "sh": 5, "rf": 2, "gr": 100, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 3, "lod": 1, "dl": 4, "fi": 1},
+	{"mat": 3, "res": 100, "sh": 5, "rf": 2, "gr": 100, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 4, "lod": 1, "dl": 4, "fi": 1},
 ]
 const SHADOW_SIZES := [0, 512, 1024, 2048, 3072, 4096]
 ## Secondes au sol d'une pièce arrachée avant de disparaître (0 : jamais) ; DLIFE du jeu web.
@@ -29,9 +31,10 @@ const SLIDERS := [
 	["dc", "Décors *", 0, 100, 10, []],
 	["pt", "Particules", 25, 100, 25, []],
 	["li", "Éclairages", 0, 2, 1, ["Base", "Feux", "Tous"]],
-	["tx", "Textures *", 0, 3, 1, ["Simples", "1K", "2K", "4K"]],
+	["tx", "Textures *", 0, 4, 1, ["Simples", "1K", "2K", "4K", "PC"]],
 	["lod", "Vue éloignée", 0, 4, 1, ["Pleine", "Allégée", "Allégée +", "Légère", "Très légère"]],
 	["dl", "Pièces au sol", 0, 5, 1, ["10 s", "20 s", "30 s", "1 min", "2 min", "Toujours"]],
+	["fi", "Finition", 0, 1, 1, ["Non", "Oui"]],
 ]
 
 ## Vue aérienne en cours (allège la résolution, voir res_scale).
@@ -51,7 +54,18 @@ static func default_preset() -> int:
 
 
 static func preset(i: int) -> Dictionary:
-	return (PRESETS[clampi(i, 0, 3)] as Dictionary).duplicate()
+	var p: Dictionary = (PRESETS[clampi(i, 0, PRESETS.size() - 1)] as Dictionary).duplicate()
+	if _phone() or compat():      # finition coupée d'origine sur téléphone et en rendu Compatibilité : le joueur l'active lui-même
+		p["fi"] = 0
+	return p
+
+
+static var _phone_c := -1
+## Téléphone ou tablette dans le navigateur (même test que default_preset), lu une fois.
+static func _phone() -> bool:
+	if _phone_c < 0:
+		_phone_c = 1 if OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true)) else 0
+	return _phone_c == 1
 
 
 static func data() -> Dictionary:
@@ -81,6 +95,20 @@ static func xq() -> bool:
 	return level() >= 3
 
 
+## Préréglage PC, ou Textures « PC » : marques du sol à 24 pixels par mètre, façades, usure et public en 4096, relief des sols
+## plus fin. Jamais dans le navigateur (images non exportées).
+static func pc() -> bool:
+	return value("tx") >= 4
+
+
+## Relief des sols (shaders/inc/relief.gdshaderinc) : couches de la descente, pas de l'ombre propre, distance (m). Low : rien ;
+## Standard : une seule lecture de plus vers le soleil. Mêmes valeurs dans docs/index.html (RELN).
+static func relief() -> Vector3:
+	if xq() and pc():
+		return Vector3(24, 8, 32)
+	return [Vector3.ZERO, Vector3(0, 1, 20), Vector3(10, 4, 15), Vector3(18, 7, 22)][level()]
+
+
 static func set_value(k: String, v: int) -> void:
 	data()[k] = v
 	SaveGame.save()
@@ -97,8 +125,9 @@ static func use_preset(i: int) -> void:
 static func preset_index() -> int:
 	for i in PRESETS.size():
 		var same := true
-		for k in PRESETS[i]:
-			if value(k) != int(PRESETS[i][k]):
+		var p := preset(i)
+		for k in p:
+			if value(k) != int(p[k]):
 				same = false
 		if same:
 			return i
@@ -129,14 +158,17 @@ static func res_scale() -> float:
 	var lo := TOUCH_MIN_PX if touch else 0.5
 	if in_menu:
 		r = maxf(r, dpr_ceil)
-	return clampf(maxf(lo, r) / screen_scale, 0.1, 1.0)
+	return clampf(maxf(lo, r) / screen_scale, 0.1, maxf(1.0, dpr_max / screen_scale))
 
 
 # ---------------------------------------------------------------- résolution adaptative (jeu web)
 ## Le jeu web dessine en pixels « CSS » × dpr : dpr part de dprCap (au plus 2,5 millions de
 ## pixels, au plus 2, au moins 1) puis RenderAdapt le baisse de 0,25 quand les images dépassent
 ## 22 ms et le remonte quand elles restent sous 17,5 ms. Ici, pixels CSS = pixels / screen_scale
-## (2 sur un écran Retina de Mac). Sur un écran ordinaire (échelle 1), dpr reste à 1.
+## (2 sur un écran Retina de Mac). Sur un écran ordinaire (échelle 1), dpr reste à 1, sauf en xHigh :
+## jusqu'à SSAA_MAX (suréchantillonnage, SSA du jeu web), que RenderAdapt abaisse si le jeu ralentit.
+const SSAA_MAX := 1.5
+const SSAA_PIXELS := 5.0e6
 
 ## Facteur d'échelle de l'écran (devicePixelRatio du navigateur).
 static var screen_scale := 1.0
@@ -162,13 +194,18 @@ static func init_dpr() -> void:
 		if OS.get_name() == "Windows":
 			s = maxf(s, snappedf(DisplayServer.screen_get_dpi() / 96.0, 0.25))
 	screen_scale = clampf(s, 1.0, 4.0)
+	touch = Phone.app() or OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true))
 	var dmax := minf(screen_scale, 2.0)
+	var pixels := 2.5e6
+	if xq() and not touch and screen_scale < 1.5 and DisplayServer.get_name() != "headless":
+		var sc := Vector2(DisplayServer.screen_get_size()) / screen_scale
+		pixels = SSAA_PIXELS
+		dmax = maxf(1.0, minf(SSAA_MAX, sqrt(SSAA_PIXELS / maxf(1.0, sc.x * sc.y))))
 	var ws := Vector2(DisplayServer.window_get_size()) if DisplayServer.get_name() != "headless" else Vector2(1280, 720)
 	var css := maxf(1.0, ws.x * ws.y) / (screen_scale * screen_scale)
-	dpr = maxf(1.0, minf(dmax, sqrt(2.5e6 / css)))
+	dpr = maxf(1.0, minf(dmax, sqrt(pixels / css)))
 	dpr_ceil = dmax
 	dpr_max = dmax
-	touch = Phone.app() or OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true))
 
 
 ## Part du public ou des décors construits (cr, dc).
@@ -180,6 +217,17 @@ static func shadow_size() -> int:
 	return SHADOW_SIZES[clampi(value("sh"), 0, 5)]
 
 
+## Low : FXAA à la place du MSAA (MSAA 2× en rendu Compatibilité, qui n'a pas le FXAA).
+static func fxaa() -> bool:
+	return level() == 0 and RenderingServer.get_current_rendering_method() != "gl_compatibility"
+
+
+## Images découpées (feuillage, public, herbe, grillage) réparties sur les échantillons du MSAA. Le rendu
+## Compatibilité ignore alpha_to_coverage : il garde la découpe franche, sinon les feuilles y grossissent.
+static func a2c() -> bool:
+	return level() > 0 and RenderingServer.get_current_rendering_method() != "gl_compatibility"
+
+
 ## Applique résolution, anticrénelage, filtrage anisotrope et ombres (le reste est lu à la
 ## construction de l'arène et des effets). Jeu web : MSAA sauf en Low, ombres PCF douces en
 ## High et xHigh, une seule carte d'ombre de la taille du réglage Ombres.
@@ -187,9 +235,12 @@ static func apply_viewport(vp: Viewport, sun: DirectionalLight3D) -> void:
 	_cache()
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = res_scale()
-	# Anticrénelage : MSAA 4x partout sauf en Low sur ordinateur (jeu web) ; au tactile toujours (bords nets
-	# de la carrosserie et des gradins, que la 3D soit rendue à 2 pixels CSS).
-	vp.msaa_3d = Viewport.MSAA_DISABLED if (level() == 0 and not touch) else Viewport.MSAA_4X
+	# Anticrénelage (« Lissage » du jeu web, techniques comparées dans guides/agents/performances.md) : MSAA 4x
+	# partout, téléphone compris (presque gratuit sur un GPU à tuiles) ; Low sur ordinateur : FXAA, le moins cher,
+	# ou MSAA 2x en Compatibilité, qui n'a pas le FXAA. xHigh ajoute le suréchantillonnage (init_dpr).
+	vp.msaa_3d = Viewport.MSAA_DISABLED if fxaa() else (Viewport.MSAA_2X if level() == 0 and not touch else Viewport.MSAA_4X)
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if fxaa() else Viewport.SCREEN_SPACE_AA_DISABLED
+	RenderingServer.global_shader_parameter_set("df_a2c", 1.0 if a2c() else 0.0)
 	# Filtrage anisotrope du sol comme le web : 16x en Textures 4K, 8x en High+, 4x sinon.
 	vp.anisotropic_filtering_level = (Viewport.ANISOTROPY_16X if value("tx") >= 3
 		else Viewport.ANISOTROPY_8X if hq() else Viewport.ANISOTROPY_4X)

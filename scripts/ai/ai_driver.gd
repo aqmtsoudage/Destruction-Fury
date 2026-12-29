@@ -12,6 +12,10 @@ extends RefCounted
 ## Écarts de cap essayés, dans l'ordre, quand la route est barrée (rad).
 const WAYS: Array[float] = [0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3]
 
+## Alaska : portée (m) de l'attrait du ravin et de la glace fragile.
+const HZ_GORGE := 42.0
+const HZ_ICE := 26.0
+
 var car: Car
 var arena: Arena
 
@@ -76,6 +80,11 @@ var ih := 0.0             # temps depuis que l'objet Nawak est en réserve
 var _wp := Vector2.ZERO   # City : point visé par les rues (le but s'il est en vue)
 var _wp_t := 0.0          # temps avant de recalculer l'itinéraire
 var _wp_on := false       # vrai si le but est caché par un îlot
+var dare := 0.8           # Alaska : goût du risque près du ravin et de la glace fragile
+var hz := Vector4.ZERO    # Alaska : danger proche de la cible (_hazard), w = 0 s'il n'y en a pas
+var hz_a := 0.0           # alignement moi, cible, danger (1 : elle est juste entre les deux)
+var push := false         # cible proche et bien placée : on pousse jusqu'au bout
+var ice_out := 0.0        # mètres qu'il ose faire derrière la rubalise
 var pit_t := randf_range(0.8, 3.4)      # volcan : retard du pilote (s) à comprendre que le sol se fissure
 
 
@@ -95,6 +104,7 @@ func _init(p_car: Car, p_arena: Arena, diff: String) -> void:
 	vg = randf_range(10.0, 15.0)
 	op = randf_range(45.0, 65.0)
 	pa = randf_range(10.0, 18.0)
+	dare = randf_range(0.6, 1.2) * (0.6 + 0.8 * float(df["ex"]))
 	side = -1 if randf() < 0.5 else 1
 	lane = randf_range(-1.0, 1.5) if arena.kind == Arena.CITY or arena.kind == Arena.MAIS or arena.kind == Arena.ALASKA else randf_range(-1.5, 4.5)
 	look_t = randf() * 0.1
@@ -193,15 +203,47 @@ func _pick(cars: Array[Car], spd: float, any: bool) -> Car:
 			sc += 16.0
 		if v.length_squared() < 6.0 and not c.is_player and not c.remote:
 			sc -= 12.0
+		if arena.kind == Arena.ALASKA:
+			sc -= _lure(q, r / d)
 		if sc < bs and (any or arena.blocks.is_empty() or arena.sight(p, q)):
 			bs = sc
 			best = c
 	return best
 
 
+## Alaska : danger le plus proche d'un point. x : distance (m) au bord du gouffre ou à la rubalise, (y, z) : direction qui y
+## mène, w : 1 pour le gouffre, 2 pour la glace fragile, 0 si les deux sont loin.
+static func _hazard(x: float, z: float) -> Vector4:
+	var g := AlaskaData.gorge_d(x, z)
+	var i := -AlaskaData.thin_d(x, z)
+	if g > HZ_GORGE and i > HZ_ICE:
+		return Vector4.ZERO
+	var n: Vector2
+	if i < g:
+		n = Vector2(AlaskaData.thin_d(x + 0.4, z) - AlaskaData.thin_d(x - 0.4, z), AlaskaData.thin_d(x, z + 0.4) - AlaskaData.thin_d(x, z - 0.4))
+	else:
+		n = Vector2(AlaskaData.gorge_d(x - 0.4, z) - AlaskaData.gorge_d(x + 0.4, z), AlaskaData.gorge_d(x, z - 0.4) - AlaskaData.gorge_d(x, z + 0.4))
+	n = n.normalized()
+	return Vector4(minf(g, i), n.x, n.y, 2.0 if i < g else 1.0)
+
+
+## Alaska : intérêt d'une cible proche du ravin ou de la rubalise, bien plus fort si je suis du bon côté pour l'y pousser
+## (u : direction de moi vers elle).
+func _lure(q: Vector2, u: Vector2) -> float:
+	var k := _hazard(q.x, q.y)
+	if k.w == 0.0:
+		return 0.0
+	var ice := k.w > 1.5
+	return dare * (0.8 if ice else 2.4) * (1.0 - maxf(k.x, 0.0) / (HZ_ICE if ice else HZ_GORGE)) * (14.0 + 34.0 * maxf(0.0, u.x * k.y + u.y * k.z))
+
+
 ## Distance libre en un point (m) : murs et obstacles et, au volcan, les trous dont le pilote a vu les fissures.
 func _clear(x: float, z: float) -> float:
 	var d := arena.clearance(x, z)
+	if ice_out > 0.0:
+		var o := AlaskaData.thin_d(x, z)
+		if o > -4.0:
+			return maxf(d, minf(ice_out - o, -arena.psdf(x, z)))
 	return minf(d, arena.pits.gap(x, z, pit_t)) if arena.pits else d
 
 
@@ -327,8 +369,27 @@ func _look(cars: Array[Car], spd: float) -> void:
 		var l := clampf(q.distance_to(p) / maxf(spd, 6.0), 0.0, 1.4) * lead
 		q += _vel(tgt) * l
 		lead_ok = 0.0 if _clear(q.x, q.y) < 2.5 else 1.0
+	# Alaska : la cible est près du ravin ou de la rubalise. Alignée et proche, on la pousse jusqu'au bout ; vers la glace
+	# fragile, on ose la suivre quelques mètres au-delà.
+	if arena.kind == Arena.ALASKA:
+		hz = Vector4.ZERO
+		push = false
+		ice_out = 0.0
+		if not wide and tgt != null and tgt.alive:
+			var q := _pos(tgt)
+			hz = _hazard(q.x, q.y)
+			if hz.w > 0.0:
+				var r := q - p
+				var d := maxf(r.length(), 0.01)
+				var ice := hz.w > 1.5
+				hz_a = (r.x * hz.y + r.y * hz.z) / d
+				if d < (15.0 if ice else 20.0) and hz.x < (18.0 if ice else 26.0) and hz_a > 0.45:
+					push = true
+					t = maxf(t, 0.5)
+				if ice and hz.x < 14.0 and car.thin < 0.4:
+					ice_out = 9.0 * dare
 	# Esquive : vue à temps ou non, une fois par menace ; du côté libre, en freinant si elle passe devant.
-	if th != null and ev <= 0.0 and idle < pa and (th != ev_from or Car.sim_t > ev_next):
+	if th != null and ev <= 0.0 and not push and idle < pa and (th != ev_from or Car.sim_t > ev_next):
 		ev_from = th
 		ev_next = Car.sim_t + 1.6
 		if randf() < es:
@@ -352,7 +413,7 @@ func _look(cars: Array[Car], spd: float) -> void:
 		# Après un choc s'il reste de l'élan, ou une cible manquée : au large plutôt que de tourner sur place.
 		if car.last_hit_t > hit_t:
 			hit_t = car.last_hit_t
-			if spd > 3.5 and randf() < roam:
+			if not push and spd > 3.5 and randf() < roam:
 				_go_wide()
 		elif tgt != null and tgt.alive and spd > 5.0:
 			var r := _pos(tgt) - p
@@ -480,7 +541,7 @@ func think(cars: Array[Car], dt: float) -> void:
 
 	# Prendre du champ : après être resté collé, ou quand la cible est trop près pour un vrai choc.
 	# Ensuite le large (bo_wide), ou un court élan.
-	if not (bo > 0.0) and (glue > 0.5 or (not wide and cd <= 0.0 and d < 11.0 and spd < 6.0)):
+	if not (bo > 0.0) and (glue > (2.5 if push else 0.5) or (not wide and not push and cd <= 0.0 and d < 11.0 and spd < 6.0)):
 		bo_from = near_car if glue > 0.5 else tgt
 		bo = randf_range(2.4, 3.4)
 		cd = bo + randf_range(1.5, 3.0)
@@ -521,6 +582,9 @@ func think(cars: Array[Car], dt: float) -> void:
 	var goal := ring_p if wide else Vector2(tx + tgt.linear_velocity.x * ld, tz + tgt.linear_velocity.z * ld)
 	if Tsunami.inst:
 		goal = Tsunami.inst.dry(goal)        # la cible est dans l'eau : on l'attend au bord
+	elif hz.w > 0.0 and not wide and not push and d > 7.0:
+		# Alaska : passe du côté d'où le choc l'enverra dans le ravin ou au large.
+		goal -= Vector2(hz.y, hz.z) * minf(d * 0.45, 12.0) * (1.0 - maxf(0.0, hz_a))
 	var des := atan2(goal.x - x, goal.y - z)
 	var m := goal.distance_to(Vector2(x, z)) if wide else d - 3.0
 	# City : but caché par un îlot, on le rejoint par les rues, de carrefour en carrefour.
@@ -542,14 +606,16 @@ func think(cars: Array[Car], dt: float) -> void:
 	# Glace fragile (Alaska) : elle en sort au plus court, en marche arrière si le nez pointe au large.
 	var off := AlaskaData.thin_d(x + vx * 0.6, z + vz * 0.6) if arena.kind == Arena.ALASKA else -9.0
 	var go_rev := not wide and rev and off < -3.0 and car.hp < rev_at and d < 9.0 and absf(nose) > 2.5
-	if off > 0.0:
+	if off > ice_out:
 		var n := arena.asdf_normal(x, z)
 		des = atan2(-n.x, -n.y)
 		go_rev = absf(_wrap(des - h)) > 1.5
 		way_brk = false
 		ev = 0.0
 	elif not go_rev:
-		if arena.kind == Arena.ALASKA:      # regarde aussi derrière une cible proche, sur ce qu'il lui faut pour ralentir à 14 m/s (réglage : 1,5 noyée sur 8 par partie environ)
+		# Alaska : regarde aussi derrière une cible proche, sur ce qu'il lui faut pour ralentir à 14 m/s, sauf s'il la charge
+		# vers le ravin : elle est entre le vide et lui.
+		if arena.kind == Arena.ALASKA and not (hz.w == 1.0 and hz_a > 0.6):
 			m = maxf(m, (spd * spd - 196.0) / (14.0 * grip))
 		des = h + ev_s * 0.9 if ev > 0.0 else _way(des, spd, minf(m, 10.0 + spd * 1.4 / grip))
 	var diff := _wrap(des - (h + PI if go_rev else h))
@@ -577,6 +643,13 @@ func think(cars: Array[Car], dt: float) -> void:
 	elif way_brk or spd > vmax + (2.0 if wide else 4.0):
 		brk = 0.7
 	var th := 0.0 if brk > 0.0 or spd > vmax + (0.0 if wide else 1.0) else (1.0 if a < 1.3 else 0.55) * thr
+	# Vers le ravin : à fond jusqu'au choc ; ensuite, ou si la cible s'échappe, il freine au dernier moment, plus tard s'il
+	# est joueur (il lui arrive d'y tomber aussi).
+	if push and hz.w == 1.0 and (Car.sim_t - car.last_hit_t < 1.5 or absf(nose) > 0.5):
+		var v := vx * hz.y + vz * hz.z
+		if v > 0.0 and AlaskaData.gorge_d(x, z) - float(VehicleTypes.TYPES[car.type_id]["L"]) * 0.5 < v * v / (22.0 + 10.0 * dare):
+			th = 0.0
+			brk = 1.0
 	_cmd(clampf(-diff * gain, -1.0, 1.0), th, brk, hb and a > 1.2 and spd > 9.0 and ev <= 0.0)
 
 

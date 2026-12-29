@@ -9,12 +9,14 @@ extends Node
 ##   Tout véhicule du côté de l'eau quand le front l'atteint est emporté : éliminé, entraîné par le courant, puis caché
 ##   et éteint au bout de TSU[7] secondes. La dalle rocheuse, les dunes et le fond est de la plage restent au sec.
 ## - L'eau se retire, la partie continue. L'IA gagne le sec dès l'alerte et n'en sort qu'après le reflux.
-## L'océan et le sol reçoivent le même état (CoteDecor.set_tsunami) ; ni simulation d'eau ni collision.
+## L'océan, le sol et la grande vague (CoteVague) reçoivent le même état (CoteDecor.set_tsunami) ; ni simulation d'eau ni
+## collision.
 ## Mêmes règles, mêmes temps et mêmes formules que tsuState, tsuStep et tsuPose dans docs/index.html.
 
 const MARGIN := 6.0            # IA : marge gardée au-delà du bord de l'inondation (m)
 const DRAW_T := 5.0            # durée du retrait de la mer (s)
 const CALL_T := 1.1            # « ALERTE TSUNAMI ! » suit « L'EAU SE RETIRE ! » (durée du grand texte, s)
+const FALL := 2.3              # la lèvre touche le sol à cette heure du profil (FALL de tools/cote_vague.py)
 const EBB := 50.0              # reflux : longueur sur laquelle l'eau baisse, du fond de la plage vers la mer (m)
 
 static var inst: Tsunami
@@ -28,6 +30,7 @@ var phase := 0                 # 0 calme, 1 alerte, 2 inondation, 3 reflux, 4 te
 var front := 9999.0            # position du front (m au large ; sur la plage, moins le chemin parcouru)
 var _swept: Array[Dictionary] = []     # véhicules emportés : car, t (prise), xf (pose à la prise), side, top
 var _spray := 0.0
+var _fog := 0.0
 var _rim: Array[PackedVector2Array] = []   # points inondés rangés par mètre de chemin : embruns du front
 
 
@@ -93,13 +96,16 @@ static func depth(e: float) -> float:
 
 
 ## État de la mer à l'instant t (s de jeu) : [phase, niveau devant le front, niveau derrière, position du front (m au
-## large ; sur la plage, moins le chemin parcouru), crête, écume, queue du reflux (m de chemin)]. La vague grossit en
-## approchant, s'écroule en courant sur le sable, puis l'eau se retire, le fond de la plage d'abord.
+## large ; sur la plage, moins le chemin parcouru), bourrelet de la nappe (m), écume, queue du reflux (m de chemin),
+## hauteur de la grande vague (m), son heure dans le profil (s depuis le départ de la lèvre, négative avant), sa part (0 à 1)].
+## La vague grandit et se dresse en approchant ; sa lèvre part au rivage, tombe en 2,7 s, puis le bourrelet d'écume traverse
+## la plage en perdant peu à peu sa hauteur. Au bout du couloir de l'ouest, la nappe continue seule. L'eau se retire, le
+## fond de la plage d'abord.
 static func state(t: float) -> PackedFloat32Array:
 	var T: Array = CoteData.TSU
 	var a: float = t - float(T[0])
 	if a < 0.0:
-		return PackedFloat32Array([0.0, 0.0, 0.0, 9999.0, 0.0, 0.0, 9999.0])
+		return PackedFloat32Array([0.0, 0.0, 0.0, 9999.0, 0.0, 0.0, 9999.0, 0.0, 0.0, 0.0])
 	var lvl: float = T[2]
 	var draw: float = T[4]
 	var k: float = a - float(T[1])
@@ -108,17 +114,19 @@ static func state(t: float) -> PackedFloat32Array:
 		var s0: float = -k * float(T[9])
 		var g := smoothstep(0.0, 2.5, a)                # la vague se lève au large, sans à-coup
 		return PackedFloat32Array([1.0, draw * smoothstep(0.0, DRAW_T, a), lerpf(lvl, 0.9, smoothstep(0.0, 60.0, s0)) * g, s0,
-			float(T[8]) * (0.1 + 0.9 * smoothstep(-18.0, 4.0, s0)) * (0.35 + 0.65 * (1.0 - smoothstep(40.0, 300.0, s0))) * g, g, 9999.0])
+			0.0, g, 9999.0, float(T[8]) * (0.34 + 0.66 * (1.0 - smoothstep(35.0, 210.0, s0))) * g, (k - float(T[10])) * float(T[11]), 1.0])
 	if k < float(T[5]):
-		var e := 1.0 - pow(1.0 - minf(k / (1.5 * reach / float(T[9])), 1.0), 1.5)       # arrive à T[9], s'arrête à reach
-		return PackedFloat32Array([2.0, draw * (1.0 - smoothstep(0.0, 40.0, reach * e)), lvl, -reach * e,
-			float(T[8]) * (0.1 + 0.9 * smoothstep(-18.0, 4.0, -reach * e)) * (1.0 - pow(e, 6.0)), 1.0, 9999.0])
+		var e := 1.0 - pow(1.0 - minf(k / (1.4 * reach / float(T[9])), 1.0), 1.4)      # arrive à T[9], s'arrête à reach
+		var d := reach * e
+		return PackedFloat32Array([2.0, draw * (1.0 - smoothstep(0.0, 40.0, d)), lvl, -d,
+			2.0 * smoothstep(96.0, 126.0, d) * (1.0 - pow(e, 6.0)), 1.0, 9999.0, float(T[8]) * (1.0 - 0.62 * smoothstep(40.0, 150.0, d)),
+			(k - float(T[10])) * float(T[11]), 1.0 - smoothstep(112.0, 136.0, d)])
 	var r: float = k - float(T[5])
 	if r < float(T[6]):
 		var e := smoothstep(0.0, float(T[6]), r)
 		var tail := lerpf(reach, -EBB, e)
-		return PackedFloat32Array([3.0, 0.0, lvl * (1.0 - clampf(-tail / EBB, 0.0, 1.0)), -reach, 0.0, 1.0 - e, tail])
-	return PackedFloat32Array([4.0, 0.0, 0.0, 9999.0, 0.0, 0.0, 9999.0])
+		return PackedFloat32Array([3.0, 0.0, lvl * (1.0 - clampf(-tail / EBB, 0.0, 1.0)), -reach, 0.0, 1.0 - e, tail, 0.0, 0.0, 0.0])
+	return PackedFloat32Array([4.0, 0.0, 0.0, 9999.0, 0.0, 0.0, 9999.0, 0.0, 0.0, 0.0])
 
 
 ## Vrai si l'eau du tsunami vient en (x, z).
@@ -217,7 +225,7 @@ func _physics_process(dt: float) -> void:
 	if t >= call_t and t - dt < call_t and st != Main.State.END and st != Main.State.OVER:
 		main.announce("ALERTE TSUNAMI !", "")
 	if arena.decor and arena.decor.cote:
-		arena.decor.cote.set_tsunami(Vector4(s[1], s[2], s[3], s[4]), s[5], s[6])
+		arena.decor.cote.set_tsunami(s)
 	# La vague prend les véhicules calculés ici et toutes les épaves ; les véhicules encore en course des autres
 	# ordinateurs le sont à leur élimination (main.gd).
 	if phase == 1 or phase == 2:
@@ -226,6 +234,8 @@ func _physics_process(dt: float) -> void:
 				sweep(c)
 	if phase == 2:
 		_surf(dt)
+	if s[9] > 0.0:
+		_drops(s, dt)
 	for i in range(_swept.size() - 1, -1, -1):
 		var w: Dictionary = _swept[i]
 		var c: Car = w["car"]
@@ -264,6 +274,32 @@ func _splash(pos: Vector3, n: int) -> void:
 		var c := randf_range(0.86, 1.0)
 		fx.mud.emit(pos + Vector3(cos(a) * 1.2, 0.3, sin(a) * 1.2), Vector3(cos(a) * v, randf_range(3.0, 7.5), sin(a) * v + 3.0),
 			randf_range(0.6, 1.2), randf_range(0.09, 0.22), 0.0, Color(c, c, c, 1.0), 9.8)
+
+
+## Paquets d'eau et gouttes que la lèvre et le rouleau projettent devant eux, près de la caméra (les voiles d'embruns sont
+## dessinés par CoteVague).
+func _drops(s: PackedFloat32Array, dt: float) -> void:
+	var fx := Fx.inst
+	var cam := get_viewport().get_camera_3d()
+	if fx == null or cam == null or s[3] > 40.0 or arena.decor == null or arena.decor.cote == null:
+		return
+	var c0 := cam.global_position
+	_fog += dt * 260.0 * smoothstep(0.0, 1.5, s[8]) * s[9]
+	while _fog >= 1.0:
+		_fog -= 1.0
+		var x := clampf(c0.x + randf_range(-45.0, 45.0), -118.0, 80.0)
+		var c: Vector4 = arena.decor.cote.vague.at(x)
+		var h := s[7] * c.y
+		var k := s[8] + CoteVague.lead(x)
+		if h < 1.5 or k < 0.3:
+			continue
+		# Le bout de la lèvre s'effiloche en tombant ; au choc, l'eau jaillit ; puis le bourrelet crache devant lui.
+		var w := randf_range(0.86, 1.0)
+		var q := CoteVague.point(k, randi_range(20, 28) if k < FALL else randi_range(17, 27))
+		var hit := maxf(0.0, 1.0 - absf(k - FALL - 0.35) / 0.7)
+		fx.mud.emit(Vector3(x, c.z + maxf(q.y, 0.02) * h, CoteData.shore_z(x) + c.x + q.x * h),
+			Vector3(randf_range(-2.5, 2.5) * (1.0 + hit), randf_range(-2.0, 2.0) if k < FALL else randf_range(2.0, 7.0) + hit * randf_range(0.0, 9.0),
+				randf_range(9.0, 15.0)), randf_range(0.7, 1.5), randf_range(0.08, 0.26), 0.0, Color(w, w, w, 1.0), 9.8)
 
 
 ## Embruns du front qui court sur le sable, près de la caméra.

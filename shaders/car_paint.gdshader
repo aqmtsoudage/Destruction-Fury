@@ -49,7 +49,8 @@ uniform float flake = 0.14;                     // paillettes (HQ) : force du br
 uniform vec2 fin_shift = vec2(0.0, 1.0);        // second ton (HQ) : quantité, exposant de l'angle rasant
 uniform vec3 tone2 : source_color = vec3(0.0);
 uniform vec2 env_fin = vec2(1.0, 0.38);         // faux reflets : force du reflet du vernis, rugosité du flou
-uniform vec4 cargo_fin = vec4(0.35, 0.38, 0.85, 0.14); // caisson : métal, rugosité, vernis, paillettes
+uniform vec4 cargo_fin = vec4(0.0, 0.45, 1.0, 0.0); // caisson : métal, rugosité, vernis, paillettes
+uniform float uni = 1.0;                        // teinte des unies (0,66) : gardée quand leur part de métal est passée au vernis
 uniform float burn = 0.0;
 uniform float glow = 0.0;
 uniform float rust_amount = 0.0;
@@ -68,7 +69,7 @@ uniform bool skin_dir = false;               // même sens des deux côtés (fla
 uniform vec4 skin_rect = vec4(-2.0, 2.0, 0.2, 1.5); // z arrière, z avant, y bas, y haut
 uniform sampler2D skin_tex : source_color, filter_linear_mipmap, repeat_disable;
 instance uniform vec3 lpos_off = vec3(0.0);
-instance uniform float dent_k = 1.0;
+instance uniform float dent_k = 1.0;         // + 4 : tôle de structure d'une coque modelée (demi-bloc, feuillures, doublures) : couleur caisse des deux côtés, sans décor
 instance uniform vec4 pfold = vec4(0.0);     // panneau plié (capot, coffre) : z du pli (repère du panneau, < 0 pour le coffre), angle, distance du second pli, son angle
 // Panneaux et pièces peintes réunis en un seul dessin (CarLot) : UV2.y = rang + 1 (0 : maillage seul) ; 5 vecteurs par
 // pièce : 3 lignes de sa matrice dans le repère de la caisse, lpos_off et dent_k (+ 2 si la pièce projette son ombre), pfold.
@@ -83,6 +84,7 @@ uniform vec3 primer : source_color = vec3(0.4, 0.4, 0.38);
 uniform float soot = 0.0;                    // suie autour du moteur (0 à 1)
 uniform vec3 eng = vec3(0.0, 0.9, 1.8);
 uniform float dirt = 0.0;                    // boue sur la carrosserie (0 à 1)
+uniform float grime = 0.0;                   // salissure de route en bas de caisse, en partie (Livery.apply)
 uniform vec3 dirt_col = vec3(0.3, 0.23, 0.15);   // couleur de cette salissure (Alaska : neige collée, voir car.gd)
 uniform vec4 arch = vec4(0.0);               // demi-voie, rayon de roue, essieu avant, essieu arrière
 uniform bool hq = false;                     // qualité HQ : paillettes et éclaboussures de boue
@@ -92,7 +94,7 @@ varying vec3 lpos;
 varying vec3 lnrm;
 varying flat int v_li;           // pièce d'un lot : rang de son premier vecteur dans lp (< 0 : maillage seul)
 varying float v_cov;
-varying float v_hole;                        // 1 : tôle sous un capot ouvert ou parti (trou sur le compartiment moteur)
+varying float v_hole;                        // 1 : tôle sous un capot ouvert ou parti (trou sur le compartiment moteur) ; -1 : tôle de structure
 
 float hash3(vec3 p) {
 	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -151,7 +153,7 @@ void vertex() {
 	int pid = int(pc + 0.5);
 	float cd = pc - float(pid);
 	v_cov = 0.0;
-	v_hole = 0.0;
+	v_hole = l3.w > 3.5 ? -1.0 : 0.0;
 	if (pid > 0 && pid <= 12) {
 		vec4 pp = pnl[pid - 1];
 		bool off = pp.w > 1.5 || dot(pp.xyz, pp.xyz) > 4e-4;   // tombé (12 mm : tôle cachée d'un panneau posé au ras)
@@ -173,7 +175,7 @@ void vertex() {
 		vec4 r0 = lp[li];
 		vec4 r1 = lp[li + 1];
 		vec4 r2 = lp[li + 2];
-		VERTEX = ombre > 0.5 && l3.w < 1.5 ? vec3(0.0) : vec3(dot(r0, v1), dot(r1, v1), dot(r2, v1));
+		VERTEX = ombre > 0.5 && mod(l3.w, 4.0) < 1.5 ? vec3(0.0) : vec3(dot(r0, v1), dot(r1, v1), dot(r2, v1));
 		NORMAL = vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL));
 	}
 }
@@ -227,8 +229,17 @@ vec4 crumple(vec3 q, vec3 n, vec3 w, float k) {
 	return vec4(normalize(n + t * k), h);
 }
 
+// Bord d'une bande : un pixel de fondu à toute distance (fwidth), sinon il fait des escaliers que le MSAA ne voit pas.
 float bnd(float v, float a, float b) {
-	return smoothstep(a - 0.006, a + 0.006, v) - smoothstep(b - 0.006, b + 0.006, v);
+	float e = clamp(fwidth(v) * 0.75, 0.004, 0.08);
+	return smoothstep(a - e, a + e, v) - smoothstep(b - e, b + e, v);
+}
+
+// Damier (cases de côté 1) moyenné sur le pixel.
+float chk(vec2 p) {
+	vec2 w = max(fwidth(p), vec2(0.001));
+	vec2 i = 2.0 * (abs(fract((p - 0.5 * w) * 0.5) - 0.5) - abs(fract((p + 0.5 * w) * 0.5) - 0.5)) / w;
+	return 0.5 - 0.5 * i.x * i.y;
 }
 
 // Un chiffre de l'image digits (10 cases côte à côte) ; q de 0 à 1.
@@ -250,37 +261,39 @@ vec3 livery(vec3 c, inout float rr) {
 	vec4 u = liv_u;
 	float m1 = 0.0;
 	float m2 = 0.0;
-	if (liv_t == 1) {
+	bool stru = v_hole < -0.5;      // tôle de structure : ni bande, ni skin, ni numéro
+	int lt = stru ? 0 : liv_t;
+	if (lt == 1) {
 		m1 = bnd(ax, u.y, u.y + u.z);
 		m2 = bnd(ax, u.y - u.w, u.y) + bnd(ax, u.y + u.z, u.y + u.z + u.w);
-	} else if (liv_t == 2) {
+	} else if (lt == 2) {
 		m1 = bnd(ax, -1.0, u.y);
 		m2 = bnd(ax, u.y, u.y + u.w);
-	} else if (liv_t == 3) {
+	} else if (lt == 3) {
 		float sd = step(hw * 0.8, ax);
 		float y0 = mix(yl, yh, 0.4) + max(0.0, -z) * u.z;
 		m1 = bnd(y, y0, y0 + u.y) * sd;
 		m2 = bnd(y, y0 + u.y + 0.03, y0 + u.y + 0.03 + u.w) * sd;
-	} else if (liv_t == 4) {
+	} else if (lt == 4) {
 		float yb = mix(yl, yh, u.y);
-		m1 = 1.0 - step(yb, y);
+		m1 = bnd(y, -9.0, yb);
 		m2 = bnd(y, yb, yb + u.w);
-	} else if (liv_t == 5) {
+	} else if (lt == 5) {
 		float q = u.y;
 		float y0 = mix(yl, yh, 0.35);
 		float inb = bnd(y, y0, y0 + 2.0 * q) * step(hw * 0.8, ax);
-		float ck = mod(floor(z / q) + floor((y - y0) / q), 2.0);
+		float ck = chk(vec2(z, y - y0) / q);
 		m1 = inb * ck;
 		m2 = inb * (1.0 - ck);
-	} else if (liv_t == 6) {
+	} else if (lt == 6) {
 		m1 = bnd(y, u.y, u.z);      // bande de ceinture tout autour de la caisse (livrée d'origine)
 	}
-	if (liv_t >= 3 && liv_t <= 6) {
+	if (lt >= 3 && lt <= 6) {
 		// Bandes définies par la hauteur (bande latérale, liseré du deux tons, damier) : effacées sur les faces presque
 		// horizontales (dessus d'un caisson, d'un pare-chocs), où la projection les étirerait sur toute la face.
 		float fy = 1.0 - smoothstep(0.9, 0.97, abs(normalize(lnrm).y));
 		m2 *= fy;
-		if (liv_t != 4) {
+		if (lt != 4) {
 			m1 *= fy;
 		}
 	}
@@ -299,13 +312,13 @@ vec3 livery(vec3 c, inout float rr) {
 		} else if (war_style >= 2) {
 			m1 = step(0.62, fract((z * 0.85 + y * 0.9) * 1.2)) * step(hw * 0.8, ax) * step(y, yh + 0.02);
 		}
-		m1 *= 1.0 - r * 0.7;
+		m1 *= stru ? 0.0 : 1.0 - r * 0.7;
 		c = mix(c, war_color, clamp(m1, 0.0, 1.0));
 	} else {
 		c = mix(c, liv_c2, clamp(m1, 0.0, 1.0));
 		c = mix(c, liv_c3, clamp(m2, 0.0, 1.0));
 	}
-	if (skin_on) {
+	if (skin_on && !stru) {
 		// Dessin du skin sur les flancs, lu dans le bon sens des deux côtés.
 		float uu = (skin_dir || lpos.x < 0.0) ? (z - skin_rect.x) / (skin_rect.y - skin_rect.x) : (skin_rect.y - z) / (skin_rect.y - skin_rect.x);
 		vec2 q = vec2(uu, 1.0 - (y - skin_rect.z) / (skin_rect.w - skin_rect.z));
@@ -314,7 +327,7 @@ vec3 livery(vec3 c, inout float rr) {
 			c = mix(c, sk.rgb, sk.a * smoothstep(hw * 0.55, hw * 0.85, ax));
 		}
 	}
-	if (num > 0) {
+	if (num > 0 && !stru) {
 		// Rond crème et numéro noir sur chaque portière : tôle au bord de la largeur de caisse, ou face tournée vers son
 		// côté (portière d'une cabine plus étroite que la caisse, comme la dépanneuse tw, que le seul critère de largeur
 		// privait de numéro).
@@ -358,7 +371,9 @@ void fragment() {
 	float g_rust = 0.0;
 	// Livrée (bandes, deux tons, numéro, skin) sur l'extérieur seulement : l'envers de la tôle garde la couleur de base,
 	// comme le web (sinon la bande se voyait sur l'intérieur de la caisse à travers la lunette de p9).
-	vec3 pc = FRONT_FACING ? livery(base, g_rust) : base;
+	bool stru = v_hole < -0.5;
+	bool face = FRONT_FACING || stru;
+	vec3 pc = face ? livery(base, g_rust) : base;
 	float p_met = cargo ? cargo_fin.x : paint_metallic;
 	float p_rgh = cargo ? cargo_fin.y : paint_roughness;
 	float p_cc = cargo ? min(cargo_fin.z, clearcoat_amount) : clearcoat_amount;
@@ -428,6 +443,8 @@ void fragment() {
 	if (wear_on) {
 		gd = max(gd, clamp(dirt * 1.7 - 0.08, 0.0, 1.0) * smoothstep(0.25, 0.6, M.a) * 0.85);
 	}
+	// Salissure de route en bas de caisse : un dégradé, sans bruit ni lecture de texture.
+	gd = max(gd, grime * (1.0 - smoothstep(yl, yl + (yh - yl) * 0.42, lpos.y)));
 	pc = mix(pc, dirt_col, gd * 0.9);
 	// Suie autour du moteur en feu (plus dense dans les coulures et les plis).
 	float so = soot * (1.0 - smoothstep(0.25, 1.6, distance(lpos, eng))) * (0.6 + 0.4 * M.a + 0.3 * v_crs);
@@ -448,7 +465,7 @@ void fragment() {
 		so *= 1.0 - sn;
 		brn *= 1.0 - sn;
 	}
-	float rgh = p_rgh + dirt * 0.1;
+	float rgh = p_rgh + dirt * 0.05;      // moitié moins : sous un ciel plus clair dans les reflets, les taches de rugosité se lisaient comme un défaut
 	rgh = mix(rgh, 0.55, scr * 0.6) + M.b * 0.08 * dmg;
 	rgh = mix(rgh, 0.62, chp);
 	rgh = mix(rgh, 0.28 + 0.25 * M.b, bare);
@@ -466,8 +483,11 @@ void fragment() {
 	rgh = mix(rgh, 0.9, brn);
 	met *= 1.0 - brn;
 	vec3 n_cc = NORMAL;      // normale du vernis (sans les paillettes, qui sont dessous) : faux reflets
-	float cc = p_cc * (1.0 - g_rust) * (1.0 - burn) * (1.0 - gd) * (1.0 - max(scr, chp)) * (1.0 - so) * (1.0 - v_cov) * (1.0 - clamp(v_crs * 0.4, 0.0, 0.5));
-	if (!FRONT_FACING) {
+	if (stru) {
+		rgh = max(rgh, 0.46);      // peinture sans vernis des tôles intérieures
+	}
+	float cc = (stru ? 0.3 : 1.0) * p_cc * (1.0 - g_rust) * (1.0 - burn) * (1.0 - gd) * (1.0 - max(scr, chp)) * (1.0 - so) * (1.0 - v_cov) * (1.0 - clamp(v_crs * 0.4, 0.0, 0.5));
+	if (!face) {
 		// Envers de la tôle (panneaux qui pendent) : sombre et mat, un peu de la couleur de la caisse.
 		pc = mix(pc * 0.4, vec3(0.11, 0.105, 0.1), 0.5) * (1.0 + 0.3 * M.b);
 		rgh = 0.92;
@@ -524,7 +544,7 @@ void fragment() {
 	// Creux : la tôle enfoncée est plus sombre (elle reflète le sol et l'ombre de la caisse), ce qui
 	// fait ressortir les bosses même sans reflets (Compatibility).
 	float cav = smoothstep(0.05, 0.35, dmg) * (1.0 - v_cov);
-	ALBEDO = pc * expo * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), brn) * dl * (1.0 - 0.16 * cav);
+	ALBEDO = pc * expo * df_k(cargo ? (cargo_fin.x < 0.1 ? 0.66 : 1.0) : uni) * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), brn) * dl * (1.0 - 0.16 * cav);
 	ao *= max(0.25, 1.0 - v_crs * 0.2 - vall * 0.45 - v_cov * 0.5 - cav * 0.25);
 	AO = clamp(ao * (1.0 - occ * 0.85) / dl, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.0;
@@ -532,10 +552,19 @@ void fragment() {
 	ROUGHNESS = clamp(rgh, 0.0, 1.0);
 	CLEARCOAT = cc;
 	CLEARCOAT_ROUGHNESS = coat_rough;
+	float sv = cc * (1.0 - met);
+	if (env_k > 0.0) {
+		SPECULAR = 0.5 * (1.0 - sv);     // sous le vernis, plus d'interface avec l'air : un seul reflet, net (car_env)
+	} else {
+		// La sonde de reflets n'éclaire que la couche de base, jamais le vernis : le reflet net du vernis passe par elle.
+		ROUGHNESS = clamp(mix(rgh, coat_rough, sv), 0.0, 1.0);
+		SPECULAR = 0.5 - 0.08 * sv;      // un peu moins fort en rasant : même mesure que env_fin.x
+		CLEARCOAT = cc * met;
+	}
 	vec3 em = vec3(0.9, 0.28, 0.05) * glow;
-	if (env_k > 0.0 && FRONT_FACING) {
+	if (env_k > 0.0 && face) {
 		// Faux reflets (rendu sans sonde, car_env.gdshaderinc) : le vernis reflète le ciel de plus en plus
-		// vers l'incidence rasante, le fond métallique reflète en teinte de la peinture. Ni sur la tôle
+		// vers l'incidence rasante, le fond métallique reflète l'arène floue en teinte de la peinture. Ni sur la tôle
 		// rayée, écaillée, sale ou brûlée (gl), ni dans l'ombre de la caisse. La finition règle la force
 		// du reflet du vernis et son flou (env_fin : net sur le vernis, flou sur la satinée, nul sur la mate) ;
 		// les dégâts le floutent comme avant (rgh - p_rgh).
@@ -543,9 +572,13 @@ void fragment() {
 		float ra = clamp(ao * (1.0 - occ * 0.85), 0.0, 1.0);
 		// Le vernis est lisse au-dessus des paillettes : le reflet suit sa normale (n_cc), sans scintillement.
 		// (Au plus le ciel lui-même à l'angle rasant : un vernis ne renvoie jamais plus que ce qu'il reçoit.)
-		vec3 f = (vec3(min(car_fresnel(n_cc, VIEW, 0.04) * ENV_GAIN * p_env.x, 1.0))
-			+ mix(vec3(0.04), pc, met) * (1.0 - clamp(rgh, 0.0, 1.0)) * 0.6) * gl;
-		em += car_env(n_cc, VIEW, INV_VIEW_MATRIX, clamp(rgh - p_rgh + p_env.y, 0.0, 1.0) * 3.0) * f * ra * env_k;
+		vec3 f = vec3(min(car_fresnel(n_cc, VIEW, 0.04) * p_env.x, 1.0)) * gl;
+		vec3 rf = car_env(n_cc, VIEW, INV_VIEW_MATRIX, clamp(rgh - p_rgh + p_env.y, 0.0, 1.0) * 3.0) * f;
+		if (met > 0.05) {
+			// Fond métallisé : l'arène floue, dans la teinte de la peinture.
+			rf += car_env(n_cc, VIEW, INV_VIEW_MATRIX, 2.0 + clamp(rgh, 0.0, 1.0) * 5.0) * df_in(pc) * met * 0.65 * gl;
+		}
+		em = car_add(em, rf * ra * env_k);
 	}
 	EMISSION = em;
 	if (ck_cut && dent_k > 0.5 && lpos.y > ck_belt && lpos.z < ck_front.x - max(lpos.y - ck_front.z, 0.0) * ck_front.y

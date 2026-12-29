@@ -37,7 +37,7 @@ func _ready() -> void:
 
 
 func _world() -> void:
-	var cube := Backdrop.sky_env_cube("night" if Weather.night else "clear", 256)
+	var cube := Backdrop.arena_cube(0, Weather.night, 256)
 	Reflections.env_tex = cube
 	CarMats.refresh_env()
 	var env := Environment.new()

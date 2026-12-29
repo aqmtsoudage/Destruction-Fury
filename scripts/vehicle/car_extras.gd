@@ -23,7 +23,22 @@ const GRILLE := ["police", "gend", "ambu", "fire"]
 ## Modèles dont l'arrière du châssis est modelé : longerons communs arrêtés à l'essieu (web : OWNTAIL).
 const OWN_TAIL := ["rd", "jp", "pk", "rm", "sd", "ji"]
 ## Châssis commun affiché plus haut (m) sous une caisse à garde au sol élevée, sans effet sur les dégâts (web : UBUP).
-const UB_UP := {"ji": 0.2, "cp": 0.2}
+const UB_UP := {"ji": 0.2, "cp": 0.2, "p9": 0.16}
+## Dessous de caisse complet dans le modèle : châssis commun non dessiné (web : UBOWN).
+const OWN_UNDER := ["g1", "ht", "sp", "u3"]
+## Châssis commun tenu sous le plancher de l'habitacle : hauteur maximale (m), de z à z (web : UBMAX, mesurés par
+## tools/regression/chassis_web.js).
+const UB_MAX := {
+	"a6": [0.291, -1.13, 1.34], "cp": [0.241, -1.21, 1.21], "cy": [0.394, -2.1, 1.51], "cz": [0.286, -1.0, 1.42], "d1": [0.287, -2.07, 1.31],
+	"dt": [0.307, -1.25, 1.25], "e3": [0.258, -0.78, 1.48], "ec": [0.241, -0.98, 1.39], "gt": [0.231, -1.32, 1.32],
+	"jp": [0.82, -0.98, 0.93], "mk": [0.682, -1.88, 1.48], "ml": [0.482, -1.61, 1.72], "mu": [0.205, -1.38, 1.38], "mv": [0.229, -1.18, 1.29],
+	"my": [0.302, -1.33, 1.33], "o1": [0.358, -1.14, 0.6], "o2": [0.253, -0.78, 1.21], "o3": [0.392, -1.04, 1.23], "o5": [0.375, -1.08, 1.17],
+	"o6": [0.326, -1.11, 1.15], "o7": [0.417, -1.1, 1.22], "p9": [0.303, -1.05, 1.26], "pk": [0.739, -0.51, 1.76], "ra": [0.437, -1.79, 1.51],
+	"rd": [0.457, -0.47, 1.72], "rr": [0.334, -2.16, 1.92], "rv": [0.355, -2.18, 1.59], "s5": [0.193, -0.97, 1.31], "sd": [0.288, -1.39, 1.39],
+	"sp": [0.197, -0.91, 1.29], "tg": [0.402, -1.33, 1.33], "u1": [0.282, -0.58, 1.64], "u4": [0.365, -1.93, 2.13], "u5": [0.536, -1.69, 2.67],
+	"u6": [0.396, 0.51, 2.57], "u8": [0.122, 0.06, 1.9], "w2": [0.226, -1.82, 1.61], "wg": [0.337, -1.63, 1.4], "x3": [0.324, -1.37, 1.37],
+	"x4": [0.78, -1.8, 1.53],
+}
 ## Moteur et boîte à l'arrière du dessous de caisse, réservoir devant, pas d'arbre de transmission (web : UBR).
 const UB_REAR := ["rc", "o2", "o3"]
 
@@ -33,6 +48,8 @@ const UB_REAR := ["rc", "o2", "o3"]
 ## Dessous de caisse (un seul maillage par modèle de véhicule, couleurs linéaires du jeu web).
 static func underbody(car: Car) -> void:
 	var id := car.type_id
+	if id in OWN_UNDER:
+		return
 	if not _ub.has(id):
 		_ub[id] = _build_underbody(car)
 		Quality.srgb_mesh(_ub[id])
@@ -52,9 +69,8 @@ static func underbody(car: Car) -> void:
 
 
 ## Supports ajoutés sous la caisse, là où le modèle laisse un vide au repos : [largeur, hauteur, longueur, x, y, z, des deux côtés].
-## Console du marchepied de la citerne, barres des bavettes du bus.
+## Barres des bavettes du bus.
 const BRACES := {
-	"ct": [[0.25, 0.36, 0.3, 0.83, 0.82, 1.72, false]],
 	"bs": [[0.42, 0.04, 0.12, 1.25, 0.665, -2.8, true], [0.3, 0.04, 0.1, 1.33, 0.665, 3.55, true]],
 }
 
@@ -123,7 +139,7 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 		for sx: float in ([-1.0, 1.0] if q[6] else [1.0]):
 			# Mailles de 12 cm : le support se creuse avec ce qu'il porte (leviers de la dépanneuse).
 			k.box(Vector3(q[0], q[1], q[2]), Transform3D(Basis(), Vector3(sx * float(q[3]), q[4], q[5])), DK, 0.12)
-	return CarDamage._fine(k.commit(), 0.6, true)     # longerons, tunnel et arbre en tronçons : ils plient
+	return CarDamage._fine(k.commit(), 0.6, true, UB_MAX.get(car.type_id, []))     # longerons, tunnel et arbre en tronçons : ils plient
 
 
 # ================================================================ phares
@@ -446,6 +462,13 @@ static func mixer(car: Car) -> void:
 	# Vitrages : groupe « glass » (caisse) ou « static » (vitres rapportées des modèles relevés sur photos).
 	var g: Array = bx.get("glass", bx.get("static", [0.0, 0.0, 0.0, 0.0, 0.0, L * 0.5]))
 	var z0: float = float(g[2]) - 0.1 - (0.2 if shape == "tow" else 0.0)
+	# mixcab : la toupie part derrière la cabine, pas derrière la dernière vitre ;
+	# plateau et montants tiennent entre les ailes arrière du modèle, qui restent.
+	var mixcab: bool = t.get("mixcab", false)
+	var wd := 0.42 if mixcab else 0.55
+	var wp := 0.22 if mixcab else 0.28
+	if mixcab and bx.has("paint"):
+		z0 = float(bx["paint"][2]) - 0.64
 	var z1 := -L * 0.5 + 0.25
 	var y0 := 2.0 * wr + (0.06 if shape == "dump" else 0.1)
 	var ld := z0 - z1
@@ -479,9 +502,9 @@ static func mixer(car: Car) -> void:
 	piv.add_child(drum)
 	# Châssis, supports, rouleau, goulotte et échelle.
 	var k := KitMesh.new()
-	k.box(Vector3(W * 0.55, 0.24, ld + 0.3), Transform3D(Basis(), Vector3(0.0, y0, zc)), KitMesh.DARK)
+	k.box(Vector3(W * wd, 0.24, ld + 0.3), Transform3D(Basis(), Vector3(0.0, y0, zc)), KitMesh.DARK)
 	for sx in [-1.0, 1.0]:
-		k.tube(Vector3(sx * W * 0.28, y0, z0 - 0.15), Vector3(sx * R * 0.3, y0 + R * 1.05, z0 - 0.35), 0.07, KitMesh.STEEL)
+		k.tube(Vector3(sx * W * wp, y0, z0 - 0.15), Vector3(sx * R * 0.3, y0 + R * 1.05, z0 - 0.35), 0.07, KitMesh.STEEL)
 		k.tube(Vector3(sx * W * 0.32, y0, z1 + 0.45), Vector3(sx * R * 0.5, y0 + R * 1.1 + 0.25, z1 + 0.55), 0.07, KitMesh.STEEL)
 	k.tube(Vector3(-W * 0.31, y0 + R * 1.75, z0 + 0.05), Vector3(W * 0.31, y0 + R * 1.75, z0 + 0.05), 0.22, KitMesh.STEEL)
 	k.tube(Vector3(0.0, y0 + R * 1.25 + 0.35, z1 + 0.05), Vector3(0.0, y0 + R * 0.55, z1 - 0.5), 0.11, KitMesh.STEEL)

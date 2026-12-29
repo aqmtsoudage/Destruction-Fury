@@ -9,7 +9,7 @@ extends RigidBody3D
 
 const G := 9.81
 const S0 := 0.1           # tassement statique de la suspension (m)
-const CRUSH_STEP := 0.15   # palier de recul de la zone de contact quand la tôle s'enfonce (m)
+const CRUSH_STEP := 0.1   # palier de recul de la zone de contact quand la tôle s'enfonce (m)
 const RAY_UP := 0.35      # le rayon part 35 cm au-dessus du centre de la roue au repos
 ## Bosses à basse vitesse (jusqu'à 40 km/h, plus d'effet au-delà de 68 km/h : les sauts de rampe
 ## restent ceux du jeu web) : la butée de compression arrive plus tard et plus douce, et une sangle de
@@ -39,6 +39,7 @@ const LAYER_WORLD := 1
 const LAYER_CARS := 2
 const ZONE_K := [0.82, 0.42, 0.62, 0.62]   # part des dégâts d'une zone qui touche le moteur (hp)
 const HP_RES := 1.15   # résistance de la santé (+15 % pour tous les véhicules) : seuls les PV sont concernés, pas la tôle
+const CLASSIC_RES := 1.125   # mode Classique : santé, zones, tôle et roues +12,5 % pour tous les véhicules (resOf du jeu web)
 const WHEEL_RIP := 60.0   # dégâts à la roue (d × (1,4 − distance) × 1,8) d'un seul choc qui l'arrachent d'un coup
 
 ## Émis quand la voiture est éliminée. by = responsable (ou null), dq = disqualifiée (règle des 60 s).
@@ -114,7 +115,8 @@ var place := 0
 # --- modes (étape 5)
 var fury := false         # équipement Fury : bélier, blindage, pots à flammes
 var nawak := false        # mode Nawak : bonus et armes
-var res := 1.0            # résistance générale : tous les dégâts sont divisés par res (3 en Nawak)
+var res := 1.0            # résistance générale : tous les dégâts sont divisés par res (3 en Nawak, CLASSIC_RES en Classique)
+var _burn_res := HP_RES   # même chose pour ce qui ronge le moteur sans choc (feu, moteur écrasé)
 var ram := false          # bélier encore en place
 var fury_frame: Array = []    # cadre Fury : [nœud, maillage complet, maillage sans la grille du pare-brise (vue cockpit)]
 var item := ""            # objet Nawak en réserve ("" = aucun)
@@ -259,7 +261,8 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	type_id = id
 	fury = mode == "fury"
 	nawak = mode == "nawak"
-	res = 3.0 if nawak else 1.0
+	res = 3.0 if nawak else (1.0 if fury else CLASSIC_RES)
+	_burn_res = HP_RES * (1.0 if nawak or fury else CLASSIC_RES)
 	arena = p_arena
 	paint_color = color
 	var t: Dictionary = VehicleTypes.TYPES[id]
@@ -357,8 +360,6 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 		damage.paint.set_shader_parameter("paint_roughness", 0.7)
 		damage.paint.set_shader_parameter("clearcoat_amount", 0.0)
 		damage.paint.set_shader_parameter("rust_amount", 1.0)
-	elif nawak:
-		ModeKit.build_eyes(self)
 	if Weather.beams:
 		CarExtras.beams(self)
 	particles = CarFx.new(self)
@@ -405,7 +406,7 @@ func _add_box(size: Vector3, pos: Vector3) -> void:
 	_boxes.append({"cs": cs, "box": box, "z0": pos.z - box.size.z * 0.5, "z1": pos.z + box.size.z * 0.5})
 
 
-## La zone de contact suit la tôle (jeu web : fit) : cf et cr = recul du nez et de la poupe (m, CarDamage._crush).
+## La zone de contact suit la tôle (jeu web : fit) : cf et cr = recul visible du nez et de la poupe (m, CarDamage.nose).
 ## Par paliers de CRUSH_STEP : les boîtes ne sont refaites que quelques fois par match, rien entre deux paliers.
 ## Elles ne passent pas en deçà des roues, qui restent en place. Masse, inertie et centre de gravité inchangés.
 func fit_crush(cf: float, cr: float) -> void:
@@ -535,7 +536,8 @@ func rim_own() -> String:
 func _build_wheels(t: Dictionary) -> void:
 	# Roue du jeu web : pivot (braquage, carrossage) > tournant (pneu, jante, moyeu).
 	var rk := float(t.get("rk", 0.6))
-	var wm := WheelMesh.parts(wr, ww, rk, rim_own())
+	var prof: Array = [] if fury else VehicleTypes.meta(type_id).get("rimp", [])   # jante en relief
+	var wm := WheelMesh.parts(wr, ww, rk, rim_own(), prof)
 	var tandem: bool = t.get("tandem", false)
 	for i in 4:
 		var front := i < 2
@@ -572,6 +574,8 @@ func _build_wheels(t: Dictionary) -> void:
 			lod_range(rm)
 			if fury:
 				rm.material_override = CarMats.rim_shiny(true)
+			elif not prof.is_empty() and side < 0.0:
+				rm.rotation.y = PI     # le côté visible du relief regarde dehors
 			spn.add_child(rm)
 			if wm.has("disc"):
 				# Disque de frein (tourne avec la roue) et étrier (fixe, suit le braquage), vus par les trous.
@@ -589,11 +593,12 @@ func _build_wheels(t: Dictionary) -> void:
 					cm.position = Vector3(0.0, wr * 0.2, -wr * 0.38) * (rk / 0.6)
 					cm.rotation.x = ang
 					pivot.add_child(cm)
-			var hb := MeshInstance3D.new()
-			hb.mesh = wm["hub"]
-			hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			lod_range(hb)
-			spn.add_child(hb)
+			if wm.has("hub"):
+				var hb := MeshInstance3D.new()
+				hb.mesh = wm["hub"]
+				hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				lod_range(hb)
+				spn.add_child(hb)
 			if fury:
 				# Pointe de moyeu (Fury) : sur le pivot, elle ne tourne pas.
 				var sp := MeshInstance3D.new()
@@ -639,8 +644,10 @@ func _hub_spike() -> ArrayMesh:
 func set_interior_visible(v: bool) -> void:
 	if v:
 		_sleep(false)              # son épave vue de l'intérieur : elle calcule de nouveau (_doze)
+	# Habitacle modelé en vue cockpit (clé hab) : les garnitures de porte du véhicule restent, elles suivent leur porte.
+	var own: bool = VehicleTypes.TYPES[type_id].get("hab", false)
 	for n in interior:
-		n.visible = CarDamage.sees_in(type_id) and not v
+		n.visible = own and String(n.name).contains("int__porte") if v else CarDamage.sees_in(type_id)
 	if v and cockpit == null and model:
 		cockpit = CarCockpit.new(self)
 		model.add_child(cockpit)
@@ -719,7 +726,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	_collect_contacts(st)
 	# Le feu moteur ronge le moteur (jeu web : 0,45 PV/s).
 	if alive and damage and sim_t < damage._ef_t and shield_t <= 0.0:
-		hp -= 0.45 * dt / HP_RES
+		hp -= 0.45 * dt / _burn_res
 
 	# ---------------------------------------------------------- suspension (un rayon par roue)
 	var ytop := wr + RAY_UP
@@ -1110,7 +1117,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 
 	# Moteur écrasé (zone avant au-delà de 80) : il perd peu à peu ses PV.
 	if alive and zd[0] > 80.0 and shield_t <= 0.0:
-		hp -= dt * 0.4 * (zd[0] - 80.0) / 20.0 / HP_RES
+		hp -= dt * 0.4 * (zd[0] - 80.0) / 20.0 / _burn_res
 
 	st.linear_velocity = lv
 	st.angular_velocity = av
@@ -1306,6 +1313,11 @@ func _wheels_vis(dt: float) -> void:
 			var cd: Vector3 = damage.chassis_at(Vector3(float(w["x"]), wr, float(w["z"])))
 			ox += cd.x
 			oz += cd.z
+			if damage.has_tub():
+				# Coque modelée : la roue repoussée bute au fond de son passage, elle n'entre pas dans l'habitacle (web : vis).
+				var f := 1.0 if w["front"] else -1.0
+				var cw: float = damage.chassis_at(Vector3(float(w["x"]) * 0.8, wr, float(w["z"]) - f * wr * 1.25)).z
+				oz = maxf(oz, cw - wr * 0.22) if w["front"] else minf(oz, cw + wr * 0.3)
 		for pivot in w["nodes"]:
 			var p: Node3D = pivot
 			p.position.y = wr + sy
@@ -1486,6 +1498,8 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 	_vs_pv -= nl.z * dv * 0.035
 	_vs_rv += nl.x * dv * 0.03
 	_vs_yv += dv * 0.06
+	if cockpit and cockpit.visible:
+		cockpit.hit(nl.x, nl.z, dv)      # affichage : volant et bras
 	if o:
 		last_by = o
 		last_by_t = sim_t

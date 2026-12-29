@@ -54,12 +54,16 @@ static func run(main: Node, cam: Camera3D, ld: LoadingScreen, p0: float, p1: flo
 	spot.position = omni.position + Vector3(0.0, 8.0, 0.0)
 	spot.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
 
+	# Pacific Fury : la grande vague du tsunami, cachée jusqu'à l'alerte.
+	var wave: Node3D = arena.decor.cote.vague if arena.decor and arena.decor.cote else null
+	if wave:
+		wave.visible = true
+
 	# Échantillons de matériaux, devant la caméra (minuscules, cachés par l'écran de chargement).
 	var samples := Node3D.new()
 	cam.add_child(samples)
 	samples.position = Vector3(0.0, 0.0, -2.0)
 	CarMats.off()
-	CarMats.chunk()
 	var mats: Array[Material] = []
 	for m: Variant in CarMats._m.values():
 		if m is Material:
@@ -135,10 +139,16 @@ static func run(main: Node, cam: Camera3D, ld: LoadingScreen, p0: float, p1: flo
 		var car := player as Car
 		car.set_interior_visible(true)
 		cam.global_transform = car.global_transform * Transform3D(Basis(Vector3.UP, PI), car.eye_position())
+		if car.cockpit:
+			car.cockpit.mirrors.warm(true)      # les trois miroirs, un par image
 		for f in 3:
 			await tree.process_frame
+		if car.cockpit:
+			car.cockpit.mirrors.warm(false)
 		car.set_interior_visible(cam is CarCamera and (cam as CarCamera).mode == 3)
 
+	if wave:
+		wave.visible = false
 	_last_setup = setup
 	root.queue_free()
 	samples.queue_free()

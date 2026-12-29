@@ -257,7 +257,7 @@ func _id_pass(car: Car, path: String) -> void:
 ## Monde du témoin neutre : ciel du jeu (cube des reflets « Simples ») en fond, ambiance et reflets ; soleil du jour.
 func _neutral_world(night: bool) -> void:
 	Weather.night = night
-	var cube := Backdrop.sky_env_cube("night" if night else "clear", 256)
+	var cube := Backdrop.arena_cube(0, night, 256)
 	Reflections.env_tex = cube
 	CarMats.refresh_env()
 	var sh := Shader.new()
@@ -516,7 +516,7 @@ class FxStub extends Fx:
 	func _init() -> void:
 		super(null)
 
-	func add_debris(_node: Node3D, _r: float, _car_vel: Vector3, _wheel := false, _kick := Vector3.ZERO) -> void:
+	func add_debris(_node: Node3D, _r: float, _car_vel: Vector3, _wheel := false, _kick := Vector3.ZERO, _dmg: CarDamage = null) -> void:
 		pass
 
 	func shards(_pos: Vector3, _vel: Vector3, _n: int, _col: Color, _sz := 0.03) -> void:

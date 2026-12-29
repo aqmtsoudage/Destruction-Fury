@@ -35,7 +35,7 @@ void vertex() {
 void fragment() {
 	float x = abs(UV.x * 2.0 - 1.0);
 	float e = (1.0 - x * x) * (1.0 - x * x);
-	float l = smoothstep(0.0, 0.22, UV.y) * (1.0 - smoothstep(0.55, 0.95, UV.y));
+	float l = smoothstep(0.0, 0.45, UV.y) * (1.0 - smoothstep(0.55, 0.95, UV.y));
 	float s = 0.72 + 0.28 * sin(UV.x * 7.0 + t * 0.21 + v_ph) * sin(UV.x * 3.1 - t * 0.13 + v_ph * 2.0);
-	ALBEDO = df_out(df_in(tint) * (e * l * s * v_f * v_i * k * 0.35));
+	ALBEDO = df_out(df_in(tint) * (e * l * s * v_f * v_i * k * 0.17));
 }

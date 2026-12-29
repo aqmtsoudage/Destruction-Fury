@@ -14,6 +14,8 @@
 // finies (deux évaluations de plus), seulement là où la tôle a bougé.
 // Les plis (bruit en crêtes) ne sont calculés que si le shader définit DENT_WRINKLES : les pièces
 // à maillage grossier (poignées, calandre) suivent la forme d'ensemble sans eux.
+// L'enfoncement voulu est réduit et saturé une seule fois, somme faite (dent_limit) : bosses et tassement ne s'ajoutent
+// plus sans limite, et le bloc moteur (core_a, core_b) est un noyau rigide que rien ne traverse.
 // Le processeur n'a rien à recalculer : un choc ne fait qu'ajouter ou creuser une bosse.
 
 uniform vec4 dent_c[24];                               // centre (m), w = rayon (m)
@@ -27,6 +29,13 @@ uniform float roof_front = 100.0; // traverse du pare-brise, hors caisse par dé
 uniform float roof_x = 0.0;                            // toit parti de côté (m)
 uniform vec3 dent_lim = vec3(0.5, 0.5, 1.2);           // déplacement maximal (m)
 uniform vec4 bend = vec4(0.0);                         // châssis : creux au milieu (m), banane latérale (m), nez qui pique (m), queue qui pique (m)
+uniform vec2 crush_k = vec2(1.0);                       // tassement affiché / crush (zone élargie des avants courts)
+uniform vec4 dent_gain = vec4(1.0, 1.0, 1.0, 9.0);      // part de l'enfoncement gardée : avant, arrière, flancs ; w = limite des flancs (m)
+uniform vec4 dent_cap = vec4(9.0, 9.0, -9.0, 0.0);     // limite tout au bout, avant et arrière (m) ; longerons : écart au milieu, hauteur
+uniform vec4 posts = vec4(99.0);                       // z des montants (bords des portes)
+uniform vec4 core_a = vec4(0.0);                       // bloc moteur rigide : coin bas ; w = z de la cloison derrière lui
+uniform vec4 core_b = vec4(0.0);                       // coin haut ; w = 1 moteur devant, -1 derrière, 0 aucun
+uniform vec4 core_r = vec4(0.0);                       // recul du bloc (m), pivot (rad) ; tassement plus fort d'un côté, devant et derrière
 uniform vec3 dent_wr = vec3(4.0, 1.0, 0.0);            // plis : fréquence (1/m), force (0 : aucun), second niveau (0 ou 1)
 
 varying float v_dmg;    // tôle abîmée (0 à 1,5) : rayures, écaillage
@@ -52,8 +61,69 @@ float dr(vec3 p) {
 	return 1.0 - abs(2.0 * dn(p) - 1.0);
 }
 
+// Presque linéaire au début, puis vers c sans jamais l'atteindre : chaque choc enfonce moins que le précédent.
+float dent_sat(float x, float c) {
+	float q = x * x / (c * c);
+	return x / sqrt(sqrt(1.0 + q * q));
+}
+
+// m : enfoncement voulu (bosses et tassement additionnés), w : plis, bourrelets, ailes gonflées. Seul l'enfoncement est
+// réduit et saturé (dent_gain, dent_cap), un peu plus tôt sur les longerons et les montants. Devant le bloc moteur, la tôle
+// s'arrête avant lui ; le bloc recule et pivote d'un seul tenant (core_r). Transitions progressives partout.
+// Même calcul : _limit dans car_damage.gd, chLim et chLimA dans le jeu web.
+vec3 dent_limit(vec3 p, vec3 m, vec3 w) {
+	float hl = crush_g.w;
+	bool front = p.z > 0.0;
+	float t = front ? clamp((p.z - crush_g.x) / (hl - crush_g.x), 0.0, 1.0) : clamp((crush_g.y - p.z) / (hl + crush_g.y), 0.0, 1.0);
+	float cap = front ? dent_cap.x : dent_cap.y;
+	vec4 q = 1.0 - smoothstep(0.06, 0.22, abs(vec4(p.z) - posts));
+	float post = 1.0 - 0.35 * max(max(q.x, q.y), max(q.z, q.w));
+	float rail = 1.0 - 0.3 * (1.0 - smoothstep(0.03, 0.2, abs(abs(p.x) - dent_cap.z))) * (1.0 - smoothstep(0.08, 0.25, abs(p.y - dent_cap.w)));
+	m.x *= dent_gain.z * post;
+	m.z *= mix(dent_gain.y, dent_gain.x, smoothstep(-0.5, 0.5, p.z)) * rail;
+	float cx = dent_gain.w * post;
+	if (core_b.w == 0.0) {
+		return vec3(dent_sat(m.x, cx), m.y, dent_sat(m.z, (0.05 + cap * t) * rail)) + w;
+	}
+	vec3 c = 0.5 * (core_a.xyz + core_b.xyz);
+	vec3 h = max(max(core_a.xyz - p, p - core_b.xyz), 0.0);      // distance au bloc, par axe
+	float sg = core_b.w;
+	float r = core_r.x + core_r.y * (p.x - c.x);
+	float ri = (front ? 1.0 : -1.0) == sg ? max(r, 0.0) : 0.0;
+	float o = front ? p.z - core_b.z : core_a.z - p.z;           // place devant le bloc
+	float up = p.y - core_b.y;
+	// Colonne du bloc : le bout ne peut pas reculer plus que cette place, et tout ce qui est derrière lui en proportion.
+	float kx = smoothstep(-0.5, 0.0, o);      // devant lui, presque toute la largeur : les grands panneaux plats ne le coupent pas
+	float wv = (1.0 - smoothstep(0.45 * kx, 0.3 + 0.65 * kx, h.x)) * (1.0 - smoothstep(0.4 * kx, 0.25 + 0.65 * kx, core_a.y - p.y));
+	float cn = mix(cap, min(cap, ri + 0.85 * max((front ? hl - core_b.z : hl + core_a.z) - 0.09, 0.0)), wv * (1.0 - smoothstep(0.1, 0.5, up)));
+	float k = smoothstep(0.0, 0.15, o);
+	wv *= 1.0 - smoothstep(0.2 * k, 0.08 + 0.37 * k, up);
+	float cz = 0.05 + cn * t;
+	cz = mix(cz, min(cz, ri + 0.85 * max(o - 0.09, 0.0)) * (0.75 + 0.25 * sin(p.x * 6.5 + p.y * 4.1 + 1.0)), wv) * rail + 0.002;
+	m.z = dent_sat(m.z, cz);
+	w.z = mix(w.z, dent_sat(w.z, 0.6 * max(o - 0.08 + ri - abs(m.z), 0.0) + 0.001), wv);
+	// Flanc du bloc.
+	float wx = (1.0 - smoothstep(0.0, 0.15, h.y)) * (1.0 - smoothstep(0.0, 0.15, h.z));
+	m.x = dent_sat(m.x, mix(cx, min(cx, 0.78 * h.x), wx) + 0.002);
+	w.x = mix(w.x, dent_sat(w.x, 0.6 * max(h.x - abs(m.x), 0.0) + 0.001), wx);
+	// Dessus du bloc : le capot se plie, il ne descend pas dedans.
+	vec3 d = m + w;
+	float z = p.z + d.z;
+	float wt = (1.0 - smoothstep(0.0, 0.2, h.x)) * (1.0 - smoothstep(0.0, 0.2, max(max(core_a.z - z, z - core_b.z), 0.0))) * smoothstep(-0.05, 0.0, up);
+	if (d.y < 0.0) {
+		d.y = mix(d.y, dent_sat(d.y, 0.7 * max(up, 0.0) + 0.002), wt);
+	}
+	// Dans le bloc : mouvement rigide ; derrière lui, l'arbre et les accessoires se tassent jusqu'à la cloison.
+	float a = (p.z - core_a.w) * sg;
+	float l = sg > 0.0 ? core_a.z - core_a.w : core_a.w - core_b.z;
+	h.z = max(max(sg > 0.0 ? p.z - core_b.z : core_a.z - p.z, -a), 0.0);
+	return mix(d, vec3(sg * core_r.y * (p.z - c.z), 0.0, -sg * r) * clamp(a / max(l, 0.01), 0.0, 1.0), 1.0 - smoothstep(0.0, 0.03, length(h)));
+}
+
 vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 	vec3 d = vec3(0.0);
+	vec3 w = vec3(0.0);
+	float nz = min(dent_wr.y, 1.0);      // plis coupés : bruits coupés aussi, comme sur le processeur
 	// En tonneau, réserver les bosses locales du dessus au pavillon. La baie suit le cadre.
 	// Le verre et sa coque doivent suivre le même déplacement linéaire entre les montants.
 	float pane = crush.z > 0.0 ? smoothstep(roof_front - 0.32, roof_front, p.z) : 0.0;
@@ -72,7 +142,7 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		q.x *= mix(1.0, mix(0.72, 0.5, smoothstep(0.6, 1.2, R)), an.z);   // de face ou d'arrière : large en travers, toute la largeur pour un gros choc
 		q.z *= mix(1.0, mix(0.72, 0.36, smoothstep(0.5, 1.1, R)), sw);   // de côté : long dans le sens de la caisse, toute la longueur du flanc pour un gros choc
 		float r2 = dot(q, q);
-		if (r2 > R * R * 2.9) {
+		if (r2 > R * R * 3.65) {
 			continue;
 		}
 		float r = sqrt(r2);
@@ -109,16 +179,17 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 			wr += ((dn(qq * 0.6 + 9.0) - 0.5) * 0.35 + (dr(qq * 1.9 + 9.0) - 0.5) * 0.45) * dent_wr.y * f * (1.0 - ring);
 		}
 #endif
-		vec3 local_dent = v.xyz * f + vn * (min(a, 0.3) * (0.7 * wr * (ring + 0.25 * f) - rim * (0.18 + 0.1 * dn(u * 5.0 + v.w))));
 		// Sous le plancher, le châssis cède moins que la tôle : il ne recule qu'au gros choc, assez pour que le bas de
 		// caisse ne le traverse pas ; tenu aux essieux, il plie au point d'impact (même formule dans car_damage.gd).
 		float lo = 1.0;
-		float depth = a * f;
+		float depth = a * f * dent_gain.z;
 		if (sw > 0.0 && p.y < frame_y + 0.25) {
 			float e = crush_h.y + sign(v.x) * p.x;
-			lo = mix(1.0, depth > 1e-3 ? min(1.0, max(depth - max(e - 0.1, 0.0), 0.45 * max(depth - 0.1, 0.0)) / depth) * (1.0 - 0.8 * smoothstep(0.2, 0.8, abs(p.z - c.z) / crush_g.w)) : 0.0, sw * (1.0 - smoothstep(frame_y, frame_y + 0.25, p.y)));
+			lo = mix(1.0, min(1.0, max(depth - max(e - 0.1, 0.0), 0.45 * max(depth - 0.1, 0.0)) / max(depth, 0.01)) * (1.0 - 0.8 * smoothstep(0.2, 0.8, abs(p.z - c.z) / crush_g.w)), sw * (1.0 - smoothstep(frame_y, frame_y + 0.25, p.y)));
 		}
-		d += lo * local_dent * (vn.y < -0.9 ? panel : 1.0);
+		lo *= vn.y < -0.9 ? panel : 1.0;
+		d += lo * v.xyz * f;
+		w += vec3(0.35 + 0.64 * smoothstep(0.4, 0.6, a), 1.0, 0.5) * lo * vn * (min(a, 0.3) * (0.7 * wr * (ring + 0.25 * f) - rim * (0.23 + 0.1 * nz * (dn(u * 5.0 + v.w) - 0.5))));
 		// Même un petit creux écaille le vernis (rayures dès 2 cm) : sinon un choc léger ne se lit pas.
 		// Sur une grande cloche de côté, la peinture n'est abîmée qu'autour du point d'impact.
 		float sp = s * (1.0 + 0.5 * max(sw, sz) * smoothstep(0.45, 1.0, R));
@@ -130,53 +201,60 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 	// Zones de déformation : la tôle se tasse vers le centre, le dessus se plie en toit.
 	float hl = crush_g.w;
 	if (crush.x > 0.0 && p.z > crush_g.x) {
-		float k = crush.x;
-		float rg = dn(vec3(p.x * 2.4, p.y * 2.4, 1.7)) - 0.5;
+		float k = crush.x * crush_k.x * (1.0 + core_r.z * clamp(p.x / crush_h.y, -1.0, 1.0));
+		float rg = nz * (dn(vec3(p.x * 2.4, p.y * 2.4, 1.7)) - 0.5);
 		float t = clamp((p.z - crush_g.x) / (hl - crush_g.x), 0.0, 1.0);
 		float tt = clamp(t * (1.0 + 0.3 * rg), 0.0, 1.0);         // le front de la zone avance de façon irrégulière
 		float fold = (1.0 - abs(2.0 * tt - 0.9) / 1.1) * smoothstep(0.0, 0.12, tt);
 		float top = smoothstep(crush_g.z - 0.2, crush_g.z + 0.02, p.y);
 		float sd = smoothstep(crush_h.y * 0.55, crush_h.y * 0.92, abs(p.x));
-		d.z -= k * t * (1.0 + 0.16 * rg);                        // bout déchiqueté
-		d.y += k * 0.45 * fold * top * (0.8 + 0.5 * (dn(vec3(p.x * 2.2, 3.3, 0.7)) - 0.5));
-		d.x += sign(p.x) * k * 0.28 * sin(3.1416 * tt) * sd * (0.6 + 0.9 * dn(vec3(tt * 5.0, p.y * 4.0, 2.2)));
+		d.z -= k * t;
+		w.y += k * t * (0.08 - 0.17 * abs(sin(p.x * 3.3 + 0.7)) + 0.03 * sin(p.x * 11.0 + p.y * 3.0));      // pare-chocs et traverses se tordent
+		w.z -= k * t * 0.2 * rg;                                // bout déchiqueté
+		w.y += k * 0.45 * fold * top * (0.8 + 0.5 * nz * (dn(vec3(p.x * 2.2, 3.3, 0.7)) - 0.5));
+		w.x += sign(p.x) * k * 0.28 * sin(3.1416 * tt) * sd * (1.05 + 0.9 * nz * (dn(vec3(tt * 5.0, p.y * 4.0, 2.2)) - 0.5));
 #ifdef DENT_WRINKLES
 		if (dent_wr.y > 0.0) {
 			// Plis en travers du capot (arêtes tous les 30 cm environ) et froissement de la tôle.
 			float pl = abs(fract(tt * 3.2 + 0.35 * rg + p.x * 0.4) - 0.5) * 2.0;
-			d.y += k * 0.16 * (pl - 0.5) * fold * top * dent_wr.y;
-			d.z += k * 0.05 * (pl - 0.5) * fold * dent_wr.y;
+			w.y += k * 0.16 * (pl - 0.5) * fold * top * dent_wr.y;
+			w.z += k * 0.05 * (pl - 0.5) * fold * dent_wr.y;
 			vec3 qc = vec3(p.x, p.y, tt * 3.0) * dent_wr.x * 0.9;
-			d.z += k * 0.07 * (dr(qc + 4.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y;
-			d.y += k * 0.04 * (dr(qc * 1.9 + 8.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y * dent_wr.z;
+			w.z += k * 0.07 * (dr(qc + 4.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y;
+			w.y += k * 0.04 * (dr(qc * 1.9 + 8.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y * dent_wr.z;
 		}
 #endif
 		dm += k * t * 1.5;
 		cr += k * sin(3.1416 * tt) * 4.0;
 	}
 	if (crush.y > 0.0 && p.z < crush_g.y) {
-		float k = crush.y;
-		float rg = dn(vec3(p.x * 2.4, p.y * 2.4, 5.9)) - 0.5;
+		float k = crush.y * crush_k.y * (1.0 + core_r.w * clamp(p.x / crush_h.y, -1.0, 1.0));
+		float rg = nz * (dn(vec3(p.x * 2.4, p.y * 2.4, 5.9)) - 0.5);
 		float t = clamp((crush_g.y - p.z) / (hl + crush_g.y), 0.0, 1.0);
 		float tt = clamp(t * (1.0 + 0.3 * rg), 0.0, 1.0);
 		float fold = (1.0 - abs(2.0 * tt - 0.9) / 1.1) * smoothstep(0.0, 0.12, tt);
 		float top = smoothstep(crush_g.z - 0.2, crush_g.z + 0.02, p.y);
 		float sd = smoothstep(crush_h.y * 0.55, crush_h.y * 0.92, abs(p.x));
-		d.z += k * t * (1.0 + 0.16 * rg);
-		d.y += k * 0.4 * fold * top * (0.8 + 0.5 * (dn(vec3(p.x * 2.2, 7.3, 4.1)) - 0.5));
-		d.x += sign(p.x) * k * 0.26 * sin(3.1416 * tt) * sd * (0.6 + 0.9 * dn(vec3(tt * 5.0, p.y * 4.0, 8.2)));
+		d.z += k * t;
+		w.y += k * t * (0.08 - 0.17 * abs(sin(p.x * 3.3 + 2.0)) + 0.03 * sin(p.x * 11.0 + p.y * 3.0));
+		w.z += k * t * 0.2 * rg;
+		w.y += k * 0.4 * fold * top * (0.8 + 0.5 * nz * (dn(vec3(p.x * 2.2, 7.3, 4.1)) - 0.5));
+		w.x += sign(p.x) * k * 0.26 * sin(3.1416 * tt) * sd * (1.05 + 0.9 * nz * (dn(vec3(tt * 5.0, p.y * 4.0, 8.2)) - 0.5));
 #ifdef DENT_WRINKLES
 		if (dent_wr.y > 0.0) {
 			float pl = abs(fract(tt * 3.2 + 0.35 * rg + p.x * 0.4 + 0.5) - 0.5) * 2.0;
-			d.y += k * 0.16 * (pl - 0.5) * fold * top * dent_wr.y;
-			d.z -= k * 0.05 * (pl - 0.5) * fold * dent_wr.y;
+			w.y += k * 0.16 * (pl - 0.5) * fold * top * dent_wr.y;
+			w.z -= k * 0.05 * (pl - 0.5) * fold * dent_wr.y;
 			vec3 qc = vec3(p.x, p.y, tt * 3.0) * dent_wr.x * 0.9;
-			d.z -= k * 0.07 * (dr(qc + 14.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y;
-			d.y += k * 0.04 * (dr(qc * 1.9 + 18.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y * dent_wr.z;
+			w.z -= k * 0.07 * (dr(qc + 14.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y;
+			w.y += k * 0.04 * (dr(qc * 1.9 + 18.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y * dent_wr.z;
 		}
 #endif
 		dm += k * t * 1.5;
 		cr += k * sin(3.1416 * tt) * 4.0;
+	}
+	if (dent_n > 0 || crush.x + crush.y > 0.0) {
+		d = dent_limit(p, d, w);
 	}
 	// Toit écrasé : seulement au-dessus de la ceinture et le long de l'habitacle.
 	if (crush.z > 0.0 && p.y > crush_g.z) {
@@ -186,7 +264,7 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		// Le panneau de toit s'affaisse entre les montants : creux au milieu, bords moins enfoncés.
 		float mid = 1.0 - smoothstep(0.0, crush_h.y * 0.9, abs(p.x));
 		d.y -= crush.z * mix(pow(k, 1.3) + 0.45 * mid * k * k, k, pane);
-		d.x += roof_x * k + (1.0 - pane) * sign(p.x) * (1.0 - mid) * crush.z * 0.3 * sin(3.1416 * k) * (0.7 + 0.6 * dn(vec3(p.z * 2.0, 1.1, 6.4)));
+		d.x += roof_x * k + (1.0 - pane) * sign(p.x) * (1.0 - mid) * crush.z * 0.3 * sin(3.1416 * k) * (1.0 + 0.6 * nz * (dn(vec3(p.z * 2.0, 1.1, 6.4)) - 0.5));
 #ifdef DENT_WRINKLES
 		if (dent_wr.y > 0.0) {
 			// Le toit se plisse : arêtes en travers et en long, qui suivent l'écrasement.

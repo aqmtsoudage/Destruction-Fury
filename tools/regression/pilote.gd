@@ -90,7 +90,10 @@ func _car(id: String, arena: Node3D, pal: Array, k: int) -> bool:
 			tris += (parts[n].mesh.surface_get_array_index_len(0)) / 3
 			if not car.interior.has(parts[n]):
 				_ko("%s : %s hors de l'habitacle, visible en vue cockpit" % [id, n])
-			if parts[n].material_override != load("res://scripts/vehicle/car_pilot.gd")._mat(0 if n == "tissu" else 1):
+			var mat: Material = load("res://scripts/vehicle/car_pilot.gd")._mat(0 if n == "tissu" else 1)
+			if car.damage._m.has("mur"):      # retenu sous la tôle : la matière pliée de l'habitacle, une seule par voiture
+				mat = car.damage._part_mat(mat, false, false, true)
+			if parts[n].material_override != mat:
 				_ko("%s : matière de %s non partagée" % [id, n])
 		if tris != TRIS:
 			_ko("%s : %d triangles au lieu de %d" % [id, tris, TRIS])
@@ -106,8 +109,10 @@ func _car(id: String, arena: Node3D, pal: Array, k: int) -> bool:
 	if k < 2:
 		car.set_interior_visible(true)
 		for n in car.model.find_children("int__*", "MeshInstance3D", true, false):
-			if n.visible:
-				_ko("%s : %s visible en vue cockpit" % [id, n.name])
+			# habitacle modelé en vue cockpit (clé hab) : les garnitures de porte du véhicule restent, elles seules
+			var door: bool = load("res://scripts/data/vehicle_types.gd").TYPES[id].has("hab") and String(n.name).contains("int__porte")
+			if n.visible != door:
+				_ko("%s : %s %s en vue cockpit" % [id, n.name, "visible" if n.visible else "caché"])
 		car.set_interior_visible(false)
 	car.free()
 	if ref and ref.get_ref() != null:

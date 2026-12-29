@@ -330,7 +330,7 @@ func _show_garage() -> void:
 	car.is_player = true
 	var liv := Livery.player(game_mode, player_car)
 	car.setup(player_car, arena, Shop.color(liv["base"]), game_mode)
-	Livery.apply(car, liv, SaveGame.cust(game_mode)["num"])
+	Livery.apply(car, liv, SaveGame.cust(game_mode)["num"], false)
 	ShopKit.build(car, Livery.player_kit(game_mode), liv)
 	car.hold = true
 	add_child(car)
@@ -465,7 +465,7 @@ func _start_match() -> void:
 	add_child(cam)
 	cam.make_current()
 	# La vue choisie est gardée d'un match à l'autre (clé « cam » du jeu web).
-	cam.mode = 0 if no_save else clampi(int(SaveGame.pref("cam")), 0, 3)
+	cam.mode = 0 if no_save else clampi(int(SaveGame.pref("cam")), 0, 4)
 	_cam_mode = cam.mode
 	player.set_interior_visible(cam.mode == 3)
 
@@ -683,8 +683,14 @@ func _build_environment() -> void:
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY      # pas de recalcul de ses reflets (inutiles) à chaque image
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
+	if arena != null and arena.kind == Arena.DOME:
+		# Salle fermée : rien dehors, fond noir, aucun ciel (ni dessiné, ni chargé : weather.gd _bind_sky). Un ciel
+		# laissé dans l'Environment serait encore dessiné derrière le brouillard (fond blanc, ses photos manquant).
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color.BLACK
+	else:
+		env.background_mode = Environment.BG_SKY
+		env.sky = sky
 	# Hémisphère du jeu web : couleur ambiante + deux lumières (weather.gd). Pas de reflets du
 	# ciel : comme l'envMap du jeu web, ils viennent de la sonde (Reflections), et pas pour tous.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -734,6 +740,20 @@ func apply_quality() -> void:
 	# Les reflets du ciel ne servent pas (voir Reflections) : le plus petit calcul possible.
 	if e and e.sky:
 		e.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	# Finition de l'image (pendant de PFX du jeu web) : halo des lumières vives et contraste d'une pellicule. Réglage
+	# « Finition » (fi) : activé d'origine en High et xHigh sur ordinateur, coupé sur téléphone, en rendu
+	# Compatibilité et en Low et Standard, où le joueur peut l'activer lui-même.
+	if e:
+		var fin := Quality.value("fi") == 1
+		e.glow_enabled = fin
+		e.adjustment_enabled = fin
+		if fin:
+			e.glow_intensity = 0.35
+			e.glow_bloom = 0.0
+			e.glow_hdr_threshold = 1.0
+			e.glow_hdr_scale = 2.0
+			e.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+			e.adjustment_contrast = 1.05
 	if weather == null:
 		return
 	# Reflets (envMap du jeu web) : cube peint ou capture de l'arène selon le réglage, recréés

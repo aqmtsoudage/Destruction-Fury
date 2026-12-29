@@ -5,7 +5,7 @@ extends Node3D
 ##   particules… Le décor (gradins, toits, plafond du Dôme…) n'en reçoit pas. Godot en donnerait
 ##   à tous les matériaux avec les reflets du ciel : ils sont coupés dans l'Environment (main.gd)
 ##   et seule la sonde d'ici en donne, à tout sauf au décor (calque 4).
-## - « Simples » (rf 0) : le cube peint à la main (Backdrop.env_cube), une boîte vue de
+## - « Simples » (rf 0) : la bande de l'arène (Backdrop.arena_cube), une boîte vue de
 ##   l'intérieur par la sonde, loin sous l'arène (la caméra ne la voit jamais).
 ## - « Nets » / « Ultra » (rf 1 et 2) : l'arène capturée une fois depuis (0, 8, 0) (7 au Dôme),
 ##   sans les voitures ni les particules (calque 2) (envCap du jeu web). main.gd la recrée, donc
@@ -17,9 +17,11 @@ const L_ENV := 1 << 19     # calque 20 : boîte du cube peint (vue seulement par
 const DEPTH := 2000.0      # profondeur de la boîte du cube peint sous l'arène
 
 var probe: ReflectionProbe
-## Cube des reflets « Simples » (photo du ciel ou cube peint du Dôme), lu directement par les
+## Cube des reflets « Simples » (bande de l'arène), lu directement par les
 ## shaders des voitures quand le moteur ne fait pas de reflets (car_env.gdshaderinc).
 static var env_tex: Cubemap
+static var _live: ReflectionProbe
+static var _gain := 1.0    # voir follow
 
 
 func _init(arena: Arena, cube: Cubemap) -> void:
@@ -31,10 +33,12 @@ func _init(arena: Arena, cube: Cubemap) -> void:
 	probe = ReflectionProbe.new()
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-	probe.reflection_mask = 0xFFFFF & ~(L_DECOR | L_ENV | Arena.NEAR_LAYER)
+	probe.reflection_mask = 0xFFFFF & ~(L_DECOR | L_ENV | Arena.NEAR_LAYER | CarMirrors.L_FIN)
 	probe.blend_distance = 4.0
 	probe.position = Vector3(0.0, y, 0.0)
 	if Quality.value("rf") >= 1:
+		if arena.decor != null:
+			arena.decor.roof_hold()      # la photo se prend toit entier
 		probe.size = sz
 		probe.cull_mask = 0xFFFFF & ~(L_CARS | L_ENV)
 		probe.max_distance = 900.0
@@ -61,6 +65,15 @@ func _init(arena: Arena, cube: Cubemap) -> void:
 		box.position = Vector3(0.0, y - DEPTH, 0.0)
 		add_child(box)
 	add_child(probe)
+	_live = probe
+	probe.intensity = _gain
+
+
+## La sonde, capturée une seule fois, suit la lumière du ciel (g : gain par couleur, voir Weather._set_hemi).
+static func follow(g: Vector3) -> void:
+	_gain = g.x * 0.2126 + g.y * 0.7152 + g.z * 0.0722
+	if is_instance_valid(_live):
+		_live.intensity = _gain
 
 
 ## 1 si les voitures doivent faire leurs reflets elles-mêmes (rendu Compatibilité : navigateur et
@@ -89,7 +102,9 @@ static func tag(main: Node, arena: Arena) -> void:
 
 
 static func _set_layers(n: Node, l: int) -> void:
-	if n is VisualInstance3D:
+	if n is VisualInstance3D and (n as VisualInstance3D).layers != CarMirrors.L_CKPIT:      # habitacle : gardé hors des miroirs
+		if n.name == &"Cailloux":
+			l = CarMirrors.L_FIN      # décor aussi, mais absent des miroirs du cockpit
 		(n as VisualInstance3D).layers = l | (Arena.NEAR_LAYER if l == L_DECOR and n.get_meta("pres", false) else 0)
 	for ch in n.get_children():
 		_set_layers(ch, l)

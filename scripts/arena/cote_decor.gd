@@ -14,6 +14,7 @@ var _mat: ShaderMaterial               # pièces à une face
 var _mat_ds: ShaderMaterial            # toiles et oyats : deux faces
 var _sea: ShaderMaterial
 var _ocean: MeshInstance3D
+var vague: CoteVague          # la grande vague du tsunami
 var _calm: ArrayMesh          # nappe de la mer calme
 var _wave: ArrayMesh          # nappe du tsunami : zone inondée comprise, plus fine au large
 var _sun_c := Color(1.5, 1.14, 0.72)    # dernier réglage de Weather (appliqué dès que les matériaux existent)
@@ -39,6 +40,10 @@ func _ready() -> void:
 	for m: ShaderMaterial in [_mat, _mat_ds]:
 		m.set_shader_parameter("pub", pub)
 		m.set_shader_parameter("hq", Quality.level() >= 1)
+		m.set_shader_parameter("hq2", Quality.hq())
+		if Quality.level() >= 1 and not Quality._phone():      # téléphones : roche calculée, aucune image de plus
+			m.set_shader_parameter("scan", true)
+			m.set_shader_parameter("roche", load("res://assets/textures/falaise1k.webp"))
 	_build_meshes()
 	_build_sea()
 	set_light(_sun_c, _light_c, _gust)
@@ -46,7 +51,7 @@ func _ready() -> void:
 
 ## Matériaux qui affichent le ciel (Weather leur donne ses photos) : l'océan le reflète.
 func sky_materials() -> Array[ShaderMaterial]:
-	return [_sea] if _sea else []
+	return [_sea, vague.mat, vague.mist] if _sea else []
 
 
 ## Lumière reçue par l'eau (Weather) : sun = couleur du soleil sur l'eau,
@@ -56,25 +61,27 @@ func set_light(sun: Color, light: Color, gust: float) -> void:
 	_light_c = light
 	_gust = gust
 	if _sea:
-		_sea.set_shader_parameter("sun_col", Vector3(sun.r, sun.g, sun.b))
-		_sea.set_shader_parameter("light", Vector3(light.r, light.g, light.b))
+		for m: ShaderMaterial in [_sea, vague.mat, vague.mist]:
+			m.set_shader_parameter("sun_col", Vector3(sun.r, sun.g, sun.b))
+			m.set_shader_parameter("light", Vector3(light.r, light.g, light.b))
 	for m: ShaderMaterial in [_mat, _mat_ds]:
 		if m:
 			m.set_shader_parameter("gust", gust)
 
 
-## Tsunami (Tsunami.state) : niveaux devant et derrière le front, position du front, crête ; f = écume (0 à 1), r = queue du
-## reflux (m de chemin).
-## L'océan et le sol (film d'eau sur le sable) reçoivent les mêmes valeurs.
-func set_tsunami(v: Vector4, f: float, r: float) -> void:
+## Tsunami (s : Tsunami.state) : l'océan et le sol (film d'eau sur le sable) reçoivent les niveaux devant et derrière le
+## front, sa position, le bourrelet de la nappe et l'écume ; la grande vague avance avec lui (CoteVague).
+func set_tsunami(s: PackedFloat32Array) -> void:
 	if _ocean:
-		_ocean.mesh = _wave if v.z < 9000.0 else _calm
+		_ocean.mesh = _wave if s[3] < 9000.0 else _calm
 	for m: ShaderMaterial in [_sea, arena.ground_mat]:
 		if m:
-			m.set_shader_parameter("tsu", v)
-			m.set_shader_parameter("tsu_f", f)
+			m.set_shader_parameter("tsu", Vector4(s[1], s[2], s[3], s[4]))
+			m.set_shader_parameter("tsu_f", s[5])
+			m.set_shader_parameter("tsu_h", s[7] * (1.0 - 0.38 * smoothstep(2.3, 6.5, s[8])) * (1.0 - smoothstep(56.0, 88.0, -s[3])))       # l'ombre suit la vague sur la plage
 	if _sea:
-		_sea.set_shader_parameter("tsu_r", r)
+		_sea.set_shader_parameter("tsu_r", s[6])
+		vague.update(s)
 
 
 ## Rivage et carte du fond (bloc 2 du fichier) : donnés à l'océan.
@@ -246,7 +253,7 @@ func _flood_sheet(xs: PackedFloat32Array, zs: PackedFloat32Array) -> ArrayMesh:
 			var d := minf(Tsunami.depth(e), (4.0 - sd) * 0.35)           # au-delà de l'enceinte, l'eau s'arrête à 4 m
 			var t := z - CoteData.shore_z(x)
 			if t < 0.0:
-				d = minf(d, lerpf(float(CoteData.TSU[2]), float(CoteData.TSU[10]), smoothstep(72.5, 88.5, x)) - h + 0.3 * t)      # la mer prend le relais
+				d = minf(d, float(CoteData.TSU[2]) - h + 0.3 * t)      # la mer prend le relais
 			pos[k].y = h
 			fl[k] = Vector2(maxf(d, -0.5), Tsunami.path(x, z))
 	var v := PackedVector3Array()
@@ -329,3 +336,5 @@ func _build_sea() -> void:
 	mi.material_override = _sea
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	vague = CoteVague.new(arena)
+	add_child(vague)

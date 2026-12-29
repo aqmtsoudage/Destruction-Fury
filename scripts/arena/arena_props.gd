@@ -30,6 +30,21 @@ const FURN := {
 		["c", 0.22, 0.04, 0.0, 0.0, 1.86, 0.0, 0x4a3a22], ["c", 0.11, 0.14, 0.0, 0.0, 1.94, 0.0, 0x4a3a22]]},
 	"pumpkin": {"h": Vector3(0.28, 0.2, 0.28), "m": 6.0, "r": 0.3, "cyl": true, "burst": Color(0.88, 0.45, 0.11, 1.0), "parts": [
 		["c", 0.28, 0.36, 0.0, 0.0, 0.2, 0.0, 0xe0741c], ["c", 0.03, 0.1, 0.0, 0.0, 0.42, 0.0, 0x3d5a22]]},
+	# Champ de maïs : bidon de lait galvanisé, sac de grain en jute (éclate au-delà de 6 m/s), brouette.
+	"churn": {"h": Vector3(0.18, 0.34, 0.18), "m": 12.0, "r": 0.2, "cyl": true, "parts": [
+		["c", 0.17, 0.5, 0.0, 0.0, 0.25, 0.0, 0x9aa0a4], ["c", 0.11, 0.14, 0.0, 0.0, 0.57, 0.0, 0x8e9498],
+		["c", 0.15, 0.04, 0.0, 0.0, 0.66, 0.0, 0xaab0b4], ["b", 0.03, 0.1, 0.06, 0.17, 0.5, 0.0, 0x6e7478],
+		["b", 0.03, 0.1, 0.06, -0.17, 0.5, 0.0, 0x6e7478]]},
+	"sack": {"h": Vector3(0.38, 0.14, 0.21), "m": 25.0, "r": 0.4, "cyl": false, "burst": Color(0.78, 0.66, 0.42, 1.0), "bv": 6.0, "parts": [
+		["b", 0.7, 0.24, 0.42, 0.0, 0.12, 0.0, 0x9a7e52], ["b", 0.5, 0.06, 0.34, 0.0, 0.26, 0.0, 0xa88c5e],
+		["b", 0.1, 0.16, 0.2, 0.4, 0.13, 0.0, 0x7a6240], ["b", 0.04, 0.25, 0.43, -0.12, 0.12, 0.0, 0x6e5838]]},
+	"barrow": {"h": Vector3(0.33, 0.36, 0.68), "m": 16.0, "r": 0.5, "cyl": false, "parts": [
+		["b", 0.44, 0.12, 0.58, 0.0, 0.4, 0.02, 0x35604a], ["b", 0.62, 0.16, 0.8, 0.0, 0.54, 0.02, 0x3d6a4a],
+		["b", 0.66, 0.03, 0.84, 0.0, 0.635, 0.02, 0x2f5238], ["h", 0.2, 0.09, 0.0, 0.0, 0.2, 0.6, 0x1c1c1e],
+		["h", 0.08, 0.1, 0.0, 0.0, 0.2, 0.6, 0x8a8e92], ["b", 0.03, 0.2, 0.03, 0.07, 0.29, 0.6, 0x2a2a2c],
+		["b", 0.03, 0.2, 0.03, -0.07, 0.29, 0.6, 0x2a2a2c], ["b", 0.17, 0.03, 0.26, 0.0, 0.385, 0.5, 0x2a2a2c],
+		["b", 0.04, 0.04, 1.3, 0.27, 0.36, -0.32, 0x7a5a38], ["b", 0.04, 0.04, 1.3, -0.27, 0.36, -0.32, 0x7a5a38],
+		["b", 0.04, 0.34, 0.04, 0.25, 0.17, -0.3, 0x2a2a2c], ["b", 0.04, 0.34, 0.04, -0.25, 0.17, -0.3, 0x2a2a2c]]},
 	# Stade : pneu couché et barrière de chantier légère (rail à bandes rouges et blanches).
 	"tire": {"h": Vector3(0.34, 0.11, 0.34), "m": 9.0, "r": 0.36, "cyl": true, "parts": [
 		["c", 0.34, 0.22, 0.0, 0.0, 0.11, 0.0, 0x1a1918], ["c", 0.19, 0.225, 0.0, 0.0, 0.11, 0.0, 0x3a3836]]},
@@ -70,6 +85,40 @@ const FURN := {
 		["b", 0.03, 0.4, 0.03, -0.24, 0.22, -0.36, 0x7d8489], ["b", 0.04, 0.1, 0.1, 0.22, 0.05, 0.4, 0x1e1e20],
 		["b", 0.04, 0.1, 0.1, -0.22, 0.05, 0.4, 0x1e1e20], ["b", 0.04, 0.1, 0.1, 0.24, 0.05, -0.36, 0x1e1e20],
 		["b", 0.04, 0.1, 0.1, -0.24, 0.05, -0.36, 0x1e1e20]]},
+	# Casse auto : fût rouillé, siège de voiture déposé, bidon d'essence (léger : il part loin).
+	"drum": {"h": Vector3(0.29, 0.445, 0.29), "m": 18.0, "r": 0.31, "cyl": true, "parts": [
+		["c", 0.29, 0.88, 0.0, 0.0, 0.44, 0.0, 0x7a4326], ["c", 0.3, 0.045, 0.0, 0.0, 0.3, 0.0, 0x4d2d1c],
+		["c", 0.3, 0.045, 0.0, 0.0, 0.6, 0.0, 0x4d2d1c], ["c", 0.25, 0.012, 0.0, 0.0, 0.884, 0.0, 0x35241c]]},
+	"seat": {"h": Vector3(0.26, 0.56, 0.27), "m": 14.0, "r": 0.38, "cyl": false, "parts": [
+		["b", 0.5, 0.14, 0.5, 0.0, 0.3, 0.02, 0x4a3326], ["b", 0.5, 0.62, 0.13, 0.0, 0.66, -0.2, 0x4a3326],
+		["b", 0.26, 0.17, 0.1, 0.0, 1.03, -0.2, 0x3a2820], ["b", 0.42, 0.18, 0.36, 0.0, 0.16, 0.02, 0x1c1c1e],
+		["b", 0.05, 0.05, 0.5, 0.2, 0.045, 0.02, 0x2a2a2c], ["b", 0.05, 0.05, 0.5, -0.2, 0.045, 0.02, 0x2a2a2c]]},
+	"jerry": {"h": Vector3(0.175, 0.25, 0.09), "m": 4.0, "r": 0.2, "cyl": false, "parts": [
+		["b", 0.35, 0.44, 0.17, 0.0, 0.22, 0.0, 0x8a2a1c], ["b", 0.2, 0.035, 0.05, -0.03, 0.475, 0.0, 0x6e2016],
+		["c", 0.03, 0.06, 0.0, 0.12, 0.47, 0.0, 0x1e1e1e]]},
+	# Parking : bac roulant, séparateur de voie en plastique, panneau sur pied lesté.
+	"wbin": {"h": Vector3(0.3, 0.53, 0.37), "m": 13.0, "r": 0.42, "cyl": false, "parts": [
+		["b", 0.56, 0.86, 0.66, 0.0, 0.57, 0.03, 0x2f5a3a], ["b", 0.6, 0.06, 0.74, 0.0, 1.03, 0.02, 0x244a2e],
+		["b", 0.5, 0.04, 0.06, 0.0, 1.0, -0.38, 0x244a2e], ["h", 0.1, 0.06, 0.0, 0.25, 0.1, -0.27, 0x18181a],
+		["h", 0.1, 0.06, 0.0, -0.25, 0.1, -0.27, 0x18181a], ["b", 0.5, 0.05, 0.05, 0.0, 0.1, -0.27, 0x3a3a3c],
+		["b", 0.08, 0.14, 0.08, 0.2, 0.07, 0.28, 0x244a2e], ["b", 0.08, 0.14, 0.08, -0.2, 0.07, 0.28, 0x244a2e]]},
+	"sepa": {"h": Vector3(0.5, 0.3, 0.2), "m": 9.0, "r": 0.5, "cyl": false, "parts": [
+		["b", 1.0, 0.18, 0.4, 0.0, 0.09, 0.0, 0xc8321e], ["b", 0.96, 0.42, 0.24, 0.0, 0.39, 0.0, 0xc8321e],
+		["b", 0.98, 0.1, 0.26, 0.0, 0.42, 0.0, 0xf0ece2]]},
+	"sign": {"h": Vector3(0.3, 0.9, 0.25), "m": 9.0, "r": 0.32, "cyl": false, "parts": [
+		["b", 0.5, 0.06, 0.5, 0.0, 0.03, 0.0, 0x1e1e20], ["b", 0.05, 1.7, 0.05, 0.0, 0.88, 0.0, 0x8a8e92],
+		["b", 0.6, 0.6, 0.03, 0.0, 1.5, 0.03, 0xf2efe6], ["b", 0.5, 0.5, 0.035, 0.0, 1.5, 0.032, 0x1f4fa0]]},
+	# City : chevalet de trottoir (cadre en bois, ardoise, traits de craie, aucune inscription) et jardinière en bois au buis taillé.
+	"aboard": {"h": Vector3(0.3, 0.52, 0.13), "m": 6.0, "r": 0.34, "cyl": false, "parts": [
+		["b", 0.58, 0.86, 0.035, 0.0, 0.57, 0.09, 0x7a5a38], ["b", 0.58, 0.86, 0.035, 0.0, 0.57, -0.09, 0x7a5a38],
+		["b", 0.58, 0.04, 0.2, 0.0, 1.01, 0.0, 0x6a4c2e], ["b", 0.48, 0.66, 0.012, 0.0, 0.6, 0.112, 0x20262a],
+		["b", 0.3, 0.03, 0.006, 0.0, 0.8, 0.121, 0xe8e4d8], ["b", 0.36, 0.02, 0.006, 0.0, 0.68, 0.121, 0xd8d2c4],
+		["b", 0.24, 0.02, 0.006, -0.05, 0.6, 0.121, 0xd8d2c4], ["b", 0.3, 0.02, 0.006, 0.02, 0.52, 0.121, 0xd8d2c4],
+		["b", 0.48, 0.66, 0.012, 0.0, 0.6, -0.112, 0x20262a]]},
+	"planter": {"h": Vector3(0.47, 0.5, 0.24), "m": 28.0, "r": 0.5, "cyl": false, "parts": [
+		["b", 0.9, 0.42, 0.44, 0.0, 0.25, 0.0, 0x6e4a2c], ["b", 0.94, 0.05, 0.48, 0.0, 0.47, 0.0, 0x5a3c24],
+		["b", 0.06, 0.05, 0.4, 0.36, 0.025, 0.0, 0x3a2a1c], ["b", 0.06, 0.05, 0.4, -0.36, 0.025, 0.0, 0x3a2a1c],
+		["b", 0.82, 0.36, 0.36, 0.0, 0.67, 0.0, 0x2f5a2a], ["b", 0.6, 0.16, 0.26, 0.0, 0.92, 0.0, 0x3a6a30]]},
 	"chair": {"h": Vector3(0.22, 0.43, 0.22), "m": 4.0, "r": 0.28, "cyl": false, "parts": [
 		["b", 0.4, 0.04, 0.4, 0.0, 0.45, 0.0, 0xb03a2e], ["b", 0.4, 0.4, 0.04, 0.0, 0.66, -0.19, 0xb03a2e],
 		["b", 0.03, 0.44, 0.03, 0.17, 0.22, 0.17, 0x333333], ["b", 0.03, 0.44, 0.03, -0.17, 0.22, 0.17, 0x333333],
@@ -397,6 +446,51 @@ static func stade_extras(xq: bool) -> Array:
 	return E
 
 
+## Casse auto : fûts, bidons, pneus, palettes et sièges en plus selon les réglages. Mêmes listes que casseExtras dans
+## docs/index.html : part du réglage « Décors », puis une série en xHigh. Posés au pied des murs et au bout des piles.
+static func casse_extras(xq: bool) -> Array:
+	if xq:
+		return [
+			["tire", -60.0, 37.2, 0.0], ["tire", -59.2, 37.7, 0.0], ["tire", -59.8, 38.1, 0.0], ["tire", 60.0, -37.2, 0.0],
+			["tire", 59.2, -37.7, 0.0], ["tire", 59.8, -38.1, 0.0], ["drum", 0.7, 24.4, 0.0], ["barrel", -0.5, 24.8, 0.0],
+			["jerry", 1.5, 25.2, 0.3], ["drum", -0.7, -24.4, 0.0], ["barrel", 0.5, -24.8, 0.0], ["jerry", -1.5, -25.2, 3.442],
+			["seat", -62.3, 23.0, 1.2], ["seat", 62.2, -24.5, -1.9], ["pallet", -20.0, 43.1, 0.0], ["pallet", 20.0, -43.1, 0.0]]
+	return [
+		["drum", -13.8, 15.3, 0.0], ["drum", -13.2, 16.3, 0.0], ["barrel", -14.7, 16.4, 0.0], ["jerry", -12.5, 15.0, 0.6],
+		["drum", 13.8, -15.3, 0.0], ["drum", 13.2, -16.3, 0.0], ["barrel", 14.7, -16.4, 0.0], ["jerry", 12.5, -15.0, 3.742],
+		["tire", 60.0, 38.0, 0.0], ["tire", 60.8, 38.5, 0.0], ["tire", 60.2, 38.9, 0.0], ["tire", -60.0, -38.0, 0.0],
+		["tire", -60.8, -38.5, 0.0], ["tire", -60.2, -38.9, 0.0], ["pallet", 30.0, -42.8, 0.1], ["pallet", 31.7, -42.5, -0.25],
+		["pallet", -30.0, 42.8, 3.242], ["pallet", -31.7, 42.5, 2.892], ["seat", -58.3, 17.8, 2.2], ["seat", -57.5, 19.2, 2.7],
+		["seat", 29.5, 36.4, -0.4], ["seat", 30.4, 35.0, 0.3], ["barrel", 62.4, -9.6, 0.0], ["drum", 62.9, -8.5, 0.0],
+		["drum", 61.9, -8.3, 0.0], ["jerry", 61.2, -9.9, 1.1], ["jerry", 62.6, 9.0, -0.4], ["pallet", 62.3, 10.5, 0.25],
+		["seat", 61.1, 8.6, -1.9], ["drum", -62.6, -6.6, 0.0], ["drum", -62.9, -5.5, 0.0], ["barrel", -61.8, -5.8, 0.0],
+		["tire", -62.6, 5.9, 0.0], ["tire", -61.8, 6.4, 0.0], ["tire", -62.4, 6.8, 0.0], ["drum", -6.5, 42.9, 0.0],
+		["drum", -5.5, 43.4, 0.0], ["jerry", -4.6, 42.6, 0.9], ["pallet", -8.5, 43.2, 0.15], ["tire", 8.0, -43.5, 0.0],
+		["tire", 8.8, -43.0, 0.0], ["tire", 8.2, -42.6, 0.0], ["seat", 5.6, -43.2, 0.2]]
+
+
+## Parking : palettes, caisses et bacs de l'aire de livraison, barrières devant les épaves, séparateurs de l'accès ouest,
+## panneaux, potelets du portail. Mêmes listes que parkingExtras dans docs/index.html.
+static func parking_extras(xq: bool) -> Array:
+	if xq:
+		return [
+			["crate", 20.0, -43.4, 0.1], ["crate", 21.0, -43.1, -0.2], ["crate", 20.4, -42.2, 0.4], ["pallet", -40.0, 43.2, 0.2],
+			["pallet", -41.6, 43.0, -0.1], ["wbin", 30.0, 43.4, 0.0], ["wbin", 31.1, 43.3, 0.0], ["sepa", 40.0, 43.0, 0.15],
+			["sepa", 41.2, 43.1, -0.1], ["sepa", 42.4, 42.9, 0.08], ["sepa", 43.6, 43.0, 0.0], ["sign", -20.0, 43.2, 0.0],
+			["sign", 45.0, -43.2, 3.142]]
+	return [
+		["pallet", 62.0, -2.2, 0.05], ["pallet", 63.6, -2.0, -0.1], ["pallet", 62.6, 1.9, 0.2], ["crate", 65.2, -3.4, 0.2],
+		["crate", 65.9, -2.4, -0.3], ["crate", 65.0, 2.8, 0.1], ["crate", 66.0, 3.7, 0.5], ["wbin", 67.4, -4.9, 1.571],
+		["wbin", 67.5, 4.9, 1.571], ["cbar", 28.55, 11.0, 0.0], ["cbar", -48.35, 25.7, 0.0], ["cbar", -45.05, 25.9, 0.0],
+		["cbar", -28.55, -10.9, 0.0], ["cbar", 48.35, -25.7, 0.0], ["cbar", 18.65, -25.9, 0.0], ["sepa", -67.6, -15.0, 1.571],
+		["sepa", -67.6, -13.9, 1.571], ["sepa", -67.6, -12.8, 1.571], ["sepa", -67.6, -11.7, 1.571], ["sepa", -67.6, -10.6, 1.571],
+		["sepa", -67.6, -9.5, 1.571], ["sepa", -67.6, -8.4, 1.571], ["sepa", -67.6, -7.3, 1.571], ["wbin", 15.3, 25.7, 0.0],
+		["wbin", -15.3, -25.7, 3.142], ["wbin", 51.7, -25.7, 3.142], ["wbin", -51.7, 25.7, 0.0], ["wbin", -5.0, -43.3, 3.142],
+		["wbin", -3.8, -43.4, 3.142], ["sign", -66.3, -17.3, 1.571], ["sign", -66.3, -4.9, 1.571], ["sign", 59.2, -7.5, -1.571],
+		["sign", 59.2, 7.5, -1.571], ["sign", 30.6, 10.7, 0.0], ["sign", -30.6, -10.6, 3.142], ["bollard", 68.9, -3.0, 0.0],
+		["bollard", 68.9, -1.5, 0.0], ["bollard", 68.9, 0.0, 0.0], ["bollard", 68.9, 1.5, 0.0], ["bollard", 68.9, 3.0, 0.0]]
+
+
 ## Garde une part f d'une liste, toujours les mêmes éléments (comme le jeu web).
 static func _thin(E: Array, f: float) -> Array:
 	var out: Array = []
@@ -450,9 +544,13 @@ static func placements(kind: int, all := false) -> Array:
 			L.append_array(VolcanData.PROPS_XQ)
 		return L
 	if kind == Arena.CITY:
-		# Mobilier du quartier : liste générée par tools/gen_city.py (la même sur le Web).
+		# Mobilier du quartier : listes générées par tools/gen_city.py (les mêmes sur le Web) : toujours, la part du
+		# réglage « Décors », puis xHigh.
 		for e: Array in CityData.PROPS:
 			L.append([e[0], e[1], e[2], e[3]])
+		L.append_array(_thin(CityData.PROPS_DC, dc))
+		if xq:
+			L.append_array(CityData.PROPS_XQ)
 		return L
 	# Bottes de chaque côté des tremplins (toutes les arènes).
 	for r in ramps:
@@ -478,6 +576,9 @@ static func placements(kind: int, all := false) -> Array:
 				L.append(["cart", sh[0] + dx, sh[1], PI * 0.5])
 		for c in ParkingZone.CARTS:
 			L.append(["cart", c[0], c[1], c[2]])
+		L.append_array(_thin(parking_extras(false), dc))
+		if xq:
+			L.append_array(parking_extras(true))
 		return L
 	if kind == Arena.CASSE:
 		for i in 8:
@@ -486,6 +587,9 @@ static func placements(kind: int, all := false) -> Array:
 		for sx in [-1.0, 1.0]:
 			for k in 4:
 				L.append(["bale", sx * (8.5 + k * 1.7), -sx * 32.3, 0.0])
+		L.append_array(_thin(casse_extras(false), dc))
+		if xq:
+			L.append_array(casse_extras(true))
 		return L
 	if kind == Arena.CLAIRIERE:
 		for i in 10:

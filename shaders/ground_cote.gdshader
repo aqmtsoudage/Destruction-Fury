@@ -3,7 +3,7 @@
 // - macro : teintes de la peinture du sol (tools/gen_ground.py, paint_cote) : plage ferme, sable sec, laisses,
 //   traces, roche stratifiée ; les traces du match s'y ajoutent (GroundMarks) ;
 // - méso : rides de vent là où le sable est meuble (canal B de ground_rt), fondues avant de passer sous le pixel ;
-// - micro : grain procédural, reflets de quartz en High et xHigh ;
+// - micro : sable en relief (inc/sable.gdshaderinc) ; grain procédural sur la roche et en Low ; reflets de quartz en High et xHigh ;
 // - rivage : sable humide plus sombre et lisse (il reflète le soleil bas), nappe d'eau qui monte et redescend avec
 //   le niveau de la mer (inc/cote_mer.gdshaderinc, la même que l'océan).
 // Traces de roues : rut_tex est la carte de profondeur que lit aussi la physique (GroundMarks.rut_at, 1 octet =
@@ -31,6 +31,7 @@ uniform vec3 key_dir = vec3(-0.879, 0.242, -0.410);   // vers le soleil (CoteDat
 uniform vec2 g_origin = vec2(112.0, 74.0);
 uniform vec2 g_size = vec2(224.0, 148.0);
 uniform bool hq = true;
+uniform bool pbr = false;                     // image de sable chargée (réglage Textures)
 uniform vec3 tint = vec3(0.70, 0.67, 0.62);   // albédo du sable (la peinture est celle du sable en plein jour)
 
 const vec2 WIND = vec2(0.45, 0.893);          // vent du large (gen_cote_decor.WIND)
@@ -56,6 +57,8 @@ vec3 srgb_lin(vec3 c) {
 	return mix(pow(c * 0.9478672986 + 0.0521327014, vec3(2.4)), c * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045))));
 }
 float rut(vec2 p) { return texture(rut_tex, (p + g_origin) / g_size).r * 0.255; }
+
+#include "res://shaders/inc/sable.gdshaderinc"
 
 void fragment() {
 	vec2 p0 = wp.xz;
@@ -121,26 +124,46 @@ void fragment() {
 	vec4 rt = textureGrad(ground_rt, uvg, gdx, gdy);
 	float rock = rt.g, loose = rt.b * (1.0 - rock);
 
-	// ---- grain : chaque octave fondue avant de passer sous le pixel
-	float f1 = 1.0 - smoothstep(0.35, 0.9, fp * 38.0), f2 = 1.0 - smoothstep(0.35, 0.9, fp * 9.0);
-	float g = (vn2(p * 2.1 + 4.0) - 0.5) * 0.06;
+	// ---- sable en relief ; le grain calculé ne reste que sur la roche
 	vec2 gn = vec2(0.0);
-	if (f2 > 0.0) {
-		float g2 = vn2(p * 9.0);
-		g += (g2 - 0.5) * 0.07 * f2;
-		gn = vec2(g2 - vn2(p * 9.0 + vec2(0.3, 0.0)), g2 - vn2(p * 9.0 + vec2(0.0, 0.3))) * 0.3 * f2;
-		if (f1 > 0.0) {
-			g += (vn2(p * 38.0) - 0.5) * 0.18 * f1;
+	float ks = 0.0;
+	if (pbr) {
+		ks = 1.0 - smoothstep(0.15, 0.55, rock);
+		float kw = ks * intact * smoothstep(0.03, 0.3, wp.y);
+		if (macro_on > 0.5) {
+			// Sable soufflé par endroits, tassé ailleurs.
+			vec2 mq = sab_mac(p);
+			c *= 1.0 + 0.26 * mq.x * ks;
+			kw *= 1.0 - 0.65 * smoothstep(-0.02, 0.24, mq.y);
+		}
+		if (kw > 0.01) {
+			vec4 sb = sable(p, cv, kw, ddx, ddy, key_dir);
+			c *= (1.0 + 0.6 * sb.z) * (1.0 - 0.45 * sb.w);
+			gn = sb.xy * 1.15;
 		}
 	}
-	c *= 1.0 + g * mix(1.0, 1.6, rock);
+	// ---- grain : chaque octave fondue avant de passer sous le pixel
+	if (ks < 0.99) {
+		float f1 = 1.0 - smoothstep(0.35, 0.9, fp * 38.0), f2 = 1.0 - smoothstep(0.35, 0.9, fp * 9.0);
+		float g = (vn2(p * 2.1 + 4.0) - 0.5) * 0.06;
+		if (f2 > 0.0) {
+			float g2 = vn2(p * 9.0);
+			g += (g2 - 0.5) * 0.07 * f2;
+			gn += vec2(g2 - vn2(p * 9.0 + vec2(0.3, 0.0)), g2 - vn2(p * 9.0 + vec2(0.0, 0.3))) * 0.3 * f2 * (1.0 - ks);
+			if (f1 > 0.0) {
+				g += (vn2(p * 38.0) - 0.5) * 0.18 * f1;
+			}
+		}
+		c *= 1.0 + g * mix(1.0, 1.6, rock) * (1.0 - ks);
+	}
 
 	// ---- rides de vent sur le sable meuble
 	float fw = max(abs(dot(ddx, WIND)), abs(dot(ddy, WIND)));
-	// Par plaques : le vent ne ride pas tout le sable de la même façon.
-	float rm = smoothstep(0.3, 0.7, loose) * intact * (1.0 - smoothstep(0.2, 0.45, fw * RIP * 0.159)) * (0.35 + 0.65 * smoothstep(0.3, 0.7, vn2(p * 0.07 + 11.0)));
+	// Seulement sans l'image du sable : le scan porte son propre relief (les deux ensemble dessinaient une grille).
+	float rm = smoothstep(0.3, 0.7, loose) * intact * (1.0 - smoothstep(0.07, 0.2, fw * RIP * 0.159)) * (1.0 - ks);
 	float rsl = 0.0;
 	if (rm > 0.0) {
+		rm *= 0.35 + 0.65 * smoothstep(0.3, 0.7, vn2(p * 0.07 + 11.0));      // par plaques
 		float rs = dot(p, WIND) + (vn2(p * 0.23 + 5.0) - 0.5) * 1.6 + (vn2(p * 0.9 + 2.0) - 0.5) * 0.25;
 		float ph = rs * RIP;
 		rsl = cos(ph + 0.6 * sin(ph)) * (1.0 + 0.6 * cos(ph)) * 0.10 * rm;
@@ -148,7 +171,7 @@ void fragment() {
 	}
 
 	// ---- rivage : sable humide, film d'eau, fond sous la mer
-	float lvl = sea_level(p0.x, TIME) + tsu_at(shore_z(p0.x) - p0.y, p0.x).x;       // tsunami : le film d'eau suit la vague
+	float lvl = sea_level(p0.x, TIME) + tsu_at(shore_z(p0.x) - p0.y).x;       // tsunami : le film d'eau suit la vague
 	float up = wp.y - d - lvl;                               // hauteur au-dessus de l'eau (le fond d'une trace se noie d'abord)
 	float damp = (1.0 - smoothstep(0.03, 0.34, wp.y)) * (1.0 - rock * 0.5);
 	float film = 1.0 - smoothstep(0.0, 0.085, up);          // nappe qui vient de se retirer
@@ -160,6 +183,11 @@ void fragment() {
 	c *= 1.0 + 0.1 * clamp(length(gd) * 2.0, 0.0, 1.0) * (1.0 - pack) + 0.12 * berm;
 	c *= 1.0 - (rut_steps > 0 ? 0.14 : 0.3) * smoothstep(0.0, 0.08, dm);
 	c *= 1.0 - 0.65 * sh;
+	if (tsu_h > 0.0) {
+		// Ombre de la grande vague, couchée sur le sable devant elle (soleil bas, derrière l'eau).
+		float q = tsu.z - shore_z(p0.x) + p0.y;
+		c *= mix(vec3(1.0), vec3(0.46, 0.53, 0.62), smoothstep(-6.0, 0.0, q) * (1.0 - smoothstep(0.55 * tsu_h, 1.7 * tsu_h, q)) * (1.0 - smoothstep(40.0, 76.0, p0.x)));
+	}
 
 	ALBEDO = df_out(c * tint);
 	float rf = mix(rt.r, 0.7, damp * 0.75);

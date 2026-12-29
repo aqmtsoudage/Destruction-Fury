@@ -691,9 +691,13 @@ def build_corners(D):
 
 
 def build_skyline(D):
-    """Ville au loin : tours sombres aux fenêtres allumées, plus hautes et plus serrées vers le couchant."""
+    """Ville au loin : tours de logements et de bureaux aux fenêtres allumées, plus hautes et plus serrées vers le
+    couchant. Une sur deux porte un étage en retrait ou un édicule : le toit n'est plus une arête droite.
+    La teinte de chaque face retire d'avance la lumière des projecteurs de l'aire (le « soleil » du jeu, qui n'a
+    rien à éclairer à 300 m) : la face ne garde que le ciel et la lueur du couchant."""
     r = D.rng
     n = 84
+    ls = (P.SUN[0] / math.hypot(*P.SUN), P.SUN[2] / math.hypot(*P.SUN))
     for i in range(n):
         a = (i + r.uniform(-.3, .3)) / n * math.tau
         west = max(0.0, -math.cos(a))
@@ -708,15 +712,50 @@ def build_skyline(D):
         D.box("bm", (x, Y0 + h / 2, z), (w, h, dp), yaw, (g, g * 1.05, g * 1.25))
         fx, fz = math.sin(yaw), math.cos(yaw)
         tile = (4 + (i % 2), 2)
+        q = random.Random(9100 + i)                   # tirages à part : la place des tours ne bouge pas
+        bay = 3.2 if i % 2 else 4.6                   # largeur d'une travée (bureaux, logements) : la tuile en porte 8 ou 6
+        nb = 8 if i % 2 else 6
+        kt = q.uniform(.72, 1.0) * (1.0 if i % 2 else .55)      # le béton clair des logements, plus retenu que le verre
+        hue = q.choice(((.95, .97, 1.0), (1.0, .98, .94), (.9, .95, 1.0)))
+
+        def tint(sx, sz):
+            c = (kt / (1.0 + 6.0 * max(0.0, sx * ls[0] + sz * ls[1]))) ** (1 / 2.2)
+            return (c * hue[0], c * hue[1], c * hue[2])
+
+        def facade(px, py, pz, sx, sz, ww, hh, th=1.0):
+            """Une face : autant de travées que sa largeur en contient ; au-delà d'une tuile, deux panneaux côte à côte."""
+            nt = max(2, round(ww / bay))
+            parts = [nt] if nt <= nb else [nt // 2, nt - nt // 2]
+            u = -ww / 2
+            for m in parts:
+                pw = ww * m / nt
+                c = u + pw / 2
+                D.quad((px + sz * c, py, pz - sx * c), math.atan2(sx, sz), pw * .995, hh * .995, tile, tint(sx, sz), m / nb, th)
+                u += pw
+
+        faces = []
         for sx, sz, ww, off in ((fx, fz, w, dp / 2), (fz, -fx, dp, w / 2)):
             if sx * -x + sz * -z < 0:
                 sx, sz = -sx, -sz
+            faces.append((sx, sz, ww, off))
             reps = max(1, int(round(h / 34.0)))
             for k in range(reps):
-                D.quad((x + sx * (off + .1), Y0 + h * (k + .5) / reps, z + sz * (off + .1)), math.atan2(sx, sz), ww * .995, h / reps * .995, tile, (.42, .45, .55))
+                facade(x + sx * (off + .1), Y0 + h * (k + .5) / reps, z + sz * (off + .1), sx, sz, ww, h / reps)
+        top = Y0 + h
+        if q.random() < .5:
+            # Étage en retrait, poussé vers l'aire : ses deux faces visibles portent la même façade.
+            u, ch = q.uniform(.5, .74), 34.0 / (11 if i % 2 else 12) * q.randint(2, 5)
+            (ax, az, aw, ao), (bx, bz, bwd, bo) = faces
+            cx, cz = x + (ax * ao + bx * bo) * (1 - u) * .6, z + (az * ao + bz * bo) * (1 - u) * .6
+            D.box("bm", (cx, top + ch / 2, cz), (w * u, ch, dp * u), yaw, (g, g * 1.05, g * 1.25))
+            for sx, sz, ww, off in faces:
+                facade(cx + sx * (off * u + .1), top + ch / 2, cz + sz * (off * u + .1), sx, sz, ww * u, ch, ch / 34.0)
+            top += ch
+        elif q.random() < .6:
+            D.box("bm", (x + q.uniform(-.2, .2) * w, top + 1.6, z + q.uniform(-.2, .2) * dp), (q.uniform(4.0, 8.0), 3.2, q.uniform(4.0, 7.0)), yaw, (g * .8, g * .84, g))
         if r.random() < .25:
-            D.beam("bs", (x, Y0 + h, z), (x, Y0 + h + r.uniform(6, 14), z), .3, DARK)
-            D.box("bg", (x, Y0 + h + 14.2, z), (.6, .6, .6), 0.0, (1.0, .25, .15))
+            D.beam("bs", (x, top, z), (x, top + r.uniform(6, 14), z), .3, DARK)
+            D.box("bg", (x, top + 14.2, z), (.6, .6, .6), 0.0, (1.0, .25, .15))
 
 
 def build_decor():

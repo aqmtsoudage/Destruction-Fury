@@ -2,14 +2,16 @@
 // au vent. Lumière calculée au sommet, sans celle du moteur : ciel, sol, appoint, soleil filtré par les houppiers et lumière qui
 // traverse la feuille à contre-jour. Mêmes formules que boFeu dans docs/index.html.
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, world_vertex_coords;
+render_mode unshaded, cull_disabled, shadows_disabled, world_vertex_coords, alpha_to_coverage;
 #include "res://shaders/inc/bois.gdshaderinc"
+global uniform float df_a2c;       // 1 : découpe répartie sur les échantillons du MSAA (Quality.a2c)
 
 uniform sampler2D image : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 ag = vec3(0.1, 0.12, 0.05);     // lumière renvoyée par le sol : couleur x force
 uniform vec3 fi = vec3(0.1);                  // appoint : couleur x force
 uniform vec3 fd = vec3(0.0, 1.0, 0.0);        // vers l'appoint
 uniform bool toile = false;                   // panneaux et bannières
+uniform bool olive = false;                   // au-delà de Low : feuilles olive d'un vrai sous-bois, pas émeraude
 uniform float loin = 0.0;                     // herbes et fougères : s'effacent à cette distance (m), 0 : jamais
 
 varying vec3 v_c;
@@ -49,8 +51,15 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(image, UV);
-	if (c.a < mix(0.5, 0.26, smoothstep(12.0, 110.0, v_d))) {
-		discard;
+	// Découpe sur un pixel, répartie sur les échantillons du MSAA (feuillage du jeu web).
+	ALPHA = c.a;
+	float th = mix(0.5, 0.26, smoothstep(12.0, 110.0, v_d));
+	ALPHA_SCISSOR_THRESHOLD = df_a2c > 0.5 ? 0.06 : th;      // sinon découpe franche au bord
+	ALPHA_ANTIALIASING_EDGE = th - 0.06;
+	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
+	vec3 a = df_in(c.rgb);
+	if (olive) {
+		a = mix(vec3(dot(a, vec3(0.3, 0.6, 0.1))), a, 0.72) * vec3(1.12, 1.0, 0.86);
 	}
-	ALBEDO = df_out(df_in(c.rgb) * v_c);
+	ALBEDO = df_out(a * v_c);
 }

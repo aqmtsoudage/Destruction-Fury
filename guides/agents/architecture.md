@@ -9,7 +9,7 @@ project.godot, export_presets.cfg   projet Godot et préréglages d'export (macO
 scenes/main.tscn                     scène principale
 scripts/main.gd                      boucle de match, apparition des véhicules
 scripts/core/                        Controls, Sound, Net (autoloads), Quality, SaveGame, warmup, render_adapt, diag, reflections
-scripts/vehicle/                     car.gd (physique), car_damage.gd (dégâts), car_lot.gd et car_lod.gd (pièces réunies, version de loin), body_mesh.gd, wheel_mesh.gd, car_cockpit.gd, car_pilot.gd (pilote commun et sa tenue), livery*.gd, kits
+scripts/vehicle/                     car.gd (physique), car_damage.gd (dégâts), car_lot.gd et car_lod.gd (pièces réunies, version de loin), body_mesh.gd, wheel_mesh.gd, car_cockpit.gd, car_arms.gd (volant, mains et bras de la vue cockpit), car_mirrors.gd (miroirs vivants des rétroviseurs), car_pilot.gd (pilote commun et sa tenue), livery*.gd, kits
 scripts/arena/                       arènes : terrain, décor, objets renversables, fond de paysage, météo, herbe, maïs, grange, lointain du Champ de maïs, plan et décor de l'Alaska (alaska_data.gd, alaska_decor.gd), décor, océan et tsunami de Pacific Fury (cote_decor.gd, tsunami.gd), plan et décor des bois (bois_data.gd, bois_decor.gd ; shaders/bois_*.gdshader), plan et décor du Réveil du Volcan (volcan_data.gd, volcan_decor.gd), ses effondrements (volcan_pits.gd) et ses bombes de lave (volcan_bombs.gd)
 scripts/ai/ai_driver.gd              IA des adversaires
 scripts/modes/nawak.gd               mode Nawak (objets bonus)
@@ -21,8 +21,8 @@ assets/arenas/                       terrains .tres et peinture du sol : GÉNÉR
 assets/textures, sounds, fonts, ui   textures (dont damage/), sons, polices, aperçus des arènes
 docs/index.html                      jeu web complet
 docs/veh/std/, docs/veh/xq/         paquets DFV1 individuels par véhicule, source des .glb Godot
-tools/                               générateurs Python, tests, conversion des véhicules, préparation de l'export Web
-tools/blender/                       scripts Blender (textures, ciels, véhicules, cockpit) et PROMPTS.md (modules de travail)
+tools/                               générateurs Python, tests, conversion des véhicules (dfv_to_glb.py, peau de caisse veh_mur.py), préparation de l'export Web
+tools/blender/                       scripts Blender (textures, ciels, véhicules, cockpit) et PROMPTS.md (modules de travail, dont prompts/vehicule-de-reference.md : niveau et attendus d'un véhicule)
 ```
 
 ## Ressources indépendantes

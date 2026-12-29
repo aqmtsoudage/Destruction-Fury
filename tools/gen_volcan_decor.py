@@ -24,9 +24,11 @@ Sorties :
 
 Format « VCD1 » (petit-boutiste) : magie, uint16 nombre de blocs. Bloc : uint8 type (0 maillage, 1 modèle répété, 2 ruban
 de lave, 3 particules), uint8 décalage (unité = 1 / 2^décalage m), uint8 qualité mini, uint8 qualité maxi, uint8
-drapeaux (1 : deux faces, 2 : voûte et dessus du tunnel, cachés quand la caméra passe au-dessus), 3 octets nuls, uint32
+drapeaux (1 : deux faces, 2 : voûte et dessus du tunnel, cachés quand la caméra passe au-dessus, 4 : sur téléphone, le jeu
+web lit le bloc comme en Standard au plus), 3 octets nuls, uint32
 sommets, uint32 indices, uint32 instances.
-    type 0 et 1 : sommets de 16 octets (int16 x, y, z ; int8 normale ; uint8 prise au vent ; uint8 r, v, b sRGB ; uint8 matière ;
+    type 0 et 1 : sommets de 16 octets (int16 x, y, z ; int8 normale ; uint8 prise au vent (basalte, matière 1 : place en
+                  travers du pan, 0 et 255 sur ses deux arêtes ; sur une tête cassée, 0 au bord et 255 au centre ; 255 sur une tête plate ; 128 ailleurs) ; uint8 r, v, b sRGB ; uint8 matière ;
                   uint8 lumière chaude cuite ; uint8 numéro au hasard de la pièce), indices uint16 (trigonométrique), puis
                   instances de 12 octets (int16 x, y, z au 1/32 m ; uint8 cap ; uint8 échelle xz / 32 ; uint8 échelle y / 32 ;
                   uint8 teinte ; uint8 qualité mini ; un octet nul) ;
@@ -516,8 +518,12 @@ def lava(shift=5):
 BASE_COL = C(74, 69, 72)
 
 
-def column(m, x, z, y0, y1, r, seed, out=None, lean=(0, 0), col=None, seg=1, cap=True):
-    """Colonne de basalte : prisme à cinq ou six pans irréguliers ; seuls les pans tournés vers out sont dessinés."""
+def column(m, x, z, y0, y1, r, seed, out=None, lean=(0, 0), col=None, seg=1, cap=True, fine=False):
+    """Colonne de basalte : prisme à cinq ou six pans irréguliers ; seuls les pans tournés vers out sont dessinés. La prise au
+    vent des pans vaut 0 sur une arête et 1 sur l'autre : le shader y lit l'écart à l'arête (arêtes arrondies, creux entre
+    deux colonnes). fine : sommet cassé (une part de la tête, coupée par une corde brisée, est tombée de 0,3 à 1 m ; les
+    deux têtes penchent chacune de leur côté) et têtes en éventail autour de leur centre (prise au vent 1 au centre, 0 au
+    bord). Le prisme lui-même est le même dans les deux cas."""
     lr = np.random.default_rng(seed)
     ns = 6 if lr.random() < .72 else 5
     an = (np.arange(ns) + lr.uniform(-.16, .16, ns)) / ns * 2 * np.pi + lr.uniform(0, 1.05)
@@ -528,30 +534,76 @@ def column(m, x, z, y0, y1, r, seed, out=None, lean=(0, 0), col=None, seg=1, cap
     hh = np.linspace(0, 1, seg + 1)
     off = lambda t: np.array([lean[0] * t * t, lean[1] * t * t])
     tilt = lr.uniform(-.14, .14, 2)
+    # Têtes : (sommets du bord dans l'ordre, hauteur, pente) ; low[i] : le pan i monte jusqu'à la tête tombée.
+    heads, low, mid = [(list(range(ns)), y1, tilt)], np.zeros(ns, bool), None
+    fr = np.random.default_rng(seed * 7 + 5)
+    if fine and cap and y1 - y0 > 1.4 and fr.random() < .58:
+        a, span = int(fr.integers(ns)), int(fr.integers(2, 4))
+        sc = min(1.0, (y1 - y0 - .9) / 2.0)
+        drop = fr.uniform(.3, 1.0) * sc
+        kb = [(a + q) % ns for q in range(span + 1)]
+        ka = [(a + span + q) % ns for q in range(ns - span + 1)]
+        e0, e1 = np.array([px[kb[0]], pz[kb[0]]]), np.array([px[kb[-1]], pz[kb[-1]]])
+        cb = np.array([px[kb].mean(), pz[kb].mean()])
+        mid = (e0 + e1) / 2 + ((e0 + e1) / 2 - cb) * fr.uniform(.0, .45)      # corde brisée, vers la tête restée en place
+        tb = tilt + fr.uniform(-.2, .2, 2) * sc                              # l'écart de pente reste sous la chute : la cassure ne se croise pas
+        heads = [(ka, y1, tilt), (kb, y1 - drop - tb[0] * mid[0] - tb[1] * mid[1] + tilt[0] * mid[0] + tilt[1] * mid[1], tb)]
+        for q in range(span):
+            low[kb[q]] = True
+    top = lambda q, h: h[1] + h[2][0] * px[q] + h[2][1] * pz[q]
     for i in range(ns):
         j = (i + 1) % ns
         mx, mz = (px[i] + px[j]) / 2, (pz[i] + pz[j]) / 2
         nn = np.array([mx, 0, mz]) / math.hypot(mx, mz)
         if out is not None and nn[0] * out[0] + nn[2] * out[1] < -.25:
             continue
-        v, c, w = [], [], []
+        v, c = [], []
+        hd = heads[1] if low[i] else heads[0]
         for t in hh:
             o = off(t)
             for q in (i, j):
                 yy = y0 + (y1 - y0) * t + (tilt[0] * px[q] + tilt[1] * pz[q] if t == 1 else 0)
+                if t == 1 and fine:
+                    yy = top(q, hd)
                 v.append((x + o[0] + px[q], yy, z + o[1] + pz[q]))
                 c.append(base * (.50 + .5 * min(1.0, (yy - y0) / 4.5 + .1)))
         for q in range(seg):
-            m.add(v[q * 2:q * 2 + 4], nn, c[q * 2:q * 2 + 4], [[0, 1, 2], [1, 3, 2]], 0, BAS)
-        del w
-    if cap:
+            m.add(v[q * 2:q * 2 + 4], nn, c[q * 2:q * 2 + 4], [[0, 1, 2], [1, 3, 2]], [0, 1, 0, 1], BAS)
+    if cap and not fine:
         o = off(1)
         v = [(x + o[0] + px[q], y1 + tilt[0] * px[q] + tilt[1] * pz[q], z + o[1] + pz[q]) for q in range(ns)]
-        m.add(v, np.array([-tilt[0], 1, -tilt[1]]), base * .80 + C(5, 4, 4), [[0, q, q + 1] for q in range(1, ns - 1)], 0, BAS)
+        m.add(v, np.array([-tilt[0], 1, -tilt[1]]), base * .80 + C(5, 4, 4), [[0, q, q + 1] for q in range(1, ns - 1)], 1, BAS)
+    elif cap:
+        o = off(1)
+        for hi, hd in enumerate(heads):
+            rim = [(px[q], top(q, hd), pz[q]) for q in hd[0]]
+            if mid is not None:
+                rim.append((mid[0], hd[1] + hd[2][0] * mid[0] + hd[2][1] * mid[1], mid[1]))
+            rim = np.array(rim)
+            ce = rim.mean(0) + [0, fr.uniform(-.04, .07), 0]
+            v = np.concatenate([rim, [ce]]) + [x + o[0], 0, z + o[1]]
+            k = len(rim)
+            m.add(v, np.array([-hd[2][0], 1, -hd[2][1]]), base * (.92 if hi == 0 else .8) + C(12, 10, 10), [[k, q, (q + 1) % k] for q in range(k)], [0] * k + [1], BAS)
+        if mid is not None:
+            # Cassure : deux pans verticaux entre les deux têtes, tournés vers la part tombée.
+            ka, kb = heads[0][0], heads[1][0]
+            for q0, q1 in ((kb[0], None), (None, kb[-1])):
+                pa = np.array([px[q0], pz[q0]]) if q0 is not None else mid
+                pb = mid if q0 is not None else np.array([px[q1], pz[q1]])
+                d = pb - pa
+                nn = np.array([d[1], 0, -d[0]])
+                cb = np.array([px[kb].mean(), pz[kb].mean()])
+                if nn[0] * (cb[0] - pa[0]) + nn[2] * (cb[1] - pa[1]) < 0:
+                    nn = -nn
+                nn = nn / max(np.linalg.norm(nn), 1e-9)
+                hy = lambda h, pt: h[1] + h[2][0] * pt[0] + h[2][1] * pt[1]
+                v = [(x + o[0] + pa[0], hy(heads[1], pa), z + o[1] + pa[1]), (x + o[0] + pb[0], hy(heads[1], pb), z + o[1] + pb[1]),
+                     (x + o[0] + pa[0], hy(heads[0], pa), z + o[1] + pa[1]), (x + o[0] + pb[0], hy(heads[0], pb), z + o[1] + pb[1])]
+                m.add(v, nn, base * .62, [[0, 1, 2], [1, 3, 2]], .5, BAS)
     m.num = 0
 
 
-def organ(m, path, base, rows, r, seed, inward=1.0, broken=.2, fan=0.0, crest=None):
+def organ(m, path, base, rows, r, seed, inward=1.0, broken=.2, fan=0.0, crest=None, fine=False):
     """Mur d'orgues le long d'un chemin (points x, z) : rows = [(recul m, hauteur basse, haute)], base(x, z) = sol au pied,
     inward = +1 si la roche est à gauche du sens de parcours ; crest(x, z, nn) : hauteur du haut de la falaise, les hauteurs
     de rows sont alors des fractions de la paroi."""
@@ -579,7 +631,7 @@ def organ(m, path, base, rows, r, seed, inward=1.0, broken=.2, fan=0.0, crest=No
             if crest:
                 h *= crest(*q, nn) - y0
             ln = nn * -fan * h * (vn(s / 16.0, 5.0, seed + 3) - .35) * .5
-            column(m, x, z, y0 - .5, y0 + h, r * lr.uniform(.92, 1.12), seed * 1000 + ri * 400 + i, -nn, ln, seg=2 if fan and h > 5 else 1)
+            column(m, x, z, y0 - .5, y0 + h, r * lr.uniform(.92, 1.12), seed * 1000 + ri * 400 + i, -nn, ln, seg=2 if fan and h > 5 else 1, fine=fine)
             n += 1
     return n
 
@@ -596,7 +648,7 @@ def rubble(m, seed, sub=1):
         d = d - np.outer(np.maximum(over, 0), a)
     d = d * [.62, .46, .56] + [0, .2, 0]
     m.num = seed
-    m.flat(d, BASE_COL * (.72 + .4 * np.clip(d[:, 1:2] + .3, 0, 1)), f, 0, BAS)
+    m.flat(d, BASE_COL * (.72 + .4 * np.clip(d[:, 1:2] + .3, 0, 1)), f, .5, BAS)      # 0,5 : ni arête ni bord de tête pour le shader
 
 
 # ---------------------------------------------------------------- tunnel
@@ -674,7 +726,7 @@ def tunnel(m, top, extra):
     v3 = np.array([[cx[0] + math.cos(a) * r * (1 + .12 * k), y0 + (y1 - y0) * k, P.SKY[0] + math.sin(a) * r * (1 + .12 * k)] for k in lv for a, r in zip(an, R)])
     nn = np.array([[-math.cos(a), .05, -math.sin(a)] for _k in lv for a in an])
     cc = np.array([C(86, 78, 82) * (.62 + .7 * k) for k in lv for _a in an])
-    m.add(v3, nn, cc, grid_tris(5, 21), 0, BAS)
+    m.add(v3, nn, cc, grid_tris(5, 21), .5, BAS)
     # Dessus du massif : de la paroi ouest à la falaise de l'îlot.
     isl = np.array(P.ISLE)
     east = isl[(isl[:, 0] > -72) & (isl[:, 1] > -31) & (isl[:, 1] < 30)]
@@ -715,12 +767,12 @@ def tunnel(m, top, extra):
         t = K.Mesh()
         tr = grid_tris(8, 27)
         flat_ = Mesh()
-        flat_.flat(V.reshape(-1, 3), Cc.reshape(-1, 3), tr, 0, BAS)
+        flat_.flat(V.reshape(-1, 3), Cc.reshape(-1, 3), tr, .5, BAS)
         nn = flat_.n[0]
         want = np.array([tg[0] * sg, 0, tg[1] * sg])
         nn = np.where((nn @ want)[:, None] < 0, -nn, nn)
         top.num = 7
-        top.add(flat_.v[0], nn, flat_.c[0], flat_.t[0], 0, BAS)
+        top.add(flat_.v[0], nn, flat_.c[0], flat_.t[0], .5, BAS)
         top.num = 0
         # Cintre d'acier au droit du portail, enseigne au-dessus.
         a = At(extra, c[0], c[1], math.atan2(tg[0] * sg, tg[1] * sg), g)
@@ -1218,42 +1270,51 @@ def build():
     volcano(m, 190, 84)
     chunks.append(m)
     # --- basalte de l'îlot, des portails et de la falaise d'en face
-    b = Mesh(shift=6)
-    isl = np.array(P.ISLE)
-    path = np.concatenate([isl[6:], isl[:1]])                              # du portail nord au portail sud par la face est
-    n = organ(b, path, gyi, [(.55, 3.5, 8.5), (1.7, 8, 12.5), (3.0, 12, 16.2)], .74, 21, -1.0, .22, .35)
-    # Côté ouest des portails : le bord de l'aire monte en falaise.
-    bx, bz, _y = contour(1.0, .55)
-    for lo, hi, hs, hn in ((27.5, 45, 14, 6), (-48, -35.5, 6, 14)):
-        k = np.nonzero((bx < -74) & (bz > lo) & (bz < hi))[0]
-        k = k[np.argsort(bz[k])]
-        p = np.stack([bx[k], bz[k]], 1)
-        t = (p[:, 1] - lo) / (hi - lo)
-        prof = lambda x, z, lo=lo, hi=hi, hs=hs, hn=hn: hs + (hn - hs) * np.clip((z - lo) / (hi - lo), 0, 1)
-        for back, f0, f1 in ((.45, .35, .6), (1.6, .6, .9), (2.9, .85, 1.1)):
-            seg = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
-            for i, s in enumerate(np.arange(0, seg[-1], 1.25)):
-                q = np.array([np.interp(s, seg, p[:, 0]), np.interp(s, seg, p[:, 1])])
-                nn = np.array([P.sdf(q[0] + .5, q[1]) - P.sdf(q[0] - .5, q[1]), P.sdf(q[0], q[1] + .5) - P.sdf(q[0], q[1] - .5)])
-                nn = nn / np.hypot(*nn)
-                x, z = q + nn * back
-                h = prof(x, z) * lr.uniform(f0, f1)
-                column(b, x, z, gyi(x, z) - .5, gyi(x, z) + h, .74 * lr.uniform(.92, 1.1), 9000 + int(z * 13) + int(back * 700) + i, -nn)
-                n += 1
-        del t
-    # Contrefort entre les deux portails et la crête, vu depuis la caldeira par-dessus l'îlot : dessus() le ferme.
-    for x, z, r, h in P.ROCKS:                                             # orgues pleines : dans le rayon de la collision
-        rc = .52
-        for i in range(-4, 5):
-            for j in range(-4, 5):
-                px, pz = (i + (j % 2) * .5) * rc * 1.74, j * rc * 1.5
-                d = math.hypot(px, pz)
-                if d > r - rc * .9:
-                    continue
-                hh = h * (1 - .55 * (d / r) ** 1.6) * lr.uniform(.78, 1.08)
-                column(b, x + px, z + pz, gyi(x, z) - .4, gyi(x, z) + max(hh, .6), rc * 1.02, 7000 + int(x) * 7 + i * 31 + j, (px, pz) if d > rc * 1.2 else None)
-                n += 1
-    chunks.append(b)
+    # Deux versions du même basalte proche : sommets plats (Low, Standard et téléphones : drapeau 4) et sommets cassés
+    # (à partir de High sur ordinateur). Le hasard commun repart du même état pour les deux : mêmes colonnes, mêmes hauteurs.
+    st0, n = lr.bit_generator.state, 0
+    for fine in (False, True):
+        lr.bit_generator.state = st0
+        b = Mesh(shift=6, qmin=2 if fine else 0, qmax=3 if fine else 1, flags=4)
+        isl = np.array(P.ISLE)
+        path = np.concatenate([isl[6:], isl[:1]])                              # du portail nord au portail sud par la face est
+        n = organ(b, path, gyi, [(.55, 3.5, 8.5), (1.7, 8, 12.5), (3.0, 12, 16.2)], .74, 21, -1.0, .22, .35, fine=fine)
+        # Côté ouest des portails : le bord de l'aire monte en falaise.
+        bx, bz, _y = contour(1.0, .55)
+        for lo, hi, hs, hn in ((27.5, 45, 14, 6), (-48, -35.5, 6, 14)):
+            k = np.nonzero((bx < -74) & (bz > lo) & (bz < hi))[0]
+            k = k[np.argsort(bz[k])]
+            p = np.stack([bx[k], bz[k]], 1)
+            t = (p[:, 1] - lo) / (hi - lo)
+            prof = lambda x, z, lo=lo, hi=hi, hs=hs, hn=hn: hs + (hn - hs) * np.clip((z - lo) / (hi - lo), 0, 1)
+            for back, f0, f1 in ((.45, .35, .6), (1.6, .6, .9), (2.9, .85, 1.1)):
+                seg = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+                for i, s in enumerate(np.arange(0, seg[-1], 1.25)):
+                    q = np.array([np.interp(s, seg, p[:, 0]), np.interp(s, seg, p[:, 1])])
+                    nn = np.array([P.sdf(q[0] + .5, q[1]) - P.sdf(q[0] - .5, q[1]), P.sdf(q[0], q[1] + .5) - P.sdf(q[0], q[1] - .5)])
+                    nn = nn / np.hypot(*nn)
+                    x, z = q + nn * back
+                    h = prof(x, z) * lr.uniform(f0, f1)
+                    column(b, x, z, gyi(x, z) - .5, gyi(x, z) + h, .74 * lr.uniform(.92, 1.1), 9000 + int(z * 13) + int(back * 700) + i, -nn, fine=fine)
+                    n += 1
+            del t
+        # Contrefort entre les deux portails et la crête, vu depuis la caldeira par-dessus l'îlot : dessus() le ferme.
+        for x, z, r, h in P.ROCKS:                                             # orgues pleines : dans le rayon de la collision
+            rc = .52
+            rr2 = np.random.default_rng(4200 + int(x) * 3 + int(z))            # version fine : orgue ruinée, des colonnes tronquées
+            for i in range(-4, 5):
+                for j in range(-4, 5):
+                    px, pz = (i + (j % 2) * .5) * rc * 1.74, j * rc * 1.5
+                    d = math.hypot(px, pz)
+                    if d > r - rc * .9:
+                        continue
+                    hh = h * (1 - .55 * (d / r) ** 1.6) * lr.uniform(.78, 1.08)
+                    cut = rr2.choice([1.0, .7, .46], p=[.56, .27, .17])
+                    if fine and d > r * .3:
+                        hh *= cut
+                    column(b, x + px, z + pz, gyi(x, z) - .4, gyi(x, z) + max(hh, .6), rc * 1.02, 7000 + int(x) * 7 + i * 31 + j, (px, pz) if d > rc * 1.2 else None, fine=fine)
+                    n += 1
+        chunks.append(b)
     far = Mesh(shift=5)
     d = np.gradient(RIV[:, :2], axis=0)
     d = d / np.hypot(d[:, 0], d[:, 1])[:, None]

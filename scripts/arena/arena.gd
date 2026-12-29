@@ -23,6 +23,9 @@ enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS, 
 ## Dôme : direction de la rampe de projecteurs (lumière principale, vers la source), assez basse (40°)
 ## pour que les ornières portent une ombre lisible. Lue par Weather et par le sol (ground_dome.gdshader).
 const DOME_KEY := Vector3(-40.0, 55.0, -52.0)
+## Sols en sable et en neige (inc/sable.gdshaderinc, tools/gen_sols_scans.py) : image, carreau (m), épaisseur du relief (m),
+## hauteur moyenne. Mêmes valeurs que SABX dans docs/index.html.
+const SABLES: Dictionary = {DOME: ["arene", 2.5, 0.0297, 0.53], COTE: ["sable", 1.9, 0.0242, 0.61], ALASKA: ["neige", 3.4, 0.031, 0.44]}
 ## City et Casse auto : couche d'affichage du sol. Ses lampes y sont peintes (City) ou calculées à ses sommets (Casse) :
 ## les lampes du décor et les phares ne l'éclairent pas une seconde fois.
 const GROUND_LAYER := 1 << 10
@@ -225,7 +228,7 @@ func outer_ground_material() -> Material:
 	if kind == CITY:        # la ville continue : bitume sombre entre les immeubles du fond
 		return ArenaDecor.grime(0x2e2e30, 0.95, 0.3, 0.3, 0.5)
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/ground_outer.gdshader")
+	m.shader = preload("res://shaders/sousbois.gdshader") if kind == CLAIRIERE else preload("res://shaders/ground_outer.gdshader")
 	return m
 
 
@@ -776,21 +779,53 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("g_size", Vector2(data.cells_x, data.cells_z))
 	mat.set_shader_parameter("hq", Quality.hq())
 	mat.set_shader_parameter("xq", Quality.xq())     # xHigh : détail du sol en pavage hexagonal
-	mat.set_shader_parameter("sand", 1.0 if is_dirt() else 0.0)     # Dôme et Casse auto : terre battue
+	mat.set_shader_parameter("sand", 1.0 if kind in Tribune.KINDS else 0.0)     # terre claire de la peinture : case « sable »
 	if after_rain:
 		mat.set_shader_parameter("after_rain", 1.0)
+		mat.set_shader_parameter("oil_film", 1.0 if Quality.level() > 0 else 0.0)
 		mat.set_shader_parameter("spill", Vector4(data.half_x - 3.0, 0.0, 22.0, 1.0))   # reflet chaud devant le hangar
 	# Réglage Textures : détail de l'atlas 1K, 2K ou 4K, ou détail procédural (« Simples »).
 	var tx := clampi(Quality.value("tx"), 0, 3)
 	mat.set_shader_parameter("pbr", tx >= 1)
-	if cote or kind == VOLCAN:
-		pass                                   # sable procédural, matière propre au volcan : ni atlas ni textures de détail
+	if Quality.level() > 0 and kind != VOLCAN:
+		# Variation large du ton (le grain seul se répète à l'oeil) ; Low garde son sol.
+		mat.set_shader_parameter("macro_on", 1.0)
+		mat.set_shader_parameter("macro_tex", load("res://assets/textures/macro.webp"))
+		if SABLES.has(kind):
+			mat.set_shader_parameter("macro_2", Quality.hq() and not Quality._phone())      # seconde lecture, plus fine
+			mat.set_shader_parameter("sab_leger", kind == ALASKA and Quality._phone())      # neige sur téléphone : lectures réduites
+	if Quality.level() > 0 and not (dome or cote or kind == VOLCAN or kind == ALASKA):
+		if kind == SKATEPARK:
+			mat.set_shader_parameter("macro_k", Vector2(0.45, 0.0))      # béton taloché : à peine nuageux
+		mat.set_shader_parameter("gris", 0.75 if kind == PARKING else 0.0)
+		mat.set_shader_parameter("brune", kind == MAIS)
+		mat.set_shader_parameter("traits", Quality.hq() and kind != MAIS and not Quality._phone())
+		mat.set_shader_parameter("bord_tar", Quality.hq() and (kind in Tribune.KINDS or kind == BOIS))
+	if kind == ALASKA:
+		mat.set_shader_parameter("pbr", tx >= 1 and Quality.level() > 0)      # neige en relief dès Standard ; Low garde son grain calculé
+	if (kind == VOLCAN or kind == ALASKA) and Quality.level() == 0:
+		pass                                   # matière propre au volcan, neige calculée : ni atlas ni relief
+	elif kind == VOLCAN:
+		# La hauteur est dans volcan_mat, quel que soit le réglage Textures ; téléphones : sans relief ajouté.
+		var rv := Vector3(0.0, 0.0, 20.0) if Quality._phone() else Quality.relief()
+		mat.set_shader_parameter("rl_steps", int(rv.x))
+		mat.set_shader_parameter("rl_sh", int(rv.y))
+		mat.set_shader_parameter("rl_dist", rv.z)
 	elif tx >= 1:
-		var tz: String = ["", "1k", "2k", "4k"][tx]
-		var at := "ground_dome_" if dome else "ground_"     # atlas du Dôme : seule la case sable diffère
-		mat.set_shader_parameter("atlas_albedo", load("res://assets/textures/%sa%s.jpg" % [at, tz]))
-		mat.set_shader_parameter("atlas_normal", load("res://assets/textures/%sn%s.jpg" % [at, tz]))
-	elif not dome:
+		# Hauteur dans l'image du sol : relief (parallaxe et ombre propre) selon le niveau des matériaux.
+		var rl := Vector3(0.0, 0.0, 20.0) if kind == ALASKA and Quality._phone() else Quality.relief()      # neige sur téléphone : ses pentes seules
+		mat.set_shader_parameter("rl_steps", int(rl.x))
+		mat.set_shader_parameter("rl_sh", 0 if kind == CASSE else int(rl.y))      # Casse auto : des lampes, pas de soleil
+		mat.set_shader_parameter("rl_dist", rl.z)
+		if SABLES.has(kind):
+			var sb: Array = SABLES[kind]
+			mat.set_shader_parameter("sable_tex", Tribune.tex("%s%s.jpg" % [sb[0], ["", "512", "1k", "2k"][tx]]))
+			mat.set_shader_parameter("sab", Vector3(sb[1], sb[2], sb[3]))
+		else:
+			var tz: String = ["", "1k", "2k", "4k"][tx]
+			mat.set_shader_parameter("atlas_albedo", Tribune.tex("ground_a%s.webp" % tz))
+			mat.set_shader_parameter("atlas_normal", load("res://assets/textures/ground_n%s.jpg" % tz))
+	elif not SABLES.has(kind):
 		mat.set_shader_parameter("det_tex", load("res://assets/arenas/ground/detail_g.webp"))
 		mat.set_shader_parameter("asp_tex", load("res://assets/arenas/ground/detail_a.webp"))
 	mat.set_shader_parameter("ripples", load("res://assets/textures/ripples.png"))
@@ -804,7 +839,22 @@ func _build_ground() -> void:
 		if not Quality.hq():                         # Standard : le grain s'arrête plus près, ses deux épaisseurs ne se mêlent que sur une couture étroite
 			mat.set_shader_parameter("grain_r", Vector4(16.0, 44.0, 0.4665, 0.5335))
 	if kind == SKATEPARK:
-		mat.set_shader_parameter("grain", 0.35)      # béton coulé et lissé, pas un enrobé
+		mat.set_shader_parameter("grain", 0.65 if tx >= 1 else 0.35)      # béton coulé et lissé, pas un enrobé
+		mat.set_shader_parameter("fissures", false)  # ni faïençage : les dalles ont leurs joints sciés
+	if kind in Tribune.KINDS:
+		# Usure du circuit (tools/gen_usure.py), par-dessus le grain et le relief de l'atlas.
+		mat.set_shader_parameter("usure", true)
+		mat.set_shader_parameter("asp_tex", Tribune.tex("usure" + ("4k" if Quality.pc() else "2k" if tx >= 2 else "1k")))
+		mat.set_shader_parameter("usure_c", Vector3(1.52, 1.58, 1.68) if kind == CLAIRIERE else Vector3(1.9, 1.9, 1.9))
+		if not Quality.hq():      # Standard : grain arrêté plus près, une seule lecture de l'atlas presque partout
+			mat.set_shader_parameter("grain_r", Vector4(22.0, 60.0, 0.41, 0.59))
+	if kind == PARKING and Quality.level() > 0 and not Quality._phone():
+		# La même usure sur l'enrobé du parking, sans resserrer la peinture ; Low et téléphones : inchangés (aucune image de plus).
+		mat.set_shader_parameter("usure", true)
+		mat.set_shader_parameter("usure_plat", 0.0)
+		if not Quality.hq():      # Standard : grain arrêté plus près, comme au Stade et comme dans le jeu web
+			mat.set_shader_parameter("grain_r", Vector4(22.0, 60.0, 0.41, 0.59))
+		mat.set_shader_parameter("asp_tex", Tribune.tex("usure" + ("4k" if Quality.pc() else "2k" if tx >= 2 else "1k")))
 	ground_mat = mat
 	mesh.surface_set_material(0, mat)
 
@@ -896,12 +946,9 @@ func _build_wall() -> void:
 	if kind == MAIS:        # clôture basse en planches grises, lisse blanchie à la chaux (_fence)
 		red = Color.hex(0x8f7f68ff).srgb_to_linear()
 		white = Color.hex(0xa39378ff).srgb_to_linear()
-	if kind == STADE:       # charte : rouge brique sourd et gris clair (les couleurs vives vont à ce qui casse)
-		red = Color.hex(0x7a2e26ff).srgb_to_linear()
-		white = Color.hex(0xa9a49aff).srgb_to_linear()
-	if kind == CLAIRIERE:   # charte : barrière en bois, brun et bois clair
-		red = Color.hex(0x6b4a2eff).srgb_to_linear()
-		white = Color.hex(0x8a6a48ff).srgb_to_linear()
+	var tb := kind in Tribune.KINDS      # blocs de béton peints ou madriers (shaders/muret.gdshader)
+	var wr := RandomNumberGenerator.new()
+	wr.seed = 77
 	if kind == CITY:        # barrières de ville grises et blanches
 		red = Color.hex(0x7f8488ff).srgb_to_linear()
 		white = Color.hex(0xe8e6e0ff).srgb_to_linear()
@@ -916,10 +963,17 @@ func _build_wall() -> void:
 		var y0 := height_at(p0.x, p0.y) - 0.3
 		var y1 := height_at(p1.x, p1.y) - 0.3
 		st.set_color(red if i % 2 == 0 else white)
-		if kind == CLAIRIERE and _repaired((p0 + p1) * 0.5):
-			st.set_color(Color.hex(0xb08a5eff).srgb_to_linear())     # planches neuves d'une réparation
 		if kind == MAIS:
 			_fence(st, p0, p1, height_at(p0.x, p0.y), i, red if i % 3 == 0 else white)
+			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
+			u += seg
+			continue
+		if tb:
+			var c := wr.randf_range(0.44, 0.54)
+			st.set_color(Color(c * 1.8, c * 1.65, c * 1.35) if kind == CLAIRIERE and _repaired((p0 + p1) * 0.5) else Color(c, c, c))     # planches neuves d'une réparation
+			_block(st, [Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y)], i % 4, [1.0 + (top - WALL_H - y0) / WALL_H, 1.0 + (top - WALL_H - y1) / WALL_H, 0.0, 0.0])
+			_block(st, [Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y)], i % 4, [0.02, 0.02, 0.1, 0.1])
+			_block(st, [Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y)], i % 4, [0.0, 0.0, top / WALL_H, top / WALL_H])
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 			u += seg
 			continue
@@ -933,8 +987,10 @@ func _build_wall() -> void:
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 		u += seg
 	st.generate_normals()
+	if tb:
+		st.generate_tangents()
 	var mesh := st.commit()
-	mesh.surface_set_material(0, ArenaDecor.grime(0xffffff, 0.85, 1.1, 0.22, 0.85, false, true))
+	mesh.surface_set_material(0, _wall_material() if tb else ArenaDecor.grime(0xffffff, 0.85, 1.1, 0.22, 0.85, false, true))
 	var mi := MeshInstance3D.new()
 	mi.name = "Mur"
 	mi.mesh = mesh
@@ -983,6 +1039,26 @@ func _fence(st: SurfaceTool, p0: Vector2, p1: Vector2, y: float, i: int, wood: C
 		if float(b[1]) < 1.0:
 			_quad(st, q[3], q[0], q[0] + up, q[3] + up, 0.0, 1.0)
 			_quad(st, q[1], q[2], q[2] + up, q[1] + up, 0.0, 1.0)
+
+
+## Un bloc du muret texturé : case k (0 à 3) de l'image en largeur, v (0 en haut, 1 au pied du bloc) à chaque sommet.
+func _block(st: SurfaceTool, q: Array, k: int, v: Array) -> void:
+	var uv := [Vector2(k * 0.25, v[0]), Vector2((k + 1) * 0.25, v[1]), Vector2((k + 1) * 0.25, v[2]), Vector2(k * 0.25, v[3])]
+	for i in [0, 2, 1, 0, 3, 2]:
+		st.set_uv(uv[i])
+		st.add_vertex(q[i])
+
+
+func _wall_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	var n := "barriere_" + ("bois" if kind == CLAIRIERE else "beton")
+	m.shader = preload("res://shaders/muret.gdshader")
+	m.set_shader_parameter("image", Tribune.tex(n + "_a"))
+	m.set_shader_parameter("relief", Quality.hq())
+	if Quality.hq():
+		m.set_shader_parameter("bosses", Tribune.tex(n + "_n"))
+	m.set_shader_parameter("roughness", 0.9 if kind == CLAIRIERE else 0.82)
+	return m
 
 
 ## Clairière : trois endroits de la barrière réparés avec du bois neuf (même règle que le jeu web).

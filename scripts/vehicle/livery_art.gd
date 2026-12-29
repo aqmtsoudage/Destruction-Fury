@@ -7,6 +7,9 @@ extends Node2D
 
 const SKIN_W := 1024
 const SKIN_H := 256
+## Baguette noire en travers des portes, [bas, haut] en hauteur de dessin : l'inscription passe au-dessus et les
+## bandes suivent (web : SKB).
+const STRIP := {"p9": [0.43, 0.595]}
 
 static var _cache := {}
 static var _font: Font
@@ -55,12 +58,47 @@ static func skin(id: String, type_id: String) -> Texture2D:
 		var s := Shop.skin(id)
 		var t: Dictionary = VehicleTypes.TYPES[type_id]
 		var a := LiveryArt.new()
-		a.ops = s.get("d", [])
+		a.ops = _above_strip(s.get("d", []), STRIP[type_id]) if type_id in STRIP else s.get("d", [])
 		a.L = t["L"]
 		a.hb = t["H"]
 		a.hv = float(t["H"]) + float(t["cabH"])
 		_cache[key] = _viewport(Vector2i(SKIN_W, SKIN_H), a)
 	return _cache[key]
+
+
+## Dessin recalé quand l'inscription centrale croiserait la baguette : posée juste au-dessus ; ce qui était dessous
+## reste dessous, ce qui était au-dessus se resserre jusqu'au haut de caisse.
+static func _above_strip(src: Array, strip: Array) -> Array:
+	var t0 := -1.0
+	var h0 := 0.0
+	for op in src:
+		if op[0] == "text" and op[2] == 0.5 and op[3] + 0.59 * op[4] > strip[0] and op[3] - 0.59 * op[4] < strip[1]:
+			t0 = op[3] - 0.59 * op[4]
+			h0 = 1.18 * op[4]
+			break
+	if t0 < 0.0:
+		return src
+	var h := minf(h0, 0.23)
+	var b: float = strip[1] + 0.01
+	var f := func(v: float) -> float:
+		if v <= t0:
+			return v * strip[0] / t0
+		if v < t0 + h0:
+			return b + (v - t0) * h / h0
+		return b + h + (v - t0 - h0) * (1.0 - b - h) / (1.0 - t0 - h0)
+	var out := []
+	for op in src:
+		var o: Array = op.duplicate()
+		match op[0]:
+			"band", "checker", "hazard":
+				o[1] = f.call(op[1])
+				o[2] = f.call(op[2])
+			"text":
+				o[3] = f.call(op[3])
+				if op[3] > t0 and op[3] < t0 + h0:
+					o[4] = op[4] * h / h0
+		out.append(o)
+	return out
 
 
 func _py(v: float) -> float:

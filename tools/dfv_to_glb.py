@@ -24,6 +24,7 @@ import struct
 import sys
 from pathlib import Path
 from dfv_package import read_dfv, read_index, safe_id
+from veh_mur import meta_mur
 
 LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
 
@@ -33,7 +34,7 @@ LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
 SCALE = 1.38
 # Champs de l'en-tête exprimés en mètres (le reste : identifiants, seuils, matériaux, décalages binaires).
 METRIC = ("L", "W", "wx", "wxa", "axles", "roof", "hood", "fz", "door", "L2", "zWF", "zWR", "eng", "exh",
-          "seams", "belt", "hz", "tz", "side", "bot", "hy", "gate", "pan", "lid", "hc", "capm")
+          "seams", "belt", "hz", "tz", "side", "bot", "hy", "gate", "pan", "lid", "hc", "hcb", "hcr", "lat", "capm", "tab")
 
 
 def scaled(x, k):
@@ -54,6 +55,8 @@ def scale_header(v, k):
         v["vol"] = {f: scaled(b, k) for f, b in v["vol"].items()}
     if v.get("cab"):
         v["cab"] = {f: (x * k if f in ("w", "yb", "yt", "zf", "rf") and x is not None else x) for f, x in v["cab"].items()}
+    if v.get("mur"):      # peau de la caisse en cases : tout est en mètres, sauf le nombre de cases (n)
+        v["mur"] = {f: x if f == "n" else scaled(x, k) for f, x in v["mur"].items()}
     groups = []
     for grp in v["groups"]:
         grp = dict(grp)
@@ -190,6 +193,7 @@ def aabb(pos, off=(0, 0, 0)):
 
 
 def convert(raw, v, tex_dir, out_dir, sc=SCALE):
+    mur = v.get("mur") or meta_mur(raw, v, sc)      # peau de la caisse : celle du modèle, sinon mesurée sur lui
     v = scale_header(v, sc)
     g = Glb()
     mats = dict(v.get("mats", {}))
@@ -225,6 +229,15 @@ def convert(raw, v, tex_dir, out_dir, sc=SCALE):
     for grp in v["groups"]:
         pos, nor, uv, occ, idx = read_group(raw, base, grp, sc)
         attrs = {"POSITION": g.floats(pos, 3, "VEC3", True), "NORMAL": g.floats(nor, 3, "VEC3")}
+        if grp["key"] == "moteur" and v.get("pal"):
+            # Moteur modelé : le rang de teinte rangé dans les UV devient la couleur du sommet, occlusion comprise ; l'alpha
+            # garde l'occlusion seule (toujours sous 1), pour les reflets (car_part.gdshaderinc).
+            col = []
+            for i in range(grp["nv"]):
+                c = 1.0 - ((occ[i] if occ else 0) / 255.0) * 0.6
+                col += [x * c for x in v["pal"][round(uv[i * 2] * 65535)]] + [min(c, 254 / 255)]
+            attrs["COLOR_0"] = g.floats(col, 4, "VEC4")
+            uv = occ = None
         if uv:
             attrs["TEXCOORD_0"] = g.floats(uv, 2, "VEC2")
         if occ:
@@ -282,6 +295,8 @@ def convert(raw, v, tex_dir, out_dir, sc=SCALE):
     meta["mats"] = mats
     meta["boxes"] = boxes
     meta["parts"] = parts
+    if mur:
+        meta.setdefault("mur", mur)
     return meta
 
 

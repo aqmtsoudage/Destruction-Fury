@@ -22,6 +22,7 @@ tuiles d'enduit et de pierre sont donc neutres et claires, la brique porte sa pr
 Aucune marque réelle : enseignes et affiches inventées. Pas d'éclairage cuit, albédo sous 0,8.
 Sorties (les mêmes pour Godot et le Web) :
     assets/textures/city_fac_a.jpg et docs/tex/city_fac_a.jpg       couleur, 2048 x 2048
+    assets/textures/city_fac_a4k.jpg et docs/tex/city_fac_a4k.jpg   la même, 4096 x 4096 (préréglage PC)
     docs/tex/city_fac_a1k.jpg                                        couleur, 1024 x 1024 (téléphones)
     assets/textures/city_fac_e.jpg et docs/tex/city_fac_e.jpg       lumières, 1024 x 1024
 """
@@ -568,11 +569,13 @@ def main():
     arr = np.minimum(arr, 231.0)
     a2 = Image.fromarray(arr.astype(np.uint8))
     e2 = E.filter(ImageFilter.GaussianBlur(2.2)).resize((1024, 1024), Image.LANCZOS)
+    a4 = Image.fromarray(np.minimum(np.asarray(A), 231))          # niveau PC : l'image de travail entière, 4096 x 4096
     for d in (ROOT / "assets" / "textures", ROOT / "docs" / "tex"):
+        a4.save(d / "city_fac_a4k.jpg", quality=86, subsampling=1, optimize=True)
         a2.save(d / "city_fac_a.jpg", quality=88, subsampling=1, optimize=True)
         e2.save(d / "city_fac_e.jpg", quality=84, optimize=True)
     a2.resize((1024, 1024), Image.LANCZOS).save(ROOT / "docs" / "tex" / "city_fac_a1k.jpg", quality=86, optimize=True)
-    print("ok city_fac_a 2048, city_fac_a1k 1024, city_fac_e 1024")
+    print("ok city_fac_a4k 4096, city_fac_a 2048, city_fac_a1k 1024, city_fac_e 1024")
 
 
 if __name__ == "__main__":

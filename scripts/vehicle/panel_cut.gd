@@ -41,8 +41,9 @@ func _init(p: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, i:
 	_cid.fill(-1)
 
 
-## defs : ouvrants [{s, z0, z1, y0, y1, x0 ou hx (et hp : contour par hauteur), ax, nt, pl}] (pl : demi-plans d'un contour convexe,
-## facultatif) ; W : largeur ; edge : plus longue arête du maillage.
+## defs : ouvrants [{s, z0, z1, y0, y1, x0 ou hx (et hp : contour par hauteur), ax, nt, pl, fst, xl, re}] (pl : demi-plans d'un
+## contour convexe, facultatif ; fst : sans la tôle des ouvrants précédents ; xl : bord intérieur d'un ouvrant de côté vu de dessus
+## [z, |x|, ...] ; re : bord arrière creux d'un capot [[z, |x|], ...], du milieu au coin) ; W : largeur ; edge : plus longue arête du maillage.
 func run(defs: Array[Dictionary], W: float, edge: float) -> void:
 	if defs.is_empty():
 		return
@@ -118,11 +119,22 @@ func _one(d: Dictionary, p: int, W: float) -> void:
 			_step(Vector3(s, 0.0, 0.0), -float(d["x0"]), false, EPS, 0)
 		else:
 			_step(Vector3(0.0, 0.0, -1.0), z1, false, EPS, 0)
+		var xl: Array = d.get("xl", [])
+		for i in range(3, xl.size(), 2):
+			var k: float = (float(xl[i]) - float(xl[i - 2])) / (float(xl[i - 1]) - float(xl[i - 3]))
+			_step(Vector3(s, 0.0, -k), k * float(xl[i - 3]) - float(xl[i - 2]), false, 0.002, 0)
+		if d.get("fst", false):      # porte, aile sur leurs vrais joints : la tôle déjà prise par un ouvrant (capot, porte) lui reste
+			for t in _cand:
+				if zone[t] != 0:
+					_on[t] = 0
+		# Les chants du panneau (creux de poignée, de plaque) sont dans sa zone : ils partent avec lui.
+		for t in _cand:
+			if _on[t] == 1:
+				zone[t] |= bit
 		_step(d["ax"], -float(d["nt"]), true, EPS_N, 0)
 		for t in _cand:
 			if _on[t] == 1:
 				pan[t] |= bit
-				zone[t] |= bit
 		_pass_on(n0, p)
 		return
 	_step(Vector3(0.0, 0.0, 1.0), -z0, false, EPS, 0)
@@ -147,6 +159,16 @@ func _one(d: Dictionary, p: int, W: float) -> void:
 		var k: float = (float(d["hx"][1]) - h0) / (z1 - z0)
 		_step(Vector3(-1.0, 0.0, k), h0 - k * z0, false, EPS, 0)
 		_step(Vector3(1.0, 0.0, k), h0 - k * z0, false, EPS, 0)
+	var re: Array = d.get("re", [])
+	if not re.is_empty():
+		# Bord creux : ce qui passe devant un de ses segments est à l'ouvrant (3), le reste non.
+		for sd: float in [1.0, -1.0]:
+			for i in range(1, re.size()):
+				var k: float = (float(re[i][0]) - float(re[i - 1][0])) / (float(re[i][1]) - float(re[i - 1][1]))
+				_step(Vector3(k * sd, 0.0, -1.0), float(re[i - 1][0]) - k * float(re[i - 1][1]), false, 0.002, 3, 1, sd)
+		for t in _cand:
+			if _on[t] != 0:
+				_on[t] = 1 if _on[t] == 3 else 0
 	for t in _cand:
 		if _on[t] == 1:
 			zone[t] |= bit
@@ -169,18 +191,21 @@ func _pass_on(n0: int, p: int) -> void:
 
 
 ## Coupe les triangles pris par le plan k·v + d = 0 (v : position, ou normale) ; ceux du côté négatif passent à l'état off.
-func _step(k: Vector3, d: float, by_n: bool, e: float, off: int) -> void:
+## only : seulement les triangles dans cet état (0 : tous) ; sd : seulement ceux de ce côté de la voiture (0 : les deux).
+func _step(k: Vector3, d: float, by_n: bool, e: float, off: int, only := 0, sd := 0.0) -> void:
 	_mid.clear()
 	_new.clear()
 	_hit.clear()
 	for i in _cand.size():
 		var t := _cand[i]
 		var st := _on[t]
-		if st == 0:
+		if st == 0 or (only != 0 and st != only):
 			continue
 		var a := tri[t * 3]
 		var b := tri[t * 3 + 1]
 		var c := tri[t * 3 + 2]
+		if sd != 0.0 and (pos[a].x + pos[b].x + pos[c].x) * sd < 0.0:
+			continue
 		var x := k.dot(nrm[a] if by_n else pos[a]) + d
 		var y := k.dot(nrm[b] if by_n else pos[b]) + d
 		var z := k.dot(nrm[c] if by_n else pos[c]) + d

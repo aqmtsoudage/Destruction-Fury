@@ -93,7 +93,8 @@ class Shell:
 					_put(p + v * (float(j) / mv))
 
 	## Cases sans tôle : passage de roue, entre deux tôles voisines ; devant la dernière tôle, on est dehors.
-	func close() -> void:
+	## coque : relevé sur la coque seule ; au-delà de ses tôles, comme la case ou la rangée voisine.
+	func close(coque := false) -> void:
 		for j in _ny:
 			var l := -1
 			for i in NZ:
@@ -104,7 +105,14 @@ class Shell:
 					_s[j * NZ + r] = _s[o] if l < 0 else lerpf(_s[j * NZ + l], _s[o], float(r - l) / float(i - l))
 				l = i
 			for r in range(l + 1, NZ):
-				_s[j * NZ + r] = 0.0
+				_s[j * NZ + r] = 0.0 if not coque else (-1.0 if l < 0 else _s[j * NZ + l])
+		if coque:
+			for o in [1, -1]:
+				for q in range(1, _ny):
+					var j := q if o > 0 else _ny - 1 - q
+					if _s[j * NZ] < 0.0:
+						for i in NZ:
+							_s[j * NZ + i] = _s[(j - o) * NZ + i]
 
 	## Demi-largeur sûre pour y de ya à yb et z de za à zz.
 	func x(ya: float, yb: float, za: float, zz: float) -> float:
@@ -204,9 +212,10 @@ static func floor_y(m: Dictionary) -> float:
 
 
 ## hb : boîte du capot, ou de la trappe arrière (repère du véhicule) ; m : métadonnées du modèle ; t : caractéristiques
-## (cylindres, transmission...) ; rear : moteur arrière, sous une trappe verticale ; sh : enveloppe de l'avant (null si rear).
+## (cylindres, transmission...) ; rear : moteur arrière, sous une trappe verticale ; sh : enveloppe de l'avant (null si rear) ;
+## fl : plancher d'une coque modelée (clé tient ; parois, plancher, cloison et tourelles sont dans le modèle), négatif sinon.
 ## Renvoie {"mesh": ArrayMesh, "mats": clés des matériaux surface par surface}.
-static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: Shell = null) -> Dictionary:
+static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: Shell = null, fl := -1.0) -> Dictionary:
 	var km := {}
 	# Le compartiment arrière se construit comme un compartiment avant (z vers la trappe), puis tourne d'un demi-tour.
 	var e0 := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if rear else Transform3D()
@@ -218,7 +227,7 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 		zf = -hb.position.z - 0.02
 		zb = zf - 1.5
 		ytop = hb.end.y - 0.08
-	var yfl := floor_y(m)
+	var yfl := floor_y(m) if fl < 0.0 else fl
 	var cyl := int(t.get("cyl", 6))
 	var v8 := cyl >= 8
 	var diesel := bool(t.get("diesel", false))
@@ -304,19 +313,23 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 	_tb(km, e, "dark", Vector3(0.0, 0.2, zq + 0.045), Vector3(0.14 * S, 0.34, zq + 0.045), 0.009, 5)
 	_tb(km, e, "dark", Vector3(0.14 * S, 0.34, zq + 0.045), Vector3(-0.12 * S, 0.34, zq + 0.045), 0.009, 5)
 	_tb(km, e, "dark", Vector3(-0.12 * S, 0.34, zq + 0.045), Vector3(0.0, 0.2, zq + 0.045), 0.009, 5)
-	# Cloche de boîte et arbre vers la cloison.
+	# Cloche de boîte et arbre vers la cloison. core : bloc rigide (moteur et boîte, sans l'arbre), voir CarDamage._setup_core.
+	var core: Array = []
 	if not trans:
 		var zk := ec - L * 0.5
 		_tb(km, e0, "iron", Vector3(0.0, yb + 0.22 * ky, zk), Vector3(0.0, yb + 0.22 * ky, zk - 0.1), 0.17 * ky, 10)
+		core = _core_box(km, e0 * Vector3(0.0, 0.0, zb + 0.04))
 		_tb(km, e0, "iron", Vector3(0.0, yb + 0.22 * ky, zk - 0.1), Vector3(0.0, yb + 0.22 * ky, zb + 0.04), 0.12 * ky, 10)
 	else:
 		_bx(km, e0, "iron", Vector3(0.3, 0.3 * ky, 0.3), Vector3(-(L * 0.5 + 0.14), yb + 0.22 * ky, ec))         # boîte transversale
+		core = _core_box(km, e0 * Vector3(0.0, 0.0, zb + 0.04))
 
 	# Moteur derrière les sièges : rien de ce bloc à l'avant, la roue de secours prend sa place.
 	var eng_a = m.get("eng")
 	var trunk: bool = not rear and eng_a != null and float(eng_a[2]) < 0.0
 	if trunk:
 		km.clear()
+		core = []
 		var rs: float = float(t["wr"]) * 0.92
 		_spare(km, rs, maxf(ytop - 0.27, yfl + 0.03 + rs * 0.42), zr - 0.12, yfl)
 
@@ -369,13 +382,14 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 			for i in 4:      # paroi en quatre tronçons : elle suit les bosses comme ce qui s'y appuie
 				_bx(km, e0, wl, Vector3(0.025, ytop - yfl, (zf - zb - 0.02) * 0.25), Vector3(s * (hw - 0.012), (ytop + yfl) * 0.5, (zb + zf) * 0.5 + (zf - zb - 0.02) * (float(i) - 1.5) * 0.25))
 		_bx(km, e0, wl, Vector3(hw * 2.0, 0.02, zf - zb - 0.04), Vector3(0.0, yfl, (zb + zf) * 0.5))      # plancher
-	else:
+	elif fl < 0.0:
 		var xt: float = float(xs.call(yfl + 0.12, ytop - 0.1, ec - 0.1, ec + 0.1)) - 0.088
 		for s in [-1.0, 1.0]:
 			_tb(km, e0, "iron", Vector3(s * xt, yfl + 0.04, ec), Vector3(s * xt, ytop - 0.1, ec), 0.1, 8)   # tourelle d'amortisseur
 		_walls(km, sh, xs, yfl, ytop, zb, zf)
-	var xf: float = float(xs.call(yfl + 0.1, ytop, zb, zb + 0.04)) + 0.012
-	_bx(km, e0, wl, Vector3(xf * 2.0, ytop - yfl + 0.05, 0.03), Vector3(0.0, (ytop + yfl) * 0.5 + 0.02, zb + 0.025))   # cloison pare-feu
+	if fl < 0.0:
+		var xf: float = float(xs.call(yfl + 0.1, ytop, zb, zb + 0.04)) + 0.012
+		_bx(km, e0, wl, Vector3(xf * 2.0, ytop - yfl + 0.05, 0.03), Vector3(0.0, (ytop + yfl) * 0.5 + 0.02, zb + 0.025))   # cloison pare-feu
 	if not rear:
 		_tb(km, e0, "iron", Vector3(-0.22 * S, ytop - 0.2, zb + 0.04), Vector3(-0.22 * S, ytop - 0.2, zb + 0.17), 0.09, 8)      # servofrein
 		_tb(km, e0, "dark", Vector3(-0.22 * S, ytop - 0.2, zb + 0.17), Vector3(-0.22 * S, ytop - 0.2, zb + 0.28), 0.035, 6)
@@ -389,7 +403,18 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 		kit.st.index()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, kit.st.commit_to_arrays())
 		mats.append(k)
-	return {"mesh": mesh, "mats": mats}
+	return {"mesh": mesh, "mats": mats, "core": core}
+
+
+## Boîte de tout ce qui est déjà dans km : [coin bas, coin haut, z de la cloison].
+static func _core_box(km: Dictionary, wall: Vector3) -> Array:
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for k: String in km:
+		for v: Vector3 in (km[k] as KitMesh).st.commit_to_arrays()[Mesh.ARRAY_VERTEX]:
+			lo = lo.min(v)
+			hi = hi.max(v)
+	return [lo, hi, wall.z]
 
 
 ## Parois et plancher à l'avant : anneaux tous les 15 cm, chacun à la largeur de la caisse à cet endroit (xs) ;
