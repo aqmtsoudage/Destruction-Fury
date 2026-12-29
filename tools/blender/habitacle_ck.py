@@ -32,7 +32,7 @@ FIXE = ('dash', 'seat', 'stcol')
 PILOTE = ('drv', 'helm', 'visor', 'arm', 'leg')
 
 # Fiche d'un véhicule : volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
-# (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire), jante=1 (garder la jante du modèle : volant à méplat), auto=1 (sélecteur immobile : la main s'y pose, rien ne bouge), meplat=(distance du centre au plat, rayon de raccord, place la plus basse des mains en degrés ; repère du kit) : la jante refaite suit ce méplat et les mains s'arrêtent avant son coin, et correspondance matière du modèle -> matière du kit.
+# (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire), rug (rugosité imposée par matière du modèle : cadrans mats sous le soleil), jante=1 (garder la jante du modèle : volant à méplat), auto=1 (sélecteur immobile : la main s'y pose, rien ne bouge), meplat=(distance du centre au plat, rayon de raccord, place la plus basse des mains en degrés ; repère du kit) : la jante refaite suit ce méplat et les mains s'arrêtent avant son coin, et correspondance matière du modèle -> matière du kit.
 # molette (facultatif) : commande de boîte ronde à la place du levier : centre sur le panneau, axe vers le conducteur, rayon, avancées mini et maxi.
 FICHES = {
     'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', levier=((.245, 0., .338), (.250, .005, .606)), miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
@@ -67,8 +67,8 @@ FICHES = {
     'u3': dict(volant=((1.505, .435, 1.260), 36., .195), bras='x4', levier=((1.450, .040, .606), (1.330, .075, 1.010)), miroir=((1.545, 0., 1.752), .16), noir=2.2, ciel=(1.62, 1.6),
                mat={'u3skai': 'ck_vinyl', 'u3noir': 'ck_plastic', 'u3tissu': 'ck_fabric', 'u3ciel': 'ck_fabric', 'plate': 'ck_mark', 'chrome': 'ck_chrome', 'u3rouge': 'ck_red'}),
     # autocar au grand volant presque à plat (28° sur l'horizontale), redressé à l'inclinaison des camions ; volant et lois de bras des camions
-    'bs': dict(volant=((3.440, .620, 1.735), 28., .245), bras='truck', kit=(.235, .0135, .015), levier=((3.3935, .34, .88), (3.32, .345, 1.4)), miroir=((3.920, .100, 2.250), .11), noir=2.2, ciel=(2.33, 1.8),
-               mat={'vinylb': 'ck_vinyl', 'rubber': 'ck_vinyl', 'dark': 'ck_plastic', 'alub': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'vertbs': 'ck_mark', 'amber': 'ck_mark',
+    'bs': dict(volant=((3.440, .620, 1.735), 28., .245), bras='truck', kit=(.235, .0135, .015), levier=((3.3935, .34, .88), (3.32, .345, 1.4)), miroir=((3.885, .140, 2.340), .085), noir=0.4, rug={'dark': .95}, ciel=(2.33, 1.8),
+               mat={'vinylb': 'ck_vinyl', 'rubber': 'ck_vinyl', 'dark': 'ck_plastic', 'alub': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'vertbs': 'ck_mark', 'amber': 'ck_mark',
                     'sealr': 'ck_red', 'lining': 'ck_fabric', 'suit': 'ck_red'}),
     'x4': dict(volant=((.180, .355, 1.275), 65., .176), bras='x4', levier=((.145, -.015, .930), (.100, -.015, 1.100)), miroir=((.450, 0., 1.690), .13), noir=2.2, ciel=(1.66, 1.),
                mat={'dashm': 'ck_vinyl', 'tissux4': 'ck_vinyl', 'silver': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'ciel': 'ck_fabric', 'bois': 'ck_plastic', 'suit': 'ck_red'}),
@@ -333,7 +333,7 @@ def main():
     def teinte(m, k=None, g=1.):                                          # noirs relevés : l'œil s'habitue à la pénombre de l'habitacle
         g *= F['noir'] if max(m['c']) < .05 else 1.
         k = k or F['mat'][m['n']]
-        return k, tuple(round(x * g, 4) for x in m['c']), round(m['r'], 2)
+        return k, tuple(round(x * g, 4) for x in m['c']), round(F.get('rug', {}).get(m['n'], m['r']), 2)
     occ_v, occ_t, no = [], [], 0
     for nom, mats, P, N, T, FM, aig in R['O']:
         if nom in PILOTE:

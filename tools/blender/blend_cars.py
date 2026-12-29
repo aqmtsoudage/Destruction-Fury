@@ -32855,20 +32855,20 @@ def bs_cellule(S,m):
     K=S['skin'];PA=m['PA'];xs=[2.98,3.30,3.60,3.85,3.98]
     ct=(3.4,0,.9)
     for s in(1,-1):
-        y=s*.50;pts=[(x,y,.44) for x in xs]+[(bs_xf(K,y,.55,.02),y,.44)];top=[(x,y,1.40) for x in xs]+[(bs_xf(K,y,1.40,.02),y,1.40)]
+        y=s*.50;pts=[(x,y,.44) for x in xs]+[(bs_xf(K,y,.55,.02),y,.44)];top=[(x,y,1.35) for x in xs]+[(bs_xf(K,y,1.35,.02),y,1.35)]
         for i in range(len(pts)-1):bs_quad('coque',PA,[[pts[i],pts[i+1],top[i+1],top[i]]],ct)
         bs_quad('coque',PA,[[(2.40,y,.44),(2.98,y,.44),(2.98,y,.90),(2.40,y,.90)]],(2.7,0,.7))
     ys=[-.50,-.25,0,.25,.50]
     for a,b in zip(ys[:-1],ys[1:]):
         x=xs+[None]
-        P=[[(q if q is not None else bs_xf(K,y,1.40,.02),y,1.40) for q in x] for y in(a,b)]
+        P=[[(q if q is not None else bs_xf(K,y,1.35,.02),y,1.35) for q in x] for y in(a,b)]
         for i in range(len(x)-1):bs_quad('coque',PA,[[P[0][i],P[0][i+1],P[1][i+1],P[1][i]]],ct)
-    bs_quad('coque',PA,[[(2.98,-.50,.90),(2.98,.50,.90),(2.98,.50,1.40),(2.98,-.50,1.40)]],ct)
+    bs_quad('coque',PA,[[(2.98,-.50,.90),(2.98,.50,.90),(2.98,.50,1.35),(2.98,-.50,1.35)]],ct)
     bs_quad('coque',PA,[[(2.40,-.50,.44),(2.40,.50,.44),(2.40,.50,.90),(2.40,-.50,.90)]],ct)
     bs_quad('coque',PA,[[(2.40,-.50,.895),(2.98,-.50,.895),(2.98,.50,.895),(2.40,.50,.895)]],ct)
 def bs_capot(S,m):
     """capot moteur intérieur : similicuir matelassé brun rouge à passepoil crème, entre le poste et le siège du receveur"""
-    K=S['skin'];CU=M('vinylb',(.105,.040,.026),0,.50);LI=M('lining',(.60,.56,.45),0,.62)
+    K=S['skin'];CU=M('vinylb',(.068,.028,.018),0,.50);LI=M('lining',(.60,.56,.45),0,.62)
     pf=[(-.52,.90),(-.52,1.355),(-.48,1.41),(-.30,1.425),(0,1.428),(.30,1.425),(.48,1.41),(.52,1.355),(.52,.90)]
     xs=[2.96,3.34,3.72];R=[[(x,y,z) for y,z in pf] for x in xs]+[[(bs_xf(K,y,max(z,1.0),.035),y,z) for y,z in pf]]
     o=loft_rings('cellule',R,CU,False,False);orient_faces(o,lambda c_,n_:n_.dot(c_-Vector((c_.x,0,.9))))
@@ -32882,7 +32882,7 @@ def bs_capot(S,m):
         for y in(-.25,.25):bs_B('cellule',3.20,3.30,y-.02,y+.02,1.428,1.442,M('chrome',(.8,.8,.8),1,.14),.006)
 def bs_moteur(S,m):
     """Csepel D-414 : quatre cylindres en ligne diesel à préchambres, 5517 cm³, longitudinal à l'avant ; boîte cinq rapports accolée. Échappement à gauche (celui du car), disposition des accessoires estimée"""
-    K=S['skin'];BL=m['DK'];AL=M('alub',(.55,.56,.57),.75,.34);CH=m['CH'];RB=m['RB'];X=XQX;N='cellule';n=20 if X else 8;r=math.radians;yc=-.06;B=bs_B;HP=math.pi/2
+    K=S['skin'];BL=m['DK'];AL=M('alub',(.40,.41,.42),.75,.40);CH=m['CH'];RB=m['RB'];X=XQX;N='cellule';n=20 if X else 8;r=math.radians;yc=-.06;B=bs_B;HP=math.pi/2
     def cx(x,y,z,rr,d,mat,v=None,bev=0.):return cyl(N,rr,d,(x,y,z),(0,HP,0),mat,v or n,bev if X else 0.,seg=1)
     def tube(pts,rr,mat,ns=None):return bs_tube(N,[bs_arc(pts,.05,4 if X else 1) if X else np.array(pts,float)],rr,mat,ns if X and ns else (8 if X else 3),False if not X else True)
     B(N,3.14,3.72,yc-.14,yc+.14,.58,.70,BL,.03)                                    # carter d'huile
@@ -32891,15 +32891,15 @@ def bs_moteur(S,m):
     for i in range(4):
         x=3.19+i*.155
         B(N,x-.068,x+.068,yc-.13,yc+.13,1.065,1.17,BL,.01)                          # culasse
-        B(N,x-.060,x+.060,yc-.085,yc+.085,1.168,1.255,AL,.028)                      # cache-culbuteurs
+        B(N,x-.060,x+.060,yc-.085,yc+.085,1.168,1.255,RB,.028)                      # cache-culbuteurs
         cx(x,yc,1.262,.012,.02,CH) if X else None
         tube([(x,yc-.13,1.115),(x,yc-.215,1.12),(x,yc-.215,1.165)],.028,AL)         # pipe d'admission (droite)
         tube([(x,yc+.13,1.095),(x,yc+.215,1.085),(x,yc+.215,1.00)],.030,BL)         # pipe d'échappement (gauche)
         if X:tube([(3.32+i*.075,yc-.245,.975),(3.32+i*.075,yc-.245,1.05+i*.012),(x,yc-.16,1.115+i*.008),(x,yc-.09,1.19)],.0055,CH,6 if X else 3)      # tuyau d'injection
     tube([(3.12,yc-.215,1.175),(3.74,yc-.215,1.175)],.040,AL,12 if X else 6)         # collecteur d'admission
     tube([(3.66,yc+.215,.995),(3.16,yc+.215,.995),(2.98,.22,.82),(2.72,.33,.56),(2.43,.40,.455)],.042,BL,10 if X else 5)      # collecteur et descente d'échappement
-    cyl(N,.095,.19,(3.30,yc-.345,1.195),(0,0,0),BL,n,.02 if X else 0.,seg=1);cyl(N,.05,.04,(3.30,yc-.345,1.31),(0,0,0),CH,n)      # filtre à air à bain d'huile
-    tube([(3.30,yc-.345,1.13),(3.30,yc-.25,1.175),(3.30,yc-.215,1.175)],.034,RB)
+    cyl(N,.095,.19,(3.30,yc-.335,1.195),(0,0,0),BL,n,.02 if X else 0.,seg=1);cyl(N,.05,.04,(3.30,yc-.335,1.31),(0,0,0),CH,n)      # filtre à air à bain d'huile
+    tube([(3.30,yc-.335,1.13),(3.30,yc-.25,1.175),(3.30,yc-.215,1.175)],.034,RB)
     B(N,3.28,3.60,yc-.295,yc-.185,.87,.965,AL,.02)                                  # pompe d'injection en ligne
     cx(3.63,yc-.24,.915,.05,.06,BL)                                                 # régulateur
     cyl(N,.032,.11,(3.63,yc-.34,1.03),(0,0,0),AL,n)                                 # filtre à gazole
@@ -32921,15 +32921,15 @@ def bs_moteur(S,m):
         o=mesh_from(N,V,[(0,1,2,3),(3,2,1,0)],[BL],None,False)
     # radiateur, derrière la calandre
     B(N,4.035,4.085,-.36,.36,.72,1.24,BL,.008);B(N,4.02,4.10,-.38,.38,1.235,1.335,BL,.03);B(N,4.02,4.10,-.38,.38,.645,.725,BL,.025)
-    for s in(1,-1):B(N,4.02,4.10,s*.36-.022,s*.36+.022,.72,1.24,AL,.008)
+    for s in(1,-1):B(N,4.02,4.10,s*.36-.022,s*.36+.022,.72,1.24,RB,.008)
     if X:
-        for i in range(29):y=-.33+.66*i/28;B(N,4.085,4.092,y-.0035,y+.0035,.73,1.23,AL)
-    cyl(N,.035,.025,(4.06,.20,1.35),(0,0,0),CH,n)                                    # bouchon
+        for i in range(29):y=-.33+.66*i/28;B(N,4.085,4.092,y-.0035,y+.0035,.73,1.23,RB)
+    cyl(N,.035,.025,(4.06,.20,1.325),(0,0,0),CH,n)                                    # bouchon
     tube([(3.74,yc,1.12),(3.93,yc,1.20),(4.02,yc,1.27)],.038,RB,12 if X else 5)       # durite haute
     tube([(4.02,.18,.685),(3.90,.18,.70),(3.80,yc+.05,.90),(3.78,yc,.95)],.036,RB,12 if X else 5)      # durite basse
     # embrayage et boîte
-    cx(3.055,yc,.76,.19,.10,AL,24 if X else 10,.01);cx(2.99,yc,.76,.16,.05,AL,24 if X else 10)
-    B(N,2.56,2.98,yc-.13,yc+.13,.64,.86,AL,.05);B(N,2.64,2.90,yc-.09,yc+.09,.855,.885,BL,.012)
+    cx(3.055,yc,.76,.19,.10,RB,24 if X else 10,.01);cx(2.99,yc,.76,.16,.05,RB,24 if X else 10)
+    B(N,2.56,2.98,yc-.13,yc+.13,.64,.86,RB,.05);B(N,2.64,2.90,yc-.09,yc+.09,.855,.885,BL,.012)
     cx(2.53,yc,.73,.075,.07,BL);tube([(2.51,yc,.73),(2.41,yc,.72)],.045,BL,10 if X else 6)      # sortie vers l'arbre de transmission
     tube([(2.78,yc,.885),(3.00,.24,.885),(3.39,0.34,.885)],.011,BL)                   # tringle de commande jusqu'au levier
     cx(3.14,yc-.245,.72,.06,.20,BL,None,.015);cx(3.02,yc-.245,.72,.04,.05,AL)        # démarreur
@@ -32955,22 +32955,16 @@ def bs_siege(S,x,y,w,Z):
 def bs_salon(S,m):
     """paroi et pavillon garnis, plancher, coffres de roue, marches, habillage de porte, sièges et barres"""
     K=S['skin'];G=S['geo'];X=XQX;r=math.radians;MR=np.array((1,-1,1.))
-    VI=M('vinylb',(.105,.040,.026),0,.50);LI=M('lining',(.60,.56,.45),0,.62);FL=M('floorb',(.050,.036,.030),0,.8);CH=m['CH'];DK=m['DK'];AL=M('alub',(.55,.56,.57),.75,.34);RG=M('sealr',(.20,.012,.012),0,.55);VT=M('vertbs',(.02,.22,.07),0,.55)
+    VI=M('vinylb',(.068,.028,.018),0,.50);LI=M('lining',(.60,.56,.45),0,.62);FL=M('floorb',(.050,.036,.030),0,.8);CH=m['CH'];DK=m['DK'];AL=M('alub',(.40,.41,.42),.75,.40);RG=M('sealr',(.20,.012,.012),0,.55);VT=M('vertbs',(.02,.22,.09),0,.55)
     zf=.905
     trous=[q for q in G['bg']]+[q for q in G['bd']]+[G['cg'],G['cd'],G['pb'],G['pb']*MR,G['lu'],G['lu']*MR,G['co'],G['co']*MR]
     bs_paroi(S,m,trous,zf-.035,2.40,.045,LI,AL,1.30)
-    # girouette : caisson, sa matière est celle des joints
-    w=lambda y,z,e:(bs_xf(K,y,z,e),y,z)
-    Y=np.linspace(-.47,.47,7 if X else 4)
-    for i in range(len(Y)-1):
-        a,b=Y[i],Y[i+1];bs_quad('cellule',LI,[[w(a,2.305,.085),w(b,2.305,.085),w(b,2.585,.085),w(a,2.585,.085)],[w(a,2.305,.02),w(b,2.305,.02),w(b,2.305,.085),w(a,2.305,.085)]],(2.5,0,2.3))
-        bs_quad('cellule',LI,[[w(a,2.30,.089),w(b,2.30,.089),w(b,2.59,.089),w(a,2.59,.089)]],(9,0,2.45))      # dos du caisson
     # pavillon : demi-voûte crème, fermée aux deux bouts
     XS=[3.96,3.85,3.6,3.2,2.4,1.6,.8,0,-.8,-1.6,-2.4,-3.0,-3.4,-3.7,-3.84];T=np.concatenate([[-.07],np.linspace(.12,math.pi-.12,19 if X else 7),[math.pi+.07]]);C=np.array((0,0,2.335));R=[]
     for x in XS:
         P=np.array([(x,0,2.335)]*len(T),float);ok=[]
         for i,t in enumerate(T):
-            d=np.array((0,math.cos(t),math.sin(t)));p=K.hit(P[i:i+1],tuple(d),1.8)[0];l=np.linalg.norm(p-P[i]);ok.append(tuple(P[i]+d*(l-(.030 if i in(0,len(T)-1) else .06))))
+            d=np.array((0,math.cos(t),math.sin(t)));p=K.hit(P[i:i+1],tuple(d),1.8)[0];ok.append(tuple(bs_in(K,np.reshape(p,(1,3)),.030 if i in(0,len(T)-1) else .062)[0]))
         R.append(ok)
     n_=len(R[0]);o=solid('cellule',np.concatenate([np.asarray(q,float) for q in R]),[(i*n_+j,(i+1)*n_+j,(i+1)*n_+j+1,i*n_+j+1) for i in range(len(R)-1) for j in range(n_-1)],LI,True);orient_faces(o,lambda c_,n_:n_.dot(Vector((max(-3.2,min(3.2,c_.x)),0,1.85))-c_))
     for i,vx in((0,3.0),(-1,-3.0)):bs_quad('cellule',LI,[R[i]],(vx,0,2.45))
@@ -32979,7 +32973,7 @@ def bs_salon(S,m):
     for x in((2.30,1.33,.20,-.95,-2.10,-3.15) if X else (2.30,.20,-2.10)):
         P=[]
         for t in np.linspace(.02,math.pi-.02,25 if X else 7):
-            d=np.array((0,math.cos(t),math.sin(t)));c=np.array((x,0,2.335));p=K.hit(c[None],tuple(d),1.8)[0];P.append(c+d*(np.linalg.norm(p-c)-.064))
+            d=np.array((0,math.cos(t),math.sin(t)));c=np.array((x,0,2.335));p=K.hit(c[None],tuple(d),1.8)[0];P.append(bs_in(K,np.reshape(p,(1,3)),.068)[0])
         TR.append(np.array(P))
     bs_tube('cellule',TR,.011,RG,8 if X else 3,False)      # nervures rouge sombre
     zt=lambda x,y:float(K.hit(np.array([[x,y,2.0]]),(0,0,1),1.5)[0,2])-.072
@@ -33060,9 +33054,9 @@ def bs_salon(S,m):
 def bs_poste(S,m):
     """poste de conduite du 311.24 (photos du musée) : tableau argenté arrondi, compteur 0 à 120, cinq petits cadrans, platine noire à tirettes, grand volant à deux branches, long levier, pédales, siège sur socle"""
     K=S['skin'];X=XQX;r=math.radians;yd=.62;zf=.905;HP=math.pi/2
-    VI=M('vinylb',(.105,.040,.026),0,.50);LI=M('lining',(.60,.56,.45),0,.62);FL=M('floorb',(.050,.036,.030),0,.8);CH=m['CH'];DK=m['DK'];AL=M('alub',(.55,.56,.57),.75,.34);BL=m['PL'];RG=M('sealr',(.20,.012,.012),0,.55);VT=M('vertbs',(.02,.22,.07),0,.55);OR=M('amber',(.9,.45,.02),0,.3);RB=m['RB']
+    VI=M('vinylb',(.068,.028,.018),0,.50);LI=M('lining',(.60,.56,.45),0,.62);FL=M('floorb',(.050,.036,.030),0,.8);CH=m['CH'];DK=m['DK'];AL=M('alub',(.40,.41,.42),.75,.40);BL=m['PL'];RG=M('sealr',(.20,.012,.012),0,.55);VT=M('vertbs',(.02,.22,.09),0,.55);OR=M('amber',(.9,.45,.02),0,.3);RB=m['RB']
     SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8)
-    a=r(20);U=np.array((math.sin(a),0,math.cos(a)));N_=np.array((-math.cos(a),0,math.sin(a)));O=np.array((3.74,yd,1.62))
+    a=r(20);U=np.array((math.sin(a),0,math.cos(a)));N_=np.array((-math.cos(a),0,math.sin(a)));O=np.array((3.74,yd,1.70))
     at=lambda u,v,h:tuple(O+(0,u,0)+U*v+N_*h)
     rr=lambda u0,v0,w_,h_,c:[tuple(p) for p in ml_fil([(u0-w_,v0-h_,c),(u0+w_,v0-h_,c),(u0+w_,v0+h_,c),(u0-w_,v0+h_,c)],.25 if X else .8)]
     d_=Vector(N_);Pn=rr(0,0,.34,.135,.11)
@@ -33079,15 +33073,15 @@ def bs_poste(S,m):
     g1_relief('dash',DK,[rr(-.095,0,.150,.082,.081)],at,.010,.0145)
     for k,(u,v) in enumerate(((-.005,.028),(-.095,.034),(-.185,.028),(-.052,-.042),(-.138,-.042))):
         g1_cadran('dash',at,u,v,.034,24 if X else 9,X,prof=.0165,a0=200.,a1=-20.,tr=6 if X else 3,ai=(.45,.55,.7,.7,.6)[k],fin=.70,mats=mats,larg=.0022,src=('temp',100.) if X and k==0 else None)
-    for u,ma in((.05,VT),(.005,OR),(-.04,VT)):g1_bloc('dash',ma,at,u,.101,.011,.008,.012,.022)
+    for u,ma in((.05,VT),(.005,OR),(-.04,VT)):rod('dash',at(u,.104,.010),at(u,.104,.024),.012,ma,12 if X else 6)
     for u,ma in((.07,RG),(.03,BL),(-.19,BL),(-.23,RG)):g1_bloc('dash',ma,at,u,-.103,.012,.009,.012,.024)
     # platine noire : quatre tirettes chromées, témoin de préchauffage, bouton noir
-    g1_relief('dash',DK,[rr(-.305,.085,.095,.075,.015)],at,.008,.020)
+    g1_relief('dash',AL,[rr(-.305,.085,.098,.078,.065)],at,.008,.022)
     for i,(u,v) in enumerate(((-.355,.115),(-.310,.115),(-.265,.115),(-.355,.060))):
         rod('dash',at(u,v,.020),at(u,v,.052),.006,CH,10 if X else 5);rod('dash',at(u,v,.048),at(u,v,.062),.014,CH,16 if X else 7)
     rod('dash',at(-.300,.058,.018),at(-.300,.058,.028),.022,CH,20 if X else 8);rod('dash',at(-.300,.058,.026),at(-.300,.058,.032),.015,OR,16 if X else 7);rod('dash',at(-.255,.058,.018),at(-.255,.058,.038),.012,DK,14 if X else 6)
     # tablette avant, poste de radio devant le siège de droite, aérateurs de désembuage
-    R=[[(3.86,y,1.47),(3.86,y,1.53),(bs_xf(K,y,1.53,.05),y,1.53),(bs_xf(K,y,1.47,.05),y,1.47)] for y in(-1.00,-.55,0,.55,.98)]
+    R=[[(3.86,y,1.36),(3.86,y,1.53),(bs_xf(K,y,1.53,.05),y,1.53),(bs_xf(K,y,1.47,.05),y,1.47),(3.90,y,1.36)] for y in(-1.04,-.55,0,.55,1.02)]
     o=loft_rings('dash',R,AL,True,False)
     bs_B('dash',3.80,3.87,-.86,-.58,1.395,1.475,DK,.012)
     for y in(-.82,-.62):rod('dash',(3.775,y,1.433),(3.80,y,1.433),.016,CH,12 if X else 6)
@@ -33095,7 +33089,7 @@ def bs_poste(S,m):
     if X:
         for y in(.30,-.30):
             for i in range(7):bs_B('dash',3.90+.022*i,3.91+.022*i,y-.16,y+.16,1.530,1.534,DK)
-    bs_B('dash',3.76,3.80,yd-.10,yd+.10,1.40,1.52,AL,.02)
+    bs_B('dash',3.75,3.87,yd-.16,yd+.16,1.40,1.60,AL,.03)
     # grand volant à deux branches, moyeu crème ; colonne longue et commodo
     xw,zw=3.44,1.735;th=r(62);ax=np.array((-math.cos(th),0,math.sin(th)));ex=np.array((math.sin(th),0,math.cos(th)));C=np.array((xw,yd,zw))
     bpy.ops.mesh.primitive_torus_add(major_radius=.245,minor_radius=.0165,location=tuple(C),rotation=(0,-(math.pi/2-th),0),major_segments=64 if X else 18,minor_segments=12 if X else 4);o=bpy.context.object;o.name='stw';o.data.materials.append(RB);bpy.ops.object.shade_smooth()
@@ -33115,11 +33109,11 @@ def bs_poste(S,m):
     # pare-soleil du conducteur et rétroviseur intérieur
     xv=bs_xf(K,.6,2.30,.10);box('dash',.012,.62,.11,(xv,.60,2.285),DK,.004 if X else 0.,(0,r(18),0),seg=1)
     for y in(.34,.86):rod('dash',(xv,y,2.33),(xv+.03,y,2.37),.006,CH,6 if X else 4)
-    xm_=bs_xf(K,.10,2.25,.13);rod('dash',(xm_,.10,2.25),(xm_+.012,.10,2.25),.085,DK,28 if X else 10);rod('dash',(xm_-.004,.10,2.25),(xm_,.10,2.25),.076,CH,28 if X else 10);rod('dash',(xm_+.01,.10,2.28),(xm_+.075,.10,2.35),.008,DK,6 if X else 4)
+    xm_=bs_xf(K,.14,2.34,.21);rod('dash',(xm_,.14,2.34),(xm_+.012,.14,2.34),.062,DK,24 if X else 10);rod('dash',(xm_-.004,.14,2.34),(xm_,.14,2.34),.055,CH,24 if X else 10);rod('dash',(xm_+.01,.14,2.36),(xm_+.07,.14,2.41),.007,DK,6 if X else 4)
     # siège du conducteur : armature tubulaire sur caisson brun à cornière, passepoil
     xs=2.93;zh=2.115
     box('seat',.46,.50,.13,(xs+.05,yd,1.36),VI,.04 if X else 0.,(0,r(-4),0),seg=1);box('seat',.11,.48,.56,(xs-.23,yd,1.66),VI,.04 if X else 0.,(0,r(-10),0),seg=1)
-    bs_B('seat',xs-.20,xs+.22,yd-.23,.535,zf,1.12,VI,.015);bs_B('seat',xs-.20,xs+.22,.535,yd+.23,1.058,1.12,VI,.015);bs_B('seat',xs-.215,xs+.235,yd-.245,yd+.245,1.11,1.135,AL,.006)
+    bs_B('seat',xs-.20,xs+.22,yd-.23,.535,zf,1.12,VI,.015);bs_B('seat',xs-.20,xs+.22,.535,yd+.23,1.058,1.12,VI,.015);bs_B('seat',xs-.215,xs+.235,yd-.245,yd+.245,1.11,1.135,VI,.006)
     T=[[(xs+.20,yd+s*.21,1.13),(xs+.22,yd+s*.23,1.30),(xs-.20,yd+s*.23,1.30),(xs-.18,yd+s*.21,1.13)] for s in(1,-1)]
     bs_tube('seat',T,.014,CH,10 if X else 4,False)
     if X:

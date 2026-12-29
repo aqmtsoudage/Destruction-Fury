@@ -296,6 +296,7 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `u3` | Bord de l'ouverture d'une vitre d'ouvrant en matière `paint` : noir (`btrim`), le jeu ne le découpe pas et il reste en l'air, hayon parti | vitre dans un hayon ou une porte à contour tracé |
 | `u3` | Clé `aomax={(objet, matière): plafond}` : ombre calculée plafonnée sur les tôles de structure ; sinon les montants sont noirs en vue cockpit | habitacle à tôle apparente |
 | `bs` (Bahut) | Clé `kit=(rayon, section, demi-épaisseur)` de `FICHES`, avec `bras='truck'` : volant et lois de bras des camions ; sans la clé, volant des voitures | vue cockpit d'un camion ou d'un car |
+| `bs` (Bahut) | Clé `rug={matière: rugosité}` de `FICHES` : rugosité imposée au cockpit, le reste du modèle ne change pas | cadrans noirs qui blanchissent sous le soleil |
 | `bs` | Sans pièce `hood`, le jeu n'affiche jamais l'objet `moteur` : moteur modelé en géométrie fixe (`cellule`), vu par la calandre percée et le dessous ouvert | véhicule sans capot ouvrant |
 | `bs` | Base de `levier` placée un peu sous le pied de la tige : le bout incliné d'une tige qui descend sous la base reste dans les pièces fixes et seul le pommeau bouge | levier incliné |
 

@@ -8,10 +8,10 @@ Jouable sur Web et Godot en Low, Standard et xHigh, modes Classique, Fury et Naw
 
 | Qualité | Triangles hors roues | Maillages | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 51 126 | 55 | 25 | 474 098 | 2 363 824 | 0 |
-| xHigh | 164 810 | 55 | 25 | 1 411 256 | 6 597 020 | 0 |
+| Standard | 51 148 | 55 | 25 | 474 490 | 2 364 808 | 0 |
+| xHigh | 164 966 | 55 | 25 | 1 412 954 | 6 601 852 | 0 |
 
-Avant la coque, le moteur et l'habitacle : 49 344 et 135 530 triangles. Standard utilise 1 126 des 2 000 triangles tolérés : les réduire cassait les contours des baies (jours autour des glaces) ou les sièges vus par les vitres. xHigh dépasse les 150 000 visés de 14 810 : moteur (8 400) et habitacle (17 000 pour la salle, 7 900 pour le poste), seuls ajouts. Échelle × 1,38 appliquée une seule fois, à l'export.
+Avant la coque, le moteur et l'habitacle : 49 344 et 135 530 triangles. Standard utilise 1 148 des 2 000 triangles tolérés : les réduire cassait les contours des baies (jours autour des glaces) ou les sièges vus par les vitres. xHigh dépasse les 150 000 visés de 14 966 : moteur (8 400) et habitacle (17 000 pour la salle, 7 900 pour le poste), seuls ajouts. Échelle × 1,38 appliquée une seule fois, à l'export.
 
 ![Planche](vehicules/bs.jpg)
 
@@ -55,8 +55,8 @@ Aucun plan coté ni vue de dessus du 311 n'a été trouvé.
 - **Moteur** (`bs_moteur`) : Csepel D-414, quatre cylindres en ligne diesel de 5 517 cm³ (112 × 140), à chambre de précombustion, atmosphérique, longitudinal à l'avant, boîte cinq rapports accolée, propulsion. Modelés : bloc, culasses, admission et filtre à air, échappement, pompe d'injection et ses tuyaux, filtres, poulies, courroie, dynamo, ventilateur, radiateur et durites, cloche, boîte, amorce de transmission, démarreur, deux batteries. Estimés : disposition des accessoires, côté de l'échappement, ventilateur, place des batteries, cotes du moteur.
 - Le car n'a pas de pièce `hood` : le code commun n'affiche alors jamais l'objet `moteur` (`docs/index.html`, appel à `engBay` et saut de la clé `moteur`). Le moteur est donc en géométrie fixe (`cellule`), sous le capot intérieur rouge, visible par la calandre percée et par le dessous ouvert. Le bloc rigide des chocs est la boîte par défaut autour de `eng`, déplacée au centre du vrai moteur.
 - **Salle** (`bs_salon`) : treize banquettes à deux places, siège du convoyeur, banquette du fond, mains courantes, trappes, aérateurs, garniture de porte.
-- **Poste** (`bs_poste`) : planche argentée, compteur 0–120, combiné ovale de cinq cadrans, voyants, platine à quatre tirettes, radio, volant noir à deux branches, levier long, frein à main, pédales, pare-soleil, rétroviseur, siège sur socle.
-- **Vue cockpit** : fiche `bs` de `habitacle_ck.py`, `hab_bs.glb` (6 240 triangles), clé `hab` dans les deux jeux. Volant et lois de bras des camions (clé `kit`).
+- **Poste** (`bs_poste`) : planche argentée d'un montant à l'autre, compteur 0–120, combiné ovale de cinq cadrans, voyants, platine à quatre tirettes, radio, volant noir à deux branches, levier long, frein à main, pédales, pare-soleil, rétroviseur, siège sur socle.
+- **Vue cockpit** : fiche `bs` de `habitacle_ck.py`, `hab_bs.glb` (6 392 triangles), clé `hab` dans les deux jeux. Volant et lois de bras des camions (clé `kit`).
 
 Sources : [origo.hu, essai d'un 311 de 1969](https://www.origo.hu/auto/2012/07/retro-mobil-ikarus-311-1969-veteran-teszt), [musée des transports](https://www.kozlekedesimuzeum.hu/en/news/a-new-piece-of-the-collection-an-ikarus-311), [oldikarus.hu](https://oldikarus.hu/fooldal/31-311/), Wikipédia en hongrois (Ikarus 31).
 
@@ -67,7 +67,7 @@ Sources : [origo.hu, essai d'un 311 de 1969](https://www.origo.hu/auto/2012/07/r
 | | Depuis l'habitacle | Depuis dehors | Percé | États en écart |
 |---|---:|---:|---:|---:|
 | Avant | 2,7 à 3,2 | jusqu'à 0,28 | 0 | 13 sur 13 |
-| Après | 0,05 à 0,10 | jusqu'à 0,05 | 0 | 0 |
+| Après | 0,05 à 0,10 | jusqu'à 0,03 | 0 | 0 |
 
 ### Coût
 
@@ -102,4 +102,5 @@ La correction rendrait le car plus lent et changerait son bruit. Elle touche l'�
 ## Limites
 
 - Essais en rendu logiciel seulement : ni iPhone, ni Mac, ni carte graphique réelle, ni multijoueur.
+- Vue cockpit : le plafond garde des arêtes au raccord avec la paroi avant gauche ; l'ombre du soleil dessine des carrés sur la garniture sous la baie de droite (carte d'ombres du code commun, non touché) ; rétroviseur intérieur non visible sur les photos, placé au-dessus de la baie pour la vue cockpit.
 - Aucun coffre ni porte ne s'ouvre ou ne s'arrache : comme avant, seuls les pare-chocs et les accessoires partent.
