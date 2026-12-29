@@ -7461,6 +7461,58 @@ Claude Code · `claude/focused-ramanujan-0gaug6` · base [90e73d1](https://githu
 - **Limites** — Code commun, non modifié : vitre et joint d'une porte arrachée restent en place ; jambes du pilote en vue cockpit, ressorts et longerons vus roues retirées. Détail dans [guides/x4.md](guides/x4.md). Aucun essai sur téléphone, Mac ou carte graphique réels, ni en multijoueur.
 - **État et reprise** : [PR 281](https://github.com/aqmtsoudage/Destruction-Fury/pull/281), fusion demandée par le propriétaire. Six chocs `web_test.js` rejoués sur le modèle final, Standard et xHigh : OK. Prochaine action : essai sur téléphone et carte graphique réels.
 
+## 28 décembre 2026 — Volvic 242 (`wg`) : coque étanche, moteur B230F, habitacle et vue cockpit propres
+
+Claude Code · `claude/loving-noether-43bc1m` · base `90e73d18` (`main`) · Web et Godot · demande du propriétaire : aucun trou, vrai moteur, vrai intérieur, limite xHigh à 200 000 triangles. Suite des entrées `wg` précédentes (reprise du modèle, allègement et sièges, PR 210).
+
+- **Avant.** Habitacle simplifié (sièges modelés depuis la PR 210), pas de coque (`etancheite_web.js` : « coque non modelée »), moteur commun, vitres opaques en Standard, poste de conduite commun en vue cockpit.
+- **`tools/blender/blend_cars.py`.** Bloc `WG-BLOCK` : `WgPeau`, `wg_mats`, `wg_mur`, `wg_coque`, `wg_cadres`, `wg_demibloc`, `wg_volets`, `wg_ciel`, `wg_habitacle`, `wg_moteur`, `wg_interieur` et ses pièces (`wg_planche`, `wg_console`, `wg_volant`, `wg_sieges`, `wg_portes`, `wg_divers`, `wg_pilote`). Fiche `wg` : `capot`, `hcb`, `gate`, `gaten`, `lat`, `fixe`, `tab`, `tient`, `hidao`, `aonu`, `aolis`, `intv`, `hidfix`, `checkw_extra`. Méthode et fonctions de `g1`, aucune de ses cotes.
+- **`tools/blender/habitacle_ck.py`** : fiche `wg`, `hab_wg.glb` (12 290 triangles). **`docs/index.html`** (`TYPES.wg`) et **`scripts/data/vehicle_types.gd`** (`REAL.wg`) : clé `hab` seule. Aucun code commun modifié.
+- **Consignes.** `vehicules.md` et `vehicule-de-reference.md` : budget xHigh « 200 000 au plus (150 000 visés, 50 000 de réserve) » ; § 9, apports de `wg`.
+- **Poids.** Standard 22 344 → 36 146 triangles, 49 → 51 groupes ; xHigh 115 282 → 143 638, 52 → 51 groupes ; 20 matières. Réserve non entamée.
+- **Garnitures de quatre portes.** `supOwn` (web) et `_sup_own` (Godot) ne rattachent une pièce nommée qu'à une porte par côté : accoudoirs et manivelles restaient en l'air. `porte=('int','porte',None)` et accessoires posés à 4,5 mm de la tôle.
+- **Teintes.** Le Web garde par nom la première teinte chargée (`VMAT`, `vMat`) : avec `seatm`, le plancher prenait celle d'un autre véhicule et sortait presque blanc au soleil. Matières nommées `wg_*`.
+- **Volant.** Quatre branches comme l'original, reculées et amincies près de la jante : les doigts les traversaient (`mains_web.js`).
+- **Carrosserie fermée inchangée.** Silhouettes avant et après, quatre vues, 400 px/m : 0 point d'écart dans les deux qualités (premier essai : le cadre du hayon dépassait de 7 mm à l'angle du toit).
+- **État.** Point d’étape : contrôles en cours, résultats dans l’entrée suivante.
+
+## 28 décembre 2026 — Volvic 242 (`wg`) : corrections de la relecture indépendante
+
+Claude Code · `claude/loving-noether-43bc1m` · base `0efff42d` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Une relecture par un agent qui n'avait pas fait le travail a relevé : coque de planche côté passager tournée à l'envers, donc invisible ; encadrement noir de la lunette resté en l'air hayon parti ; hélice du ventilateur devant sa buse ; collecteur d'admission réduit à un tube ; deux appuie-tête arrière absents des photos ; buste du pilote dépassant du dossier ; haut-parleur noyé dans la garniture arrière ; pointes noires de baguette sur l'aile, porte arrière partie.
+- **`tools/blender/blend_cars.py`, bloc `WG-BLOCK`.** `wg_planche` : sens des faces pris depuis l'intérieur de la planche (le vote vers le milieu de l'habitacle suivait le dessus et le dessous, plus grands que la façade). `wg_caches` (nouvelle) : encadrement de lunette rangé dans « volet », il part avec le hayon ; le jeu ne découpe que la tôle peinte. `wg_moteur` : buse sur l'hélice, caisson et conduits d'admission, durite de dépression du servofrein, seconde durite de direction, arrivée du câble rouge, échappement moins cuivré. `wg_sieges` : appuie-tête arrière retirés. `wg_pilote` : buste avancé et incliné. `wg_portes` : haut-parleur devant la garniture. `wg_x` : baguette recoupée au droit des joints, sans la déplacer.
+- **Essai corrigé.** Passé au hayon, l'encadrement n'était plus dessiné que d'une face : de l'intérieur, on voyait dehors au travers (`etancheite_web.js`, 0,8 ‰ voiture neuve). Face intérieure ajoutée, décalée de 1,5 mm : confondue avec l'autre, le banc la saute.
+- **Poids.** Standard 35 738 triangles, 52 groupes ; xHigh 142 094, 52 groupes, dessous du capot allégé de 2 268 triangles ; `hab_wg.glb` 11 909.
+- **Contrôles faits.** Silhouettes fermées, quatre vues : 0 point d'écart dans les deux qualités. WHEELCLASH 0. Lancer de rayons depuis trois points de l'habitacle : la planche n'est plus rencontrée de dos.
+- **Fiches du menu** refaites (`docs/fiches`, `assets/ui/fiches`).
+- **État.** Étanchéité, poste de conduite, chocs, lots et coût relancés sur cette version ; résultats dans l'entrée suivante.
+
+## 29 décembre 2026 — Volvic 242 (`wg`) : surfaces confondues écartées, `main` fusionné
+
+Claude Code · `claude/loving-noether-43bc1m` · base : fusion de `main` à `558bb5a4` (PR 276 à 284) · Web et Godot · suite des deux entrées `wg` du 28 décembre
+
+- **Fusion.** Fiches `ht`, `x4` et `wg` gardées dans `docs/index.html`, `vehicle_types.gd` et `habitacle_ck.py` ; seules les données de `wg` diffèrent de `main`. Le rattachement des accessoires de porte par hauteur (PR 284) règle dans le code commun ce que `porte=('int','porte',None)` contournait ; les deux vont ensemble.
+- **Avant.** Des faces de matières différentes étaient posées au même plan, donc instables à l'écran : flancs des dossiers avant en Standard, dos de la banquette contre son panneau, glace du rétroviseur, cuvettes de poignée, repères de planche. Mesure sur le modèle exporté (projection sur une grille de 4 mm, écart sous 0,6 mm, même orientation) : 193 cm² en Standard, 173 cm² en xHigh.
+- **`tools/blender/blend_cars.py`, bloc `WG-BLOCK`.** `wg_planche`, `wg_console`, `wg_bouton` : repères et zones rouges à 0,8 mm au moins de leur fond ; `wg_sieges` : un rang de plus à la coque Standard, panneau de banquette 6 mm plus étroit ; `wg_portes` : cuvette à 1,7 mm ; `wg_divers` : glace à 1,8 mm ; `wg_moteur` : courroies 1,2 mm plus épaisses que les poulies. `hab_wg.glb` régénéré.
+- **Après.** 5 cm² en Standard, 26 cm² en xHigh, tournés vers le sol ou cachés dans le moteur. WHEELCLASH 0.
+- **Moteur capot fermé.** Web, Standard et xHigh : le moteur n'est pas dessiné capot fermé, il l'est dès que le capot part.
+- **État.** Étanchéité, poste de conduite, chocs et lots relancés sur cette version, dans les deux jeux ; résultats dans l'entrée suivante.
+
+## 29 décembre 2026 — Volvic 242 (`wg`) : résultats des contrôles et passation
+
+Claude Code · `claude/loving-noether-43bc1m` · Web et Godot · suite de l'entrée précédente, aucun code ni modèle modifié
+
+- **Étanchéité.** `etancheite_web.js`, Standard et xHigh, trois tirages : 78 essais, 0 écart.
+- **Poste de conduite.** `mains`, `miroirs`, `pilote`, Web et Godot, Standard et xHigh : OK ; `cockpit_fit`, `cockpit_match` (Nawak et Classique) : OK. `miroirs_web.js` en xHigh : délai de chargement allongé.
+- **Dégâts.** `web_test.js` et `damage_test.tscn`, six chocs, Low à xHigh : 0 erreur, `VIDE` 0 morceau, WHEELCLASH 0. `crush_box`, `roof_crush`, `lots`, `echappement`, `vitres_portes`, `chassis_web` : OK. `enfoncement` : OK dans Godot et en Web Standard ; **échec en Web xHigh**, flanc à 23 cm pour 20 visés, même chiffre sur `main`, et `g1`, `ht`, `x3`, `cz` dépassent aussi.
+- **Paquets.** `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. Seules les données de `wg` diffèrent de `main`.
+- **Poids, avant → après.** Standard 22 344 → 35 806 triangles, 49 → 52 groupes ; xHigh 115 282 → 142 094, 52 groupes. `docs/veh` : 176 → 310 ko et 747 → 1 026 ko.
+- **Coût, huit `wg`, rendu logiciel.** Low +11 %, Standard +17 %, xHigh +4 % (seuil de 10 % tenu en xHigh). Le Standard paie surtout l'habitacle vu par les vitres (`intv`). Corrige la première série, faite avec sept `wg` et une `g1`.
+- **Code commun, à corriger à part.** `vMat` (web) : la première teinte chargée sous un nom de matière gagne ; clé à étendre aux paramètres. `realisme_web.js` : `HUIT` ne s'applique pas au joueur ; remplacer `'g1'` par `HUIT || 'g1'`. Profondeur du flanc en Web xHigh. `cockpitAR` : épaules du corps commun visibles vers l'arrière. xHigh Web : 24 avertissements WebGL de textures sur un même emplacement, identiques avant.
+- **Non vérifié.** Carte graphique, téléphone et Mac réels, multijoueur, export Web de Godot.
+- **État et reprise.** [PR 294](https://github.com/aqmtsoudage/Destruction-Fury/pull/294), en brouillon ; fusion à la demande du propriétaire. Prochaine action : images par seconde du Standard sur un téléphone.
+
 ## 28 décembre 2026 — Savane (rv) · Coque étanche, V8 biturbo, habitacle modelé et vue cockpit (point d'étape)
 
 Claude Code · `claude/loving-meitner-9hygpv` · base `90e73d18` · Web et Godot · suite de l'entrée du 23 décembre « Savane (rv) · Modèle allégé, vitres ouvertes, vrais sièges »
