@@ -10392,7 +10392,7 @@ def rv_coque(S,m,X):
     g1_lame(N,R,TR,(9.,0.,1.2),ang=30);rv_eventail(N,R[-1],TR,(1.2,9.,1.0));g1_lame(N,[[(T-.004,y,1.060),tuple(E(y)-(.002,0,.004))] for y in(0.,.20,.40,.56,.68,.775)],TR,(.4,0.,.9),lisse=False)
     # lèvre : du bord de l'auvent au-dessus du verre, tournée vers l'avant, elle ferme la tranche de la baie quand le capot est ôté
     b=B['pbb'];b=b if X else b[[i for i in range(len(b)) if i%2==0 or i==len(b)-1]]
-    for e,v in((.0020,(5.,3.,1.2)),(.0004,(-1.,0.,1.2))):g1_lame(N,[[(x+e,y+e*(y>.7),z-.0045),(x+e,y+e*(y>.7),z+.0225)] for x,y,z in b],TR,v,lisse=False)
+    for e,v,h in((.0020,(5.,3.,1.2),.0225),(.0004,(-1.,0.,1.2),.0245)):g1_lame(N,[[(x+e,y+e*(y>.7),z-.0045),(x+e,y+e*(y>.7),z+h)] for x,y,z in b],TR,v,lisse=False)
     # pied de montant : entre tablier, coin du pare-brise et porte
     co=B['pbb'][-1];q=[tuple(E(.775)),tuple(E(.800)),tuple(co)];R=[[(T,.775,1.060),(T,.83,1.060),(T,fl(T,1.060),1.060)],q];g1_lame(N,R,TR,(1.3,1.5,1.6),lisse=False);g1_lame(N,[[(x-.0013,y,z-.0013) for x,y,z in r] for r in R],TR,(.3,.3,.7),lisse=False)
     a=[(T,fl(T,z,.012),z) for z in(1.060,)]+[(.985,fl(.985,1.10,.012),1.100)];v0=B['vh'][0];R=[[(T,fl(T,1.060),1.060),tuple(co)],[(.925,fl(.925,1.10,.010),1.100),tuple(v0)]];g1_lame(N,R,TR,(1.,2.2,1.6),lisse=False);g1_lame(N,[[(x,y-.0013,z-.0013) for x,y,z in r] for r in R],TR,(.7,.2,.8),lisse=False)
@@ -10402,7 +10402,7 @@ def rv_coque(S,m,X):
     # bas de caisse : feuillure couleur caisse sous les portes, seuil et retombée noirs jusqu'au plancher
     xs=[.952,.70,.40,.10,-.10,-.168,-.236,-.45,-.72,-1.034,-1.0720];xs=xs if not X else sorted(xs+[.83,.55,.25,-.34,-.58,-.88],reverse=True)
     g1_lame(N,[[(x,fl(x,max(zb(x)-.018,.40),.0040),zb(x)-.026),(x,fl(x,zb(x),.0010),zb(x)+.004),(x,fl(x,zb(x),.030),zb(x)+.005),(x,fl(x,zb(x),.050),zb(x)+.006),(x,fl(x,zb(x),.056),zb(x)+.020),(x,fl(x,zb(x),.165),zb(x)+.020)] for x in xs],[PA,TR],(0.,2.,2.),mi=[0,1,1,1,1],lisse=False)   # dessus du seuil : garniture noire, la tôle peinte s'arrête sous la porte fermée
-    g1_lame(N,[[(x,fl(x,max(zb(x)-.018,.40),.0045),zb(x)-.024),(x,P.y(x,.45)-.030,.400),(x,.932,.2585)] for x in(xs if X else xs[::2])],TR,(0.,3.,.5),lisse=False)      # flanc du seuil, derrière la jupe : fermé jusqu'au plancher quand la porte ou la jupe est partie
+    g1_lame(N,[[(x,fl(x,max(zb(x)-.018,.40),.0045),zb(x)-.024),(x,P.y(x,.45)-.030,.400),(x,.932,.2590+max(0.,.15-x)*.0258+(.008 if x<-1. else 0.))] for x in(xs if X else xs[::2])],TR,(0.,3.,.5),lisse=False)      # flanc du seuil, derrière la jupe : fermé jusqu'au plancher quand la porte ou la jupe est partie
     g1_lame(N,[[(x,fl(x,zb(x),.163),zb(x)+.0215),(x,.785,zb(x)+.012),(x,.760,.345 if x>-.71 else .612)] for x in[T-.003]+[x for x in xs if x>-.70]+[-.700,-.740,-1.030]],TR,(0.,.2,1.4),lisse=False)
     # joues des pieds avant : du tablier au montant
     zz=[.345,.50,.66,.82,.96,1.090];g1_lame(N,[[(x,min(fl(x,z,.075),.90) if z>.36 else .76,z) for z in zz] for x in(T-.003,.918)],TR,(.4,0.,.7),lisse=False)
@@ -10412,7 +10412,7 @@ def rv_coque(S,m,X):
         for x,z in rv_gros(q,.003,.3235):ye=fl(x,max(z,.40),.010);R.append([(x,ye+.006,z),(x,.80,z+.004),(x,.632,z-.002),(x,.600,z-.026 if z>.4 else z)])
         g1_lame(N,R,TR,(1.5 if av else -1.51,.80,.40),ang=35);c=1.505 if av else -1.52;g1_lame(N,[[(x,.600,z-.026 if z>.4 else z) for x,z in rv_gros(q,.003,.3235)],[(c+(x-c)*.9,.600,.3235) for x,z in rv_gros(q,.003,.3235)]],TR,(c,3.,.6),lisse=False)
     # dessous plat, bas de caisse et fonds
-    D=(0.,0.,-2.);g1_lame(N,[[(x,y,.3225) for y in(0.,.30,.601)] for x in(2.06,1.95,1.05,0.,-1.06,-2.02)],TR,D,lisse=False);xs=[1.052,.50,0.,-.50,-1.062];g1_lame(N,[[(x,.600,.3225),(x,.640,P.z0(x)+.004),(x,.935,P.z0(x)+.001)] for x in xs],TR,D,lisse=False)
+    D=(0.,0.,-2.);g1_lame(N,[[(x,y,.3225) for y in(0.,.30,.601)] for x in(2.06,1.95,1.05,0.,-1.06,-2.02)],TR,D,lisse=False);xs=[1.052,.50,0.,-.50,-1.062];g1_lame(N,[[(x,.600,.3225),(x,.640,P.z0(x)+.004),(x,.935,max(P.z0(x)+.001,.2590+max(0.,.15-x)*.0258+(.008 if x<-1. else 0.)) if x<.4 else P.z0(x)+.001)] for x in xs],TR,D,lisse=False)
     g1_lame(N,[[(x,y,z) for y in(0.,.35,.70)] for x,z in((-2.019,.3232),(-2.0425,.3420),(-2.0425,.4730))],TR,(-9.,0.,.2),lisse=False)      # retour derrière le dessous plat
     # demi-blocs avant : passages côté baie, longeron sous l'aile, plancher de baie, traverse
     q=pr(RV_AV,2);G=rv_gros(q,.017,.335);g1_lame(N,[[(x,fl(x,max(z,.40),.012),z),(x,.80,z+.006),(x,.632,z),(x,.586,z-.030 if z>.4 else z)] for x,z in G],TR,(1.5,.6,2.),ang=35)
@@ -10684,8 +10684,8 @@ def rv_sieges(S,m,X):
         b=np.array(ep(A1,y));R=[]                                                                                          # coque du dossier : galbée, bord rentré sous le cuir
         for u,w,g in((.03,.150,.012),(.12,.205,.034),(.34,.225,.046),(.50,.205,.042),(.60,.150,.030),(.655,.100,.010)):R.append([tuple(b+np.array(l)*u+np.array((0,w*a,0))-np.array(n)*(g*(1-abs(a)**2.4)-.004)) for a in((-1,-.8,-.4,0,.4,.8,1) if X else (-1,-.6,.6,1))])
         g1_sens(loft_rings('seat',R,PL,False,False),lambda c,k:-k.x)
-        for t in(1,-1):prism_y('seat',[(-.470,.470),(-.360,.450),(.060,.462),(.128,.505),(.120,.590),(-.180,.560),(-.250,.640),(-.370,.690),(-.455,.640)],y+t*.226,y+t*.246,PL)       # flancs d'assise
-        box('seat',.480,.420,.110,(-.150,y,.478),PL,0)
+        for t in(1,-1):prism_y('seat',[(-.470,.470),(-.360,.450),(.060,.462),(.128,.505),(.120,.590),(-.180,.560),(-.250,.640),(-.370,.690),(-.455,.640)],y+t*.226,y+t*.246,TI)       # flancs d'assise
+        box('seat',.480,.420,.110,(-.150,y,.478),TI,0)
         for t in(-.17,.17):box('seat',.520,.036,.085,(-.150,y+t,.385),PL,0)
         # ceinture du montant milieu, boucle côté console
         P=S['rvP'];yb=P.y(-.30,1.30)-.075;Z=[(-.300,yb,1.360),(-.315,P.y(-.3,1.18)-.112,1.150),(-.330,P.y(-.3,.9)-.108,.900),(-.330,P.y(-.3,.7)-.106,.660)];V=[(a+d,s*b_,c) for a,b_,c in Z for d in(-.023,.023)];g1_sens(mesh_from('seat',V,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(3)],[PL],None,True),lambda c,k,s=s:-s*k.y);box('seat',.055,.020,.040,(-.300,s*(yb+.004),1.370),PL,.004,seg=1)
@@ -10864,7 +10864,7 @@ def rv_divers(S,m,X):
     Q=rv_teintes(S,m);CU,TI,FI,PL,AL,BL,PB=[Q[k] for k in('CU','TI','FI','PL','AL','BL','PB')];P=S['rvP'];N='dash'
     for y,w,h,z,x in((.545,.080,.190,.480,.860),(.380,.095,.062,.500,.800),(.255,.048,.115,.485,.815)):
         at=rv_plan((x,y,z),(.38,0,.92),(-.92,0,.38));rv_pose(N,at,[(-w/2,-h/2),(w/2,-h/2),(w/2*.92,h/2),(-w/2*.92,h/2)],[(0.,-.008),(0.,.003),(.007,.003),(.008,.0015)],[AL,AL,PL],PL)
-        if y<.5:g1_tige(N,PL,[(x+.012,y,z+.02),(x+.055,y,z+.12),(x+.090,y,z+.33)],.010,6)
+        if y<.5:g1_tige(N,PL,[(x+.012,y,z+.02),(x+.055,y,z+.12),(RV_TAB-.004,y,z+.34)],.010,6)      # bras tenu au tablier
         else:g1_lame(N,[[(x+.004,y+a,z+b) for a in(-.040,.040)] for b in(-.10,.09)],PL,(3,0,.5),pair=False,lisse=False)
     g1_lame(N,[[(T_,y,z) for y in(-.83,-.14)] for T_,z in((.620,.796),(.75,.730),(1.006,.700))],PL,(.3,0,0.),pair=True,lisse=False)
     c=np.array((.455,0.,1.480));yw=.20;fx=np.array((math.cos(yw),-math.sin(yw),0));ly=np.array((math.sin(yw),math.cos(yw),0));at=lambda u,v,h:tuple(c+ly*u-fx*h+np.array((0,0,1.))*v);q=[(-.118,-.028),(.118,-.028),(.126,-.004),(.112,.032),(-.112,.032),(-.126,-.004)];rv_pose(N,at,q,[(.012,-.026),(0.,-.012),(0.,0.),(.002,.002)],[PL,PL,PL],M('chromes',(.62,.63,.65),1.,.18));g1_sens(mesh_from(N,[at(u,v,-.026) for u,v in rv_dedans(q,.012)],[tuple(range(6))],[PL],None,False),lambda p,k:k.x);zg=lambda x,y=0.:P.z(x,max(abs(y),.0005))
@@ -10908,6 +10908,9 @@ def rv_revers(S,m,X):
         bm.normal_update();P=[(v,v.normal.copy()) for v in bm.verts]
         for v,n in P:v.co-=n*.0012
         bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
+        if X:                                                                                                              # tranche : elle relie l'envers à l'endroit, sinon un regard rasant se glisse entre les deux
+            N_=dict(P);W={};w=lambda v:W.get(v) or W.setdefault(v,bm.verts.new(v.co+N_[v]*.0012))
+            for a,b in [(l.vert,l.link_loop_next.vert) for f in bm.faces[:] for l in f.loops if len(l.edge.link_faces)==1]:bm.faces.new((b,a,w(a),w(b)))
         nm=o.name.split('.')[0];q=bpy.data.meshes.new(nm);bm.to_mesh(q);bm.free();q.materials.clear();q.materials.append(NO);ob=bpy.data.objects.new(nm,q);ob['entier']=1;bpy.context.scene.collection.objects.link(ob)
 RV_DISSOUT=dict(spoiler=3.,bumper=1.6,bumpr=1.,tl=1.4,sill=2.,seat=5.,moteur=5.,lamp=1.,exh=1.,grille=2.5,hdl=1.5,vent=1.,mir=1.,porte=2.,dash=2.,body=1.3,bezel=2.)      # Standard : angle (degrés) sous lequel deux facettes voisines n'en font qu'une
 def rv_elague(S,X):

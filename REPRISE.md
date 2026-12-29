@@ -1,3 +1,13 @@
+# Savane (rv) : coque étanche, V8, habitacle et vue cockpit · claude/loving-meitner-9hygpv
+
+## État livré · Web et Godot, de Low à PC
+
+29 décembre 2026. Mesures, sources et limites dans guides/rv.md ; essais dans log.md.
+
+- Ouvert : temps d'image sur carte graphique réelle et iPhone ; choix de la porte pour une pièce `tient` (`supOwn`, `_sup_own`), code commun.
+- Git : PR en brouillon, fusion à la demande du propriétaire.
+- Prochaine action : relecture du propriétaire.
+
 # Bras et avant-bras réalistes en vue cockpit · claude/tender-turing-fzsdmw
 
 ## État livré · 58 véhicules, Web et Godot

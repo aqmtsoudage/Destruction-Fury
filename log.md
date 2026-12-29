@@ -7256,3 +7256,17 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `c29e8e7d` · Web et Godot
 - **`rv_portes`, `rv_volant`, `rv_sieges`, `rv_moteur`** — Garnitures descendues sur le seuil, bandeau d'aluminium élargi, moyeu en cuir sans liseré, appuie-têtes galbés, filets argent couchés sur le cache.
 - **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)**, fiche `rv` — Cuir en `ck_vinyl`, laque en `ck_bakelite`, éclaircissement du ciel à partir de 1,45 m.
 - **Poids** — Standard 49 983 triangles, xHigh 120 710 ; 55 objets et 25 matières dans les deux ; WHEELCLASH 0 (426 et 449 objets).
+
+## 29 décembre 2026 — Savane (rv) · Fermeture du pare-brise, dessous, pédales et résultats des essais
+
+Claude Code · `claude/loving-meitner-9hygpv` · base `61a52a36` fusionnée (PR 277) · Web et Godot · suite de l'entrée « Savane (rv) · Corrections après relecture indépendante »
+
+- **`rv_revers`** ([tools/blender/blend_cars.py](tools/blender/blend_cars.py)) — En xHigh, un regard rasant passait par la tranche de 1,2 mm entre la bordure noire du pare-brise et son envers (hayon 0,06 ‰ pour 0,05 au tirage 7777). Tranche fermée, 2 022 triangles.
+- **`rv_coque`** — Bord extérieur de la bande plate et du flanc de seuil calé sur la remontée du bas de caisse. À hauteur constante depuis le point d'étape, il dépassait de 4 cm devant la roue arrière. Lèvre du pare-brise : face intérieure 2 mm plus haute.
+- **`rv_divers`** — Bras de frein et d'accélérateur prolongés jusqu'au tablier : ils flottaient (choc `vide`, 4 morceaux en Web Standard, 0 ensuite). **`rv_sieges`** : flanc d'assise en tissu, il paraissait blanc.
+- **Poids** — Standard 49 983 triangles, xHigh 122 732 ; 55 objets, 25 matières ; WHEELCLASH 0.
+- **Essais à OK, deux jeux** — `etancheite_web.js` q=1 et q=3, tirages 4242, 1111 et 7777, 13 états chacun, juste avant la correction des pédales ; après elle, tirage 1111 seul, sur cinq états en Standard et quatre en xHigh. `enfoncement_web.js`, `enfoncement.tscn`, pilote, mains, `vide` (0 morceau) et paquets, refaits à la fin. `chassis_web.js`, miroirs, lots, `crush_box`, `roof_crush`, `cockpit_fit`, `web_test.js` et `damage_test.tscn` de Low à xHigh, avant la correction des pédales. `cockpit_match` et échappement, avant les corrections du jour.
+- **Moteur capot fermé** — 0 pixel visible sur 48 vues. **Scintillement** — 139 et 66 pixels sur 17 millions changent de pièce entre deux plages de profondeur, comme `g1`.
+- **Coût** (SwiftShader, 4 cœurs, sept exemplaires et un `g1`) — xHigh stable, Standard +6 %. Tableau dans [guides/rv.md](guides/rv.md).
+- **Fiches du menu**, [guide](guides/rv.md) et `REPRISE.md` à jour.
+- **Non vérifié** — carte graphique réelle, PC et iPhone ; coût d'`intv` seul ; vue cockpit en images dans Godot (bancs seulement).
