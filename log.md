@@ -7936,3 +7936,20 @@ Claude Code · `feat/tw-etancheite-moteur-interieur` · base `7ca8e0e0`, `main` 
 - **Reste** — Low, porte arrachée : habitacle masqué par une plaque (règle commune `seeIn` / `sees_in`, non touchée). Deux coins de tôle sous l'auvent, capot parti. Sept faces d'un triangle confondues dans le moteur, sept dans l'habitacle, en xHigh.
 - **Non vérifié** — iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur, recouvrement avec un plan coté (aucun plan complet trouvé).
 - **Prochaine action** — essai et décision de fusion par le propriétaire.
+
+## 29 décembre 2026 — Éclaireur (tg) · Coque étanche, moteur, intérieur et vue cockpit
+
+Claude Code · `claude/adoring-ritchie-y28sp4` · base `ec10ae5d` · Web et Godot · suite des PR 50, 80 et 177
+
+- **Avant** — aucune coque modelée : étanchéité en échec sur les 13 états (Standard neuf 969 ‰ dedans, habitacle non dessiné par les vitres ; xHigh neuf 6 ‰, épave 13 ‰), mesurée avec une copie du banc hors dépôt qui accepte une voiture sans coque. Aucun moteur modelé, habitacle générique (1 980 triangles en xHigh), poste de conduite commun. Standard 51 710 triangles, 55 objets, 25 matières ; xHigh 113 072.
+- **`tools/blender/blend_cars.py`, bloc TG-HAB** — `tgi_coque`, `tgi_demibloc`, `tgi_doublure`, `tgi_volet`, `tgi_capot_d`, `tgi_malle` (coque, ouvrants doublés) ; `tgi_moteur` (1.5 TSI transversal à hybridation 48 V) ; `tgi_planche`, `tgi_volant`, `tgi_console`, `tgi_sieges`, `tgi_garnitures`, `tgi_divers`, `tgi_pilote`, `tgi_habitacle` ; `tgi_feux` (lampes réunies par bloc) ; `tgi_caches` (pieds de rétroviseur coupés au ras de la porte, habillage rentré sous la tôle).
+- **Fiche `tg`** — clés `interieur`, `hidfix`, `intv`, `nm`, `lat`, `gate`, `capot`, `hcr`, `hcb`, `tab`, `tient`, `fixe`, `aonu`, `hidao`, `fusmat` ; `tg_x` appelle `tgi_feux` ; `TgSkin.fin` allège la caisse Standard (37 532 → 18 999 triangles, bornes de forme de 0,7 mm sur la tôle visible, plus larges sur les parties cachées). Aucun code commun modifié.
+- **`tools/blender/habitacle_ck.py`** — fiche `tg` (`curseur=1`, `colonne=1`).
+- **`docs/index.html`, `scripts/data/vehicle_types.gd`** — clé `hab` de `tg`, rien d'autre. **Exports** — `tg` seul (paquets, `.glb`, `hab_tg`, bloc `tg` de `vehicles_meta.gd`).
+- **Effets** — Standard 48 746 triangles, 53 objets, 24 matières, 494 463 octets (503 505 avant) ; xHigh 163 696 triangles, 53 objets, 24 matières, 1 533 350 octets (1 051 717 avant). Silhouette inchangée : profil, dessus et face identiques à un pixel de 4 mm près, mêmes cotes hors tout.
+- **Validé** — `etancheite_web.js` 78 sur 78 (13 états, q=1 et q=3, graines 4242, 1111, 7777) ; `enfoncement_web.js` et `enfoncement.tscn` q=0, 1, 3 (bloc 99 à 100 %) ; `mains`, `miroirs`, `pilote` web et Godot ; `cockpit_fit.gd`, `cockpit_match.gd` ; VIDE 0 morceau en q=0 et q=3 ; WHEELCLASH 0 ; `crush_box.gd`, `roof_crush.gd`, lots et échappement web et Godot ; `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`.
+- **`miroirs_web.js` en q=3** — dépasse son délai de 45 s au chargement en rendu logiciel ; OK avec une copie hors dépôt, délai porté à 400 s.
+- **Coût, huit `tg`, forêt, web, 960 × 540, SwiftShader, quatre cœurs Xeon 2,1 GHz, sans carte graphique, deux mesures alternées, 24 images** — xHigh 3 603 → 3 755 ms par image (+ 4,2 %), menu 43,7 → 45,8 s (mesures de 43,3 à 47,0) ; Standard 1 399 → 1 475 ms (+ 5,4 %), menu 8,5 → 8,6 s. Triangles dessinés : + 26 % en xHigh, + 7 % en Standard.
+- **Restes connus** — faces confondues dans les feux extérieurs (13 cm² en Standard, 11 en xHigh), dont 0,6 cm² dans le moteur.
+- **Estimé** — cotes du bloc et de la boîte, inclinaison, place des organes, dessous du capot, plancher.
+- **Non vérifié** — iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur.
