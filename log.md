@@ -7453,3 +7453,12 @@ Claude Code · `claude/x3-etancheite-moteur-interieur` · base [f74dee3f](https:
 - **Retouche suivante**, `fin` du véhicule `x3` — bord rentré de la tôle autour des feux, côté hayon, tenu par la doublure du hayon : il restait un fil sombre dans l'ouverture du coffre. Fiches du menu refaites. Première version sans effet : la sélection cherchait la matière « trim », le bord en porte une autre ; toutes les matières de caisse hors peinture et verre sont prises. Vérifié à l'image, hayon retiré.
 - **`main` intégré** (`558bb5a4`) — `supOwn` y choisit la porte à la hauteur de la pièce ; les garnitures de `x3` restent tenues par contact, sans effet. Lot complet (72 bancs) relancé sur cette base, sans écart : 78 essais d'étanchéité sur 78 (0,01 ‰ au plus sans choc, 0,06 ‰ après choc, 0 ‰ percé), 0 morceau flottant de Low à xHigh dans les deux jeux, mains, rétroviseurs, pilote, lots, enfoncement et paquets.
 - **Non vérifié** — Téléphone, Mac, carte graphique réelle, rendu Mobile de Godot, export web de Godot, multijoueur, scintillement en mouvement, `echappement_web.js`. Coût non remesuré après ces retouches.
+
+## 29 décembre 2026 — Rapace (x3) : vitres et encadrements qui partent avec leur porte
+
+Claude Code · `claude/x3-etancheite-moteur-interieur` · base [9da6a0e9](https://github.com/aqmtsoudage/Destruction-Fury/commit/9da6a0e9) · Web et Godot · suite des entrées « Dégâts : vitres et cadres suspendus » et « Rapace (x3) : garnitures et feux » du 28 décembre.
+
+- **Avant.** Porte arrachée sans choc : la vitre et le filet noir de son encadrement restaient en l'air. La correction commune du 28 décembre n'agit que si le contour de la porte contient toute la vitre ; ceux de `x3` s'arrêtaient à la ceinture.
+- **`tools/blender/blend_cars.py`** — `X3_LAT` : contours des deux portes montés jusqu'au toit. `fin` du véhicule `x3` : encadrement coupé au milieu des montants et rangé par porte (`vitav`, `vitar`, déclarés dans `tient`), avant l'allègement. Aucun code commun modifié.
+- **Chiffres** — 50 052 triangles en Standard (52 000 au plus accordés par le propriétaire pour ce véhicule) et 174 094 en xHigh, 54 groupes, `WHEELCLASH` 0.
+- **Essai** — `vitres_portes.js`, Standard et xHigh : vitres de portes parties en entier (0 à 5 % du tour encore bordé), custode restée, 0 écart. Lot complet : résultats au commit suivant.

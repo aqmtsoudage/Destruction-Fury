@@ -15499,6 +15499,19 @@ class X3Skin(EvSkin):
         return _smax(g,t['bt'](x)-z,.03).reshape(sh)
     def fin(s,body):
         """Standard : caisse ramenée à 29 800 triangles, garniture et vitres comprises ; xHigh inchangé"""
+        # encadrement des vitres de porte : coupé au milieu des montants, il part avec sa porte et sa vitre (« nom.clé », clés vitav et vitar) ; le bout de custode reste sur la caisse
+        me=body.data;b=bmesh.new();b.from_mesh(me);no=[q.name.split('.')[0] not in('paint','glass','box') for q in me.materials];bas=lambda x:1.105+(.913-x)*.0579-.012
+        ok=lambda q:no[q.material_index] and (c:=q.calc_center_median()).z>bas(c.x) and abs(c.y)>.58 and -1.10<c.x<.93 and c.z<1.71
+        M1,M2=((-.337,1.660),(-.2355,1.199)),((-.9665,1.6625),(-.9235,1.234));dv=lambda M,c:(c.x-M[0][0])*(M[0][1]-M[1][1])-(c.z-M[0][1])*(M[0][0]-M[1][0])      # > 0 : devant la ligne
+        for L in(M1,M2):
+            q=[q for q in b.faces if ok(q)];bmesh.ops.bisect_plane(b,geom=q+list({x for f in q for x in f.edges})+list({x for f in q for x in f.verts}),plane_co=(L[0][0],0,L[0][1]),plane_no=(L[0][1]-L[1][1],0,L[1][0]-L[0][0]),dist=1e-5)
+        nk={}
+        for q in b.faces:
+            if ok(q) and dv(M2,c:=q.calc_center_median())>0:
+                k=(q.material_index,'vitav' if dv(M1,c)>0 else 'vitar')
+                if k not in nk:e=me.materials[k[0]].copy();e.name=me.materials[k[0]].name.split('.')[0]+'.'+k[1];me.materials.append(e);nk[k]=len(me.materials)-1
+                q.material_index=nk[k]
+        b.to_mesh(me);b.free()
         if not XQX:x3_allege(body,19600)
         # bord rentré de la tôle autour des feux, côté hayon : tenu par la doublure du hayon (« nom.clé »), il part avec lui
         me=body.data;tr={i for i,q in enumerate(me.materials) if q.name.split('.')[0] not in('paint','glass','box')};q=M('x3_vinyle',(.020,.020,.021),0,.82).copy();q.name='x3_vinyle.volet';me.materials.append(q);k=len(me.materials)-1
@@ -15821,8 +15834,8 @@ def x3_capar():
     """capot découpé en jeu : contour (x, demi-largeur) du pare-brise au nez et bord arrière creux [x, |y|], sur le joint"""
     return [[x,y] for x,y in((.9950,.8000),(1.0970,.8420),(1.3000,.8700),(1.5500,.8800),(1.8000,.8700),(1.9800,.8500),(2.0600,.8350),(2.4600,.6000))],[[x,y] for y,x in X3_XR]
 X3_PA3=[(-.8840,.3560),(-1.2850,.8790),(-1.3390,1.1080),(-1.3440,1.1520),(-1.3400,1.1910),(-1.3270,1.2280)]      # joint arrière de la porte arrière ; en bas, corde le long du passage de roue : la porte part avec son bout d'élargisseur
-X3_LAT=[['door',.560]+[v for p in [(-.1980,.3560)]+X3_PA3+[(-1.0200,1.2120),(-.1870,1.1770),(-.1770,.9980),(-.1770,.8440),(-.1730,.5400)] for v in p],
- ['door',.560]+[v for p in((.9170,.3360),(-.1980,.3560),(-.1920,1.1780),(.9080,1.1020),(.9270,1.0560),(.9330,1.0050),(.9360,.9380),(.9330,.7070)) for v in p],
+X3_LAT=[['door',.560]+[v for p in [(-.1980,.3560)]+X3_PA3+[(-1.0000,1.7040),(-.3450,1.7060),(-.1870,1.1770),(-.1770,.9980),(-.1770,.8440),(-.1730,.5400)] for v in p],
+ ['door',.560]+[v for p in((.9170,.3360),(-.1980,.3560),(-.3450,1.7060),(-.0670,1.6900),(.1700,1.6560),(.3450,1.5880),(.5780,1.4450),(.7860,1.2920),(.9080,1.1450),(.9270,1.0560),(.9330,1.0050),(.9360,.9380),(.9330,.7070)) for v in p],
  ['fender',[.900,.800,1.007,.735,1.900,.735]]+[v for p in((.9000,.3400),(1.7620,.3400),(1.7620,.8060),(1.8660,.9430),(1.9900,.9900),(1.9800,1.0500),(1.5480,1.1300),(1.0070,1.2150),(.9080,1.1200)) for v in p]]      # ouvrants du flanc : porte arrière, porte avant, aile (elle prend ce que la porte et le capot laissent)
 X3_GATE=(-1.7100,(.6140,.6100),(.6850,.6430),(.7270,.6610),(.7570,.6710),(.7900,.6800),(.8560,.6850),(1.0540,.6845),(1.1490,.6810),(1.2020,.6770),(1.2620,.6700),(1.3110,.6620),(1.3870,.6450),(1.4590,.6260),(1.5030,.6120),(1.5510,.5870),(1.6300,.5650),(1.7400,.4800))      # hayon : x limite, puis (hauteur, demi-largeur) de bas en haut, sur le joint
 def x3_mats():
@@ -33593,7 +33606,7 @@ def SPEC0(id):
          crx=DS(L,[(0,.98),(1.4,1.03),(4.0,1.07),(4.938,1.05)]),crd=.002,lod=-.002,
          roofw=.662,bow=.018,crown=.0292,rwid=.06,dsill=.0115,tuck=.05,shl=DS(L,[(0,.035),(1.0,.04),(1.4,.066),(1.65,.102),(1.8,.112),(2.5,.113),(3.4,.150),(3.9,.162),(4.2,.168),(4.5,.115),(4.938,.06)]),shp=1.76,apy=.085,tw=.656,endF=(.55,.52,.02,2.0),endR=(.78,.58,.03,2.2),hcam=.05,hedge=.02,
          seamsx=[],sidex=DR(L,[(1.45,2.43),(2.52,3.50),(3.58,4.28)]),screenx=DR(L,[(1.41,2.52),(4.42,4.76)]),ghx=(L/2-4.8,L/2-1.37),roofx=L/2-3.0,interieur=x3_habitacle,extras=[x3_x],
-         checkw_extra=('coque','moteur','bumpF','bumpR','arch','under','seam','trim'),lat=X3_LAT,gate=X3_GATE,gaten=-2.,capot=x3_capar()[0],hcr=x3_capar()[1],hcb=.955,tab=X3_TX,tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood')),fixe=('grille',),aonu=(('coque','paint'),('coque','x3_vinyle')),hidao=('moteur',),hidfix=x3_caches,fusmat={('mir','dark'):'trim',('bumpF','dark'):'trim',('bumpF','cadreradar'):'noirlaq',('bumpR','dark'):'trim',('grille','dark'):'noirlaq',('static','optnoir'):'noirlaq',('static','dark'):'trim',('int','x3_jante'):'x3_vinyle',('int','chrome'):'x3_alu',('int','chromex3'):'x3_alu',('static','mo_metal'):'x3_alu'},intv=1,nm=1,aolis=.10,aopart=.45,aok=96,aofix=dict(seam=1.))
+         checkw_extra=('coque','moteur','bumpF','bumpR','arch','under','seam','trim'),lat=X3_LAT,gate=X3_GATE,gaten=-2.,capot=x3_capar()[0],hcr=x3_capar()[1],hcb=.955,tab=X3_TX,tient=dict(vitav=('static','vitav','door'),vitar=('static','vitar','door'),coque=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood')),fixe=('grille',),aonu=(('coque','paint'),('coque','x3_vinyle')),hidao=('moteur',),hidfix=x3_caches,fusmat={('mir','dark'):'trim',('bumpF','dark'):'trim',('bumpF','cadreradar'):'noirlaq',('bumpR','dark'):'trim',('grille','dark'):'noirlaq',('static','optnoir'):'noirlaq',('static','dark'):'trim',('int','x3_jante'):'x3_vinyle',('int','chrome'):'x3_alu',('int','chromex3'):'x3_alu',('static','mo_metal'):'x3_alu'},intv=1,nm=1,aolis=.10,aopart=.45,aok=96,aofix=dict(seam=1.))
     if id=='rr':   # Range Rover (L460, 2022-2024, empattement standard) : profil, vitrages et ouvrants relevés sur photo (caméra reconstituée), cotes Land Rover
         L=5.052
         return V2(L,2.0,col=(.45,.42,.36),cam=37,tz=.95,camh=1.8,exl=.07,noglass=True,rim='rr',track=(1.7023,1.7043),flare=0.,lipw=0.,archx=[(.045,.045),(.035,.03)],wva=[(.84,.27),(.84,.27)],
