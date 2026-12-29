@@ -7806,3 +7806,16 @@ Claude Code · `claude/friendly-lovelace-llwn8r` · base 2e66d372 (`main` 9da6a0
 - **Consignes :** `guides/agents/vehicules.md`, `vehicule-de-reference.md`, `guides/u5.md`, `guides/x4.md`.
 - **Non vérifié :** iPhone, Mac, GPU réel, multijoueur.
 - **Prochaine action :** aucune ; fusion demandée par le propriétaire.
+
+## 29 décembre 2026 — Loi « fourgon » et contrôle `vide` : résultats après fusion de `main`
+
+Claude Code · `claude/friendly-lovelace-llwn8r` · base eab968ce (`main` fc3b288e, PR 287 à 294, fusionnée) · Web et Godot · suite de « Loi de bras « fourgon », attaches de l'habitacle réuni, contrôle `vide` » ; journal seul, aucun code modifié.
+
+- **Fusion :** conflits dans `log.md`, `habitacle_ck.py` et `vehicule-de-reference.md`, les deux côtés gardés ; seules les données de `u5` diffèrent de `main`.
+- **Étanchéité, avant la fusion :** `u5` tirage 7777 et `x4` tirage 4242, Standard, 0 écart ; l'état `epave` du tirage 7777, coupé par le délai, a été repris seul après la fusion.
+- **Validé après la fusion, web Standard :** pièces détachables de `u3`, `x4`, `g1` et `rv` identiques à `main` ; `mains_web` (`u5`, `rv`, `cp`, `u3`), `vitres_portes` (`u5`, `u3`), `chassis_web` (`u5`, `x4`), `web_test` cinq chocs (`u5`, `u3`, `rv`) : 0 erreur, 0 morceau en l'air.
+- **Validé après la fusion, Godot Standard :** import, `mains` (`u5`, `rv`, `cp`, `u3`), `cockpit_fit`, `damage_test` avant, côté et `vide` (`u5`, `u3`, `rv`) : 0 erreur, 0 morceau.
+- **Paquets :** `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` passés.
+- **Reste :** antenne de `g1` en trois morceaux au choc `vide`, dans les deux jeux, non corrigée.
+- **Non vérifié :** Low, High et xHigh après la fusion ; iPhone, Mac, GPU réel, multijoueur.
+- **Prochaine action :** aucune ; fusion demandée par le propriétaire.
