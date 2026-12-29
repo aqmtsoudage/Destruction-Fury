@@ -7449,3 +7449,17 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = fusion de `main` du 29 
 - **`hab_rm.glb`** régénéré : 16 608 triangles, 401 708 octets compressés.
 - **Vérifié.** Standard 49 753 triangles, xHigh 172 837, 25 matières et 55 objets dans les deux ; `WHEELCLASH` 0 ; extérieur identique à `main` hors passages de roue (seize vues). Le plancher blanc portes arrachées vient du soleil rasant : il disparaît soleil éteint.
 
+## 29 décembre 2026 — Balèze (rm) · Résultats finals et guide
+
+Claude Code · `claude/friendly-hopper-g11ej9` · base = entrée précédente · Web et Godot · aucun changement de modèle depuis cette entrée
+
+- **[guides/rm.md](guides/rm.md)** créé : sources, budget, tableau d'étanchéité, coût, limites. Fiche du menu refaite (`docs/fiches/rm*.webp`, `assets/ui/fiches/rm*.res`).
+- **Étanchéité** — `etancheite_web.js`, 13 états, Standard et xHigh, tirages 4242, 1111 et 7777 : 0 écart sur 18 lancements. Avant : 13 états sur 13 en échec.
+- **Tests réussis** — `web_test.js` et `damage_test.tscn` de Low à PC (`VIDE` 0) ; `mains`, `miroirs`, `pilote`, `lots`, `echappement` (Web et Godot) ; `enfoncement_web.js` et `enfoncement.tscn` ; `crush_box`, `roof_crush`, `cockpit_fit`, `cockpit_match`, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`.
+- **Reste rouge** — `enfoncement_web.js` en xHigh : flanc 9 et 23 cm pour 8 et 20 admis, comme avant la mission et comme `g1`.
+- **Moteur capot fermé** — 0 point visible sur dix vues, Standard et xHigh ; le même contrôle capot retiré en trouve 24 221.
+- **Coût** — sept `rm` et `g1`, rendu logiciel, quatre cœurs : image +5,6 % en xHigh (2 847 → 3 006 ms), +6,5 % en Standard (1 005 → 1 071 ms).
+- **Essai à ne pas répéter** — `realisme_web.js` avec `HUIT=rm` : la vue à chronométrer s'appelle toujours `g1` ; `rm` charge la partie sans rien mesurer.
+- **Code commun, signalé et non modifié** — `supOwn` (`docs/index.html`) rattache toutes les pièces d'un côté à la première porte, `_sup_own` (`car_damage.gd`) à la dernière : choisir la porte dont la boîte contient la pièce. Un véhicule avec `hab` et sans `levier` reçoit le levier commun sur le Web, rien sur Godot.
+- **Non vérifié** — puce graphique, Mac et téléphone réels ; images de Godot non regardées (contrôles chiffrés seulement).
+
