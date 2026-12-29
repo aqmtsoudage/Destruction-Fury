@@ -8156,3 +8156,16 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
 
+
+## 29 décembre 2026 — Rocheuse (jp) · Coque étanche, moteur 2.0 turbo, habitacle et vue cockpit (étape 1)
+
+Claude Code · `claude/determined-knuth-sstbhf` · base [0fca0d9](https://github.com/aqmtsoudage/Destruction-Fury/commit/0fca0d9) (`main`) · Web et Godot, `jp` seul · travail en cours
+
+- **Demande du propriétaire.** Aucun trou entre habitacle et extérieur, neuf ou très abîmé ; le vrai moteur à sa place ; un intérieur propre au véhicule (vitres, porte arrachée, vue cockpit) ; 200 000 triangles en xHigh.
+- **Avant.** Pas de coque (`etancheite_web.js`, voiture neuve : 616 à 627 ‰ depuis l'habitacle en Standard), moteur commun, pas d'intérieur ni de vue cockpit propres ; 35 565 / 78 571 triangles, 67 objets, 24 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `jp` : `jp_fl`, `jp_to`, `jp_peau`, `jp_dense`, `jp_coque`, `jp_ouvrants`, `jp_moteur`, `jp_tore`, `jp_bloc`, `jp_interieur`, `jp_pilote`, `jp_caches`, `jp_habitacle`, constantes `JP_*` ; pied de rétroviseur raccourci dans `jp_x` ; fiche `jp` : `interieur`, `hidfix`, `intv`, `capot`, `gate`, `gaten`, `lat`, `hcb`, `hcr`, `tient`, `aonu`, `hidao`, `tab`, `aolis`, `aopart`, `checkw_extra`, `fusmat`. `ji_allege` : paramètre `seuls` (liste des objets à alléger ; sans lui, comportement inchangé).
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `jp`. **`TYPES.jp`** et **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Effet en jeu.** Le hayon bas devient une pièce qui s'ouvre (`trunk`) avec la roue de secours.
+- **Sorties.** Paquets web et .glb de `jp`, `hab_jp`, bloc `jp` de `vehicles_meta.gd`.
+- **Mesuré à ce stade.** Standard 49 571 triangles, xHigh 138 402 ; 55 objets ; 22 matières ; WHEELCLASH 0 ; étanchéité Standard neuf 0,00 ‰, capot ôté 0,04 ‰ (tirage 4242).
+- **Non vérifié à ce stade.** Les autres états et tirages d'étanchéité après la dernière retouche, les autres bancs, les images.
