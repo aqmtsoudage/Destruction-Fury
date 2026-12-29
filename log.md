@@ -7491,3 +7491,11 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = entrée précédente ·
 - **Code commun, signalé et non modifié** — `supOwn` (`docs/index.html`) rattache toutes les pièces d'un côté à la première porte, `_sup_own` (`car_damage.gd`) à la dernière : choisir la porte dont la boîte contient la pièce. Un véhicule avec `hab` et sans `levier` reçoit le levier commun sur le Web, rien sur Godot.
 - **Non vérifié** — puce graphique, Mac et téléphone réels ; images de Godot non regardées (contrôles chiffrés seulement).
 
+## 29 décembre 2026 — Balèze (rm) · Garnitures de porte : rien à corriger dans le code commun
+
+Claude Code · `claude/friendly-hopper-g11ej9` · base = `main` avec la PR 285 · Web et Godot · rectifie « Résultats finals et guide »
+
+- **Erreur de l'entrée précédente.** Le défaut signalé sur `supOwn` et `_sup_own` (toutes les pièces d'un côté sur une seule porte) était déjà corrigé dans `main` par 593f7a42, intégré à cette branche : chaque morceau suit la porte qui est à sa hauteur. Aucune modification du code commun n'est nécessaire.
+- **Vérifié sur `rm`, Standard.** Mêmes nombres dans les deux jeux : 369 triangles de plastique et 152 de chrome par porte avant, 332 et 107 par porte arrière ; 82 restent sur la caisse (joint).
+- **Après fusion de `main`.** `lots` Web et Godot, `mains_web.js`, `web_test.js` q1 (`arrach`, `cote`, `VIDE` 0), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `etancheite_web.js`, 13 états, Standard et xHigh, un tirage : 0 écart.
+
