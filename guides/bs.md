@@ -8,8 +8,8 @@ Jouable sur Web et Godot en Low, Standard et xHigh, modes Classique, Fury et Naw
 
 | Qualité | Triangles hors roues | Maillages | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 51 148 | 55 | 25 | 474 490 | 2 364 808 | 0 |
-| xHigh | 164 966 | 55 | 25 | 1 412 954 | 6 601 852 | 0 |
+| Standard | 51 148 | 55 | 25 | 474 422 | 2 364 808 | 0 |
+| xHigh | 164 966 | 55 | 25 | 1 413 020 | 6 601 852 | 0 |
 
 Avant la coque, le moteur et l'habitacle : 49 344 et 135 530 triangles. Standard utilise 1 148 des 2 000 triangles tolérés : les réduire cassait les contours des baies (jours autour des glaces) ou les sièges vus par les vitres. xHigh dépasse les 150 000 visés de 14 966 : moteur (8 400) et habitacle (17 000 pour la salle, 7 900 pour le poste), seuls ajouts. Échelle × 1,38 appliquée une seule fois, à l'export.
 
