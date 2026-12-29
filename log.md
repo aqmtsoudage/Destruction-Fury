@@ -8156,3 +8156,18 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
 
+
+## 29 décembre 2026 — Titan (mk) · Habitacle étanche, V6 2,7 l, intérieur et vue cockpit propres
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `0fca0d9e` · Web et Godot · suite des entrées `mk` du 22 décembre
+
+- **Avant.** Coque non modelée (`etancheite_web.js` : clés `tient` et `mur` absentes), moteur commun, intérieur commun (1 140 triangles en Standard), pas de vue cockpit propre. Standard 29 955 triangles, xHigh 133 453 ; 69 objets, 31 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `MK-BLOCK` (nouveau) : `mk_coque`, `mk_doublure`, `mk_capot`, `mk_volet`, `mk_portes` (coque étanche et doublures), `mk_moteur` (V6 2,7 l biturbo et son compartiment), `mk_sieges`, `mk_planche`, `mk_console`, `mk_volant`, `mk_plafond`, `mk_pilote`, `mk_habitacle` (intérieur), `mk_cache` (retrait des doublures communes, pieds de galerie arasés, ressorts arrière). Fiche `mk` : `interieur`, `hidfix`, `fusmat`, `intv`, `lat`, `capot`, `hcb`, `gate`, `gaten`, `tab`, `hidao`, `aonu`, `aolis`, `aopart`, `fixe`, `tient`. Dans `build`, les matières sont transmises au bloc `mk`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `mk`. **[docs/index.html](docs/index.html)** `TYPES.mk` et **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Sorties** : paquets web et `.glb` de `mk`, `hab_mk`, bloc `mk` de `vehicles_meta.gd`. Guide [mk.md](guides/mk.md) créé (mesures, moteur, sources, estimations).
+- **Après.** Standard 36 088 triangles, xHigh 163 794 ; 55 objets, 24 matières ; `WHEELCLASH` 0. La caisse garde ses triangles (3 881 / 81 248).
+- **Contrôles sur les paquets de ce commit.** `etancheite_web.js` : `neuf`, `capot`, `hayon`, `portes` à OK en q=1, tirage 4242 ; aucune face retournée ni moteur au-dessus de la tôle.
+- **Contrôles faits avant le dernier retrait de 4 cm du dos de banquette.** `VIDE` 0 morceau (q1, q3) ; `enfoncement_web.js` et `enfoncement.tscn` OK ; `mains` et `miroirs` (Web et Godot, q1), `pilote.gd`, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `echappement` OK ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` OK.
+- **Surfaces confondues** : 0,34 m² en Standard et 0,30 m² en xHigh, contre 0,30 m² sur l'ancien paquet xHigh ; les paires restantes viennent de pièces extérieures antérieures.
+- **Estimé.** Banquette et garnitures des portes arrière (aucune photo de l'intérieur quatre portes), cotes des accessoires moteur, cheminement des durites d'air.
+- **Non vérifié à ce commit.** Six bancs d'étanchéité complets (en cours), performances à huit exemplaires, rendus de chocs, `lots`, `pilote_web` après le déplacement de la tête, fiches du menu, puce graphique et appareils réels.
