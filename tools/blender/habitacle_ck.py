@@ -73,6 +73,10 @@ FICHES = {
                miroir=((1.090, 0., 1.748), .15), noir=2.2, ciel=(1.62, 3.),
                mat={'rmnoir': 'ck_vinyl', 'rmcuir': 'ck_leather', 'rmtapis': 'ck_fabric', 'rmchamp': 'ck_plastic', 'dark': 'ck_plastic', 'dark.hl': 'ck_plastic', 'chromeb': 'ck_chrome',
                     'plate': 'ck_mark', 'rmecran': 'ck_mark', 'rmfil': 'ck_fabric', 'rmglace': 'ck_mirror', 'suit': 'ck_red'}),
+    # autocar : grand volant de 50 cm presque à plat, sur les lois « truck » des deux jeux (jante de rayon 0,235), redressé à leur inclinaison
+    'bs': dict(volant=((3.44, .620, 1.735), 28., .250), bras='truck', levier=((3.360, .360, .905), (3.190, .280, 1.550)), miroir=((3.934, .06, 2.350), .16), noir=2.2, ciel=(2.28, 1.5),
+               mat={'vinylb': 'ck_vinyl', 'lining': 'ck_fabric', 'floorb': 'ck_fabric', 'alub': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'dark': 'ck_vinyl',
+                    'suit': 'ck_red', 'helmet': 'ck_plastic'}),
 }
 
 
@@ -301,7 +305,9 @@ def main():
     lois = json.load(open(os.path.join(CK, 'bras.json')))['lois']
     K = dict(lois['car'], **lois[F['bras']])
     c = jeu(F['volant'][0])
-    s = F['volant'][2] * VSC / KIT_R
+    KR, Kr, Kz = K['R'], K['r'], K['rz']                                  # jante du kit propre aux lois (car et x4 : 0,18 ; truck : 0,235)
+    g = KR / KIT_R
+    s = F['volant'][2] * VSC / KR
     t = math.radians(90 - F['volant'][1])
     rx = lambda a: np.array(((1, 0, 0), (0, math.cos(a), -math.sin(a)), (0, math.sin(a), math.cos(a))))
     RM, RK = rx(t), rx(math.radians(K['inc']))                            # inclinaison du modèle, et celle des lois des bras
@@ -349,9 +355,9 @@ def main():
                 L = (P - c) @ RM / s
                 d = np.hypot(L[:, 0], L[:, 1])
                 # bout des branches latérales un peu pincé : la main qui glisse sur la jante passe au-dessus sans la toucher
-                e = np.clip((np.abs(L[:, 0]) - .130) / .025, 0, 1) * (np.abs(L[:, 1]) < .045) * (L[:, 1] > 0) * (d < .163)
+                e = np.clip((np.abs(L[:, 0]) - .130 * g) / .025, 0, 1) * (np.abs(L[:, 1]) < .045 * g) * (L[:, 1] > 0) * (d < .163 * g)
                 L[:, 1] *= 1 - .36 * e * e * (3 - 2 * e)
-                if not F.get('jante') and d[q].min() > (F['meplat'][0] - .025 if 'meplat' in F else .150) and d[q].max() < .205 and len(q) > 400:
+                if not F.get('jante') and d[q].min() > (F['meplat'][0] - .025 if 'meplat' in F else KR - .030) and d[q].max() < KR + .025 and len(q) > 400:
                     continue                                              # jante : refaite à la section du kit
                 k = 'ck_alu' if m['n'].startswith('chrome') else F['mat'][m['n']]
                 a, b, uv, tt, _ = plis(L, N @ RM, q, np.zeros(len(q), int))
@@ -374,7 +380,7 @@ def main():
         lev.add(('ck_plastic', (.02, .02, .02), .6), np.array([b, b + (0, 0, .001), b + (.001, 0, 0)]), np.array([[0, 1., 0]] * 3), np.zeros((3, 2)), np.array([[0, 1, 2]]))
     if not F.get('jante'):                                                # jante : celle du modèle reste (méplat), à la section du kit dans blend_cars.py
         v = next(m for nom, mats, *_ in R['O'] if nom == 'stw' for m in mats if F['mat'].get(m['n']) == 'ck_vinyl')
-        vol.add(('ck_leather', teinte(v)[1], .55), *tore(KIT_R, KIT_r, KIT_rz, meplat=F.get('meplat')))
+        vol.add(('ck_leather', teinte(v)[1], .55), *tore(KR, Kr, Kz, meplat=F.get('meplat')))
     # ---- tri des faces : garder celles que l'œil peut voir, tête bougée de 9 cm
     coins = [oeil + np.array((x, y, z)) * .09 for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
     n0 = fixe.tri()

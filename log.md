@@ -7687,3 +7687,18 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = `main` avec la PR 285 �
 - **Vérifié sur `rm`, Standard.** Mêmes nombres dans les deux jeux : 369 triangles de plastique et 152 de chrome par porte avant, 332 et 107 par porte arrière ; 82 restent sur la caisse (joint).
 - **Après fusion de `main`.** `lots` Web et Godot, `mains_web.js`, `web_test.js` q1 (`arrach`, `cote`, `VIDE` 0), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `etancheite_web.js`, 13 états, Standard et xHigh, un tirage : 0 écart.
 
+
+## 29 décembre 2026 — Icarus 113 (bs) · Coque étanche, moteur Csepel D-414, habitacle et vue cockpit
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · base `7ca8e0e0` (fusion de la PR 289) · Web et Godot
+
+- **Avant.** Habitacle ouvert sous le plancher et aux roues (environ 2,5 ‰ de rayons échappés, 0,05 admis), aucun moteur modelé, poste de conduite simple, vue cockpit commune aux camions. Standard 49 344 triangles, xHigh 135 530, 24 matières, 46 objets.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc BS** — `BsParoi`, `bs_dans`, `bs_cdt`, `bs_face`, `bs_quad`, `bs_feuillure`, `bs_coque`, `bs_mur`, `bs_amenagement`, `bs_poste`, `bs_moteur`, `bs_cabine` ; clés `tient`, `fixe`, `tab`, `hidao` de la fiche ; matière `fogj` des antibrouillards remplacée par l'ambre pour rester à 25 ; baguettes, joncs et cadres allégés en Standard ; `export` : `eng` sur le vrai moteur.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** — fiche `bs` ; rayon et section de la jante lus dans la loi des bras (`truck` : 0,235 ; `car` et `x4` inchangés).
+- **[tools/regression/etancheite_web.js](tools/regression/etancheite_web.js)** — argument `salle=`.
+- **Données.** `hab` pour `bs` (`docs/index.html`, `scripts/data/vehicle_types.gd`), `hab_bs.glb` des deux jeux, paquets et `.glb` de `bs` seul.
+- **Budget.** Standard 51 580 : 1 580 de tolérance pour le moteur, la coque et le poste. xHigh 165 824 : réserve prise par le moteur (12 464), la coque, le poste et la salle.
+- **Code commun, signalé et non modifié** — moteur dessiné seulement avec un capot (`engBay` dans `docs/index.html`, `_setup_engine` dans `car_damage.gd`) ; ombre des mains réglée sur une jante de 0,18 pour tout habitacle modelé (`car_cockpit.gd`, `_build_hab` : passer 0,235 quand la loi est `truck`).
+- **Vérifié sur `bs`.** `etancheite_web.js` q1 et q3, trois tirages, 13 états : 0 écart ; q1 avec `salle=6.3` : 0 écart ; `mains`, `miroirs`, `pilote`, `enfoncement` (Web et Godot), `cockpit_fit`, `cockpit_match` : OK ; `WHEELCLASH` 0.
+- **Limites à ce commit.** `etancheite_web.js` à refaire sur l'export final ; `lots`, `echappement`, `crush_box`, `roof_crush`, contrôles des paquets, coût à huit, silhouette avant/après, images finales et relecture : non faits.
+- **Détail** : [guides/bs.md](guides/bs.md).

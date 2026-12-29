@@ -8,10 +8,10 @@ Jouable sur Web et Godot en Low, Standard et xHigh, modes Classique, Fury et Naw
 
 | Qualité | Triangles hors roues | Maillages | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 49 344 | 46 | 24 | 457 278 | 2 244 208 | 0 |
-| xHigh | 135 530 | 46 | 24 | 1 154 440 | 5 202 212 | 0 |
+| Standard | 51 580 | 52 | 25 | 480 661 | 2 418 564 | 0 |
+| xHigh | 165 824 | 52 | 25 | 1 399 942 | 6 452 868 | 0 |
 
-L'ancien modèle comptait environ 212 000 triangles en xHigh. Échelle × 1,38 appliquée une seule fois, à l'export.
+Échelle × 1,38 appliquée une seule fois, à l'export. Limites : 50 000 (tolérance 2 000) en Standard, 200 000 (150 000 visés) en xHigh. La tolérance Standard (+1 580) paie le moteur, la coque et le poste. Au-delà de 150 000 en xHigh (+15 824) : moteur 12 464, coque 6 174, poste 9 870, salle 10 470, contre 126 846 pour la carrosserie.
 
 ![Planche](vehicules/bs.jpg)
 
@@ -46,10 +46,34 @@ Aucun plan coté ni vue de dessus du 311 n'a été trouvé.
 - `BsSkin` : caisse en une surface continue (faces, flancs, pavillon bombé), dont les découpes suivent la tôle.
 - `bs_geo`, `hullfix_bs` : baies, portes, trappes, calandre et passages de roue percés dans cette surface.
 - `bs_x` : baguettes et gouttières balayées sur la tôle, calandre, nacelles de phares, pare-chocs, porte à quatre vantaux, galerie, trappes de toit, échelle.
-- `bs_cabine` : treize banquettes à deux places, un siège près de la porte, banquette du fond, mains courantes, plancher, garniture, poste de conduite.
+- `bs_cabine` : `bs_coque` (coque étanche), `bs_amenagement` (salle), `bs_poste` (poste de conduite), `bs_moteur` (moteur), et la clé `mur` (`bs_mur`).
 - `rim_bs` : enjoliveur ajouré. `tools/blender/jante.py` en tire `rim_bs.jpg` pour les deux jeux.
 
-Garniture, plancher, banquettes et capot moteur intérieur se déforment avec la caisse. Le poste de conduite reste rigide, comme le pilote. La garniture n'a qu'une face, tournée vers l'intérieur : de l'extérieur, elle ne perce jamais une tôle enfoncée.
+Coque, salle et capot moteur intérieur se déforment avec la caisse. Le poste de conduite reste rigide, comme le pilote. La garniture n'a qu'une face, tournée vers l'intérieur : de l'extérieur, elle ne perce jamais une tôle enfoncée.
+
+## Coque étanche (clés `tient`, `mur`)
+
+Autocar à fond continu, sans capot ni coffre ouvrant : parois doublées, découpées aux baies exactes avec feuillures et lèvres derrière les vitres, pavillon, plancher, quatre coffres de roue à deux faces, marchepied, encadrement et doublure de la porte, coffre arrière, puits et capot moteur, tôle de façade derrière la calandre.
+
+| `etancheite_web.js`, pire des 13 états et de 3 tirages (‰ dedans / dehors) | Avant | Après |
+|---|---:|---:|
+| Standard | 3,13 / 0,20 | 0,06 / 0,04 |
+| xHigh | 2,75 / 0,17 | 0,04 / 0,01 |
+
+Aucun rayon « percé ». Le banc ne sondait que le poste : l'argument `salle=6.3` allonge départs et cibles jusqu'au fond du car.
+
+## Moteur
+
+Csepel D-414 : quatre cylindres en ligne diesel à préchambre, atmosphérique, refroidi par eau, 5 517 cm³, 95 ch à 2 300 tr/min, monté en long à l'avant entre le conducteur et le convoyeur, sous un capot matelassé. Boîte à cinq rapports au milieu du car, reliée par un arbre. Sources : [essai origo.hu](https://origo.hu/auto/20120704-retro-mobil-ikarus-311-1969-veteran-teszt.html), [rollingtons.hu](https://rollingtons.hu/2020/10/09/allolampas-trambusz/). Estimé : alésage et course, côté des collecteurs et de la pompe d'injection, radiateur, filtre à air, batteries et toutes les cotes des organes.
+
+Le jeu n'affiche un moteur modelé qu'avec un capot (`engBay` dans `docs/index.html`, `_setup_engine` dans `car_damage.gd`) : sur cet autocar il n'est donc jamais dessiné ; il sert de bloc rigide, et fumée et feu partent de sa place. Code commun, non modifié. Le fond continu le cache de toute façon de l'extérieur.
+
+## Habitacle et vue cockpit
+
+- Salle : banquettes brunes à deux places et banquette du fond, mains courantes, filets à bagages, rideaux, tapis rayé, plafond nervuré et lampes.
+- Poste : planche en tôle grise, compteur 0 à 100 (échelle estimée) derrière le volant, cinq cadrans, platine à tirettes, grille des vitesses, radio, tuyaux de chauffage, capot moteur à poignées.
+- `hab_bs.glb` (clé `hab`, fiche dans `habitacle_ck.py`) : lois de bras `truck`, jante du kit de rayon 0,235 (50 cm réels), aiguilles vivantes du compteur et de la température.
+- Écarts assumés pour les mains : branches du volant tournées (deux presque horizontales, une en bas) et plongeantes ; levier décalé de 8 cm vers la droite du conducteur.
 
 ## Recouvrement
 
@@ -65,13 +89,14 @@ Garniture, plancher, banquettes et capot moteur intérieur se déforment avec la
 
 - Inchangés : masse 3 800 kg, moteur, boîte, adhérence, points de vie, gabarit de choc.
 - Aspect : `rk` 0,56 → 0,655 (diamètre visible de la jante) et `rim:'bs'`.
+- Fumée, feu et suie : `eng` déplacé sur le moteur réel, `[-0,07 ; 1,08 ; 3,48]`.
 - Dégâts : `bs` ajouté à `FLUSH` (détails affleurants) et à `LONGF` / `LONG_FRAME` (pièces longues coupées en tronçons de 90 cm, qui plient avec la caisse).
 
 ### Écart de motorisation, non corrigé
 
 | | Véhicule réel | Jeu |
 |---|---|---|
-| Moteur | Csepel D-414, quatre cylindres diesel | six cylindres diesel |
+| Moteur | Csepel D-414, quatre cylindres diesel | six cylindres diesel (`cyl`) |
 | Puissance | 95 ch (70 kW) | 145 ch |
 | Couple | non recoupé | 490 N·m à 1 300 tr/min |
 
