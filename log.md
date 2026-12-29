@@ -8109,3 +8109,12 @@ Claude Code · `claude/admiring-gauss-7bctoe` · suite des deux entrées précé
 - **Exports** — `u1` seul : paquets, `.glb`, `vehicles_meta.gd` (entrée `u1`), `hab_u1.glb`.
 - **Budget.** Standard 51 946 triangles, 55 objets, 20 matières ; xHigh 181 261, 55, 20. La tolérance Standard (1 946) sert à la coque, au moteur et à l'habitacle : la tôle visible n'est pas allégée davantage.
 - **Vérifié à ce commit.** `WHEELCLASH` 0, surfaces confondues 0, 42 durites reliées aux deux bouts, faces vues par l'envers 31 (Standard) et 27 (xHigh) sur les rayons de contrôle. Suite complète des bancs en cours.
+
+## 29 décembre 2026 — Le Facteur (u1) · Branches du volant
+
+Claude Code · `claude/admiring-gauss-7bctoe` · départ `3956ddaf` · Web et Godot
+
+- **Avant.** Suite des bancs sur `3956ddaf` : tout OK sauf `mains_web.js` q=1, 38 et 40 arêtes de gant à travers les branches de 4 h et 8 h à ±0,5 de braquage.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `u1_volant` : ces deux branches rejoignent la jante à 40° sous l'horizontale au lieu de 24°, un peu plus fines.
+- **Exports** — `u1` seul : paquets, `.glb`, `hab_u1.glb`. Triangles, objets et matières inchangés.
+- **Vérifié à ce commit.** `mains_web.js` q=1 (volant au repos) : MAINS OK ; `WHEELCLASH` 0, surfaces confondues 0, faces vues par l'envers 31 et 27. Suite complète des bancs en cours.

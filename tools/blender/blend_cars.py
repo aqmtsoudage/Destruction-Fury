@@ -31671,7 +31671,7 @@ def u1_volant(S,m,X):
     n=n_(64,30);k=n_(14,7);R=[[lc((Ro+.0165*math.cos(w))*math.cos(z),(Ro+.0165*math.cos(w))*math.sin(z),.0165*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)] for z in np.linspace(0,math.tau,n+1)];crisp(loft_rings(N,R,NO,False),70)
     W=lambda a,b,r:[tuple(p) for p in ml_fil([(-a*.82,-b,r),(a*.82,-b,r),(a,b,r*1.4),(-a,b,r*1.4)],.35 if X else 1.0)]
     crisp(loft_rings(N,[[lc(u,v,h) for u,v in W(a,b,r)] for a,b,r,h in((.060,.048,.022,-.055),(.096,.070,.032,-.038),(.104,.076,.034,-.006),(.090,.064,.032,.010),(.052,.036,.022,.014))],VI),45)
-    for P,w in[([(s_*.070,-.012),(s_*.122,-.040),(s_*(Ro*math.cos(math.radians(24))),-Ro*math.sin(math.radians(24)))],(.028,.022,.018)) for s_ in(1,-1)]+[([(0.,-.060),(0.,-.120),(0.,-Ro)],(.040,.032,.034))]:      # 4 h, 8 h et 6 h : les doigts à 9 h 15 passent au-dessus
+    for P,w in[([(s_*.066,-.020),(s_*.106,-.066),(s_*(Ro*math.cos(math.radians(40))),-Ro*math.sin(math.radians(40)))],(.026,.020,.016)) for s_ in(1,-1)]+[([(0.,-.060),(0.,-.120),(0.,-Ro)],(.040,.032,.034))]:      # 4 h 20, 7 h 40 et 6 h : les doigts à 9 h 15 passent au-dessus, volant braqué compris
         if P[0][0]==0.:crisp(loft_rings(N,[[lc(a+du*w[i],b,h-.004) for du,h in((-1,-.004),(1,-.004),(1,.006),(.4,.009),(-.4,.009),(-1,.006))] for i,(a,b) in enumerate(P)],VI),45);continue
         R=[[lc(a,b+dv*w[i],h-.004) for dv,h in((-1,-.004),(1,-.004),(1,.006),(.4,.009),(-.4,.009),(-1,.006))] for i,(a,b) in enumerate(P)];crisp(loft_rings(N,R,VI),45)
     ax=lambda s_,a_,b_:tuple(c-nr*0+np.array((math.cos(math.radians(24)),0,-math.sin(math.radians(24))))*s_+np.array((0,a_,0))+np.array((math.sin(math.radians(24)),0,math.cos(math.radians(24))))*b_)
