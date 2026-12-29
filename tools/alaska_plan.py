@@ -71,7 +71,12 @@ GORGE_P = (6.5, 18.0, 6.0)             # gouffre : demi-largeur, profondeur, chu
 BRIDGE = (94.2, 6.0, 6.4, 9.5)         # pont : centre x, z, demi-largeur (x), demi-longueur (z) ; il porte toute la boucle, de son bord intérieur au talus
 RAIL_T, RAIL_H = .22, 1.1              # garde-corps du pont : demi-épaisseur, hauteur
 RAILS = [[BRIDGE[0] - BRIDGE[2] - .25, -2.5, 14.5]]   # x, z0, z1 : un seul, côté ravin (de l'autre côté, le talus ; aucun recoin entre les deux)
-MOUNDS = [[-58.0, -2.0, 10.0, 8.0, .5], [54.0, -9.0, 9.0, 11.0, .5], [-18.0, 15.0, 12.0, 7.0, .35], [22.0, 9.0, 8.0, 10.0, .38]]   # congères : x, z, rayons, hauteur
+# Congères : x, z, rayons et hauteur (m). Les dernières suivent la lisière de sapins et de rochers ;
+# leurs pentes restent douces pour la conduite et leur relief est partagé par la physique et les deux rendus.
+MOUNDS = [[-58.0, -2.0, 10.0, 8.0, .5], [54.0, -9.0, 9.0, 11.0, .5], [-18.0, 15.0, 12.0, 7.0, .35], [22.0, 9.0, 8.0, 10.0, .38],
+          [-34.0, -43.0, 9.0, 9.0, .20], [32.0, -39.0, 9.0, 9.0, .12],
+          [-60.0, -58.0, 9.0, 8.0, .20], [-44.0, -59.0, 9.0, 8.0, .20],
+          [44.0, -59.0, 9.0, 8.0, .20], [60.0, -58.0, 9.0, 8.0, .20]]
 ISLET = (-42.0, 58.0, 5.5, .7)         # îlot du lac : centre, rayon de la butte, hauteur
 # Rochers fixes : [x, z, rayon de collision, hauteur, tirage]. Sapins fixes : [x, z, taille, tirage] (tronc : TRUNK * taille).
 # Les deux derniers ferment la tête du gouffre : qui descend la boucle le long du talus est les contourne par l'ouest.
