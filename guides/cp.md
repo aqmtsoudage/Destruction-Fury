@@ -28,11 +28,10 @@ Les données du jeu (`eng`, `tv`, `cyl`, `drive`) correspondent au vrai véhicul
 | `cp_perce` | creuse la planche derrière les aérateurs et le combiné |
 
 - **Ressorts de suspension** : le jeu les dessine à y = 0,64 m devant et 0,62 m derrière. Les parois sont creusées de 3 à 4,5 cm à cet endroit pour les enfermer ; sinon ils traversent le moteur et le coffre.
-- **Vue cockpit** : `hab_cp.glb`, fiche `cp` de `habitacle_ck.py`.
+- **Vue cockpit** : `hab_cp.glb`, fiche `cp` de `habitacle_ck.py`. Jante à méplat : clé `meplat=(.1514, .0225, -40)`, même contour que `cp_volant` ; les mains s'arrêtent à 40° sous l'horizontale, avant le coin. En paysage, le bas du volant droit est sous le cadre : le méplat se voit volant tourné, ou en portrait.
 
 ## Manques du code commun
 
-- La jante de la vue cockpit est ronde, commune à tous (`tore` de `habitacle_ck.py`). Le méplat du vrai volant n'existe que sur le volant vu de dehors.
 - `etancheite_web.js` ignore les ressorts communs (`userData.corn`) : un ressort qui traverse une paroi n'est pas signalé.
 - `enfoncement_web.js`, xHigh : « flanc, choc moyen trop profond », déjà présent avant ce travail et sur d'autres voitures. Correction à chercher dans la profondeur du choc latéral de `docs/index.html`.
 - En Low, l'habitacle n'est pas dessiné : porte partie, on voit un panneau sombre.
