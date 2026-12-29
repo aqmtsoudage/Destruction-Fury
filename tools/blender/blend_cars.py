@@ -16887,11 +16887,17 @@ def sd_coque(S,m,X):
     g1_lame(N,[[(x,.7355,zf),(x,.7365,.338),(x,.748,.3550),(x,fl(x,.355,.012),.3550)] for x in(-.500,-.70,-.955)],NO,(-.1,-.3,2.),lisse=False)
     sd_demibloc(S,m,X);sd_cadres(S,m,X);sd_coffre(S,m,X)
     # envers des entourages noirs des vitres (matière vue d'un seul côté) : copie rentrée et retournée, sans aucun jour avec le verre ni avec la tôle
-    bm=bmesh.new();bm.from_mesh(bpy.data.objects['body'].data);ma=[q.name.split('.')[0] for q in bpy.data.objects['body'].data.materials];k=ma.index('trim');V={};F=[]
-    for f in bm.faces:
-        c=f.calc_center_median()
-        if f.material_index==k and c.z>.945 and -1.70<c.x<1.20 and f.normal.dot(Vector((0.,c.y,c.z-.60)))>0:F.append(tuple(V.setdefault(v.index,len(V)) for v in f.verts)[::-1])
-    P=np.array([tuple(bm.verts[i].co) for i in (bm.verts.ensure_lookup_table() or V)]);bm.free();n=S['skin'].nrm(P);mesh_from(N,P-n*.0022,F,[NO],None,True)
+    bm=bmesh.new();bm.from_mesh(bpy.data.objects['body'].data);bm.verts.ensure_lookup_table();ma=[q.name.split('.')[0] for q in bpy.data.objects['body'].data.materials];k=ma.index('trim')
+    for nom,e in((N,0.),('porte',.004 if X else .009)):      # sous la vitre de porte, l'envers suit la porte comme la baguette qu'il double ; il la déborde de quelques millimètres, sans jour au ras du verre ni de la tôle
+        V={};F=[]
+        for f in bm.faces:
+            c=f.calc_center_median()
+            if f.material_index==k and c.z>.945 and -1.70<c.x<1.20 and f.normal.dot(Vector((0.,c.y,c.z-.60)))>0 and sd_bande(C,c)==(nom=='porte'):F.append(tuple(V.setdefault(v.index,len(V)) for v in f.verts)[::-1])
+        P=np.array([tuple(bm.verts[i].co) for i in V]);n=S['skin'].nrm(P);m_=np.array([np.polyval(np.polyfit(Q_[:,0]-p[0],Q_[:,2],1),0.) for p in P for Q_ in [P[(abs(P[:,0]-p[0])<.07)&(P[:,1]*p[1]>0)]]]) if e else P[:,2];u=np.c_[0*P[:,0],-n[:,2]*np.sign(P[:,1]),abs(n[:,1])]*np.where(P[:,2]>m_,1.,-1.)[:,None]*(e*(1-_ss((P[:,0]-.50)/.06)))[:,None];mesh_from(nom,P-n*.0022+u,F,[NO],None,True)
+    bm.free()
+def sd_bande(C,c):
+    """vrai si le point c de la caisse est sur la baguette noire sous une vitre de porte"""
+    return bool(C.jr(c.z)<c.x<min(C.jf(c.z),.700) and C.zv(c.x)-.03<c.z<C.zv(c.x)+.035 and abs(c.y)>.70)
 def sd_demibloc(S,m,X):
     """demi-blocs couleur caisse : gouttière sous l'aile, longeron, tour d'amortisseur ; plancher du compartiment, face avant et traverse supérieure"""
     C=S['ch'];PA=m['PA'];NO=S['sdm']['NO'];N='coque';zb=.300
@@ -16939,7 +16945,8 @@ def sd_porte(S,m,X):
     """portes : caisson fermé, garniture noire, médaillon de cuir rouge, accoudoir, poignée chromée, haut-parleur, commandes de vitres"""
     C=S['ch'];Q=S['sdm'];NO,SI,CU,AL=[Q[k] for k in('NO','SI','CU','AL')];N='porte';fl=C.fl;xs=[.70,.50,.26,.02,-.22,-.42]
     z_=[(.300,'e',.033),(.3635,'e',.036),(.3720,'y',.822),(.440,'y',.806),(.60,'y',.800),(.76,'y',.789),(.90,'y',.783),(.952,'y',.789),(.974,'y',.806)];yy=lambda x,z,k,v:fl(x,z,v) if k=='e' else min(v,fl(x,z,.036))
-    def col(x,o):return [(x(z) if callable(x) else x,fl(x(z) if callable(x) else x,z,.0052) if o else yy(x(z) if callable(x) else x,z,k,v),z) for z,k,v in z_]+[(lambda p:(p,fl(p,C.zv(p)-.004,.0075 if o else .0140),C.zv(p)-.004))(min(x(1.02) if callable(x) else x,.700))]
+    r_=lambda p:.009*(1.-float(_ss((p-.50)/.06)))      # bord haut de la garniture relevé derrière la baguette, sauf au pied de montant
+    def col(x,o):return [(x(z) if callable(x) else x,fl(x(z) if callable(x) else x,z,.0052) if o else yy(x(z) if callable(x) else x,z,k,v),z) for z,k,v in z_]+[(lambda p:(p,fl(p,C.zv(p)-.004,.0075) if o else fl(p,C.zv(p)-.004+r_(p),.0140-.6*r_(p)),C.zv(p)-.004+(0. if o else r_(p))))(min(x(1.02) if callable(x) else x,.700))]
     f=lambda z:C.jf(z)-.0480;r=lambda z:C.jr(z)+.0480;g1_lame(N,[col(lambda z:f(z)+.004,1),col(f,0)]+[col(x,0) for x in xs]+[col(r,0),col(lambda z:r(z)-.004,1)],NO,(.1,-.6,.70),lisse=True,ang=32)
     g1_lame(N,[[(x,fl(x,.300,.0052),.300),(x,fl(x,.300,.033),.300)] for x in(.780,.40,0.,-.430)],NO,(.1,.85,-1.),lisse=False)
     Y=lambda x,z:float(np.interp(z,[q[0] for q in z_[2:]],[q[2] for q in z_[2:]]))
@@ -17279,7 +17286,7 @@ def sd_caches(S):
     C=S['ch'];me=bpy.data.objects['body'].data;ma=[q.name.split('.')[0] for q in me.materials];k=ma.index('trim');t=me.materials[k].copy();t.name='trim.bande';me.materials.append(t);n=len(me.materials)-1
     for f in me.polygons:
         c=f.center
-        if f.material_index==k and C.jr(c.z)<c.x<min(C.jf(c.z),.700) and C.zv(c.x)-.03<c.z<C.zv(c.x)+.035 and abs(c.y)>.70:f.material_index=n
+        if f.material_index==k and sd_bande(C,c):f.material_index=n
     # fond des passages de roue reculé contre la coque : la jambe de suspension commune descend jusqu'à 0,596 m du milieu et le traversait
     tr={i for f in me.polygons if f.material_index==k for i in f.vertices}-{i for f in me.polygons if f.material_index!=k for i in f.vertices}
     for i in tr:
