@@ -81,6 +81,6 @@ Huit `pk` dans le champ, arène 6, web, 960 × 540, rendu logiciel SwiftShader, 
 ## Limites
 
 - Faces vues de dos, voiture neuve, hors vitres : 110 rayons sur 375 000 (`g1` : 58), sur des tranches de tôle du passage de roue avant et sous la face avant, doublées par la tôle juste derrière.
-- `lots_web.js` : 4 à 15 points d'écart (51 au plus sur 255) sur la ligne d'anticrénelage du bord avant du capot ; `lots.tscn` : 0 écart.
+- `lots_web.js` : en xHigh, 15 points d'écart (51 au plus sur 255) sur la ligne d'anticrénelage du bord avant du capot ; 0 en Standard ; `lots.tscn` : 0 écart.
 - Au pied du pare-brise, vus du cockpit, les deux coins montrent le pied de montant peint.
 - Non vérifié : puce graphique, Mac et téléphone réels.
