@@ -174,7 +174,7 @@ La manche est un tissu simulé (`tools/blender/manches.py`) sur un bras anatomiq
 | Moteur modelé | objet `moteur`, matières `mo_*`, `tab` | deux finitions et une palette (`pal`, remplie par l'export), bloc rigide, accessoires écrasés contre le tablier |
 | Habitacle dès Standard | `intv=1` | vitres transparentes et habitacle du modèle |
 | Glace d'optique | `verres` | transparente, non dessinée en Low |
-| Ombres propres | `aok`, `aolis`, `aofix`, `aopart`, `aonu`, `hidao` | rayons par sommet, étoiles sombres, joints, bande noire sous une pièce arrachée, tôle vue ouvrant parti, pièces cachées |
+| Ombres propres | `aok`, `aolis`, `aofix`, `aopart`, `aonu`, `aomax`, `hidao` | rayons par sommet, étoiles sombres, joints, bande noire sous une pièce arrachée, tôle vue ouvrant parti, tôle de structure vue de l'habitacle, pièces cachées |
 | Moins de groupes | `fusmat` | matières voisines réunies |
 | Finition d'origine | `colf` (`TYPES`, `REAL`) | finition et second ton de `col` |
 
@@ -280,6 +280,11 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `d1` | Garniture de porte rattachée par contact : patte et liens cachés (`d1_patte`, `d1_lien`) dont les sommets ne touchent que la porte. À contrôler ouvrant par ouvrant, à gauche et à droite : la grille du jeu n'est pas symétrique | porte arrachée, garniture restée en l'air |
 | `x4` (Land Croiseur 67) | Envers des encadrements de vitre (`x4_joints`) : leurs facettes tournées vers le dehors, retournées et rentrées de 1,5 mm, ferment la fente entre garniture et verre. Jamais au même plan : le banc et le jeu perdraient la face d'origine | rayons « dedans vide » d'`etancheite_web.js` au coin d'une vitre |
 | `x4` | Portes et battants coupés à la ceinture (`x4_sous`) ; doublures des battants qui les suivent ; support de roue de secours aux sommets serrés contre le battant, pour que la roue parte avec lui | break à battants arrière (`pan`, genre `leaf`) |
+| `u3` (Le Combi) | Fourgon à moteur arrière : coque à trois niveaux de plancher, trappe et puits du moteur, portes et coulissante doublées (`u3_coque`, `u3_ouvrants`, `u3_pan`) | fourgon, porte coulissante, moteur sous un plancher de charge |
+| `u3` | Doublure des flancs et du toit entre les nervures, à 55 mm de la peau (toit : 60), semelles des nervures à 45, points tous les 10 à 15 cm : sans elle, l'intérieur de la tôle est noir en jeu ; à 26 mm, la tôle froissée la traversait deux fois plus au choc latéral dans Godot. Mailler sous 10 cm n'y change rien | caisse tôlée vue de dedans |
+| `u3` | Contour d'ouvrant rentré de 4 mm (`u3_retrait`) : la découpe passe au bord intérieur du ruban noir du joint, qui reste entier sur la caisse. Au milieu du ruban, un triangle sur deux partait avec la porte et le joint se voyait en pointillé | joint dessiné par un ruban |
+| `u3` | Bord de l'ouverture d'une vitre d'ouvrant en matière `paint` : noir (`btrim`), le jeu ne le découpe pas et il reste en l'air, hayon parti | vitre dans un hayon ou une porte à contour tracé |
+| `u3` | Clé `aomax={(objet, matière): plafond}` : ombre calculée plafonnée sur les tôles de structure ; sinon les montants sont noirs en vue cockpit | habitacle à tôle apparente |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
