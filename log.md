@@ -7422,3 +7422,18 @@ Claude Code · `claude/determined-hopper-6macy4` · base `badd8c41` (PR 281, 282
 - **`tools/blender/blend_cars.py`, `cp_coque`** : garniture noire derrière la porte seulement ; devant, tôle vue des deux côtés.
 - **Après.** 49 958 et 152 925 triangles, 55 objets, 23 matières, `WHEELCLASH` 0.
 - **Tests à ce commit.** `etancheite_web.js`, tirage 4242, états portes, ailes, avant, coin, gros : 0 écart en q=1 et q=3. Sur la version précédente, fusion comprise : enfoncement (Godot q=0, 1, 3 ; web q=0 et 1), mains, miroirs, pilote, lots, châssis, échappement, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, paquets et `veh_mur.py --check` OK ; `enfoncement_web.js` q=3 en ÉCHEC sur le flanc, comme avant ce travail. Batterie complète relancée sur cette version : résultats dans l'entrée suivante.
+
+## 29 décembre 2026 — Galet (cp) : contrôles finaux, guide et fiches du menu
+
+Claude Code · `claude/determined-hopper-6macy4` · base : l'entrée précédente, sans changement de géométrie · Web et Godot · détail et tableau : [guides/cp.md](guides/cp.md)
+
+- **Fichiers** : `guides/cp.md` (nouveau) ; `docs/fiches/cp.webp`, `cp_v.webp`, `assets/ui/fiches/cp.res`, `cp_v.res` refaits.
+- **Étanchéité** : 13 états, q=1 et q=3, tirages 4242, 1111 et 7777, 160 000 rayons : 78 contrôles sur 78 sans écart.
+- **Web, OK** : enfoncement q=0 et q=1, mains, miroirs, pilote, lots, échappement, châssis, vitres des portes, VIDE 0 (q=0, 1, 3), paquets (deux contrôles), `veh_mur.py --check`. **ÉCHEC** : `enfoncement_web.js` q=3, « flanc, choc moyen trop profond » (4, 9, 12 et 23 cm ; 4, 9, 11 et 23 avant ce travail).
+- **Godot, OK** : pilote, mains, miroirs, enfoncement (q=0, 1, 3), `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, échappement, lots, VIDE 0 (q=0, 1, 3).
+- **Images** : six chocs Low et xHigh dans les deux jeux, sans trou ni pièce suspendue. Relecture indépendante faite sur la série précédente, avant les corrections ; pas de seconde relecture.
+- **Temps d'image**, sept `cp` et une `g1`, Stade, 960 × 540, rendu logiciel, trois paires alternées de 40 images : Standard 1 276 → 1 308 ms (+2,5 %), xHigh 3 582 → 3 731 ms (+4,2 %). Chargement 43,2 → 44,8 s en xHigh. `vehTry` ne charge le paquet xHigh que hors mobile.
+- **Budget** : 49 958 et 152 925 triangles ; les 2 925 au-delà de 150 000 vont au relief de la planche et aux parois autour des ressorts. Tolérances non utilisées.
+- **Limites** : manques du code commun listés dans le guide ; plancher du coffre clair en lumière rasante (matière noire commune).
+- **Non vérifié** : iPhone et carte graphique réels, temps d'image dans Godot, scintillement en mouvement.
+- **Prochaine action** : relecture de la PR par le propriétaire.
