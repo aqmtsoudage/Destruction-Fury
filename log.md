@@ -7712,3 +7712,13 @@ Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `238045e2` · Web
 - **[tools/regression/etancheite_web.js](tools/regression/etancheite_web.js)** — rayon de départ porté à la demi-longueur + 2,2 pour les véhicules longs (les autres ne changent pas).
 - **Vérifié.** Silhouette et profondeur vues de dehors, sept vues, grille de 2 cm : aucun écart avec `7ca8e0e0` ; `lots` et `echappement` (Web et Godot), `crush_box`, `roof_crush`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK ; coût à huit dans [guides/bs.md](guides/bs.md) ; `WHEELCLASH` 0.
 - **Limites à ce commit.** `etancheite_web.js`, `enfoncement`, `mains`, `pilote` à repasser sur cet export ; images finales et relecture non faites.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Banc d'étanchéité sur toute la salle, contrôles finaux
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `fff52a40` · outil de contrôle seul
+
+- **Avant.** `etancheite_web.js` ne suivait un rayon que sur 8 m : avec `salle=`, un rayon plus long que la caisse était compté comme un trou.
+- **[tools/regression/etancheite_web.js](tools/regression/etancheite_web.js), `essai`** — portées allongées de la longueur de salle demandée ; inchangé sans `salle=`.
+- **Vérifié sur l'export de `fff52a40`.** `etancheite_web.js` q1 et q3, trois tirages, 13 états, et `salle=6.0` q1 et q3 : 0 écart, 0 percé. `enfoncement`, `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match` : OK. Moteur : aucun sommet visible de dehors.
+- **Restes mesurés.** Faces vues de dos, `bs.glb` xHigh : 926 rayons sur 452 818 de dehors (3 731 avant), 1 740 sur 215 494 de dedans (14 759 avant), surtout des joncs chromés ; une face correcte suit à 1 ou 2 cm pour la garniture. 20 rayons sur des surfaces confondues (mastic et chrome), comme avant.
+- **Limites.** Images finales et relecture non faites à ce commit.

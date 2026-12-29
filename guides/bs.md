@@ -72,9 +72,10 @@ Autocar à fond continu, sans capot ni coffre ouvrant : parois doublées, décou
 | `etancheite_web.js`, pire des 13 états et de 3 tirages (‰ dedans / dehors) | Avant | Après |
 |---|---:|---:|
 | Standard | 3,13 / 0,20 | 0,06 / 0,04 |
-| xHigh | 2,75 / 0,17 | 0,04 / 0,01 |
+| xHigh | 2,75 / 0,17 | 0,04 / 0,00 |
+| Salle entière, `salle=6.0`, un tirage (après) | — | 0,03 / 0,00 (q1), 0,05 / 0,00 (q3) |
 
-Aucun rayon « percé ». Le banc ne sondait que le poste : l'argument `salle=6.3` allonge départs et cibles jusqu'au fond du car.
+Aucun rayon « percé ». Le banc ne sondait que le poste : l'argument `salle=6.0` allonge départs et cibles jusqu'au fond du car.
 
 ## Moteur
 

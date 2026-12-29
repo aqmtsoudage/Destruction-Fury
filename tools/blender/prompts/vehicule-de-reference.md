@@ -314,7 +314,7 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 
 ### Autocar ou véhicule sans capot (`bs`)
 - **Coque** : à fond continu et faces plates, une coque en quatre parois (flancs et faces) découpées aux baies exactes (`BsParoi`, `bs_cdt`, `bs_feuillure`), lèvre derrière chaque vitre ; tôle de façade derrière la calandre.
-- **Étanchéité d'un habitacle long** : le banc ne sonde que le poste ; ajouter `salle=<m>` (longueur de salle derrière le conducteur) à `etancheite_web.js`.
+- **Étanchéité d'un habitacle long** : le banc ne sonde que le poste ; ajouter `salle=<m>` (longueur de salle derrière le conducteur, sans dépasser la face arrière : 6,0 pour `bs`) à `etancheite_web.js`.
 - **Volant de camion ou de car** : `bras='truck'` dans la fiche de `habitacle_ck.py` ; la jante du kit prend le rayon de la loi (0,235).
 - **Moteur sans capot** : les jeux ne le dessinent pas ; le modeler quand même (bloc rigide, fumée).
 
