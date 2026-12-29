@@ -114,6 +114,7 @@ Chaque pièce se pose sur la surface par projection (`kit.pts`, `kit.patch`, `ki
   - L'œil est calculé depuis le volant, avec l'échelle qui amène sa jante au rayon du kit : aucune prise nouvelle dans `mains.py`. Vérifier qu'il tombe à hauteur des yeux du pilote et sous le ciel de toit.
   - **Levier de vitesse** : la clé `levier=(base, pommeau)` de la fiche sort soufflet, tige et pommeau dans un nœud `levier` à part, que la main du pilote déplace. Pommeau d'environ 2,6 cm de rayon, à moins de 60 cm de l'épaule ; rien autour sur 5 cm. Sans cette clé, le jeu garde le levier du poste commun.
   - Bout des branches pincé sous la jante (`habitacle_ck.py`) : sinon le gant les touche en se replaçant à mi-braquage.
+  - Deux clés de fiche venues de la Savane (`rv`) : `jante=1` garde la jante du modèle au lieu de l'anneau rond (volant à méplat ; section de 15 à 18 mm de rayon, méplat à moins de 1 cm du cercle, sinon la main le touche en tournant) ; `auto=1` laisse un sélecteur de boîte automatique immobile, la main se pose dessus sans le déplacer.
   - Les noirs du modèle sont relevés (`noir`, `ciel`) et l'occlusion est cuite avec la part de dehors vue par les vitres : sans cela, l'intérieur est un aplat noir en plein jour.
   - Rétroviseurs vivants : le jeu remplace la matière `ck_mirror` de l'habitacle et la glace de `mirL` et `mirR` par une image de l'arrière. La glace extérieure a sa propre matière (`glace`, `mirg`…), d'un seul tenant, tournée vers l'arrière et devant sa coque. Preuve : `miroirs_web.js` et `miroirs.gd` à OK, images regardées.
   - Les portes restent celles du véhicule : leurs groupes ont `porte` pour clé, elles partent avec leur panneau.
@@ -130,6 +131,15 @@ Une coque fermée sépare le moteur, l'habitacle, le coffre et les roues : tabli
 - Rien ne perce le plancher : réservoir, tunnel et longerons compris.
 
 **Sens des faces.** Les deux jeux ne dessinent pas une face vue de dos (la matière `paint` exceptée) : une face retournée est un trou. Orienter chaque pièce par morceau entier (`g1_sens`), pas face par face : aux arrondis, `orient_faces` se trompe.
+
+**Ajouts de la Savane (`rv`)**
+
+- **Envers d'une tôle fine** : le décaler de 1,2 mm au moins (`rv_revers`). Les positions des paquets sont au 1/2048 m, environ un demi-millimètre : plus près, les deux faces se confondent. L'envers garde le nom d'objet de l'endroit, sinon ils se séparent au premier choc.
+- **`g1_lame` choisit le sens d'un morceau à la majorité des aires** vers le point `vers` : une pièce en caisson peut basculer d'un bloc. Prendre un point lointain du côté regardé, puis contrôler capot et hayon retirés.
+- **Une pièce `static` posée au-dessus de l'auvent part avec le capot** : le masque du bas de pare-brise va dans `coque`.
+- **Budget Standard** : `rv_elague` retire les faces qu'on ne voit ni de dehors, panneaux retirés, ni depuis l'habitacle, puis fusionne les facettes presque coplanaires (ni la peinture ni la coque). Prévoir les deux familles de points de vue : du dehors seul, il retirait la garniture du coffre. Une facette gauche, coupée en triangles, se cache elle-même : ignorer ses propres triangles dans le rayon, sinon une facette bien visible disparaît (fenêtre dans le cache moteur).
+- **Couleur de caisse vue du poste de conduite** : les feuillures de porte, le dessus du seuil et les coins d'auvent sont noirs du côté de l'habitacle, sinon un liseré de la teinte entoure les portes fermées.
+- **Garnitures de deux portes d'un même côté** : les nommer `porte`, pas dans `tient`. Avec le genre `door`, le web les rattache à la première porte du côté et Godot à la dernière.
 
 ## 8. Ouvrants, doublures, moteur
 

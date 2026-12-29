@@ -63,6 +63,8 @@ Contrôler donc toujours Standard **et** xHigh, y compris en gros plan : plusieu
 
 **Non validé à cet état.** Godot non lancé, aucune capture en jeu, FPS non mesurés. Feux sans groupe `light`, donc ni cassables ni animés : ne pas reproduire ce point, nommer les feux comme indiqué dans la vérification du module Modélisation. Reflets un peu hachés sous les phares avant en Standard.
 
+**Suite, 28 décembre 2026** : coque étanche, V8 biturbo, habitacle et vue cockpit selon la [consigne](vehicule-de-reference.md) ; détail et mesures dans le [guide du véhicule](../../../guides/rv.md).
+
 ## Classics : références pour les deux faces et la planche
 
 Ces quatre cas sont des exemples de méthode et de présentation, pas des modèles à copier. `a6`, `e3`, `g1` et `s5` sont jouables. Reprendre leurs preuves de l'état indiqué ; ne pas étendre leurs éventuelles dérogations de marque.
