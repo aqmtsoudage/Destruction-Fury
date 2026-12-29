@@ -7841,6 +7841,88 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = `main` avec la PR 285 �
 - **Après fusion de `main`.** `lots` Web et Godot, `mains_web.js`, `web_test.js` q1 (`arrach`, `cote`, `VIDE` 0), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `etancheite_web.js`, 13 états, Standard et xHigh, un tirage : 0 écart.
 
 
+## 29 décembre 2026 — Icarus 113 (bs) · Coque étanche, moteur Csepel D-414, habitacle et vue cockpit
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · base `7ca8e0e0` (fusion de la PR 289) · Web et Godot
+
+- **Avant.** Habitacle ouvert sous le plancher et aux roues (environ 2,5 ‰ de rayons échappés, 0,05 admis), aucun moteur modelé, poste de conduite simple, vue cockpit commune aux camions. Standard 49 344 triangles, xHigh 135 530, 24 matières, 46 objets.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc BS** — `BsParoi`, `bs_dans`, `bs_cdt`, `bs_face`, `bs_quad`, `bs_feuillure`, `bs_coque`, `bs_mur`, `bs_amenagement`, `bs_poste`, `bs_moteur`, `bs_cabine` ; clés `tient`, `fixe`, `tab`, `hidao` de la fiche ; matière `fogj` des antibrouillards remplacée par l'ambre pour rester à 25 ; baguettes, joncs et cadres allégés en Standard ; `export` : `eng` sur le vrai moteur.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** — fiche `bs` ; rayon et section de la jante lus dans la loi des bras (`truck` : 0,235 ; `car` et `x4` inchangés).
+- **[tools/regression/etancheite_web.js](tools/regression/etancheite_web.js)** — argument `salle=`.
+- **Données.** `hab` pour `bs` (`docs/index.html`, `scripts/data/vehicle_types.gd`), `hab_bs.glb` des deux jeux, paquets et `.glb` de `bs` seul.
+- **Budget.** Standard 51 580 : 1 580 de tolérance pour le moteur, la coque et le poste. xHigh 165 824 : réserve prise par le moteur (12 464), la coque, le poste et la salle.
+- **Code commun, signalé et non modifié** — moteur dessiné seulement avec un capot (`engBay` dans `docs/index.html`, `_setup_engine` dans `car_damage.gd`) ; ombre des mains réglée sur une jante de 0,18 pour tout habitacle modelé (`car_cockpit.gd`, `_build_hab` : passer 0,235 quand la loi est `truck`).
+- **Vérifié sur `bs`.** `etancheite_web.js` q1 et q3, trois tirages, 13 états : 0 écart ; q1 avec `salle=6.3` : 0 écart ; `mains`, `miroirs`, `pilote`, `enfoncement` (Web et Godot), `cockpit_fit`, `cockpit_match` : OK ; `WHEELCLASH` 0.
+- **Limites à ce commit.** `etancheite_web.js` à refaire sur l'export final ; `lots`, `echappement`, `crush_box`, `roof_crush`, contrôles des paquets, coût à huit, silhouette avant/après, images finales et relecture : non faits.
+- **Détail** : [guides/bs.md](guides/bs.md).
+
+## 29 décembre 2026 — Icarus 113 (bs) · Marchepied sous la tôle, départs hors de la caisse, coût
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `238045e2` · Web et Godot
+
+- **Avant.** Le nez du marchepied dépassait la tôle rentrée au bas de la porte (vu de trois quarts arrière). `etancheite_web.js` lançait ses rayons « dehors » de 4,5 × 1,38 m : sur un car long, certains départs tombaient dans la caisse.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `bs_coque`** — nez de marche rentré de 2,2 cm sous la tôle ; paquets et `.glb` de `bs` réexportés.
+- **[tools/regression/etancheite_web.js](tools/regression/etancheite_web.js)** — rayon de départ porté à la demi-longueur + 2,2 pour les véhicules longs (les autres ne changent pas).
+- **Vérifié.** Silhouette et profondeur vues de dehors, sept vues, grille de 2 cm : aucun écart avec `7ca8e0e0` ; `lots` et `echappement` (Web et Godot), `crush_box`, `roof_crush`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK ; coût à huit dans [guides/bs.md](guides/bs.md) ; `WHEELCLASH` 0.
+- **Limites à ce commit.** `etancheite_web.js`, `enfoncement`, `mains`, `pilote` à repasser sur cet export ; images finales et relecture non faites.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Banc d'étanchéité sur toute la salle, contrôles finaux
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `fff52a40` · outil de contrôle seul
+
+- **Avant.** `etancheite_web.js` ne suivait un rayon que sur 8 m : avec `salle=`, un rayon plus long que la caisse était compté comme un trou.
+- **[tools/regression/etancheite_web.js](tools/regression/etancheite_web.js), `essai`** — portées allongées de la longueur de salle demandée ; inchangé sans `salle=`.
+- **Vérifié sur l'export de `fff52a40`.** `etancheite_web.js` q1 et q3, trois tirages, 13 états, et `salle=6.0` q1 et q3 : 0 écart, 0 percé. `enfoncement`, `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match` : OK. Moteur : aucun sommet visible de dehors.
+- **Restes mesurés.** Faces vues de dos, `bs.glb` xHigh : 926 rayons sur 452 818 de dehors (3 731 avant), 1 740 sur 215 494 de dedans (14 759 avant), surtout des joncs chromés ; une face correcte suit à 1 ou 2 cm pour la garniture. 20 rayons sur des surfaces confondues (mastic et chrome), comme avant.
+- **Limites.** Images finales et relecture non faites à ce commit.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Tableau de bord incliné, planche claire, pare-soleil replié
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `8882855a` · Web et Godot
+
+- **Avant.** Vue cockpit : pare-soleil pendant devant le conducteur, cadrans coupés au bas de l'écran, planche presque noire.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `bs_poste`** — face des instruments inclinée de 43°, cadrans, platine à tirettes et grille des vitesses posés dessus, radio déplacée ; pare-soleil relevé contre le pavillon.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py), fiche `bs`** — `alub` en `ck_panel` (tôle peinte claire).
+- **Données.** Paquets, `.glb` et `hab_bs.glb` de `bs` réexportés ; triangles inchangés (51 580 et 165 824), `WHEELCLASH` 0.
+- **Vérifié.** `mains`, `miroirs`, `pilote`, `enfoncement` (Web et Godot), `cockpit_fit`, `cockpit_match` : OK.
+- **Limites à ce commit.** `etancheite_web.js` relancé sur cet export, pas encore terminé ; relecture non faite.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Radiateur visible derrière la calandre
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `3e519156` · Web et Godot
+
+- **Avant.** Au gros choc, calandre arrachée, la tôle de façade noire masquait le radiateur.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `bs_moteur`** — tôle de façade passée derrière le radiateur, ailettes du côté calandre ; paquets et `.glb` de `bs` réexportés, triangles inchangés, `WHEELCLASH` 0.
+- **Limites à ce commit.** `etancheite_web.js` et `enfoncement` à repasser sur cet export ; relecture non faite.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Fiche du menu et contrôles sur l'export final
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `d0f0ba8a` · Web et Godot
+
+- **Données.** `docs/fiches/bs*.webp` et `assets/ui/fiches/bs*.res` régénérés (`fiches.py`, `gen_fiches.gd`) ; extérieur inchangé, 0,3 % des points diffèrent.
+- **Vérifié sur l'export de `d0f0ba8a`.** `etancheite_web.js` q1 et q3, trois tirages, et `salle=6.0` : 0 écart, 0 percé. `enfoncement` (Web et Godot) : OK. Moteur : aucun sommet visible de dehors. Six chocs vus avec `web_test.js` et `damage_test.tscn` en Low et xHigh.
+- **Limites.** Passages de roue identiques à `7ca8e0e0` : ils étaient déjà fermés. Relecture indépendante en cours à ce commit.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Corrections après relecture indépendante
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `1f35338e` · Web et Godot
+
+- **Avant.** Au choc de coin, l'intérieur se voyait par l'ouverture de calandre ; la paroi du puits moteur barrait le radiateur ; pompe d'injection du mauvais côté ; cadrans qui se traversaient ; grille des vitesses vide ; Godot ne prenait pas le moteur modelé comme bloc rigide.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `bs_moteur`, `bs_coque`, `bs_poste`, fiche `bs`** — cloison avant pleine largeur et maillée ; puits, capot et plancher arrêtés à la cloison ; moteur rangé dans le groupe `malle` (clé `tab` retirée), avec les matières existantes, pompe et admission côté convoyeur ; cinq petits cadrans séparés ; grille des vitesses dessinée ; chapeaux des tirettes.
+- **Données.** Paquets, `.glb` et `hab_bs.glb` de `bs` : Standard 51 760 triangles, xHigh 167 180, 23 matières, 53 objets, `WHEELCLASH` 0.
+- **Vérifié à ce commit.** Silhouette et profondeur vues de dehors identiques à `7ca8e0e0` ; moteur jamais visible de dehors ; `mains_web` OK.
+- **Limites à ce commit.** Étanchéité, autres bancs et chocs à repasser sur cet export.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Bancs repassés après la relecture
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `b5bb65af` · Web et Godot
+
+- **Aucun code du jeu modifié** ; guides mis à jour ([guides/bs.md](guides/bs.md), [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md)).
+- **Résultats sur l'export de `b5bb65af`.** `etancheite_web` OK en q1 et q3 (graines 4242, 1111, 7777) : au plus 0,05 / 0,03 ‰ et 0,06 / 0,01 ‰, percé 0 ; salle entière (`salle=6.0`) au plus 0,05 / 0,00 ‰. `enfoncement_web`, `enfoncement.tscn`, `mains` et `miroirs` et `pilote` (web et Godot), `cockpit_fit`, `cockpit_match`, `lots` et `echappement` (web et Godot), `crush_box`, `roof_crush`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` OK.
+- **Tolérance Standard (+1 760).** Surtout le moteur (1 732 triangles) que les jeux ne dessinent pas sans capot, demandé par la mission ; sans lui, 50 028.
+- **Vu aux chocs.** Calandre arrachée : radiateur et cloison, plus le poste. Sous l'arrière, le pare-chocs crème écrasé est traversé par la tôle (déformation commune, non traitée).
+- **Limites.** temps d'image, chargement et mémoire mesurés avant les corrections (+1 356 triangles xHigh depuis) ; étanchéité non mesurée sous Godot ; fiches du menu inchangées (extérieur identique).
+
 ## 29 décembre 2026 — Code commun web : teintes par véhicule, erreurs WebGL du cockpit, bancs d'enfoncement et de coût
 
 Claude Code · `claude/loving-noether-43bc1m` · base `fc3b288e` (`main`, PR 294) · Web seulement, sauf les consignes · demande du propriétaire : corriger les défauts communs relevés pendant le travail sur `wg`, sans risque

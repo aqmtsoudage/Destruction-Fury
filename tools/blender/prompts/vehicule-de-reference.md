@@ -338,6 +338,12 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 - `HUIT=<id>` de `tools/regression/realisme_web.js` : huit fois le même véhicule dans le champ, coût d'un modèle au pire cas. Se lit à la moyenne.
 - **Code commun modifié** (`export`, `ht_body`, `ev_zones`…) : exporter d'autres véhicules avec le script de `main` puis avec celui de la branche, et comparer les triangles et l'occlusion. Aucun écart admis sans la nouvelle clé. Sur `g1`, une garde trop large empêchait `mx` de s'exporter, sans aucun signe dans le jeu.
 
+### Autocar ou véhicule sans capot (`bs`)
+- **Coque** : à fond continu et faces plates, une coque en quatre parois (flancs et faces) découpées aux baies exactes (`BsParoi`, `bs_cdt`, `bs_feuillure`), lèvre derrière chaque vitre ; derrière le radiateur, une cloison pleine largeur et maillée, sinon un choc de coin montre le poste par la calandre ; le puits moteur s'arrête à cette cloison.
+- **Étanchéité d'un habitacle long** : le banc ne sonde que le poste ; ajouter `salle=<m>` (longueur de salle derrière le conducteur, sans dépasser la face arrière : 6,0 pour `bs`) à `etancheite_web.js`.
+- **Volant de camion ou de car** : `bras='truck'` dans la fiche de `habitacle_ck.py` ; la jante du kit prend le rayon de la loi (0,235).
+- **Moteur sans capot** : les jeux ne le dessinent pas ; le modeler quand même et le ranger dans le groupe `malle` (sans `tab`, `hidao=('malle',)`), pour que Web et Godot en tirent le même bloc rigide et la même fumée.
+
 ## 10. Contrôles
 
 ```bash
