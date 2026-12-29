@@ -1,11 +1,12 @@
 extends SceneTree
-## Ornières de la boue (GroundMarks.mire, même loi que le sable de Pacific Fury) : creux mesuré, sortie et image. Pendant
+## Ornières de la boue (GroundMarks.mire) et du sable (arene=3 Dôme, arene=10 Pacific Fury) : creux mesuré, sortie et image. Pendant
 ## de ornieres_web.js, dans la vraie arène : la bande la plus boueuse de 26 m, plate, loin des murs, du goudron et de l'eau.
 ## godot --headless --path . --fixed-fps 60 --script tools/regression/ornieres.gd -- arene=5 [ids=ht,sp,tr]
+## Trois véhicules au plus par lancement : au-delà, la partie à deux se termine et les suivants ne démarrent plus (« sortie NON »).
 ## Avec image (sans --headless) : … -- arene=5 ids=ht q=1 vues=/tmp/orn [nuit=1] [temps=rain]
 ## Par véhicule : creux sous les roues (mm) après un passage à 40 km/h puis cinq ; temps pour 24 m, départ arrêté plein
-## gaz, sur sol vierge ; secondes pour s'écarter d'un mètre, arrêté dans ses ornières au plafond, volant à fond.
-## Code de sortie 1 : pas de creux, véhicule qui ne sort pas en 4 s, ou retourné.
+## gaz, sur sol vierge ; creux sous la roue la moins enfoncée, véhicule posé à l'arrêt ; secondes pour s'écarter d'un mètre, arrêté dans ses ornières au plafond, volant à fond.
+## Code de sortie 1 : pas de creux (sable : moins de 137 mm, 10 cm à l'échelle 1,38, à l'arrêt ou au premier passage), véhicule qui ne sort pas en 4 s, ou retourné.
 
 var m
 var bx := 0.0
@@ -43,6 +44,7 @@ func run() -> void:
 	while m.state != 2:
 		await physics_frame
 	var ok := _bande()
+	var sable: bool = m.arena.kind == 3 or m.arena.kind == 10
 	print("BANDE arène %s : (%.0f ; %.0f) cap %.2f, boue %.2f" % [a["arene"], bx, bz, bh, _boue(bx, bz)])
 	var far: Array = m.cars.duplicate()
 	m.cars.clear()
@@ -71,6 +73,10 @@ func run() -> void:
 		_put(p, -11.0, 0.0, bh, 0.0)
 		for i in 40:
 			await physics_frame
+		var pose := 1e9
+		for w: Dictionary in p.wheels:
+			var wp: Vector3 = p.global_transform * Vector3(float(w["x"]), 0.0, float(w["z"]))
+			pose = minf(pose, m.arena.rut_at(wp.x, wp.z) * 1000.0)
 		var t24 := 0.0
 		Input.action_press("accelerate")
 		for i in 240:
@@ -88,7 +94,7 @@ func run() -> void:
 		for s: float in [-tr, tr]:
 			var p1 := Vector2(bx, bz) - u * 12.0 + w * s
 			var p2 := Vector2(bx, bz) + u * 13.0 + w * s
-			m.arena.marks._dig(p1.x, p1.y, p2.x, p2.y, 110.0, p.ww * 0.42, 0.45)
+			m.arena.marks._dig(p1.x, p1.y, p2.x, p2.y, 160.0 if sable else 110.0, p.ww * 0.42, 0.95 if sable else 0.45)
 		_put(p, -6.0, 0.0, bh, 0.0)
 		for i in 60:
 			await physics_frame
@@ -104,8 +110,8 @@ func run() -> void:
 		Input.action_release("steer_left")
 		Input.action_release("accelerate")
 		var up: bool = p.global_transform.basis.y.y > 0.5
-		ok = ok and d1 > 5.0 and t_out > 0.0 and up
-		print("ORNIERE %s %5.0f kg · creux %s mm · 24 m en %.2f s, %.0f km/h · sortie %s%s" % [id, p.mass_kg, " puis ".join(d), t24, vit * 3.6, "%.2f s" % t_out if t_out > 0.0 else "NON", "" if up else " RETOURNÉE"])
+		ok = ok and d1 > (137.0 if sable else 5.0) and (not sable or pose > 137.0) and t_out > 0.0 and up
+		print("ORNIERE %s %5.0f kg · arrêt %.0f mm · creux %s mm · 24 m en %.2f s, %.0f km/h · sortie %s%s" % [id, p.mass_kg, pose, " puis ".join(d), t24, vit * 3.6, "%.2f s" % t_out if t_out > 0.0 else "NON", "" if up else " RETOURNÉE"])
 		if a["vues"] != "":
 			await _vues(p, "%s_%s_%s" % [a["vues"], a["arene"], id])
 		m.cars.erase(p)

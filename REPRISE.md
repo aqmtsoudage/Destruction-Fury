@@ -1,3 +1,13 @@
+# Eau et sable réalistes d'après wobble-fx, pneus enfoncés de 10 cm · claude/affectionate-sagan-iraedg
+
+## État livré · Pacific Fury, Dôme, bois et maïs, Web et Godot
+
+29 décembre 2026. Eau de la mer, de la rivière et de la mare ; sable à mottes, grains et vraies ornières ; pneus toujours enfoncés d'au moins 10 cm dans le sable. Neige : données gardées dans `reference/neige-wobble-fx/`, rien d'appliqué. Règles : guides/agents/arenes.md ; mesures et essais dans log.md.
+
+- Ouvert : essai sur iPhone, Mac Intel et cartes graphiques réels ; sur téléphone et en Low, le pneu enfoncé est coupé droit par le sol (vrai creux non activé, coût non mesurable ici).
+- Git : branche poussée, pas de PR ; en ouvrir une seulement si le propriétaire le demande.
+- Prochaine action : avis du propriétaire ; neige à reprendre depuis `reference/neige-wobble-fx/README.md` s'il le demande.
+
 # Effe-560 (tw) : coque étanche, moteur, intérieur et vue cockpit · feat/tw-etancheite-moteur-interieur
 
 ## État livré · `tw` seul, Web et Godot

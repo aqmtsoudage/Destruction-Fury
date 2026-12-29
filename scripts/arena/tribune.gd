@@ -30,6 +30,17 @@ static var cache: Dictionary = {}
 static var _cache_tx := -1         # réglage Textures de ces copies
 
 
+## Eau réaliste (shaders/inc/eau.gdshaderinc) : ses images, dès Standard ; Low et téléphones gardent l'eau calculée.
+static func eau(m: ShaderMaterial, ecume := true) -> void:
+	if Quality.level() == 0 or Quality._phone():
+		return
+	m.set_shader_parameter("eau", true)
+	m.set_shader_parameter("eau_hq", Quality.xq())
+	m.set_shader_parameter("eau_tex", tex("eau.jpg"))
+	if ecume:
+		m.set_shader_parameter("ecume_tex", tex("ecume.jpg"))
+
+
 ## Texture avec ses niveaux de détail (l'import par défaut n'en fabrique pas toujours). n : nom sans extension (.webp), ou complet.
 static func tex(n: String) -> Texture2D:
 	var tx := Quality.value("tx")

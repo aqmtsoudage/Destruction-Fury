@@ -1,0 +1,164 @@
+diff --git a/docs/index.html b/docs/index.html
+index bcc1e32..2717aac 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -1112,7 +1112,7 @@ const AKN='float hs2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54
+  AKUN='uniform float uEx;vec3 akUn(vec3 d){d=clamp(d,0.,1.);vec3 l=pow((d+.055)/1.055,vec3(2.4)),y=vec3(dot(vec3(.64303825,.31118675,.04577546),l),dot(vec3(.05926869,.93143649,.00929492),l),dot(vec3(.0059619,.06392902,.93011838),l));y=clamp(y,0.,.999);vec3 qa=1.-y*.983729,qb=.0245786-y*.432951,qc=-(.000090537+y*.238081),x=(-qb+sqrt(qb*qb-4.*qa*qc))/(2.*qa);return max(vec3(dot(vec3(1.76474097,-.67577768,-.08896329),x),dot(vec3(-.14702785,1.16025151,-.01322366),x),dot(vec3(-.03633683,-.16243644,1.19877327),x)),0.)/(uEx/.6);}vec3 akSL(vec3 c){return mix(pow(c*.9478672986+.0521327014,vec3(2.4)),c*.0773993808,vec3(lessThanEqual(c,vec3(.04045))));}vec3 akLS(vec3 c){return mix(1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));}';
+ /* Alaska: polar twilight and polar night painted by tools/gen_alaska_sky.py (upper half only, horizon at the bottom; Moon and stars are in the pictures), the aurora added on top; uniforms shared with the ground and the scenery (AKU) */
+ let AKT=null;
+-const AKU=A9?{uT:sky.material.uniforms.uT,uAk:{value:.8},uFresh:{value:0},uEx:{value:1.188},uQ:{value:QL},uMoon:{value:new THREE.Vector3(...AK.MN).normalize()},uMoonC:{value:new THREE.Vector3(.8,.87,1)},uSkLo:{value:new THREE.Vector3(.3,.34,.52)},uSkHi:{value:new THREE.Vector3(.06,.1,.26)},uPoolK:{value:1},uPools:{value:AK.PL.map(q=>new THREE.Vector4(...q))}}:null;
++const AKU=A9?{uT:sky.material.uniforms.uT,uAk:{value:.8},uFresh:{value:0},uEx:{value:1.188},uQ:{value:QL},uMoon:{value:new THREE.Vector3(...AK.MN).normalize()},uMoonC:{value:new THREE.Vector3(.8,.87,1)},/* last glow of the west (or aurora at night): direction, colour; blue of the sky in the shade of the snow */uTwD:{value:new THREE.Vector3(0,1,0)},uTwC:{value:new THREE.Vector3()},uShC:{value:new THREE.Vector3(.13,.2,.34)},uSkLo:{value:new THREE.Vector3(.3,.34,.52)},uSkHi:{value:new THREE.Vector3(.06,.1,.26)},uPoolK:{value:1},uPools:{value:AK.PL.map(q=>new THREE.Vector4(...q))}}:null;
+ if(A9){const M=sky.material;M.uniforms.uAk=AKU.uAk;M.fragmentShader=M.fragmentShader.replace('void main(){',AUR+'uniform float uAk;void main(){').replace('.5+el*.31831','clamp(el*.63662,.002,.998)').replace('if(uN>0.&&h>.03){','if(false){').replace('c+=uFl*vec3(.75,.8,1.);','c=min(c+akAur(d,uT)*uAk,vec3(.95));')}
+ /* corn field: day skies made by tools/gen_front_sky.py (upper half only, horizon at the bottom): front_a, a storm shelf over a last band of sun, and front_b, overcast. uFb: blend; uFz, uStk: strength and bearing of a far lightning strike that only lights a stretch of horizon. Shared by the pond */
+ const SKYF=A8?`uniform sampler2D tSD,tSE;uniform float uFb,uFz,uStk;vec3 frSky(vec3 d){float el=asin(clamp(d.y,0.,1.)),az=atan(d.x,-d.z);vec2 uv=vec2(.5+az*.159155,clamp(el*.63662,.002,.998));vec3 c=mix(texture2D(tSD,uv).rgb,texture2D(tSE,uv).rgb,uFb);
+@@ -1529,6 +1529,8 @@ return smoothstep(.988,.9995,dot(reflect(v,m),L))*step(.45,h.x)*(1.-smoothstep(.
+ float eaSo(vec2 p,vec3 v,vec3 n,vec3 L,float t,float fp){float d=max(dot(reflect(v,n),L),0.),k=.2*pow(d,147.)+2.5*pow(d,1540.);if(d<.85)return k;/* hardly any mirror tilts further than that */
+ float l=log2(max(fp*4.,.02)),e=floor(l),f=l-e,z=exp2(e);return k+3.2*(eaMi(p,z,v,n,L,t,max(fp,1e-4))*(1.-f)+eaMi(p,z*2.,v,n,L,t,max(fp,1e-4))*f);}
+ `:'';
++/* snow seen up close: a computed picture of crystals (reference/neige-wobble-fx/gen_neige.py), after the « Snow » lab of wobble-fx (dxu, MIT: licences/wobble-fx.txt). Standard and above on computers; never on a phone */
++const NEO=!LQ&&!MOB&&renderer.capabilities.isWebGL2,neoTex=f=>{const dn=LDT.add(),t=new THREE.TextureLoader().load('tex/'+f+'.jpg',()=>dn(),undefined,()=>{t.image=new ImageData(new Uint8ClampedArray([128,128,98,255]),1,1);t.needsUpdate=true;dn()});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=HQ?8:2;return t},CRIT=A9&&NEO?neoTex('cristaux'):null,AKICE=A9?(()=>{const t=new THREE.TextureLoader().load('maps/alaska_glace.webp');t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t})():null;
+ const PBR=(()=>{const o={ms:[],A:null,N:null,uA:{value:null},uN:{value:null},uT:{value:1/1024},z:null},SB=A4||A9||A10,KS=SB?['A']:['A','N'];if(!renderer.capabilities.isWebGL2||A9&&LQ||A12)return o;const L=new THREE.TextureLoader();
+  o.load=(boot)=>{const z=pbrZ();if(!z){o.z='';GU.uPbr.value=0;return}if(z===o.z){GU.uPbr.value=o.A&&o.ok?1:0;return}o.z=z;let n=0;const nt={},had=!!o.A;
+   for(const k of KS){const dn=boot?LDT.add():()=>{},t=L.load(SB?`tex/${SABX[0]}${z==='1k'?512:z==='2k'?'1k':'2k'}.jpg?v=2`:`tex/ground_${k==='A'?`a${z}.webp`:`n${z}.jpg`}`,()=>{dn();if(++n===KS.length){if(o.z!==z){for(const q of KS)if(nt[q]!==o[q])nt[q].dispose();return}o.uT.value=1/nt.A.image.width;for(const q of KS){const old=o['u'+q].value;o['u'+q].value=o[q]=nt[q];if(old&&old!==nt[q])old.dispose()}o.ok=1;GU.uPbr.value=1;if(!had&&!boot)for(const m of o.ms)m.needsUpdate=true}},undefined,dn);
+@@ -2625,46 +2627,78 @@ if(A11)BOD.tick=dt=>{if(!dt)return;const S=BOD.s,U=BOD.U,run=['play','count','sp
+  S.casT-=dt;{const dx=BO.FL[0]-cx,dz=BO.FL[1]-cz,l=Math.hypot(dx,dz),f=_v1.set(0,0,-1).applyQuaternion(camera.quaternion),see=(f.x*dx+f.z*dz)/l>.8&&l<150&&cz>20&&cx>-60;S.see=see?(S.see||0)+dt:0;if(S.see>.5&&S.casT<=0){S.casT=55;S.cas=1;boSnd('falls')}S.cas=Math.max(0,S.cas-dt*.11);U.uFv.value+=(smooth(0,.6,S.cas)-U.uFv.value)*(1-Math.exp(-dt*1.4))}
+  boAmb(dt,gl)};
+ /*>BOISD*/
+-function akGround(sh){const W2=renderer.capabilities.isWebGL2,TG=(t)=>W2?`textureGrad(${t},dUv,gdx,gdy)`:`texture2D(${t},dUv)`;Object.assign(sh.uniforms,AKU,{tDep:{value:dTex},tDlo:{value:dLo},uGO:{value:new THREE.Vector2(OX,OZ)},uGS:{value:new THREE.Vector2(CW,CH)},uRS:{value:W2?[0,6,10,16][QL]:0},uCr:{value:QL>1&&!MOB?1:0},uKey:AKU.uMoon},SABU());
++function akGround(sh){const W2=renderer.capabilities.isWebGL2,TG=(t)=>W2?`textureGrad(${t},dUv,gdx,gdy)`:`texture2D(${t},dUv)`;Object.assign(sh.uniforms,AKU,{tDep:{value:dTex},tDlo:{value:dLo},uGO:{value:new THREE.Vector2(OX,OZ)},uGS:{value:new THREE.Vector2(CW,CH)},uRS:{value:W2?[0,6,10,16][QL]:0},uCr:{value:QL>1&&!MOB?1:0},uKey:AKU.uMoon},SABU(),CRIT?{tCri:{value:CRIT},tIce:{value:AKICE}}:{});
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\n'+AKN+AUR+AKUN+'\n'+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+SABF+(MACT?'#define GMAC\n'+SABM:''):''))
++ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.,gSh=1.,gTs=0.,gGl=0.,gLo=0.,gOc=1.,gVe=0.;uniform vec3 uTwD,uTwC,uShC;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\n'+AKN+AUR+AKUN+'\n'+(CRIT&&HQ&&MACT?'#define GVEIL\n':'')+(CRIT?'#define GCRI\nuniform sampler2D tCri,tIce;\n':'')+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+(CRIT?SABF.replace(/ \/\* the grain at the wheels[^]*?\*fg;\}\}\n/,'\n')/* the crystals take its place */:SABF)+(MACT?'#define GMAC\n'+SABM:''):''))
+   .replace('#include <bumpmap_pars_fragment>',THREE.ShaderChunk.bumpmap_pars_fragment.replace(/bumpMap, vUv/g,'bumpMap, dUv'))
+   .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+ /* dug tracks: untouched snow (coarse map at 0) reads no depth; else short parallax (Standard and above), then the slope of the hollow */
+ {vec2 p0=vWP.xz,ddx=dFdx(p0),ddy=dFdy(p0);gdx=vec2(ddx.x/uGS.x,-ddx.y/uGS.y);gdy=vec2(ddy.x/uGS.x,-ddy.y/uGS.y);dP=p0;
+ if(texture2D(tDlo,(p0+uGO)/uGS).r>0.){gRd=rut(dP);vec3 cv=vWP-cameraPosition;float dc=length(cv);
+ if(uRS>.5&&gRd>.002&&dc<26.){vec3 v=cv/dc;vec2 off=v.xz/max(-v.y,.07)*(1.-smoothstep(18.,26.,dc))*smoothstep(.8,.96,normalize(vWN).y);float dl=.16/uRS,l=0.,pl=0.,pd=gRd,dd=gRd;for(int i=0;i<20;i++){if(float(i)>=uRS)break;l+=dl;dd=rut(p0+off*l);if(l>=dd)break;pl=l;pd=dd;}float a=pd-pl,b=l-dd;dP=p0+off*mix(pl,l,clamp(a/max(a+b,.00001),0.,1.));gRd=rut(dP);}
+-gRg=vec2(rut(dP+vec2(.1875,0.))-rut(dP-vec2(.1875,0.)),rut(dP+vec2(0.,.1875))-rut(dP-vec2(0.,.1875)))/.375;}
++gRg=vec2(rut(dP+vec2(.1875,0.))-rut(dP-vec2(.1875,0.)),rut(dP+vec2(0.,.1875))-rut(dP-vec2(0.,.1875)))/.375;
++/* the hollow shades itself towards the Moon; light soaks through the thin lip, the pushed-up rim stands around it (gLo: broken snow) */if(uCr>.5){gLo=smoothstep(.02,.12,length(gRg))*(1.-smoothstep(.01,.03,gRd));if(gRd>.004){float te=uMoon.y/length(uMoon.xz),o=-1.;vec2 ld=normalize(uMoon.xz);for(int i=1;i<=4;i++){float t=.04*float(i)*(.6+.4*float(i));o=max(o,gRd-rut(dP+ld*t)-t*te);}gTs=smoothstep(-.008,.014,o);gGl=gTs*(1.-smoothstep(.0,.05,o));}}}
+ dUv=vec2((dP.x+uGO.x)/uGS.x,1.-(dP.y+uGO.y)/uGS.y);}`)
+-  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 tn=gRg*(uRS>.5?1.5:2.2)-gCg;'+(PBR.A?'tn+=gSn;':'')+'normal=normalize(normal+(viewMatrix*vec4(tn.x,0.,tn.y,0.)).xyz);}')
++  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 tn=gRg*(uCr>.5?mix(-.6,1.5,smoothstep(.0,.02,gRd)):uRS>.5?1.5:2.2)-gCg;'+(PBR.A?'tn+=gSn;':'')+'normal=normalize(normal+(viewMatrix*vec4(tn.x,0.,tn.y,0.)).xyz);}')
+   .replace('#include <map_fragment>',`vec4 texelColor=${TG('map')};texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;
+-{vec3 c=diffuseColor.rgb;vec4 rt=${TG('roughnessMap')};vec2 p=dP;float fk=0.;if(uFresh>0.)fk=smoothstep(0.,1.,uFresh*1.6-.6*vn2(p*.07+5.));float ice=rt.g*(1.-.72*fk),steep=1.-normalize(vWN).y,rock=smoothstep(.42,.62,steep+(vn2(p*.9+vWP.y*.7)-.5)*.22);ice*=1.-rock;
++{vec3 c=diffuseColor.rgb;vec4 rt=${TG('roughnessMap')};vec2 p=dP;float fk=0.;if(uFresh>0.)fk=smoothstep(0.,1.,uFresh*1.6-.6*vn2(p*.07+5.));float ice=rt.g*(1.-.72*fk),steep=1.-normalize(vWN).y;
++#ifdef GCRI
++/* the snow ends on the ice in a crumbled edge */if(ice>.02&&ice<.98)ice=smoothstep(.3,.7,ice+(vn2(p*2.3)*.5+vn2(p*11.)*.5-.5)*.55);
++#endif
++float rock=smoothstep(.42,.62,steep+(vn2(p*.9+vWP.y*.7)-.5)*.22);ice*=1.-rock;
+ vec2 wx=dFdx(vWP.xz),wy=dFdy(vWP.xz);float dist=length(vViewPosition),near=1.-smoothstep(14.,56.,dist),g2=.5,grain=.5;
+ #ifdef GPBR
+ /* snow in relief (scan): the wheel packs it, the ice and the rock have none; hollows in a blue shade, never grey */if(uPbr>.5){float ks=(1.-ice)*(1.-rock)*(1.-.45*fk)*(1.-.85*smoothstep(0.,.03,gRd));
+ #ifdef GMAC
+ /* wind-packed plates and loose snow */{vec3 m=sbMac(p);c*=1.+.14*m.r*(1.-ice);ks*=1.-.5*smoothstep(-.05,.25,m.g);}
+ #endif
+-if(ks>.01){vec4 sb=sable(p,ks,wx,wy);gSn=sb.xy*1.25;grain=g2=clamp(.5+sb.z*1.1,0.,1.);c*=(1.+.6*sb.z)*mix(vec3(1.),vec3(.6,.7,.9),sb.w*.6);}}else
++if(ks>.01){vec4 sb=sable(p,ks,wx,wy);gSn=sb.xy*1.25;grain=g2=clamp(.5+sb.z*1.1,0.,1.);c*=(1.+.6*sb.z)*mix(vec3(1.),vec3(.6,.7,.9),sb.w*.6);gOc=clamp(1.+1.1*min(sb.z,0.)-.3*sb.w,.3,1.);}
++#ifdef GCRI
++/* ice crystals: plates, stars and needles, each tilted its own way. Smaller than a pixel they would blur into an even sheet: real snow stays grainy, so each one counts more (keep) */
++{float fg=max(ks,gLo)*(1.-smoothstep(10.,34.,dist));if(fg>.01){float l=log2(sqrt(length(wx)*length(wy))*640.),kp=clamp(exp2(.5*l),1.,2.6);vec3 k=textureLod(tCri,p*1.25,l).rgb;if(gLo>.02)k=mix(k,textureLod(tCri,p.yx*.43,l-1.54).rgb,.65*gLo);
++gSn+=(k.xy*2.-1.)*(.26+.3*gLo)*kp*fg;grain=mix(grain,k.z*1.3,.5*fg);c*=mix(1.,.55+1.16*k.z,fg*(.5+.3*gLo));}}
++#endif
++}else
+ #endif
+ {g2=vn2(p*21.+5.);grain=vn2(p*6.3)*.55+g2*.45;c*=mix(1.,.88+.24*grain,near*(1.-ice)*.8);}`+(MOB&&PBR.A?''/* macro.webp gives it */:'c*=mix(1.,.93+.14*vn2(p*1.1+9.),1.-ice);')+`
+ /* wind crust (High and above, computers): long drifts and sharp ridges lying along the west wind; the slope goes to the normal, so the Moon and the twilight each light their own side. Each octave fades before it passes under the pixel; fresh snow and the tracks smooth it */
+ float crk=0.;if(uCr>.5){float ck=(1.-ice)*(1.-rock)*(1.-.7*fk)*(1.-smoothstep(0.,.015,gRd));if(ck>.01){/* in patches, and the ridges wander */ck*=.35+.65*smoothstep(.3,.7,vn2(p*.045+21.));vec3 wv=vn2d(p*.05+13.);vec2 q=vec2(p.x+.17*p.y,p.y-.17*p.x+(wv.x-.5)*3.);float fz=max(abs(wx.y-.17*wx.x),abs(wy.y-.17*wy.x)),ka=ck*(1.-smoothstep(.1,.28,fz*.8)),kn=1.-smoothstep(.1,.28,fz*2.7),kb=ck*kn;
+-if(ka>.004){vec3 a=vn2d(q*vec2(.19,.8)+3.);float ra=1.-abs(2.*a.x-1.),sa=a.x>.5?-2.:2.,h=ra*ra*ka;vec2 g=a.yz*vec2(.19,.8)*sa*2.*ra*ka*.15;
++gCg=-wv.yz*.055*ck;if(ka>.004){vec3 a=vn2d(q*vec2(.19,.8)+3.);float lv=a.x*3.4+q.y*.09,f=fract(lv),u=min(f/.68,1.),w=max((f-.62)/.38,0.),kl=1.-smoothstep(.06,.2,fz*2.7),ra=1.-abs(2.*a.x-1.),sa=a.x>.5?-2.:2.;
++/* wind wears hard snow in sheets: a long shallow scoop that ends in a rounded step; far away, only the broad ridge is left */float h=mix(ra*ra,1.-u*u*(3.-2.*u)+w*w*(3.-2.*w),kl)*ka;vec2 g=a.yz*vec2(.19,.8)*sa*2.*ra*ka*.15*(1.-kl)+(a.yz*vec2(.19,.8)*3.4+vec2(0.,.09))*(w*(1.-w)*15.8-u*(1.-u)*8.8)*kl*ka*.03;
+ if(kb>.004){vec3 b=vn2d(q*vec2(.47,2.7)+7.);float rb=1.-abs(2.*b.x-1.);h=h*mix(1.,.65,kn)+rb*.35*kb;g+=b.yz*vec2(.47,2.7)*(b.x>.5?-2.:2.)*kb*.04;}
+-gCg=vec2(g.x-.17*g.y,.17*g.x+g.y)+g.y*wv.yz*.15;crk=h;c*=1.+(h-.3*ka)*.12;}}}
++gCg=vec2(g.x-.17*g.y,.17*g.x+g.y)+g.y*wv.yz*.15-wv.yz*.055*ck;crk=h;c*=1.+(h-.3*ka)*.12;}}}
++#ifdef GCRI
++/* lake ice: plates of different tones, white cracks that go down into the ice (same picture read lower and lower along the bent ray, fainter each time), bubbles held at several depths; the red is lost first on the way */
++if(ice>.03){vec3 V=normalize(vWP-cameraPosition);vec2 ln=V.xz/max(-V.y,.22)*.7,u=p/9.5;float n=1.-smoothstep(30.,90.,dist);vec3 a=texture2D(tIce,u).rgb,b=texture2D(tIce,u+ln*.012).rgb,d=texture2D(tIce,u+ln*.034).rgb,e=texture2D(tIce,mat2(.8,-.6,.6,.8)*p/3.1+ln*.09).rgb;
++float ck=max(a.r,max(b.r*.6,d.r*.34)),bu=max(e.g*e.g,.6*d.g)*n,to=a.b*.55+d.b*.45;vec3 ic=mix(vec3(.012,.05,.085),vec3(.05,.2,.29),to*to*1.35)+c*.35;ic=mix(ic,vec3(.42,.68,.8),clamp(ck*.75+bu*.4,0.,.9));
++/* wind-blown powder caught on the surface */float po=smoothstep(.56,.74,vn2(p*vec2(.16,.5)+7.)*.6+vn2(p*vec2(.7,2.1))*.4)*.45;ic=mix(ic,vec3(.62,.7,.82),po);c=mix(c,ic,ice);gGl=max(gGl,0.);rt.r=mix(rt.r,rt.r+.25*po+.2*ck,ice);gSn+=((a.xz-.5)*vec2(.05,.05)+(e.bg-.5)*vec2(.03,.02))*ice*n;}
++#endif
+ c*=mix(vec3(1.),vec3(.5,.62,.9),rt.b*.85*(1.-.55*fk));c=mix(c,vec3(.77,.81,.89),fk*.62);
+ /* track: packed snow at the bottom (denser, bluish), banks in the shade of the sky */
+ c*=mix(vec3(1.),vec3(.72,.81,.96),smoothstep(0.,.02,gRd)*(.5+.5*smoothstep(.02,.1,gRd)));c*=1.-.32*smoothstep(.04,.4,length(gRg));
+ if(rock>.001){float st=vn2(vec2(vWP.y*1.3+vn2(p*.11)*3.,dot(p,vec2(.06,.035))));vec3 rk=mix(vec3(.29,.275,.314),vec3(.408,.376,.392),st)*(.82+.26*vn2(p*.8+vWP.y*.6));rk=mix(rk,vec3(.3,.47,.62),(1.-smoothstep(-15.,-4.,vWP.y))*(.35+.5*vn2(vec2(dot(p,vec2(.7,.4)),vWP.y*.12))));c=mix(c,akSL(rk)/.32,rock);}
+ gCd=akLS(c);diffuseColor.rgb=c*.32;gIce=ice;gRock=rock;gGrain=grain;gRf=mix(rt.r,clamp(rt.r-.16+.3*g2,.3,1.),near*(1.-ice))-.14*smoothstep(.35,.8,crk);}`)
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=gRf;')
++  .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (all\( bvec2\( directLight\.visible, receiveShadow \) \) \? sunShadow[^;]*;)/,'gSh=$1directLight.color*=gSh;'))
++  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
++/* light of the snow: in the shade only the blue of the sky arrives, and the light that bounces from wall to wall loses its red first; towards the light, snow throws it on */
++{float sn=(1.-gIce)*(1.-gRock);if(sn>.01){vec3 v=normalize(vWP-cameraPosition),al=diffuseColor.rgb;float sh=1.-gSh*(1.-gTs);reflectedLight.directDiffuse*=1.+sn*(.12+1.1*pow(max(dot(v,uTwD),0.),5.)*uTwC+.6*pow(max(dot(v,uMoon),0.),5.));
++reflectedLight.directDiffuse=mix(reflectedLight.directDiffuse,al*uShC*gOc/(1.-vec3(.68,.8,.91)*(1.-gOc)),sh*.78*sn)+al*vec3(.2,.27,.46)*gGl*sn;}
++if(gVe>.002){float tw=max(dot(normalize(vWP-cameraPosition),uTwD),0.);vec3 bl=(uShC*1.15+uMoonC*.2+uTwC*(.05+.5*pow(tw,5.)))*.27;reflectedLight.directDiffuse=mix(reflectedLight.directDiffuse,bl,gVe);reflectedLight.indirectDiffuse*=1.-gVe;reflectedLight.directSpecular*=1.-gVe;reflectedLight.indirectSpecular*=1.-gVe;totalEmissiveRadiance*=1.-gVe;}}`)
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ {vec3 nw=inverseTransformDirection(normal,viewMatrix),vw=normalize(cameraPosition-vWP),md=normalize(uMoon),rw=reflect(-vw,nw),em=vec3(0.);vec2 p=dP;float fr=pow(1.-clamp(dot(nw,vw),0.,1.),4.),dist=length(vViewPosition),lb=max(dot(rw,md),0.);
+ if(gIce>.02){vec3 sk=mix(uSkLo,uSkHi,smoothstep(0.,.6,rw.y));if(uQ>.5&&uAk>0.)sk+=akAur(normalize(vec3(rw.x,abs(rw.y)+.02,rw.z)),uT)*uAk*.8;em+=(sk*(.05+.75*fr)+vec3(.055,.065,.13)+uMoonC*(pow(lb,380.)*1.1+pow(lb,40.)*.1))*gIce;}
+ float sn=(1.-gIce)*(1.-gRock);em+=uMoonC*pow(lb,14.)*.07*sn*(.5+gGrain);
+-if(uQ>.5&&sn>.05&&dist<34.){vec2 cell=floor(p*58.);if(hs2(cell)>.93){vec3 fn=normalize(vec3(hs2(cell+3.1)-.5,.45,hs2(cell+8.7)-.5));em+=uMoonC*pow(max(dot(reflect(-vw,fn),md),0.),90.)*2.4*sn*(1.-smoothstep(16.,34.,dist))*step(.5,max(dot(nw,md),0.)+.5);}}
+-if(uPoolK>0.){float pl=0.;for(int i=0;i<6;i++){float t=1.-smoothstep(0.,uPools[i].z,length(p-uPools[i].xy));pl+=t*t*uPools[i].w;}em+=gCd*vec3(.97,.98,1.)*min(pl,1.25)*.3*uPoolK;}
++#ifdef GVEIL
++/* spindrift: loose snow streams along the ground in ribbons that wander from side to side, over the ice too; seen at a low angle it thickens */
++{vec2 q=vec2(dot(vWP.xz,vec2(.958,.287)),dot(vWP.xz,vec2(-.287,.958)));float bd=texture2D(tMac,vec2(q.x-uT*2.2,q.y*2.)*.0043).r-.5,l=texture2D(tMac,vec2((q.x-uT*4.6)*.0052,(q.y+bd*7.)*.047)).g-.5+.6*(texture2D(tMac,vec2((q.x-uT*6.3)*.013,(q.y+bd*6.)*.13)+.4).r-.5);
++gVe=smoothstep(.03,.34,l)*min(1.,.13/(max(vw.y,0.)+.06))*(.34+.3*uFresh)*(1.-gRock)*(1.-smoothstep(70.,150.,dist));}
++#endif
++`+(CRIT?`/* glints: a crystal flashes when one of its faces mirrors the light into the lens. One per square; the squares grow with the pixel, so the flashes stay as thick on the screen near and far. A few blaze, most barely show; some split the light */
++if(sn>.05&&dist<60.){vec2 wx=dFdx(vWP.xz),wy=dFdy(vWP.xz);float fw=max(length(wx),length(wy)),sz=exp2(ceil(log2(max(fw*5.,.012)))),de=wx.x*wy.y-wx.y*wy.x;vec2 cl=floor(vWP.xz/sz),q=vWP.xz-(cl+.3+.4*vec2(hs2(cl+.7),hs2(cl+4.3)))*sz;float px=length(vec2(q.x*wy.y-q.y*wy.x,wx.x*q.y-wx.y*q.x))/max(abs(de),1e-9);if(px<1.7){float l=0.,m=0.,lu=hs2(cl+11.7);vec3 h1=normalize(md+vw),h2=normalize(uTwD+vw);for(int i=0;i<4;i++){float o=float(i)*5.3,an=6.2832*hs2(cl+o+21.),up=hs2(cl+o+33.)*2.-1.,si=sqrt(1.-up*up);vec3 fn=normalize(vec3(cos(an)*si,1.35+up,sin(an)*si));l=max(l,dot(fn,h1));m=max(m,dot(fn,h2));}
++l=smoothstep(.982,1.,l);m=smoothstep(.982,1.,m)*dot(uTwC,vec3(.33));float k=(.12+.5*lu+2.4*pow(lu,8.))*(1.-smoothstep(.5,1.7,px))*sn*(1.-smoothstep(35.,60.,dist));vec3 ca=clamp(1.5-abs(4.*vec3(fract(l*3.+lu*7.))-vec3(1.,2.,3.)),0.,1.)*1.9;em+=(uMoonC*l+uTwC*m)*mix(vec3(1.),ca,step(.72,fract(lu*37.))*.6)*k;}}
++`:`if(uQ>.5&&sn>.05&&dist<34.){vec2 cell=floor(p*58.);if(hs2(cell)>.93){vec3 fn=normalize(vec3(hs2(cell+3.1)-.5,.45,hs2(cell+8.7)-.5));em+=uMoonC*pow(max(dot(reflect(-vw,fn),md),0.),90.)*2.4*sn*(1.-smoothstep(16.,34.,dist))*step(.5,max(dot(nw,md),0.)+.5);}}
++`)+`if(uPoolK>0.){float pl=0.;for(int i=0;i<6;i++){float t=1.-smoothstep(0.,uPools[i].z,length(p-uPools[i].xy));pl+=t*t*uPools[i].w;}em+=gCd*vec3(.97,.98,1.)*min(pl,1.25)*.3*uPoolK;}
+ totalEmissiveRadiance+=akUn(min(em,vec3(.95)));}`)}
+ const akTex=f=>{const t=new THREE.TextureLoader().load('maps/alaska_'+f+'.webp');t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};
+ /* Alaska, limit of the safe ice and what happens beyond it (AlaskaThin in Godot, same elements, sizes and formulas; line of the tape: AK.TZ). Red and white tape on posts, four signs: it stops nobody, a crossed bay snaps, a post or a sign that is hit lies down. Thin ice (drawn by the far landscape, material 7): cracks open under the car as its countdown runs (car.wear) and stay on the ice. When it gives way: holes along the way of the car, slabs that tip and float, splash, bubbles; the car sinks (Car.sink). The same at every quality level */
+@@ -2745,7 +2779,7 @@ gl_FragColor=vec4(min(c,vec3(.95)),clamp(al,0.,1.)*(1.-smoothstep(.93,1.,r)));}`
+ /* Alaska scenery (AlaskaDecor in Godot, same file): maps/alaska_decor.bin, format AKD1 of tools/gen_alaska.py. Per chunk: kind, lowest quality level, scale shift, variant, then positions (int16), normals (int8), colours (uint8 x 4), e (uint8) and uint16 triangles. 0 far landscape (valley, great lake, glacier, mountains, mountain station: light computed in display colour by AKF, the same at every level), 1 buildings lit by the engine (rock wall, snow banks' boulders, arch, bridge, lodge, paddock, masts), 2 lit windows and lamps, 3 firs (4 shapes) and 4 far firs (2), 5 fir instances, 6 halos, 7 text panels (maps/alaska_atlas.webp), 8 warm light pools added on the snow. The level sets the number of detailed firs and of flakes; mountains, glacier, aurora and composition are the same in Low */
+ function akDecor(){const dn=LDT.add(),ql=QL,V3=THREE.Vector3,F32=(a,n)=>new THREE.BufferAttribute(a,n),
+  LIGHT=[{uAmbS:[.44,.5,.7],uAmbG:[.26,.3,.46],uMoC:[.36,.4,.46],uTwi:[.62,.27,.25],uAurC:[0,0,0],hk:.0011,ak:.8,hz:[.4392,.4549,.6275],sl:[.3,.34,.52],sh:[.06,.1,.26]},{uAmbS:[.15,.21,.36],uAmbG:[.09,.12,.22],uMoC:[.34,.4,.5],uTwi:[0,0,0],uAurC:[.03,.1,.07],hk:.0012,ak:1,hz:[.102,.1569,.2824],sl:[.1,.15,.27],sh:[.02,.04,.12]}],
+- FU={uT:AKU.uT,uFresh:AKU.uFresh,uQ:AKU.uQ,uMoon:AKU.uMoon,uAmbS:{value:new V3()},uAmbG:{value:new V3()},uMoC:{value:new V3()},uTwi:{value:new V3()},uAurC:{value:new V3()},uHaze:{value:new V3()},uHzK:{value:.0011},uFk:{value:.8},tIce:{value:akTex('glace')}},
++ FU={uT:AKU.uT,uFresh:AKU.uFresh,uQ:AKU.uQ,uMoon:AKU.uMoon,uAmbS:{value:new V3()},uAmbG:{value:new V3()},uMoC:{value:new V3()},uTwi:{value:new V3()},uAurC:{value:new V3()},uHaze:{value:new V3()},uHzK:{value:.0011},uFk:{value:.8},tIce:{value:AKICE}},
+  farMat=sw=>new THREE.ShaderMaterial({fog:false,uniforms:Object.assign({uSway:{value:sw}},FU),
+   vertexShader:`attribute vec4 aC;attribute float aE;uniform float uSway,uT;varying vec3 vW,vN,vC;varying float vTw,vVm,vMat;
+ void main(){vec3 p=position;
+@@ -2756,7 +2790,7 @@ mat4 mm=modelMatrix;
+ #endif
+ if(uSway>0.){vec3 o=(mm*vec4(0.,0.,0.,1.)).xyz;float r=length(p.xz),ph=o.x*.37+o.z*.23+p.y*.5,k=uSway*r*.014*smoothstep(1.,6.,p.y+2.);p.y+=sin(uT*1.3+ph+r*1.7)*k;p.xz+=vec2(sin(uT*.8+ph),cos(uT*.67+ph*1.3))*k*.6+vec2(sin(uT*.5+o.x*.1),0.)*p.y*.0016*uSway;}
+ vec4 w=mm*vec4(p,1.);vW=w.xyz;vN=normalize((mm*vec4(normal,0.)).xyz);vTw=floor(aE/16.+.01)/15.;vMat=aE-16.*floor(aE/16.+.01);vVm=aC.a;vC=aC.rgb;gl_Position=projectionMatrix*viewMatrix*w;}`,
+-  fragmentShader:`uniform vec3 uMoon,uAmbS,uAmbG,uMoC,uTwi,uAurC,uHaze;uniform float uHzK,uFk,uFresh,uQ,uT;varying vec3 vW,vN,vC;varying float vTw,vVm,vMat;uniform sampler2D tIce;
++  fragmentShader:(CRIT&&HQ?'#define FQ\n':'')+`uniform vec3 uMoon,uAmbS,uAmbG,uMoC,uTwi,uAurC,uHaze;uniform float uHzK,uFk,uFresh,uQ,uT;varying vec3 vW,vN,vC;varying float vTw,vVm,vMat;uniform sampler2D tIce;
+ `+AKN+AUR+`
+ void main(){vec3 alb=vC,n=normalize(vN),md=normalize(uMoon),c;float dcam=length(vW-cameraPosition);
+ bool win=vMat>5.5&&vMat<6.5,lake=vMat>1.5&&vMat<2.5||vMat>6.5;if(win){c=alb*(.9+.1*sin(uT*1.7+vW.x*3.+vW.z*1.3));}else{
+@@ -2764,11 +2798,23 @@ float n1=vn2(vW.xz*.05+vW.y*.031),n2=vn2(vW.xz*.21+vW.y*.11+3.),n3=vn2(vW.xz*.83
+ if(vMat<.5){float steep=1.-n.y,rock=smoothstep(.3,.44,steep+(n2-.5)*.24+(n1-.5)*.14+(n3-.5)*.1*(1.-smoothstep(120.,420.,dcam))+(vC.r-.502)*2.),wind=vn2(vec2(dot(vW.xz,vec2(.21,.05)),dot(vW.xz,vec2(-.015,.06))));
+ vec3 snow=vec3(.885,.912,.962)*(.84+.14*vC.g+.08*wind)*(1.-.3*vC.b);float st=vn2(vec2(vW.y*.31+n1*3.4,dot(vW.xz,vec2(.021,.013)))),run=vn2(vec2(dot(vW.xz,vec2(.61,.37)),vW.y*.035));
+ vec3 rk=mix(vec3(.27,.255,.3),vec3(.42,.385,.395),st)*(.72+.34*run+.22*n2);rk=mix(rk,snow*.92,smoothstep(.55,.78,n3*.6+st*.4)*(1.-smoothstep(.36,.62,steep))*.75);alb=mix(snow,rk,rock*(1.-uFresh*.55*(1.-smoothstep(.45,.85,steep))));}
+-else if(vMat>2.5&&vMat<3.5){float xg=vW.x-4.,sgl=vW.z-.0035*xg*xg+26.*n1+7.*n2,fall=smoothstep(338.,362.,vW.z)*(1.-smoothstep(420.,446.,vW.z)),per=mix(27.,9.5,fall),row=floor(sgl/per),bnd=abs(fract(sgl/per)-.5),open=smoothstep(mix(.5,.38,fall),mix(.72,.6,fall),vn2(vec2(row*7.31,vW.x*mix(.05,.09,fall)+row*3.7))),wd=max(mix(.045,.15,fall)*(.5+n2)*open,.0001),cr=(1.-smoothstep(wd*.5,wd,bnd))*step(.01,open);
++else if(vMat>2.5&&vMat<3.5){
++#ifdef FQ
++/* glacier: blocks of different blues between fractures (picture of the lake ice, stretched upright on the face), the red is lost first inside the ice, snow holds on the flats; crevasse fields on the plateau */
++float u=dot(vW.xz,vec2(.93,.36)),wall=smoothstep(.3,.62,1.-n.y);vec3 a=texture2D(tIce,vec2(u/52.+n1*.25,vW.y/96.)).rgb,b=texture2D(tIce,vec2(u/17.+.3,vW.y/44.+n1*.4)).rgb,d=texture2D(tIce,vec2(vW.x/210.+n1*.12,vW.z/95.)).rgb;
++float to=a.b*.6+b.b*.4,bd=smoothstep(.35,.5,abs(fract(vW.y*.052+n1*1.7+n2*.25)-.5));vec3 ic=mix(vec3(.07,.27,.5),vec3(.6,.82,.95),smoothstep(.15,.8,to))*(.86+.2*n3)*(1.-.22*bd);ic=mix(ic,vec3(.03,.13,.29),clamp(a.r*.75+b.r*.45,0.,.85));ic=mix(ic,vec3(.8,.87,.95),smoothstep(.55,.8,b.g+n3*.5+n.y*.5)*.4);
++float cv=clamp(d.r*1.3+.5*d.g*smoothstep(.5,.7,n1),0.,1.)*smoothstep(.35,.6,n1*.6+n2*.4+.1);vec3 pl=mix(alb*(.94+.1*n3),vec3(.52,.72,.9),smoothstep(.52,.8,n2)*.3);pl=mix(pl,vec3(.13,.32,.52),cv*.75*(1.-smoothstep(420.,900.,dcam)));alb=mix(pl,ic,wall);lk=1.+.3*wall;n=normalize(n+vec3(a.b-.5,(b.b-.5)*.6,b.b-.5)*.7*wall);}
++else if(false){
++#endif
++float xg=vW.x-4.,sgl=vW.z-.0035*xg*xg+26.*n1+7.*n2,fall=smoothstep(338.,362.,vW.z)*(1.-smoothstep(420.,446.,vW.z)),per=mix(27.,9.5,fall),row=floor(sgl/per),bnd=abs(fract(sgl/per)-.5),open=smoothstep(mix(.5,.38,fall),mix(.72,.6,fall),vn2(vec2(row*7.31,vW.x*mix(.05,.09,fall)+row*3.7))),wd=max(mix(.045,.15,fall)*(.5+n2)*open,.0001),cr=(1.-smoothstep(wd*.5,wd,bnd))*step(.01,open);
+ alb=mix(alb,vec3(.1,.27,.46),cr*.82);alb=mix(alb,vec3(.95,.97,1.),(1.-smoothstep(wd,wd*2.2,bnd))*(1.-cr)*open*.3);alb=mix(alb,vec3(.52,.72,.9),smoothstep(.52,.8,n2)*.3);
+ float mo=(xg-20.-9.*sin(vW.z*.011))/(2.5+2.*n2),mor=exp(-mo*mo)*(1.-smoothstep(380.,470.,vW.z));alb=mix(alb,vec3(.4,.39,.42)*(.8+.4*n3),mor*.28*(.4+.6*n1));
+ float wall=smoothstep(.42,.66,1.-n.y),stri=vn2(vec2(dot(vW.xz,vec2(.9,.35)),vW.y*.06));alb=mix(alb,mix(vec3(.2,.47,.72),vec3(.62,.84,.97),stri)*(.8+.3*n2),wall*.85);lk=1.+.25*wall;}
+-else if(vMat>1.5&&vMat<2.5){float sn=smoothstep(.5,.66,vn2(vW.xz*vec2(.05,.1)+vec2(9.1,2.7))*.62+n2*.38),ck=(1.-smoothstep(0.,.035,abs(vn2(vW.xz*.045+31.)-.5)))*(1.-smoothstep(60.,260.,dcam));alb=mix(alb,vec3(.74,.86,.92),ck*.5);sn=max(sn,uFresh*.8);alb=mix(alb,vec3(.84,.875,.93),sn);lk=sn;}
++else if(vMat>1.5&&vMat<2.5){float sn=smoothstep(.5,.66,vn2(vW.xz*vec2(.05,.1)+vec2(9.1,2.7))*.62+n2*.38),ck=(1.-smoothstep(0.,.035,abs(vn2(vW.xz*.045+31.)-.5)))*(1.-smoothstep(60.,260.,dcam));alb=mix(alb,vec3(.74,.86,.92),ck*.5);
++#ifdef FQ
++{vec3 V=(vW-cameraPosition)/dcam;vec2 u=vW.xz/9.5,l=V.xz/max(-V.y,.22)*.7;vec3 a=texture2D(tIce,u).rgb,d=texture2D(tIce,u+l*.03).rgb,e=texture2D(tIce,vW.xz/61.+.2).rgb;float to=a.b*.35+d.b*.25+e.b*.4;alb=mix(alb*.6+vec3(.02,.05,.07),alb*1.1+vec3(.02,.12,.17),to*to*1.5);alb=mix(alb,vec3(.6,.8,.9),clamp(max(max(a.r,d.r*.4)*(1.-smoothstep(60.,200.,dcam)),e.r*.7),0.,1.)*.75);}
++#endif
++sn=max(sn,uFresh*.8);alb=mix(alb,vec3(.84,.875,.93),sn);lk=sn;}
+ /* thin ice: dark water shows through, big white cracks, bubbles held in the ice; a thread of snow marks its limit at the foot of the tape, fresh snow only holds in patches */
+ else if(vMat>6.5){vec3 t1=texture2D(tIce,vW.xz/19.).rgb,t2=texture2D(tIce,vec2(vW.x*.8-vW.z*.6,vW.x*.6+vW.z*.8)/47.+.37).rgb;float op=vC.g;alb=mix(vec3(.115,.24,.35),vec3(.03,.075,.115)*(.6+.8*t1.b),op);alb=mix(alb,vec3(.8,.9,.96),clamp(max(t1.r*(.45+.75*t2.b),t2.r*.75)+t1.g*.5,0.,1.)*mix(.3,.92,op));
+ float sn=max(1.-smoothstep(0.,.05,vC.r+(n3-.5)*.05-.012),smoothstep(.35,.8,vC.b+(n2-.5)*.4));sn=max(sn,smoothstep(.35,.75,n2*.65+n1*.35+uFresh*.42-.18)*uFresh*.8);alb=mix(alb,vec3(.84,.875,.93),sn);lk=sn;}
+@@ -7683,7 +7729,7 @@ function setTod(n){for(const c of cars)c.wake();NIGHT=!!(SOLE?SOLE[0]:n);if(!SOL
+  /* Alaska (weather.gd): the Moon casts the shadows, cold and silver; the snow sends the sky back. At twilight the last pink glow of the south-west rims the cars; in the polar night the aurora adds a sea-green fill from the north. Far blue haze: the mountains stay sharp */
+  if(A9){AKW.f0=150;AKW.f1=NIGHT?1300:1500;AKW.fc.setHex(NIGHT?0x1a2848:0x7074a0);AKW.fs.setHex(NIGHT?0x303d5c:0x99a3bd);HEMI.color.setHex(NIGHT?0x3a5596:0x6f80c4);HEMI.groundColor.setHex(NIGHT?0x1e2b50:0x464f7c);HEMI.intensity=NIGHT?.46:.52;sun.color.setHex(NIGHT?0xc8d8ff:0xc2d2ff);sun.intensity=NIGHT?1.2:1.05;SUNOFF.set(AK.MN[0]*100,AK.MN[1]*100,AK.MN[2]*100);fill.color.setHex(NIGHT?0x5fe0b4:0xff9a8c);fill.intensity=NIGHT?.2:1.3;renderer.toneMappingExposure=1.188;if(NFX.ak)NFX.ak.time();akWx(0)}
+  /* Clairière, first light (as weather.gd dawn()): low warm sun just above the forest (east-north-east), blue-green shade and distance, cool fill from the south-west; sky photo turned so its sun sits on the light; shadow camera further out for the long shadows */
+- const DW=A2&&!NIGHT,su=sky.material.uniforms;su.uRot.value=DW?-2.969:0;su.uLift.value=DW?.122:0;su.uS.value.set(...(DW?DAWN:[-53,73,-36])).normalize();fill.position.set(DW?-40:40,DW?25:30,DW?-45:45);if(A9)fill.position.set(...(NIGHT?[-10,34,60]:[AK.TW[0]*60,13,AK.TW[2]*60]));GU.uShK.value=DW?1:0;
++ const DW=A2&&!NIGHT,su=sky.material.uniforms;su.uRot.value=DW?-2.969:0;su.uLift.value=DW?.122:0;su.uS.value.set(...(DW?DAWN:[-53,73,-36])).normalize();fill.position.set(DW?-40:40,DW?25:30,DW?-45:45);if(A9)fill.position.set(...(NIGHT?[-10,34,60]:[AK.TW[0]*60,13,AK.TW[2]*60])),AKU.uTwD.value.copy(fill.position).normalize(),AKU.uTwC.value.set(...(NIGHT?[.05,.16,.12]:[1,.5,.42])),AKU.uShC.value.set(...(NIGHT?[.07,.12,.24]:[.15,.23,.42]));GU.uShK.value=DW?1:0;
+  if(DW){if(su.uST.value)scene.fog.color.setHex(0x9eaec0);scene.fog.near=95;scene.fog.far=380;HEMI.color.setHex(0x7f9ec4);HEMI.groundColor.setHex(0x2a2a1c);HEMI.intensity=.9;sun.color.setHex(0xffb46e);sun.intensity=3.5;SUNOFF.set(DAWN[0]*2,DAWN[1]*2,DAWN[2]*2);fill.color.setHex(0x87a8e0);fill.intensity=.5;renderer.toneMappingExposure=1.1}
+  /* city, dusk after the shower (sky_afterglow): the sun has just gone behind the roofs, west; its pink-orange glow still runs down the boulevard, a violet sky lights the shadows, lanterns, windows and cinema take over (weather.gd, _dk) */
+  if(A7){scene.fog.color.setHex(0x5e5270);scene.fog.near=70;scene.fog.far=400;HEMI.color.setHex(0x7478d8);HEMI.groundColor.setHex(0x422c38);HEMI.intensity=.6;sun.color.setHex(0xff7444);sun.intensity=2.8;SUNOFF.set(-144,38.4,8);fill.color.setHex(0x9a90e0);fill.intensity=.32;fill.position.set(40,80,20);GU.uWet.value=.9;renderer.toneMappingExposure=1.1}

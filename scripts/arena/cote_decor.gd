@@ -329,6 +329,14 @@ func _build_sea() -> void:
 	_sea.set_shader_parameter("lq", Quality.level() == 0)
 	_sea.set_shader_parameter("sun_dir", CoteData.SUN.normalized())
 	_sea_params(_sea)
+	Tribune.eau(_sea)
+	if Quality.level() > 0 and not Quality._phone():
+		# Fond vu à travers l'eau : l'image du sable de la plage ; en textures « Simples », la plus petite.
+		if arena.sable_vif():
+			_sea.set_shader_parameter("sable_tex", Tribune.tex("sable_mottes%s.jpg" % ("512" if Quality.value("tx") == 1 else "1k")))
+			_sea.set_shader_parameter("sable_moy", 0.44)
+		else:
+			_sea.set_shader_parameter("sable_tex", Tribune.tex("sable512.jpg"))
 	var mi := MeshInstance3D.new()
 	mi.name = "Ocean"
 	mi.mesh = _calm

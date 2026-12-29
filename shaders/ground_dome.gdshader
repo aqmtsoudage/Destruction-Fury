@@ -7,6 +7,8 @@
 //   qu'un pixel ;
 // - micro : sable en relief (inc/sable.gdshaderinc, carreau de 2 m, tools/blender/post_tex.py), ou grain
 //   procédural quand le réglage Textures vaut « Simples ».
+// - dès Standard, hors téléphones (grains) : inc/sable_grain.gdshaderinc remplace le scan (terre hersée en mottes par plaques,
+//   bords d'ornière cassés). Salle close : ni ciel, ni voile de sable, ni éclats du soleil.
 // Ornières : rut_tex est la carte de profondeur que lit aussi la physique (GroundMarks.rut_at, 1 octet =
 // 1 mm, 12 px/m) : le creux dessiné est celui où les roues s'enfoncent.
 // - Low (rut_steps = 0) : normales du creux renforcées, fond assombri, bourrelets éclaircis ;
@@ -14,6 +16,9 @@
 //   creux vers les projecteurs (sh_steps pas vers key_dir), reflets de grains en High et xHigh.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+#ifdef CREUX
+stencil_mode write, 1;                        // l'ombre de contact des voitures ne se pose que sur ce sol, jamais sur un pneu
+#endif
 #include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -55,6 +60,7 @@ vec3 srgb_lin(vec3 c) {
 float rut(vec2 p) { return texture(rut_tex, (p + g_origin) / g_size).r * 0.255; }
 
 #include "res://shaders/inc/sable.gdshaderinc"
+#include "res://shaders/inc/sable_grain.gdshaderinc"
 
 void fragment() {
 	vec2 p0 = wp.xz;
@@ -67,11 +73,18 @@ void fragment() {
 	float fp = max(length(ddx), length(ddy));
 
 	// ---- sable intact (carte grossière à 0, GroundMarks.dlo) : aucune lecture de profondeur
-	float d = 0.0, dE = 0.0, dW = 0.0, dS = 0.0, dN = 0.0, sh = 0.0;
+	float d = 0.0, dE = 0.0, dW = 0.0, dS = 0.0, dN = 0.0, sh = 0.0, casse = 0.0;
+	float cr = 0.0;                                                   // chemin du rayon sous la surface (m)
+	vec2 wq = vec2(0.0);                                              // bord d'ornière poussé par les mottes
+	bool mv = false;                                                  // point déplacé par la parallaxe
+	float lm = grains ? 0.5 * log2(length(ddx) * length(ddy)) + log2(float(textureSize(mottes_tex, 0).x)) : 0.0;
 	float e = 1.5 / RPX;
 	if (texture(rut_lo, (p0 + g_origin) / g_size).r > 0.0) {
 		// ---- parallaxe courte : le rayon descend dans le creux jusqu'à toucher son fond ou sa paroi
-		d = rut(p);
+		if (grains) {
+			wq = sg_bord(p0, lm) * 0.8;
+		}
+		d = rut(p + wq);
 		if (rut_steps > 0 && d > 0.002 && dc < 26.0) {
 			vec3 v = cv / dc;
 			vec2 off = v.xz / max(-v.y, 0.07) * (1.0 - smoothstep(18.0, 26.0, dc)) * flt;
@@ -80,30 +93,42 @@ void fragment() {
 			for (int i = 0; i < 24; i++) {
 				if (i >= rut_steps) break;
 				l += dl;
-				dd = rut(p0 + off * l);
+				dd = rut(p0 + wq + off * l);
 				if (l >= dd) break;
 				pl = l;
 				pd = dd;
 			}
 			float a = pd - pl, b = l - dd;
-			p = p0 + off * mix(pl, l, clamp(a / max(a + b, 0.00001), 0.0, 1.0));
-			d = rut(p);
+			l = mix(pl, l, clamp(a / max(a + b, 0.00001), 0.0, 1.0));
+			p = p0 + off * l;
+			cr = l * length(off) / max(length(v.xz), 0.001);
+			d = rut(p + wq);
+			mv = true;
 		}
 		// ---- pente (4 lectures à ±1,5 pixel) et ombre propre du creux vers les projecteurs
-		dE = rut(p + vec2(e, 0.0));
-		dW = rut(p - vec2(e, 0.0));
-		dS = rut(p + vec2(0.0, e));
-		dN = rut(p - vec2(0.0, e));
+		dE = rut(p + wq + vec2(e, 0.0));
+		dW = rut(p + wq - vec2(e, 0.0));
+		dS = rut(p + wq + vec2(0.0, e));
+		dN = rut(p + wq - vec2(0.0, e));
+		if (grains) {
+			// Sable cassé : sur le bourrelet et les parois, un peu au fond, par plaques.
+			float a2 = max((dE + dW + dS + dN) * 0.25, (rut(p + wq + vec2(0.24, 0.13)) + rut(p + wq + vec2(-0.13, 0.24)) + rut(p + wq - vec2(0.24, 0.13)) + rut(p + wq - vec2(-0.13, 0.24))) * 0.25);
+			casse = smoothstep(0.001, 0.012, a2) * (1.0 - 0.6 * smoothstep(0.05, 0.1, d)) * (0.4 + 0.6 * smoothstep(0.3, 0.62, vn2(p0 * 2.7 + 3.0)));
+		}
 		if (sh_steps > 0 && d > 0.004) {
 			float te = key_dir.y / max(length(key_dir.xz), 0.001);
 			vec2 ld = normalize(key_dir.xz) * (d / te) / float(sh_steps);
 			for (int i = 1; i <= 8; i++) {
 				if (i > sh_steps) break;
 				float ry = d * (1.0 - float(i) / float(sh_steps));
-				sh = max(sh, smoothstep(0.0, 0.012, ry - rut(p + ld * float(i))));
+				sh = max(sh, smoothstep(0.0, 0.012, ry - rut(p + wq + ld * float(i))));
 			}
 		}
 	}
+	#ifdef CREUX
+	// Le creux est un vrai creux : sa profondeur est écrite, le pneu y descend au lieu d'être coupé net par le plan du sol.
+	DEPTH = cr > 0.0 ? FRAGCOORD.z / (1.0 + cr / dc) : FRAGCOORD.z;
+	#endif
 	vec2 uvg = (p + g_origin) / g_size;
 	vec2 gdx = ddx / g_size, gdy = ddy / g_size;
 	float gb = hq ? 1.0 : 1.5;
@@ -122,7 +147,7 @@ void fragment() {
 	float loose = rt.b;
 	float dist = length(VERTEX);
 	vec2 g_pn = vec2(0.0);
-	float g_pr = 0.8, g_pf = 0.0;
+	float g_pr = 0.8, g_pf = 0.0, ombre = 0.0;
 	if (pbr) {
 		float dh = 0.0;
 		if (macro_on > 0.5) {
@@ -131,11 +156,22 @@ void fragment() {
 			dh = smoothstep(-0.12, 0.3, mq.y + 0.5 * (0.5 - loose));
 			c *= (1.0 + 0.5 * mq.x) * mix(vec3(1.0), vec3(0.66, 0.6, 0.54), dh);
 		}
-		vec4 sb = sable(p, cv, flt * (1.0 - 0.75 * wet), ddx, ddy, key_dir);
-		g_pn = sb.xy * (1.0 - 0.3 * dh);
+		if (grains) {
+			// Terre hersée : mottes par plaques, cassées le long des traces ; vieilles empreintes par-dessous.
+			float tm = (1.0 - smoothstep(0.1, 0.55, dh)) * flt;
+			vec4 sv = sable_vif(p, cv, flt, max(0.16 + 0.6 * tm, 0.9 * casse * flt), ddx, ddy, mv, key_dir, lm, hq);
+			vec3 q = sg_pas(p, lm, 1.0);
+			float tq = (0.3 + 0.7 * tm) * flt * (1.0 - wet);
+			g_pn = (sv.xy * (2.1 - 0.8 * dh) + q.xy * 2.2 * tq) * 0.5;      // doublée plus bas, comme le scan
+			c *= (1.0 + (sv.z - 1.0) * 1.25) * (1.0 + q.z * 0.42 * tq);
+			ombre = sv.w;
+		} else {
+			vec4 sb = sable(p, cv, flt * (1.0 - 0.75 * wet), ddx, ddy, key_dir);
+			g_pn = sb.xy * (1.0 - 0.3 * dh);
+			c *= (1.0 + 0.85 * sb.z) * (1.0 - 0.6 * sb.w);
+		}
 		g_pr = 0.92 - 0.2 * dh;
 		g_pf = 1.0 - smoothstep(28.0, 80.0, dist);
-		c *= (1.0 + 0.85 * sb.z) * (1.0 - 0.6 * sb.w);
 	} else {
 		// Textures « Simples » : grain procédural, chaque octave fondue avant de passer sous le pixel.
 		float f1 = 1.0 - smoothstep(0.35, 0.9, fp * 38.0), f2 = 1.0 - smoothstep(0.35, 0.9, fp * 9.0);
@@ -163,10 +199,17 @@ void fragment() {
 		c *= 1.0 + 0.05 * rm * sin(ph + 0.6 * sin(ph));
 	}
 	// Creux : fond humide plus sombre, parois de sable frais, bourrelet poudreux plus clair, ombre.
-	c = mix(c, c * vec3(0.6, 0.58, 0.55), wet * 0.8);
-	c *= 1.0 + 0.1 * clamp(length(gd) * 2.0, 0.0, 1.0) * (1.0 - wet) + 0.12 * berm;
-	c *= 1.0 - (rut_steps > 0 ? 0.18 : 0.34) * smoothstep(0.0, 0.1, dm);
-	c *= 1.0 - 0.7 * sh;
+	if (grains) {
+		c = mix(c, c * vec3(0.72, 0.69, 0.65), wet * 0.8);
+		float oc = 1.0 - 0.6 * smoothstep(0.0, 0.09, dm);
+		c *= vec3(oc) / (1.0 - vec3(0.55, 0.43, 0.3) * (1.0 - oc));      // la lumière revient d'une paroi à l'autre
+		c *= 1.0 - 0.72 * max(sh * smoothstep(0.0, 0.05, d), ombre * 0.7) * clamp(dot(normalize(vec3(gd.x, 1.0, gd.y)), key_dir) / key_dir.y * 1.6, 0.0, 1.0);
+	} else {
+		c = mix(c, c * vec3(0.6, 0.58, 0.55), wet * 0.8);
+		c *= 1.0 + 0.1 * clamp(length(gd) * 2.0, 0.0, 1.0) * (1.0 - wet) + 0.12 * berm;
+		c *= 1.0 - (rut_steps > 0 ? 0.18 : 0.34) * smoothstep(0.0, 0.1, dm);
+		c *= 1.0 - 0.7 * sh;
+	}
 	c *= pbr && hq ? vec3(0.3, 0.243, 0.17) : vec3(0.37, 0.31, 0.226);      // blond du sable (presque blanc avant : le relief ne se voyait pas), même teinte que domeGround dans docs/index.html
 	ALBEDO = df_out(c);
 
@@ -191,6 +234,6 @@ void fragment() {
 	float fdet = dot(sx, r1);
 	n = normalize(abs(fdet) * n - sign(fdet) * (dbx * r1 + dby * r2));
 	// Creux (pente vers le fond), bourrelet (pente inverse hors du creux), rides et grain.
-	vec2 tn = gd * rut_gain * mix(1.0, -0.6, out_k) - WIND * rsl + g_pn * (pbr ? 2.0 : 1.0);
+	vec2 tn = (grains ? sg_pente(gd * rut_gain * mix(1.0, -0.8, out_k), out_k) : gd * rut_gain * mix(1.0, -0.6, out_k)) - WIND * rsl + g_pn * (pbr ? 2.0 : 1.0);
 	NORMAL = normalize(n + (VIEW_MATRIX * vec4(tn.x, 0.0, tn.y, 0.0)).xyz);
 }

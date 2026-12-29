@@ -7936,3 +7936,47 @@ Claude Code · `feat/tw-etancheite-moteur-interieur` · base `7ca8e0e0`, `main` 
 - **Reste** — Low, porte arrachée : habitacle masqué par une plaque (règle commune `seeIn` / `sees_in`, non touchée). Deux coins de tôle sous l'auvent, capot parti. Sept faces d'un triangle confondues dans le moteur, sept dans l'habitacle, en xHigh.
 - **Non vérifié** — iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur, recouvrement avec un plan coté (aucun plan complet trouvé).
 - **Prochaine action** — essai et décision de fusion par le propriétaire.
+
+## 29 décembre 2026 — Eau réaliste (mer, rivière, mare) ; données de neige gardées pour plus tard
+
+Claude Code · `claude/affectionate-sagan-iraedg` · base `ec10ae5d` · Web et Godot · suite de « Ambiance, décors et ciel »
+
+- **Demande** — propriétaire : garder tout ce qui sert à la neige du dépôt wobble-fx pour un travail ultérieur, sans l'appliquer ; se servir de ce dépôt pour l'eau réaliste.
+- **Avant** — eau calculée par bruits : écume en mailles de vitrail, houle en lignes droites, fond invisible, soleil en tache blanche sur la rivière et le sable mouillé, mare gris-bleu uniforme.
+- **`tools/gen_eau.py` (nouveau)** — `eau.jpg` (rides, filet de lumière) et `ecume.jpg` (trois tailles de bulles), 512 px, dans `docs/tex` et `assets/textures`.
+- **`docs/index.html`** — `EAUT`, `EAUF` (`eaRi`, `eaCa`, `eaEc`, `eaMi`, `eaSo`) ; océan de `coteDecor` : fond vu à travers la surface, rouge absorbé en premier, filets, rides, éclats, écume à présence, tsunami compris ; `ctRol` : le déferlement varie peu à peu le long du rivage (un `step` laissait une cassure droite dans l'écume) ; `boWater` ; mare du Champ de maïs ; `coteGround` : reflet du soleil adouci sur le sable mouillé (web seulement).
+- **Godot** — `shaders/inc/eau.gdshaderinc` (nouveau), `cote_mer`, `bois_eau`, `pond` ; `Tribune.eau`, appelée par `cote_decor.gd`, `bois_decor.gd`, `mais_decor.gd`.
+- **Portée** — dès Standard sur ordinateur. Low et téléphones gardent l'ancienne eau : dans le jeu web, shaders comparés avant et après, identiques à l'ordre d'écriture près, aucune image de plus demandée. Ni physique, ni géométrie, ni passe de rendu. Non repris du labo : miroir plan, réfraction de la scène, simulation d'ondes (passes en plus).
+- **Licence** — wobble-fx, MIT : `docs/licences/wobble-fx.txt`, notice en fin de `eau.gdshaderinc`.
+- **`reference/neige-wobble-fx/` (nouveau)** — sources du labo, licences, formules, image de cristaux et son générateur, essai web sur l'Alaska en correctif (`git apply --check` réussi). Rien n'est lu par le jeu.
+- **Essais annulés** — premier état à dix lectures d'image par pixel : + 50 % quand la mer remplit l'écran ; écume, fond, filets et grande houle ne sont plus lus que là où ils se voient, frange colorée réservée à xHigh.
+- **Mesures web, SwiftShader, 1280 × 720, avant et après alternés, médiane** — vue de jeu High : Pacific Fury 1066 → 1063 ms, bois 2901 → 2916, maïs 1981 → 2013 ; Pacific Fury Standard 851 → 853. Pire cas, caméra au ras de l'eau, High : mer 470 → 491 (+ 4 %), rivière 1474 → 1632 (+ 11 %).
+- **Mesure Godot Mobile, lavapipe, 640 × 360, High, eau ancienne et nouvelle alternées dans la même partie, médiane** — mer plein écran 432 → 457 ms (+ 6 %).
+- **Validé** — captures web Standard, High et xHigh, nuit et pluie (bois), sans erreur ; Godot High et xHigh (Compatibility), High (Mobile), Low : aucune erreur de shader ni de script ; `cote_web.js` « tsunami » : conforme, mêmes véhicules noyés et épargnés. Sur `main`, le même banc signale trois échecs (deux IA détruites par des chocs avant la fin de la vague) : tirage de la partie, sans lien avec l'eau.
+- **Contrôle indépendant (Opus)** — aucun défaut bloquant. Corrigés : nombre d'éclats qui sautait avec la distance, fond trop sombre sans image de sable, couleurs de la mare dans Godot, couture dans son reflet, calculs inutiles en Low, erreurs de la fiche neige.
+- **Limites** — l'export Web de Godot est un seul paquet : les téléphones y téléchargent les deux images sans les lire. L'anisotropie suit le réglage de chaque jeu (web × 2, × 4 en xHigh ; Godot × 4 à × 16).
+- **Non vérifié** — iPhone, Mac Intel et cartes graphiques réels.
+- **Prochaine action** — sable de Pacific Fury et du Dôme d'après le labo « Snow », demandé par le propriétaire.
+
+## 29 décembre 2026 — Sable photoréaliste, pneus enfoncés d'au moins 10 cm (Pacific Fury, Dôme)
+
+Claude Code · `claude/affectionate-sagan-iraedg` · base `ec10ae5d` · Web et Godot · suite de « Eau réaliste »
+
+- **Demande** — propriétaire : donner au sable le rendu de la neige du labo wobble-fx et de sa vidéo (ornières, grain) ; regarder patina-toolset pour les textures ; pneus enfoncés d'au moins 10 cm, même à l'arrêt, « on dirait que le sol est dur ».
+- **Avant** — un scan de sable répété, ornières peintes et peu profondes : 45 à 69 mm à Pacific Fury, 4 à 54 mm au Dôme ; le plan du sol coupait le pneu à plat.
+- **`tools/gen_sable.py` (nouveau)** — `sable_mottes` et `sable_grains` (512 px et 1 K), dans `docs/tex` et `assets/textures`, refaites à l'identique d'une passe à l'autre.
+- **`docs/index.html`** — `SAT`, `SATF` (`sand`, `sTl`), `SABU`, `coteLab`, `coteGround`, `domeGround` : mottes, grains, éclats, vieilles empreintes, parois éclairées, vrai creux (`gl_FragDepthEXT`) ; `sndEq`, `sndTop`, `sndSit`, `stamp` : enfoncement ; `BLOBM` et ordre de dessin : l'ombre de contact ne touche que le sol ; `dig`, `digSend` : creux neuf envoyé tout de suite.
+- **Godot** — `sable_grain.gdshaderinc` (nouveau), `ground_cote`, `ground_dome`, `car_blob` (pochoir) ; `Arena.sable_vif`, `Arena.creux` ; `ground_marks.gd` : `SABLE_*`, `_sand_eq`, `_sand_sit`, `_dep_neuf` ; `cote_decor.gd` (commentaire).
+- **Enfoncement** — 142 mm au moins dans la carte, soit 10 cm à l'échelle 1,38 des voitures, 160 au plus, dans les deux arènes, tous les réglages et tous les appareils. Seule la hauteur du sol sous la roue change : ni adhérence, ni traînée, ni équilibrage. Boue et neige inchangées.
+- **Portée du rendu** — dès Standard sur ordinateur, textures « 1K » au moins. Low, téléphones et textures « Simples » gardent l'ancien sable, avec les pneus enfoncés mais coupés droit par le sol.
+- **Licences** — wobble-fx, MIT ; patina-toolset, Apache 2.0 (une recette de mottes réécrite, aucun fichier repris) : `docs/licences/`. Son installation a été refusée à l'agent : rien n'en a été exécuté.
+- **Trouvé en vérifiant** — la carte des ornières ne partait que toutes les 0,2 s : à 12 m/s, les roues avant étaient à l'image sur du sable pas encore creusé 24 fois sur 50 (web) et 244 sur 320 (Godot, 5 envois par seconde) ; maintenant 0 et 0.
+- **Contrôle indépendant (Opus)** — corrigés : sol qui ne compilait plus avec les textures « Simples », ombre de contact perdue en Low et sur téléphone, pneus étroits à 135 mm, creux sous une roue en l'air, shader recompilé à chaque arène.
+- **Essais annulés** — bourrelet à pente raide (dos noir sous le soleil bas), seconde couche de mottes en Standard (5 à 8 % de l'image).
+- **Mesures web, SwiftShader, 1280 × 720, avant (eau seule) et après alternés, médiane** — Pacific Fury : Low 237 → 231 ms, Standard 934 → 1007 (+ 8 %, + 14 % avant allègement), High 1160 → 1267 (+ 9 %) ; Dôme : Standard 1411 → 1451 (+ 3 %), High 1638 → 1711 (+ 4 %). Bruit d'environ 5 %.
+- **Mesures Godot Mobile, lavapipe, 640 × 360, shaders d'avant et d'après alternés dans la même partie, médiane** — Pacific Fury High 813 → 828 ms (+ 2 %), Standard 392 → 371, Dôme High 608 → 591. Des lancements séparés donnaient jusqu'à + 30 % : la recompilation des shaders, pas le sol. L'envoi de la carte des ornières prend 0,4 à 0,6 ms, trente fois par seconde au plus.
+- **Validé** — `ornieres_web.js`, 58 véhicules : 143 mm au moins à l'arrêt, départ à 99 % du témoin au moins, tous sortent de leurs ornières ; `ornieres.gd`, 7 véhicules : 141 à 160 mm, mêmes temps qu'avant (24 m, sortie) ; `dome_ruts.gd` : `g1` et `x4` sans changement ; `cote_web.js` « tsunami » : conforme. Captures sans erreur : web Low, Standard, High, xHigh, téléphone et « Simples » à Pacific Fury et au Dôme, Alaska et Casse auto High ; Godot Pacific Fury et Dôme High (Compatibility et Mobile), Dôme Low.
+- **Bancs** — `ornieres.gd` et `ornieres_web.js` : plafond et pente du sable, échec sous 137 mm à l'arrêt ou au premier passage. `ornieres.gd` : trois véhicules au plus par lancement, la partie se termine ensuite (déjà le cas avant).
+- **Limites** — lumière bleutée des ombres : web seulement. Forward+ non essayé pour le pochoir.
+- **Non vérifié** — iPhone, Mac Intel et cartes graphiques réels.
+- **Prochaine action** — avis du propriétaire.
