@@ -351,6 +351,8 @@ func _build_hab(E: Vector3) -> MeshInstance3D:
 	body.transform = Transform3D(Basis.from_scale(Vector3.ONE * k), E)
 	add_child(body)
 	_add_arms(x["bras"], E, k, body)
+	if x.has("meplat"):
+		arms.low = deg_to_rad(float(x["meplat"][2]))
 	_add_hab("pilote", self)
 	if hab.has("levier"):
 		var lx: Dictionary = hab["levier"]["x"]
