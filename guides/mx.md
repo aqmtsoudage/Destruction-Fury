@@ -10,8 +10,10 @@ Refonte complète de la géométrie, dans les deux jeux. Identifiant, nom, caté
 
 | Qualité | Triangles | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 49 486 | 54 | 25 | 486 019 | 2 491 836 | 0 (359 objets testés) |
-| xHigh | 145 197 | 54 | 25 | 1 286 499 | 5 930 824 | 0 (604 objets testés) |
+| Standard | 48 943 | 55 | 25 | 491 592 | 2 637 824 | 0 (566 objets testés) |
+| xHigh | 161 681 | 55 | 25 | 1 449 571 | 6 788 584 | 0 (749 objets testés) |
+| Avant la cabine fermée (PR 252), Standard | 49 486 | 54 | 25 | 486 019 | 2 491 836 | 0 |
+| Avant la cabine fermée (PR 252), xHigh | 145 197 | 54 | 25 | 1 286 499 | 5 930 824 | 0 |
 | Ancien, Standard | | 57 | 27 | 175 739 | 1 309 516 | |
 | Ancien, xHigh | | 57 | 28 | 545 464 | 3 059 652 | |
 
@@ -104,7 +106,7 @@ Coque xHigh contre les plans constructeur, 800 px/m :
 
 ## Données de jeu
 
-Seules clés ajoutées : `rim` et `mixcab`. Masse 4 600 kg, 6x4, diesel, couple, adhérence, blindage et centre de gravité inchangés.
+Clés ajoutées : `rim`, `mixcab`, puis `tient`, `lat`, `mur`, `fixe`, `engar` et `hab`. Masse 4 600 kg, 6x4, diesel, couple, adhérence, blindage et centre de gravité inchangés.
 
 | Banc, avant puis après | Résultat |
 |---|---|
@@ -122,6 +124,8 @@ Web, rendu logiciel, huit camions très abîmés dans le champ, valable en relat
 | Low, dessins | 387 | 307 |
 | Standard, temps par image | 2 609 ms | 3 035 ms |
 | Standard, dessins | 319 | 319 |
+
+Cabine fermée contre PR 252, huit camions abîmés en xHigh, rendu logiciel (4 cœurs, SwiftShader), moyenne de trois paires : 4 716 → 5 170 ms par image (+9,6 %), 341 → 332 dessins ; lecture du paquet xHigh 28 → 36 ms (médiane). Pour rester sous +10 %, le moteur est maillé sans chanfreins et à sections courtes. Au-delà de 150 000 triangles en xHigh : moteur, habitacle, coque et tours de vitre.
 
 Aucune mesure sur appareil réel.
 

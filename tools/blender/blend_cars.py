@@ -34803,9 +34803,10 @@ def mx_coque(S,m):
 def mx_moteur(S,m,D):
     """6 cylindres en ligne 10,8 l (DTI 11) sous la cabine, en long : bloc, culasse, cache-culbuteurs, collecteurs, turbo à droite, filtres, façade d'accessoires, radiateur,
     échangeur, ventilateur, durites et faisceaux ; chaque durite relie deux pièces. Cotes estimées (guides/mx.md)"""
-    CS,AL,PL,SI,TO=[D[k] for k in('CS','AL','PL','SI','TO')];DK=m['DK'];X=XQX;X_=lambda d:MX_L/2-d;B=mx_boite;T=mx_tube;N='moteur';n=20 if X else 8;nt=12 if X else 6
+    CS,AL,PL,SI,TO=[D[k] for k in('CS','AL','PL','SI','TO')];DK=m['DK'];X=XQX;X_=lambda d:MX_L/2-d;T=mx_tube;N='moteur';n=12 if X else 8;nt=8 if X else 6
+    B=lambda nom,mat,d,y,z,bev:mx_boite(nom,mat,d,y,z,0)      # moteur caché sous la cabine : arêtes vives, sections courtes (temps d'image)
     ax=(0,math.pi/2,0);ay=(math.pi/2,0,0);P=lambda d,y,z:(X_(d),y,z)
-    cyl=lambda d,y,z,r,l,axe,mat,v=None,bev=.006:dp_cyl(N,r,l,P(d,y,z),axe,mat,v or n if X else 8,bev if X else 0,seg=1)
+    cyl=lambda d,y,z,r,l,axe,mat,v=None,bev=.006:dp_cyl(N,r,l,P(d,y,z),axe,mat,v or n if X else 8,0,seg=1)
     tube=lambda Q,r,mat,v=None:mx_tube(N,mat,Q,r,v or nt)
     # bas moteur : carter d'huile étagé, bloc nervuré, culasse, cache-culbuteurs cannelé
     B(N,CS,(.99,1.50),(-.185,.185),(.520,.660),.025);B(N,CS,(1.50,1.76),(-.175,.175),(.575,.660),.02);B(N,DK,(.93,1.84),(-.215,.215),(.650,1.050),.02)
@@ -34824,7 +34825,7 @@ def mx_moteur(S,m,D):
         if X:tube([(d,.215,1.030),(d,.235,1.085),(d,.205,1.150),(d,.150,1.175)],.0065,CS,5)
     cyl(1.365,.222,1.015,.022,.760,ax,CS)      # rampe commune
     # échappement à droite : six branches, collecteur, turbo (turbine en arrière, compresseur en avant)
-    for d in np.linspace(1.04,1.69,6):tube([(d,-.190,1.105),(d,-.250,1.105),(d+(1.36-d)*.25,-.292,1.075)],.031,CS,8 if X else 6)
+    for d in np.linspace(1.04,1.69,6):tube([(d,-.190,1.105),(d,-.250,1.105),(d+(1.36-d)*.25,-.292,1.075)],.031,CS,6)
     cyl(1.365,-.292,1.072,.042,.620,ax,CS)
     for d,r,l,mat in((1.385,.100,.090,CS),(1.300,.052,.090,CS),(1.215,.112,.085,AL),(1.160,.062,.040,AL)):cyl(d,-.385,1.045,r,l,ax,mat,n+4,.02)
     lathe(N,[(.060,.000),(.052,.030),(.040,.032),(.018,.020)],DK,P(1.140,-.385,1.045),'x',n)
@@ -34833,9 +34834,9 @@ def mx_moteur(S,m,D):
     tube([(.41,.555,.930),(.62,.540,1.010),(.88,.440,1.130),(1.06,.300,1.130),(1.14,.250,1.105)],.052,AL)      # retour d'air refroidi vers le répartiteur
     # filtre à air derrière le moteur : de la prise d'air (snorkel) au compresseur
     cyl(2.06,-.070,1.160,.135,.500,ay,PL,n+6,.03)
-    for y in(-.20,.06):lathe(N,[(.136,-.012),(.146,-.012),(.146,.012),(.136,.012)],CS,P(2.06,y,1.160),'y',n+6,True)
-    tube([(1.86,.760,1.640),(2.00,.700,1.420),(2.06,.420,1.200),(2.06,.180,1.160)],.085,PL,14 if X else 8)
-    tube([(2.06,-.320,1.160),(1.98,-.440,1.130),(1.62,-.500,1.150),(1.28,-.520,1.180),(1.130,-.450,1.080),(1.135,-.385,1.045)],.064,DK,12 if X else 8)
+    for y in(-.20,.06):lathe(N,[(.136,-.012),(.146,-.012),(.146,.012),(.136,.012)],CS,P(2.06,y,1.160),'y',n+2,True)
+    tube([(1.86,.760,1.640),(2.00,.700,1.420),(2.06,.420,1.200),(2.06,.180,1.160)],.085,PL,10 if X else 8)
+    tube([(2.06,-.320,1.160),(1.98,-.440,1.130),(1.62,-.500,1.150),(1.28,-.520,1.180),(1.130,-.450,1.080),(1.135,-.385,1.045)],.064,DK,9 if X else 8)
     # filtres à huile à droite, sur leur support ; refroidisseur d'huile
     B(N,AL,(1.36,1.72),(-.275,-.207),(.860,.940),.012)
     for d in(1.42,1.54,1.66):
@@ -34844,7 +34845,7 @@ def mx_moteur(S,m,D):
     # à gauche : filtres à gazole, calculateur, démarreur ; compresseur d'air et pompe de direction à l'arrière
     B(N,AL,(1.34,1.62),(.215,.262),(.900,.960),.01)
     for d in(1.41,1.55):cyl(d,.300,.815,.052,.180,(0,0,0),AL,n,.014)
-    B(N,AL,(1.02,1.28),(.222,.292),(.700,.900),.012);B(N,DK,(1.05,1.25),(.292,.305),(.720,.880),.004)
+    B(N,AL,(1.02,1.28),(.222,.292),(.703,.900),.012);B(N,DK,(1.05,1.25),(.292,.305),(.720,.880),.004)
     cyl(1.87,.262,.700,.075,.230,ax,CS,n,.02);cyl(1.99,.262,.760,.040,.110,ax,DK)      # démarreur et son solénoïde
     cyl(1.76,-.285,.800,.080,.170,ax,AL);cyl(1.86,-.250,.640,.062,.150,ax,CS)
     # façade : carter avant, poulies, courroie, alternateur, galet, pompe à eau
@@ -34862,12 +34863,12 @@ def mx_moteur(S,m,D):
         for r,w,tw in((.095,.050,.030),(.220,.085,.024),(.350,.075,.016)):
             for k,dd in((-1,-tw),(1,tw)):b=a+k*w/r/2+.25*(r-.095);V.append(P(.740+dd,r*math.cos(b),.935+r*math.sin(b)))
         orient_faces(mesh_from(N,V+[(v[0]-.006,v[1],v[2]) for v in V],[(0,1,3,2),(2,3,5,4),(6,8,9,7),(8,10,11,9),(0,6,7,1),(4,5,11,10),(1,7,9,3),(3,9,11,5),(0,2,8,6),(2,4,10,8)],[PL],None,False),lambda c,q:q.dot(c-Vector(P(.740,.22*math.cos(a+.06),.935+.22*math.sin(a+.06)))))
-    k=32 if X else 16;R=[[P(dd,r*math.cos(t),.935+r*math.sin(t)) for t in np.linspace(0,2*math.pi,k,endpoint=False)] for dd,r in((.640,.405),(.730,.385),(.730,.372),(.645,.392))];loft_rings(N,R+R[:1],PL,False,False)      # buse
+    k=20 if X else 16;R=[[P(dd,r*math.cos(t),.935+r*math.sin(t)) for t in np.linspace(0,2*math.pi,k,endpoint=False)] for dd,r in((.640,.405),(.730,.385),(.730,.372),(.645,.392))];loft_rings(N,R+R[:1],PL,False,False)      # buse
     B(N,DK,(.485,.550),(-.500,.500),(.600,1.230),.004)
     for z0,z1 in((.555,.600),(1.230,1.285)):B(N,PL,(.475,.560),(-.515,.515),(z0,z1),.012)
     for sd in(1,-1):B(N,CS,(.470,.565),sorted((sd*.500,sd*.540)),(.560,1.280),.006)
-    for i in range(22 if X else 4):
-        z=.615+.600*(i+.5)/(22 if X else 4);B(N,AL,(.480,.485),(-.498,.498),(z-.004,z+.004),0)
+    for i in range(12 if X else 4):
+        z=.615+.600*(i+.5)/(12 if X else 4);B(N,AL,(.480,.485),(-.498,.498),(z-.004,z+.004),0)
     B(N,AL,(.390,.440),(-.465,.465),(.610,1.140),.004)
     for sd in(1,-1):B(N,AL,(.380,.450),sorted((sd*.465,sd*.580)),(.600,1.150),.02)
     # durites d'eau, vase d'expansion, câble de batterie, faisceaux

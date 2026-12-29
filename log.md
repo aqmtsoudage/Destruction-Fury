@@ -7702,3 +7702,13 @@ Claude Code · `refonte/mx-habitacle-moteur` · base `7ca8e0e` (PR 252 fusionné
 - **Vérifié sur la géométrie finale.** Surfaces confondues 0 (std et xHigh) ; `veh_mur.py --check` OK ; `mains.gd`, `miroirs.gd`, `pilote.gd`, `cockpit_fit.gd`, `pilote_web.js`, `enfoncement_web.js` OK. Rayons vus de dos : environ 1 060, contre 14 000 avant ; restent des envers de garnitures vus à travers les vitres, des chants de tôles ouvertes (trémie, bavette, échappement) et les optiques sans leur verre.
 - **Non vérifié à ce commit** (bancs en cours sur la géométrie finale) — `etancheite_web.js` (six tirages), `mains_web.js`, `miroirs_web.js`, `echappement`, `cockpit_match.gd`, `crush_box.gd`, `roof_crush.gd`, `enfoncement.tscn`, `lots`, `VIDE`, tests de paquets ; coût d'affichage et temps de chargement ; images finales et relecture ; fiches du menu.
 - **Estimé.** Parenté DTI 11 = D11K, implantation des accessoires du moteur, place du sélecteur.
+
+## 29 décembre 2026 — Toupie (mx) · Moteur allégé pour le temps d'image
+
+Claude Code · `refonte/mx-habitacle-moteur` · suite de « Cabine fermée, moteur, habitacle et vue cockpit » · Web et Godot · `mx` seul exporté
+
+- **Bancs de l'entrée précédente, terminés ensuite sur sa géométrie.** `etancheite_web.js` 0 écart (q 1 et 3, graines 4242, 1111, 7777) ; `mains_web.js`, `miroirs_web.js`, `echappement`, `cockpit_match.gd`, `crush_box.gd`, `roof_crush.gd`, `enfoncement.tscn`, `lots` Web et Godot sur `mx`, `VIDE` 0, tests de paquets : OK.
+- **Avant.** Huit camions en xHigh : temps d'image +13 % sur la PR 252 (4 604 → 5 208 ms, médianes), au-delà des 10 % permis.
+- **`tools/blender/blend_cars.py`, `mx_moteur`.** Sans chanfreins, cylindres et durites à sections plus courtes, moins de lames de radiateur ; un support remonté de 3 mm (face confondue née du retrait des chanfreins).
+- **Après.** Standard 48 943 triangles, xHigh 161 681 ; 55 objets, 25 matières ; WHEELCLASH 0 ; surfaces confondues 0 ; `veh_mur.py --check` OK. Temps d'image +9,6 % (4 716 → 5 170 ms, moyenne de trois paires, SwiftShader), marge faible devant le bruit de mesure.
+- **Non vérifié à ce commit** (bancs relancés, en cours) — étanchéité, enfoncement, `lots`, `VIDE`, mains, `crush_box`, `cockpit_fit`, paquets ; images finales, relecture, fiches du menu.
