@@ -8033,3 +8033,15 @@ Claude Code · `claude/adoring-ritchie-y28sp4` · base `ec10ae5d` · Web et Godo
 - **Restes connus** — faces confondues dans les feux extérieurs (13 cm² en Standard, 11 en xHigh), dont 0,6 cm² dans le moteur.
 - **Estimé** — cotes du bloc et de la boîte, inclinaison, place des organes, dessous du capot, plancher.
 - **Non vérifié** — iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur.
+
+## 29 décembre 2026 — Éclaireur (tg) · Joints par ouvrant, fond des passages de roue, tablier
+
+Claude Code · `claude/adoring-ritchie-y28sp4` · base `6f844dad` · Web et Godot · suite de l'entrée « Éclaireur (tg) · Coque étanche, moteur, intérieur et vue cockpit »
+
+- **Avant** — vu sur les images finales : joints de vitres et bas noirs restaient en travers des portes et du hayon arrachés (le jeu ne découpe que la peinture) ; le ressort avant était caché par le fond noir du passage de roue (le jeu ne le recule pas sur une coque modelée).
+- **`tools/blender/blend_cars.py`, bloc TG-HAB** — `tgi_dans`, `tgi_joints` : joints et entourages découpés sur le tracé des portes et du hayon, rangés par ouvrant (`jport`, `volet`) ; fond des passages de roue reculé à 59 cm de l'axe. `tgi_envers` : face intérieure 3 mm derrière. `tgi_coque` : bouts du tablier reculés de 6 mm (ils se confondaient sur 18 cm² avec le fond du passage de roue). `TgSkin.fin` appelle les deux premières.
+- **Fiche `tg`** — `tient` : `jport` suit sa porte ; `fusmat` : `('volet','dark')`.
+- **Exports** — `tg` seul (paquets, `.glb`, `hab_tg`, `vehicles_meta.gd`).
+- **Effets** — Standard 51 564 triangles (48 746 avant), 54 objets, 24 matières, 524 392 octets ; xHigh 173 908 (163 696), 54 objets, 1 628 466 octets. La tolérance Standard (1 564 triangles) paie les faces intérieures : sans elles, `etancheite_web.js` q=1 échoue sur 10 états sur 13.
+- **Validé** — WHEELCLASH 0 ; silhouette identique à la version d'avant la mission à un pixel de 4 mm près ; moteur sous le capot ; `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`.
+- **Non vérifié à ce commit** — étanchéité, enfoncement, mains, miroirs, pilote, cockpit, VIDE, crush, lots, coût par image sur cette géométrie : passe en cours. iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur.

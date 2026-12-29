@@ -9,13 +9,15 @@ Jouable sur Web et Godot de Low à xHigh. Extérieur livré par les PR 80 et 177
 | Qualité | Triangles | Groupes | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
 | Standard, avant | 51 710 | 55 | 25 | 503 505 | 2 109 616 | 0 |
-| Standard | 48 746 | 53 | 24 | 494 463 | 2 296 620 | 0 |
+| Standard | 51 564 | 54 | 24 | 524 392 | 2 415 760 | 0 |
 | xHigh, avant | 113 072 | 55 | 25 | 1 051 717 | 4 003 096 | 0 |
-| xHigh | 163 696 | 53 | 24 | 1 533 350 | 6 163 452 | 0 |
+| xHigh | 173 908 | 54 | 24 | 1 628 466 | 6 532 444 | 0 |
 
-Vue cockpit : `hab_tg.glb`, 20 800 triangles, 906 976 octets (437 384 compressés pour le web), chargé seulement pour le véhicule conduit.
+Vue cockpit : `hab_tg.glb`, 20 800 triangles, 907 048 octets (437 398 compressés pour le web), chargé seulement pour le véhicule conduit.
 
-Triangles au-delà de 150 000 en xHigh (13 696) : habitacle 29 046 (1 980 avant) et garnitures de portes 2 652, moteur 15 362, coque, hayon et capot 5 580.
+Triangles au-delà de 150 000 en xHigh (23 908) : habitacle 29 046 (1 980 avant) et garnitures de portes 2 652, moteur 15 362, coque et capot 5 058, joints et entourages rangés par ouvrant avec leur face intérieure (groupes `jport` 9 628 et `volet` 6 514).
+
+Standard au-delà de 50 000 (1 564, dans la tolérance de 2 000) : faces intérieures des joints des portes et du hayon ; sans elles l'étanchéité échoue sur 10 états sur 13.
 
 ## Références (hors dépôt)
 
@@ -35,15 +37,17 @@ Données de jeu conformes au vrai véhicule : `drive` traction avant, `cyl` 4, 1
 - `tgi_planche`, `tgi_volant`, `tgi_console`, `tgi_sieges`, `tgi_garnitures`, `tgi_malle`, `tgi_divers`, `tgi_pilote` : habitacle. Combiné à deux cadrans, écran central de 13 pouces, trois molettes à affichage, sélecteur au volant, sept places.
 - `tgi_feux` : lampes réunies par bloc, sept groupes, pour tenir sous 55 objets.
 - `tgi_caches` (clé `hidfix`) : pieds de rétroviseur coupés au ras de la porte (ils entraient de 4 cm), habillage rentré sous la tôle finie.
-- `TgSkin.fin` : caisse Standard réduite de 37 532 à 19 000 triangles.
+- `tgi_joints`, `tgi_envers` (appelés par `TgSkin.fin`) : joints et entourages noirs découpés sur le joint des portes et du hayon puis rangés dans `jport` et `volet`, avec leur face intérieure ; fond noir des passages de roue reculé à 59 cm de l'axe (le jeu ne le recule pas sur une coque modelée).
+- `TgSkin.fin` : caisse Standard réduite de 39 340 à 20 073 triangles.
 
-Garnitures de portes dans l'objet `porte` (`tient` : `door`), doublure du hayon dans `volet`, du capot dans `capot`.
+Garnitures de portes dans l'objet `porte` et joints dans `jport` (`tient` : `door`), doublure du hayon dans `volet`, du capot dans `capot`.
 
 Vue cockpit : fiche `tg` de `habitacle_ck.py`, `curseur=1` (combiné sur écran), `auto=1` (sélecteur immobile).
 
 ## Contrôle mesuré
 
 - **Silhouette** : profil, dessus et face identiques à la version précédente à un pixel de 4 mm près.
+- Étanchéité, dégâts et coût ci-dessous : mesurés avant le rangement des joints par ouvrant ; nouvelle passe en cours.
 - **Étanchéité** : 78 sur 78 (13 états, Standard et xHigh, graines 4242, 1111, 7777).
 - **Dégâts** : enfoncement Low, Standard et xHigh, web et Godot, bloc moteur à 99 ou 100 % ; VIDE 0 morceau.
 - **Coût** (huit `tg`, forêt, web, 960 × 540, rendu logiciel, sans carte graphique) : xHigh 3 603 → 3 755 ms par image (+ 4,2 %), Standard 1 399 → 1 475 ms (+ 5,4 %).

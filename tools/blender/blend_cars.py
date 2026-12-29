@@ -16574,8 +16574,10 @@ class TgSkin(EvSkin):
     def __init__(s,arches=None):
         EvSkin.__init__(s,EV_TG,arches,((-2.45,2.45),1.0,(.20,1.68)),(38000,14000),(.011,.014));s.rl=(TgRel((-.02,1.0),(.2,1.3),tg_face,.004,.010,sym=True),TgRel((-.02,1.0),(.2,1.3),tg_dos,sym=True),TgRel((-2.45,2.45),(.2,1.3),tg_flanc,.005,.009),TgRel((1.0,2.45),(-.02,1.0),lambda x,y:tg_capot(x,np.abs(y)),.005,.008),TgRel((-2.45,-1.7),(-.02,.9),lambda x,y:tg_toit(x,np.abs(y)),.004,.003))
     def fin(s,body):
-        """Standard : caisse allégée (vitres et parties noires comprises) pour payer la coque, le moteur et l'habitacle ; forme inchangée ; xHigh intact"""
+        """joints noirs rangés par ouvrant et fond des passages de roue (tgi_joints) ; Standard : caisse allégée (vitres et parties noires comprises) pour payer la coque, le moteur et l'habitacle ; forme inchangée ; xHigh intact"""
+        tgi_joints(body)
         if not XQX:x3_allege(body,19000)
+        tgi_envers(body)
     def __call__(s,P):
         P=np.asarray(P,float);sh=P.shape;P=P.reshape(-1,3);x,y,z=P[:,0],np.abs(P[:,1]),P[:,2];X,Y,Z=x.copy(),y.copy(),z.copy()
         def k_(m,f,A,g):      # relief évalué seulement là où il agit
@@ -16831,8 +16833,8 @@ def tgi_coque(S,m,X):
     xr=lambda y:float(np.interp(y,*zip(*TGI_XR)));tx=TGI_TX;zt=1.075;zf=TGI_ZF;xg=lambda y:float(np.interp(y,(0.,.30,.54,.66,.70),(1.118,1.096,1.052,1.016,.960)))
     # tablier vu du moteur, bac d'auvent jusqu'au bord du capot ; derrière, isolant jusqu'au bord du verre
     ys=[0.,.18,.36,.52,.62,.70,.76];zb=TGI_FI-.012;fr=lambda y:max(tx+.004,xr(y)-.006);ye=lambda z,e=.005:fl(tx,min(z,1.10),e)
-    R=[[(tx,y,z) for y in ys]+[(tx,min(.80,ye(z)-.01),z),(tx,ye(z),z)] for z in(zb,zf,.60,.80,.95,zt)]
-    L(N,R,VI,(3.,0,.6),lisse=False);L(N,[[(tx-.004,y,z) for x,y,z in r] for r in R[1:]],VI,(-.6,0,.6),lisse=False)
+    xo=tx-.006;R=[[(tx if y<.75 else xo,y,z) for y in ys]+[(xo,min(.80,ye(z)-.01),z),(xo,ye(z),z)] for z in(zb,zf,.60,.80,.95,zt)]      # bouts reculés : le fond des passages de roue passe à 1,055
+    L(N,R,VI,(3.,0,.6),lisse=False);L(N,[[(x-.004,y,z) for x,y,z in r] for r in R[1:]],VI,(-.6,0,.6),lisse=False)
     A=[[(tx,y,zt),(fr(y),y,zt+.012),(fr(y),y,T(fr(y),y)-.005)] for y in ys];L(N,A,VI,(3.,0.,1.0),lisse=False);L(N,[[(tx,y,zt),(fr(y),y,zt+.014)] for y in ys],VI,(1.1,0.,3.),lisse=False)
     L(N,[[(tx,y,z) for y in(.76,.80)]+[(tx,min(fl(tx,min(z,1.12)),.855),z)] for z in(zt,1.105,T(tx,.80)-.006)],VI,(3.,0,1.),lisse=False)
     for e,v in((0.,(-.6,0.,.7)),(.0025,(1.6,0.,2.6))):L(N,[[(tx-.004,y,zt+e),(xg(y),y,T(xg(y),y)-.006+e)] for y in(0.,.18,.36,.52,.62,.70)],VI,v,lisse=False)      # vu aussi d'en haut, capot parti
@@ -16954,6 +16956,50 @@ def tgi_caches(S):
                 if H and -1.5-q.x>min(H)-.008:q.x=-1.5-(min(H)-.008)
             if q!=p:v.co=Mi@q;n_+=1
     print('tg habillage rentré sous la tôle :',n_,'sommets')
+def tgi_dans(x,z,P):      # point dans un contour (x, z)
+    r=False
+    for (a,b),(c,d) in zip(P,P[1:]+P[:1]):
+        if (b>z)!=(d>z) and x<a+(z-b)*(c-a)/(d-b):r=not r
+    return r
+def tgi_joints(body):
+    """avant l'allègement : joints et entourages noirs des ouvrants rangés à part (« nom.clé »), le jeu ne découpant que la peinture : jport suit sa porte, volet le hayon ;
+    fond noir des passages de roue reculé à 59 cm de l'axe : le ressort se voit (le jeu ne le recule pas sur une coque modelée)"""
+    me=body.data;noms=[q.name.split('.')[0] for q in me.materials];nk={}
+    for v in me.vertices:
+        x,y,z=v.co
+        if .59<abs(y)<.674 and min((x-1.440)**2,(x+1.360)**2)+(z-.359)**2<.485**2:v.co.y=math.copysign(.59,y)
+    me.update();g=TGI_GATE;gz=[h for h,_ in g[1:]];gw=[w for _,w in g[1:]]
+    b=bmesh.new();b.from_mesh(me);ok=lambda f:noms[f.material_index] not in('paint','glass','box')
+    def coupe(A,B,co,no,u,flanc):      # couper sur un segment (A, B) du tracé, dans les axes u : bords nets, sans dents
+        lo=[min(A[0],B[0])-.03,min(A[1],B[1])-.03];hi=[max(A[0],B[0])+.03,max(A[1],B[1])+.03]
+        F=[f for f in b.faces if ok(f) and flanc(f.calc_center_median()) and all(max(v.co[u[k]] for v in f.verts)>lo[k] and min(v.co[u[k]] for v in f.verts)<hi[k] for k in(0,1))]
+        if F:bmesh.ops.bisect_plane(b,geom=F+list({e for f in F for e in f.edges})+list({v for f in F for v in f.verts}),plane_co=co,plane_no=no,dist=1e-5)
+    for P in(TGI_PAV,TGI_PAR):
+        for sd in(1,-1):
+            for A,B in zip(P,P[1:]+P[:1]):coupe(A,B,(A[0],0,A[1]),(B[1]-A[1],0,A[0]-B[0]),(0,2),lambda c:c.y*sd>.55)
+    for sd in(1,-1):
+        for i in range(len(gz)-1):
+            A,B=(sd*gw[i],gz[i]),(sd*gw[i+1],gz[i+1]);coupe(A,B,(0,A[0],A[1]),(0,B[1]-A[1],A[0]-B[0]),(1,2),lambda c:c.x<g[0]+.05)
+    b.to_mesh(me);b.free();me.update()
+    for p in me.polygons:
+        if noms[p.material_index] in('paint','glass','box'):continue
+        x,y,z=p.center;k=None
+        if abs(y)>.55 and (tgi_dans(x,z,TGI_PAV) or tgi_dans(x,z,TGI_PAR)):k='jport'
+        elif x<g[0] and gz[0]<z<gz[-1] and abs(y)<=np.interp(z,gz,gw):k='volet'
+        if k:
+            c=(p.material_index,k)
+            if c not in nk:q=me.materials[p.material_index].copy();q.name=noms[p.material_index]+'.'+k;me.materials.append(q);nk[c]=len(me.materials)-1
+            p.material_index=nk[c]
+    print('tg joints :',{(noms[k[0]],k[1]):sum(1 for p in me.polygons if p.material_index==i) for k,i in nk.items()})
+def tgi_envers(body):
+    """face intérieure des joints, 3 mm derrière : hors de la tôle de caisse, ils ne sont plus vus des deux côtés (pas de tranche : le jour de 3 mm ne se voit pas)"""
+    me=body.data;b=bmesh.new();b.from_mesh(me);b.normal_update();cl=b.verts.layers.float_vector.get('cn')
+    q=[f for f in b.faces if me.materials[f.material_index].name.endswith(('.jport','.volet'))];no={v:v.normal.copy() for f in q for v in f.verts}
+    r=bmesh.ops.duplicate(b,geom=q+list({e for f in q for e in f.edges})+list({v for f in q for v in f.verts}));vm=r['vert_map'];bmesh.ops.reverse_faces(b,faces=[f for f in r['geom'] if isinstance(f,bmesh.types.BMFace)])
+    for v,n in no.items():
+        w=vm[v];w.co-=n*.003
+        if cl:w[cl]=-w[cl]
+    b.to_mesh(me);b.free()
 TGI_ZT=([-1.820,-1.700,-1.500,-1.075,-.943,-.483,-.148,.069,.278,.450,.560],[1.500,1.522,1.548,1.562,1.588,1.598,1.594,1.580,1.545,1.475,1.420])      # haut des cadres de portes et de la custode (x, z) : bord du ciel
 def tgi_doublure(S,m,X):
     """habillage intérieur fixe : ciel clair jusqu'au haut des ouvertures, traverse de pare-brise, montants avant, haut du montant milieu et custodes de la troisième rangée ; l'encadrement intérieur des vitres part avec sa porte (« porte »)"""
@@ -38499,9 +38545,9 @@ def SPEC0(id):
          endF=(.001,1.,.01),endR=(.001,1.,.01),hcam=.04,hedge=.025,
          screenx=DR(L,[(1.28,2.03),(4.23,4.48)]),sidex=DR(L,[(1.69,2.52),(2.63,3.48),(3.58,4.09)]),hullfix=hullfix_tg,skinned=True,ycn=True,seamsx=[],ghx=(L/2-4.48,L/2-1.28),roofx=0.,lampx=('stop3',),
          extras=[tg_x],
-            interieur=tgi_habitacle,hidfix=tgi_caches,intv=1,nm=1,lat=TGI_LAT,gate=TGI_GATE,gaten=-2.,capot=tgi_capar()[0],hcr=tgi_capar()[1],hcb=.955,tab=TGI_TX,checkw_extra=('coque','moteur'),tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood'),porte=('int','porte','door')),fixe=('grille',),aonu=(('coque','paint'),('coque','trim')),hidao=('moteur',),aolis=.10,aopart=.45,aok=96,aofix=dict(seam=1.),
+            interieur=tgi_habitacle,hidfix=tgi_caches,intv=1,nm=1,lat=TGI_LAT,gate=TGI_GATE,gaten=-2.,capot=tgi_capar()[0],hcr=tgi_capar()[1],hcb=.955,tab=TGI_TX,checkw_extra=('coque','moteur'),tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood'),porte=('int','porte','door'),jport=('static','jport','door')),fixe=('grille',),aonu=(('coque','paint'),('coque','trim')),hidao=('moteur',),aolis=.10,aopart=.45,aok=96,aofix=dict(seam=1.),
             fusmat={('static','dark'):'trim',('static','optnoir'):'noirlaq',('static','exhin'):'noirlaq',('static','tlclair'):'refl2',('static','alusat'):'logo',('grille','alusat'):'logo',('grille','dark'):'trim',('bumpF','dark'):'trim',('mir','dark'):'trim',
-                    ('coque','tg_vinyle'):'trim',('coque','dashm'):'trim',('volet','tg_vinyle'):'trim',('int','tg_vinyle'):'dashm',('porte','tg_vinyle'):'dashm',('porte','noirlaq'):'dashm'})
+                    ('coque','tg_vinyle'):'trim',('coque','dashm'):'trim',('volet','tg_vinyle'):'trim',('int','tg_vinyle'):'dashm',('porte','tg_vinyle'):'dashm',('porte','noirlaq'):'dashm',('volet','dark'):'trim'})
     if id=='x3':   # BMW X5 M (F95) : grand SUV sportif, double haricot, épaulement marqué, vitre arrière à contre-coude
         L=4.938;dF=.012;dR=.122     # la caisse lofée va de dF à L-dR ; les pare-chocs sont des volumes à part (chin_loft)
         return V2(L,2.015,col=(.03,.13,.40),cam=37,tz=.85,camh=1.75,exl=.07,flare=0.,lipw=.014,noglass=True,nogroove=True,skinned=True,ycn=True,rim='x5',tyrec=.45,track=(1.685,1.685),dashw=.72,dashdx=-.10,dashdz=-.05,hullfix=hullfix_x3,lampx=('stop3',),wva=[(.8425,.285),(.8425,.285)],loftL=L-dF-dR,loftX=(dR-dF)/2,
