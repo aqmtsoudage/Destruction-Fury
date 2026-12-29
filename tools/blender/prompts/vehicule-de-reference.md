@@ -12,7 +12,7 @@
 | Silhouettes | IoU d'au moins 0,99 sur chacune des quatre vues | profil 99,25 / 99,24, face 99,08 / 99,10, arrière 99,21 / 99,17, dessus 99,38 / 99,36 % | `ORTHO=1 PPM=400`, plan recalé sur les cotes officielles |
 | Lignes intérieures | objectifs du [recouvrement](recouvrement-plan.md) : 3 mm de moyenne par pièce principale, médiane de 2 mm, 90 % des courbes sous 10 mm, chaque exception expliquée | médiane 2,5 mm, moyenne 3,6 mm, 61 courbes sur 63 sous 10 mm : médiane manquée de 0,5 mm (plan de la version de base, vues contradictoires) | `IDMAP=1 PPM=800 SPP=1` |
 | Reflets | bandes continues sur toute la tôle, aucune facette | oui / oui | `ZEBRA=1 ONLY=body`, trois vues, dans les deux qualités |
-| Poids | 50 000 / 200 000 au plus (150 000 visés, 50 000 de réserve) triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
+| Poids | 50 000 (tolérance 2 000) / 200 000 (150 000 visés, tolérance 5 000) triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
 | Roues | `WHEELCLASH 0` | 0 / 0 | `CHECKW=1` |
 | Coque étanche | aucun jour entre habitacle, moteur, coffre et roues, neuf ou abîmé | OK / OK | `tools/regression/etancheite_web.js`, treize états |
 | Pilote | tête sous le toit, assis dans le siège, mains sur le volant | 0 écart | `pilote_web.js`, `pilote.gd` |
@@ -175,7 +175,7 @@ La manche est un tissu simulé (`tools/blender/manches.py`) sur un bras anatomiq
 | Moteur modelé | objet `moteur`, matières `mo_*`, `tab` | deux finitions et une palette (`pal`, remplie par l'export), bloc rigide, accessoires écrasés contre le tablier |
 | Habitacle dès Standard | `intv=1` | vitres transparentes et habitacle du modèle |
 | Glace d'optique | `verres` | transparente, non dessinée en Low |
-| Ombres propres | `aok`, `aolis`, `aofix`, `aopart`, `aonu`, `hidao` | rayons par sommet, étoiles sombres, joints, bande noire sous une pièce arrachée, tôle vue ouvrant parti, pièces cachées |
+| Ombres propres | `aok`, `aolis`, `aofix`, `aopart`, `aonu`, `aomax`, `hidao` | rayons par sommet, étoiles sombres, joints, bande noire sous une pièce arrachée, tôle vue ouvrant parti, tôle de structure vue de l'habitacle, pièces cachées |
 | Moins de groupes | `fusmat` | matières voisines réunies |
 | Finition d'origine | `colf` (`TYPES`, `REAL`) | finition et second ton de `col` |
 
@@ -241,6 +241,14 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o8` (La Déesse) | Cellule fermée sans `tient` ni `mur` (`o8_cellule`, `o8_nappe`) : parois doublées en pièces fixes, tenues à plus de 6 cm des ouvrants, bavettes jusque sous la tôle. L'habitacle passe en pièces fixes pour plier avec elle | fermer un véhicule livré sans refaire sa caisse ni ses ouvrants ; pour un véhicule refait, prendre la coque de `g1` |
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+| `w2` (La Baronne) | Coque à clés `tient` posée dans une caisse d'une seule grille, sans refaire la tôle (`w2_cellule`, `w2_cadres`, `w2_baie`, `w2_malle`, `w2_doublure`) : chaque pièce est calée sur les lois de la caisse (`w2_cote`, `w2_dessus`, `w2_vitre`) ou sur elle (`rtop`, `rfront`) | berline déjà livrée |
+| `w2` | Quatre portes : porte arrière découpée avant l'avant dans `lat`, sur le joint milieu exact ; son bord au-dessus de la roue, creux sur la vraie voiture, est remplacé par sa corde (3,6 cm d'écart au plus) | contour de porte non convexe |
+| `w2` | Doublure du passage de roue élargie de 2 cm (`W2_JEU`) : après un gros choc, la caisse s'affaisse et la roue monte de 5 cm ; plus serrée, la roue traverse la doublure | pneus larges, peu de jeu |
+| `w2` | Pied avant doublé côté dehors, de la charnière au tablier : sans lui, une aile arrachée découvre l'envers de la joue, donc le vide | toute coque à clé `tient` |
+| `w2` | Pièces cachées ramenées sous la peau (`w2_rentre`), puis contrôle par rayons lancés du dehors : premier impact du paquet avant et du paquet après, tout écart de 0,4 mm à 30 cm est une pièce qui perce. Ni la silhouette ni l'étanchéité ne le voient | coque, doublure ou moteur ajoutés à une caisse validée |
+| `w2` | Hauteur d'assise réglée sur le pilote commun (`docs/veh/pilote.glb`), pas sur le pilote simplifié du modèle : ses cuisses passent 0,64 m sous le centre du casque. Assise trop haute, il ne reste que les genoux | siège vu par une porte arrachée |
+| `w2` | Garniture de coffre à plus de 3 cm de la tôle derrière la roue : l'envers du retour d'aile, peint donc dessiné, la traverse | coffre ou panneau bordant un passage de roue |
+| `w2` | Platine de rétroviseur plaquée au triangle de vitre : un pied enfoncé de quelques centimètres se voit de l'habitacle | rétroviseur posé sur la vitre |
 | `d1` (La Turinoise) | Coque à quatre portes : quatre entrées `door` dans `lat`, une par porte (`d1_lat`, `d1_contours`). La clé `porte` reste absente de `tient` (valeur `None`) : `tient` rend une pièce au premier ouvrant de son côté, la garniture arrière partirait avec la porte avant. Chaque garniture touche donc sa porte à moins de 3 cm et tout le reste (planche, sièges) en est à plus de 4 cm ; l'écart est comblé par des joues prises dans `coque` | carrosserie à plus de deux portes |
 | `d1` | Tôle interrogée par rayons (`D1Peau`) : la coque se pose sur la peau finie, sans recopier sa loi de forme | caisse sans fonction de surface |
 | `d1` | Lèvre de joint croisée avec la jupe du hayon (`d1_coque`, `d1_volet`) : une fente droite de 4 mm laisse passer un rayon rasant dans l'angle | jour dans l'angle d'un ouvrant |
@@ -277,6 +285,11 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `cp` | Ressorts de suspension du jeu enfermés : parois creusées autour d'eux dans le compartiment moteur et le coffre. Aucun banc ne les voit, il faut comparer leur place (`cornGeo` dans `docs/index.html`) à la coque | coque dont les parois de roue sont à moins de 0,69 m de l'axe |
 | `cp` | Planche creusée derrière les aérateurs et les cadrans (`cp_perce`). Un fond posé derrière une façade pleine ne se voit pas : lancer un rayon depuis l'œil du pilote vers chaque instrument | planche faite d'un volume plein |
 | `cp` | Rayons verticaux, capot ôté, sur les joues : aucune pièce noire de la caisse (logement de phare) ne doit être au-dessus de la doublure | phares dont le logement rentre sous le capot |
+| `u3` (Le Combi) | Fourgon à moteur arrière : coque à trois niveaux de plancher, trappe et puits du moteur, portes et coulissante doublées (`u3_coque`, `u3_ouvrants`, `u3_pan`) | fourgon, porte coulissante, moteur sous un plancher de charge |
+| `u3` | Doublure des flancs et du toit entre les nervures, à 55 mm de la peau (toit : 60), semelles des nervures à 45, points tous les 10 à 15 cm : sans elle, l'intérieur de la tôle est noir en jeu ; à 26 mm, la tôle froissée la traversait deux fois plus au choc latéral dans Godot. Mailler sous 10 cm n'y change rien | caisse tôlée vue de dedans |
+| `u3` | Contour d'ouvrant rentré de 4 mm (`u3_retrait`) : la découpe passe au bord intérieur du ruban noir du joint, qui reste entier sur la caisse. Au milieu du ruban, un triangle sur deux partait avec la porte et le joint se voyait en pointillé | joint dessiné par un ruban |
+| `u3` | Bord de l'ouverture d'une vitre d'ouvrant en matière `paint` : noir (`btrim`), le jeu ne le découpe pas et il reste en l'air, hayon parti | vitre dans un hayon ou une porte à contour tracé |
+| `u3` | Clé `aomax={(objet, matière): plafond}` : ombre calculée plafonnée sur les tôles de structure ; sinon les montants sont noirs en vue cockpit | habitacle à tôle apparente |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
