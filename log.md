@@ -7936,3 +7936,15 @@ Claude Code · `feat/tw-etancheite-moteur-interieur` · base `7ca8e0e0`, `main` 
 - **Reste** — Low, porte arrachée : habitacle masqué par une plaque (règle commune `seeIn` / `sees_in`, non touchée). Deux coins de tôle sous l'auvent, capot parti. Sept faces d'un triangle confondues dans le moteur, sept dans l'habitacle, en xHigh.
 - **Non vérifié** — iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur, recouvrement avec un plan coté (aucun plan complet trouvé).
 - **Prochaine action** — essai et décision de fusion par le propriétaire.
+
+## 29 décembre 2026 — Pionnier (dt) · Coque étanche, moteur, intérieur et vue cockpit : premier état
+
+Claude Code · `claude/busy-shannon-ps3vud` · base `ec10ae5` · Web et Godot · suite de la reprise des faces avant et arrière (PR 186)
+
+- **Avant** — aucune coque modelée : 323 à 327 ‰ des rayons voient l'intérieur en q=1 et 19 à 20 ‰ en q=3 sur la voiture neuve (tirages 4242, 1111, 7777), 13 états en échec. Moteur commun du jeu, 0 triangle propre. Habitacle et poste de conduite communs. 49 344 / 108 816 triangles, 53 objets, 22 matières.
+- **`tools/blender/blend_cars.py`, bloc DTI** — `dt_coque`, `dt_demibloc`, `dt_capot_d` : coque étanche, demi-blocs avant, doublure de capot. `dt_moteur` : 1,2 l trois cylindres turbo en travers, boîte, renvoi 4x4, refroidissement, batterie, freinage, faisceaux. `dt_habitacle` et ses parties : habillage, hayon, garnitures de porte, sièges, planche, volant, console, coffre, pilote. `dt_feux` réunit les optiques par bloc, `dt_caches` retire les structures communes, `DtSkin.fin` allège la caisse Standard. Clés ajoutées à la fiche `dt` : `interieur`, `tab`, `lat`, `gate`, `capot`, `hcr`, `hcb`, `tient`, `fixe`, `intv`, `nm`, `fusmat`.
+- **`dt_x`** — face de dessous de l'antenne retirée (noyée sous le pavillon, elle passait devant quand le toit s'écrasait).
+- **`tools/blender/habitacle_ck.py`** — fiche `dt`. **`docs/index.html` et `scripts/data/vehicle_types.gd`** — clé `hab` de `dt`, rien d'autre.
+- **Exports** — `dt` seul (`.glb`, `.dfv.gz`, `hab_dt`) ; dans `vehicles_meta.gd`, seule l'entrée `dt` change.
+- **Contrôles sur cet état** — silhouettes S, F, R, T identiques au départ (0,9921 / 0,9857 / 0,9917 / 0,9933) ; `WHEELCLASH 0` ; `etancheite_web.js` OK en q=1 et q=3 sur les tirages 4242 et 1111 (avant les derniers décalages de calques).
+- **Reste** — fusion de `main`, vitesse chiffrée du combiné, bancs complets sur la version finale, images finales, relecture indépendante, guide et fiches du menu.
