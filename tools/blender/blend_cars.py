@@ -18219,13 +18219,16 @@ def u3_planche(S,m,X):
         g1_bloc(N,SK,bs,u,v,.0200,.0125,0.,.0020);g1_bloc(N,ma,bs,u,v,.0165,.0095,.0020,.0060,.0010 if X else 0.)
         if ma is RO or v<.01:g1_plat(N,BL,bs,[[(u-.0050,v-.004),(u+.0050,v-.004),(u,v+.005)] if ma is RO else [(u-.0045,v-.002),(u+.0045,v-.002),(u+.0045,v+.002),(u-.0045,v+.002)]],.0066)
 def u3_volant(S,m,X):
-    """grand volant presque horizontal à deux branches larges et pavé central rectangulaire, colonne sous carter, commodos, contacteur, pédales, levier de vitesses au plancher"""
+    """grand volant presque horizontal à barre pleine en fuseau d'un bord à l'autre et plaque centrale, colonne sous carter, commodos, contacteur, pédales, levier de vitesses au plancher"""
     q=u3_mats(m);NO,SK,CH=q['NO'],q['SK'],q['CH'];c=np.array((1.505,U3_YS,1.260));t=math.radians(U3_VOL);up=np.array((math.cos(t),0,math.sin(t)));nr=np.array((-math.sin(t),0,math.cos(t)));lc=lambda a,b,h:tuple(c+(0,a,0)+up*b+nr*h);N='stw';Ro=.195
     n=56 if X else 28;k=12 if X else 6;R=[[lc((Ro+.0135*math.cos(w))*math.cos(z),(Ro+.0135*math.cos(w))*math.sin(z),.0140*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)] for z in np.linspace(0,math.tau,n+1)];crisp(loft_rings(N,R,SK,False),70)
-    for s in(1,-1):      # branches larges, creusées vers le pavé
-        L=[(.060,.034,-.022),(.095,.029,-.020),(.140,.024,-.012),(.188,.017,-.006)];R=[[lc(s*r,b-.004,h) for b,h in((-w,z_-.007),(w,z_-.007),(w,z_+.004),(w*.7,z_+.008),(-w*.7,z_+.008),(-w,z_+.004))][::s] for r,w,z_ in L];crisp(loft_rings(N,R,SK),40)
-    W=lambda a,b,r:[tuple(p) for p in ml_fil([(-a,-b,r),(a,-b,r),(a,b,r),(-a,b,r)],.4 if X else .9)];crisp(loft_rings(N,[[lc(u,v-.006,h) for u,v in W(a,b,.018)] for a,b,h in((.050,.036,-.060),(.076,.046,-.030),(.078,.048,-.008),(.070,.041,.000))],SK),40)
-    g1_relief(N,NO,[W(.052,.026,.006)],lambda u,v,h:lc(u,v-.006,h),-.001,.0030,.0010 if X else 0.)
+    # une seule barre en fuseau, de jante à jante ; panneaux bordés d'un filet, plaque centrale à peine en relief ; moyeu dessous
+    D=[(0.,.036,-.007,.84),(.050,.034,-.008,.84),(.095,.029,-.011,.80),(.140,.023,-.0135,.70),(.188,.0165,-.0065,.70)];H=lambda u:float(np.interp(abs(u),[d[0] for d in D],[d[2] for d in D]))+.008
+    crisp(loft_rings(N,[[lc(r,b-.004,h) for b,h in((-w,z_-.009),(w,z_-.009),(w,z_+.004),(w*e,z_+.008),(-w*e,z_+.008),(-w,z_+.004))] for r,w,z_,e in [(-d[0],*d[1:]) for d in D[:0:-1]]+D],SK),40)
+    W=lambda a,b,r:[tuple(p) for p in ml_fil([(-a,-b,r),(a,-b,r),(a,b,r),(-a,b,r)],.4 if X else .9)];crisp(loft_rings(N,[[lc(u,v-.006,h) for u,v in W(a,b,.018)] for a,b,h in((.050,.036,-.060),(.066,.034,-.030),(.066,.030,-.014))],SK),40)
+    g1_relief(N,NO,[W(.044,.027,.005)],lambda u,v,h:lc(u,v-.004,h+H(u)),-.001,.0030,.0010 if X else 0.)
+    if X:
+        for P_ in([(.053,-.0245,.003),(.132,-.0165,.003),(.132,.0165,.003),(.053,.0245,.003)],[(-.132,-.0165,.003),(-.053,-.0245,.003),(-.053,.0245,.003),(-.132,.0165,.003)]):g1_relief(N,SK,[[tuple(p) for p in ml_fil(P_,.6)]],lambda u,v,h:lc(u,v-.004,h+H(u)),-.0012,.0012,.0008)
     ax=lambda s_,a_,b_:tuple(c-nr*s_+(0,a_,0)+up*b_);crisp(loft_rings('stcol',[[ax(s_,a_*k1,b_*k1) for a_,b_ in((-.036,-.042),(.036,-.042),(.046,-.006),(.038,.028),(-.038,.028),(-.046,-.006))] for s_,k1 in((.062,.86),(.075,1.),(.190,1.06),(.215,.90))],SK),40);rod('stcol',ax(.200,0.,-.004),(1.810,U3_YS,.690),.021,NO,10 if X else 6);rod('stcol',(1.807,U3_YS,.696),(1.838,U3_YS,.604),.018,NO,10 if X else 6);lathe('stcol',[(.048,0.),(.046,.012),(.034,.026),(.030,.040),(.021,.050)],NO,(1.832,U3_YS,.605),'z',16 if X else 8)
     for sd,b,l in((1,.004,.172),(-1,.004,.172)):g1_tige('stcol',NO,[ax(.092,sd*.038,b),ax(.086,sd*.110,b+.006),ax(.074,sd*l,b+.012)],.0050,8 if X else 5,.0075)
     lathe('stcol',[(.0135,0.),(.0135,-.0140),(.0105,-.0170),(0.,-.0170)],CH,ax(.135,-.052,-.018),'x',14 if X else 8)
