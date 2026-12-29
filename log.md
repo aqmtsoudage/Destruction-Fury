@@ -8010,3 +8010,9 @@ Claude Code · `refonte/mx-habitacle-moteur` · suite de « Contrôles sur l'arb
 - **`habitacle_ck.py`** : pièces `chf_R_D` depuis `S['ckn']`. **`blend_cars.py` (`mx_habitacle`)** : `S['ckn']`, chiffres 0 à 9 dans `MX_SEG`, deux lignes fixes retirées de l'écran. `mx` réexporté : 49 167 et 162 561 triangles.
 - **Non retenu.** `cutPan` (découpe des portières `lat` limitée à la peinture) : 17 véhicules passent par ce code et ont des faces `btrim`, le modifier risquait de les casser ; `mx` reste corrigé par ses fiches.
 - **Vérifié.** Vitesse affichée égale à la vitesse demandée (0 à 130 km/h) dans les deux jeux ; `g1` et `tw` : aucune pièce en plus (Web) ; `mains_web.js` en cockpit : OK. Série complète des bancs en cours, résultat à consigner.
+
+## 29 décembre 2026 — Vitesse chiffrée : série complète des bancs
+
+Claude Code · `refonte/mx-habitacle-moteur` · journal seul
+
+- `mx`, toute la série (étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK. `mains` de `g1` et `tw`, Web et Godot : OK.
