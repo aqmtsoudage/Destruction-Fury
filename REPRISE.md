@@ -1,3 +1,22 @@
+# La Baronne (w2) : coque étanche, moteur, intérieur et vue cockpit · claude/pensive-mayer-jjvqef
+
+## État livré · `w2` seul, Web et Godot
+
+29 décembre 2026. Standard 51 943 triangles, xHigh 120 709. Règles et sources : guides/w2.md ; mesures et essais dans log.md.
+
+- Ouvert : `enfoncement_web.js` en xHigh (flanc 22 cm pour 20, arrière 20,1 % pour 20), banc commun ; temps d'image Standard + 18 % en rendu logiciel ; essai sur iPhone et carte graphique réels.
+- Git : PR 291, fusion demandée par le propriétaire le 29 décembre 2026.
+- Prochaine action : essai du propriétaire sur la version publiée.
+
+# Savane (rv) : coque étanche, V8, habitacle et vue cockpit · claude/loving-meitner-9hygpv
+
+## État livré · Web et Godot, de Low à PC
+
+29 décembre 2026. Mesures, sources et limites dans guides/rv.md ; essais dans log.md.
+
+- Ouvert : temps d'image sur carte graphique réelle et iPhone.
+- Git : PR 287, fusion demandée par le propriétaire le 29 décembre 2026.
+- Prochaine action : essai du propriétaire sur la version publiée.
 # La Turinoise (d1) : habitacle étanche, moteur, intérieur · claude/intelligent-hypatia-x4uf2y
 
 ## État livré · `d1` seul, Web et Godot
