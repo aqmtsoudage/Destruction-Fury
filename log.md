@@ -7487,6 +7487,33 @@ Claude Code · `claude/focused-ramanujan-0gaug6` · base [90e73d1](https://githu
 - **Limites** — Code commun, non modifié : vitre et joint d'une porte arrachée restent en place ; jambes du pilote en vue cockpit, ressorts et longerons vus roues retirées. Détail dans [guides/x4.md](guides/x4.md). Aucun essai sur téléphone, Mac ou carte graphique réels, ni en multijoueur.
 - **État et reprise** : [PR 281](https://github.com/aqmtsoudage/Destruction-Fury/pull/281), fusion demandée par le propriétaire. Six chocs `web_test.js` rejoués sur le modèle final, Standard et xHigh : OK. Prochaine action : essai sur téléphone et carte graphique réels.
 
+## 28 décembre 2026 — Paquebot (sd) · Coque étanche, V8 à compresseur modelé, habitacle et vue cockpit de la Challenger
+
+Claude Code · `claude/upbeat-mayer-cjt1vo` · base `61a52a36` (PR 277), puis `main` `a5fdfb2b` (PR 278 à 280) intégrée · Web et Godot, `sd` seulement · suite de « Paquebot (sd) · Caisse en surface continue » du 22 décembre
+
+- **Avant.** Pas de coque : banc d'étanchéité refusé (« coque non modelée ») ; contrôle contourné, 951 à 983 ‰ des rayons partis de l'habitacle sortaient en Standard (tirage 4242, cinq états). Moteur commun du jeu, habitacle de 1 052 triangles, vue cockpit de la famille, 57 objets et 29 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, fin du bloc `SD` (nouveau) : `SdChamp`, `sd_mats`, `sd_coque`, `sd_demibloc`, `sd_cadres`, `sd_coffre`, `sd_porte`, `sd_volet`, `sd_moteur`, `sd_garnitures`, `sd_sellerie`, `sd_dash`, `sd_volant`, `sd_console`, `sd_divers`, `sd_pilote`, `sd_habitacle`, `sd_caches`, `sd_capar`, `sd_enveloppe`, `SD_LID`, `SD_LAT` ; rôles dans [guides/sd.md](guides/sd.md). Fiche `sd` : `tient`, `fixe`, `capot`, `hcb`, `hcr`, `lid`, `lat`, `tab`, `aonu`, `hidao`, `hidfix`, `intv`, `interieur`, `fusmat`. `SdSkin.NT` : caisse Standard allégée (14 000 → 5 300) pour payer la structure. `export` : `tz` non écrit quand la fiche a `lid` ; `rc` et `w2`, seuls autres véhicules de cette ligne, n'en ont pas.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `sd`. **[docs/index.html](docs/index.html)** (`TYPES.sd`, `hab:1`) et **[vehicle_types.gd](scripts/data/vehicle_types.gd)** (`"hab": true`). Aucune autre ligne de code commun ; aucune donnée de conduite, de dégâts ou de son changée.
+- **Guides** : `guides/sd.md` (nouveau) ; limites de triangles et tolérances dans `vehicules.md` et `vehicule-de-reference.md`, à la demande du propriétaire.
+- **Budget** — Standard 49 947 → 49 795 triangles, xHigh 107 920 → 148 518 ; 24 matières, 54 objets, `WHEELCLASH` 0 dans les deux qualités.
+- **Contrôles chiffrés déjà passés** — étanchéité 78 essais sur 78 ; détail dans l'entrée suivante.
+- **Reprise après la première image** — trois défauts invisibles aux chiffres. Couvercle de coffre parti : la tôle s'enfonçait dans le coffre au lieu d'être percée (aucun groupe `trunkin`), et les feux partaient avec lui (`SD_LID` allait jusqu'au rebord de bouclier). Porte partie : la baguette sous la vitre restait en l'air. Ressort de suspension commun à travers la paroi arrière. Corrigés dans `sd_caches` (`trunkin`, matière « trim.bande », fond des passages, flancs de banquette), `sd_coffre`, `sd_coque`, `SD_LID` et la fiche (`tient`, `fusmat`).
+
+## 29 décembre 2026 — Paquebot (sd) · Corrections de la relecture indépendante et validation complète
+
+Claude Code · `claude/upbeat-mayer-cjt1vo` · base `61a52a36`, `main` `558bb5a4` intégrée · Web et Godot, `sd` seulement · suite de l'entrée « Coque étanche » du 28 décembre
+
+- **Avant.** La relecture a trouvé : un jour sous la bande noire de lunette, coffre ouvert ; des pointes de peinture au pied de montant et en bas de porte ; des tuyaux finissant dans le vide ; un cache de façade plat et trop court ; un tablier peint ; une planche de bord faite de plaques séparées.
+- **[blend_cars.py](tools/blender/blend_cars.py)** — `sd_coque`, `sd_coffre` : retours noirs sous la lunette, seuil noir, deux tôles prolongées sous l'aile (jour de 0,06 ‰). `sd_bande` : bande de recouvrement élargie au pied de montant. `sd_demibloc` : tour d'amortisseur dégagée du ressort commun. `sd_moteur` : auvent, cache galbé d'une aile à l'autre, tuyaux raccordés. `sd_dash`, `sd_console` : bandeau graphite, climatisation en haut de console. `SD_LAT` : porte découpée 2 cm plus bas.
+- **[habitacle_ck.py](tools/blender/habitacle_ck.py)** : matière `sd_graph` dans la fiche `sd`.
+- **Essai corrigé** — le cache galbé, d'abord dans `moteur`, faisait échouer `enfoncement.tscn` (« tôle dans le bloc », -2 cm). Rangé dans `coque`, il plie avec la tôle : 2 cm de jeu.
+- **Dernière retouche** — cache lissé et relevé de 4 mm (`sd_moteur`) : `enfoncement` Web et Godot, `crush_box`, croisements et étanchéité avant (quatre états, deux tirages) rejoués, OK.
+- **Fiches du menu** refaites (`docs/fiches/sd*.webp`, `assets/ui/fiches/sd*.res`).
+- **Budget** — Standard 49 999 triangles, xHigh 148 869 ; 25 matières, 55 objets ; tolérances et réserve non utilisées.
+- **Validation sur la version livrée** — étanchéité 78 essais sur 78, `WHEELCLASH` 0, VIDE 0, bancs Web et Godot de [guides/sd.md](guides/sd.md) OK. Seul refus : `enfoncement_web.js q=3`, flanc 9 cm pour 8, identique sur la révision de départ. `miroirs_web.js q=3` : captures faites avec un délai allongé (rendu logiciel). Moteur : aucun croisement avec le capot, la face avant ni la caisse. Silhouettes inchangées.
+- **Fusion de `main` (PR 286 à 295)** — deux côtés gardés ; `sd` réexporté, les 57 autres entrées de `vehicles_meta.gd` identiques à `main`. Fiche `sd` de `habitacle_ck.py` : clé `meplat`, la vue cockpit a maintenant le méplat du volant réel. Chaîne complète rejouée sur le résultat : étanchéité 78 sur 78, tous les bancs Web et Godot OK, `enfoncement_web.js q=3` compris (banc revu dans `main`).
+- **Non vérifié** : carte graphique, iPhone et Mac réels ; temps d'image non remesuré après ces retouches.
+
 ## 28 décembre 2026 — Rapace (x3) : coque étanche, moteur, habitacle propre et vue cockpit
 
 Claude Code · `claude/x3-etancheite-moteur-interieur` · base [90e73d1](https://github.com/aqmtsoudage/Destruction-Fury/commit/90e73d1) · Web et Godot · suite des PR 182 et 213
