@@ -7687,3 +7687,13 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = `main` avec la PR 285 �
 - **Vérifié sur `rm`, Standard.** Mêmes nombres dans les deux jeux : 369 triangles de plastique et 152 de chrome par porte avant, 332 et 107 par porte arrière ; 82 restent sur la caisse (joint).
 - **Après fusion de `main`.** `lots` Web et Godot, `mains_web.js`, `web_test.js` q1 (`arrach`, `cote`, `VIDE` 0), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `etancheite_web.js`, 13 états, Standard et xHigh, un tirage : 0 écart.
 
+
+## 29 décembre 2026 — Effe-560 (tw) · Coque étanche, moteur, intérieur et vue cockpit : premier état
+
+Claude Code · `feat/tw-etancheite-moteur-interieur` · base `7ca8e0e0` · Web et Godot · suite de la refonte de `tw` (PR 241)
+
+- **Avant** — aucune coque modelée : étanchéité en échec sur les 13 états, deux qualités et trois tirages (neuf 0,07 à 0,25 ‰ dedans, 7 à 8 ‰ dehors ; épave jusqu'à 0,70 et 15 ‰). Moteur commun du jeu, 0 triangle propre. Habitacle de 2 974 et 11 506 triangles, poste de conduite commun.
+- **`tools/blender/blend_cars.py`, bloc TW** — `tw_ouvrants`, `tw_mur`, `tw_etanche`, `tw_anneau`, `tw_capotd` : coque de cabine, joints et cadres des ouvrants, dessous de capot. `tw_moteur` : V8 diesel et ses organes. `tw_garnissage`, `tw_portes`, `tw_planche`, `tw_volantm`, `tw_sieges`, `tw_pilote` : habitacle, à la place de `tw_habitacle`.
+- **`tools/blender/habitacle_ck.py`** — fiche `tw` ; clés `roue='truck'` (grande jante du kit camion) et `colonne=1` (levier au volant pris dans la colonne, `du_volant`). Les autres fiches ne changent pas de résultat.
+- **`docs/index.html` et `scripts/data/vehicle_types.gd`** — clé `hab` de `tw`, rien d'autre.
+- **Reste** — bancs complets sur la base fusionnée, images finales, relecture indépendante, guide et fiches du menu.
