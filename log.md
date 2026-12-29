@@ -7197,6 +7197,27 @@ Claude Code · `claude/tender-turing-fzsdmw` · documentation seulement · suite
 - **Non vérifié** — iPhone, Mac, carte graphique réelle, export web de Godot, multijoueur ; coût dans Godot non mesuré.
 - **Fusion demandée par le propriétaire** — `main` intégré ([45a90d5](https://github.com/aqmtsoudage/Destruction-Fury/commit/45a90d5), PR 275), conflits dans `log.md` et `REPRISE.md` seulement, les deux côtés gardés. Rejoués sur le résultat, Standard, sans erreur : `mains_web.js` et `mains.gd` (`ht`, `g1`, `tr`, comparés ; `partie` sur `ht` et `g1`), `cockpit_fit` (`ht`, `x4`, `tr`, `g1`, `o6`), `miroirs_web.js` (`g1`), `lots_web.js` (`x4`, `g1`, 0 écart), `enfoncement_web.js` et `enfoncement.gd` (`g1`, `x4`, `ht`).
 
+## 28 décembre 2026 — Zouzouki Jimmi (ji) · Coque étanche, moteur R06A, habitacle propre et vue cockpit (point d'étape)
+
+Claude Code · `claude/bold-heisenberg-zujdr0` · base [90e73d1](https://github.com/aqmtsoudage/Destruction-Fury/commit/90e73d1) (`main`) · Web et Godot · suite de l'entrée « Zouzouki Jimmi (ji) · Modèle sous les limites de poids » ; méthode de `g1`
+
+- **Demande du propriétaire.** Aucun jour entre l'habitacle et l'extérieur, neuf ou accidenté ; le vrai moteur au bon endroit ; l'intérieur propre au modèle, jusqu'à la vue cockpit ; xHigh porté à 200 000 triangles (150 000 visés).
+- **Avant.** Pas de coque : le banc d'étanchéité refusait le véhicule, et une version du banc sans ce refus comptait 743 à 865 rayons perdus sur mille en Standard, 12 à 23 en xHigh, dans les treize états. Moteur commun, sièges et bloc de planche simples, poste de conduite commun à gauche alors que le modèle réel est à droite.
+- **`tools/blender/blend_cars.py`** — `ji_habitacle` refait et découpé : `ji_fl`, `ji_to`, `ji_fa`, `ji_arche`, `ji_bride`, `ji_porte`, `ji_coque`, `ji_demibloc`, `ji_volets`, `ji_capot`, `ji_moteur`, `ji_garnitures`, `ji_sieges`, `ji_planche`, `ji_volant`, `ji_console`, `ji_divers`, `ji_pilote`, `ji_interieur` ; `ji_allege`, `JI_TOL` et `ji_caches` (Standard) ; fiche `ji` (`tient`, `tab`, `capot`, `gate`, `lat`, `intv`, `fusmat`, `hidfix`) ; `ji_x` : pied de rétroviseur arrêté dans l'épaisseur de la porte. Aucune fonction commune modifiée.
+- **`tools/blender/habitacle_ck.py`** — fiche `ji` de `FICHES`. **`docs/index.html`** (`TYPES.ji`) et **`scripts/data/vehicle_types.gd`** (`ji`) — clés `rhd` et `hab` seulement.
+- **Données** — paquets et modèles `ji` des deux jeux, `hab_ji`, `vehicles_meta.gd` (seule l'entrée `ji` change). Les paquets des 57 autres véhicules sont identiques.
+- **Guides** — `guides/ji.md` (nouveau), `vehicules.md` et `vehicule-de-reference.md` : limite xHigh, apports de `ji`.
+- **Moteur** — R06A turbo, trois cylindres 658 cm³ en long, d'après [Car Watch](https://car.watch.impress.co.jp/docs/news/1131616.html) et [Motor Fan](https://motor-fan.jp/article/1263739/). Les données de jeu correspondent, rien n'est changé.
+
+  | | Standard avant | après | xHigh avant | après | Limite |
+  |---|---:|---:|---:|---:|---:|
+  | Triangles | 49 805 | 49 956 | 138 642 | 171 310 | 50 000 / 200 000 |
+  | Objets | 54 | 55 | 55 | 55 | 55 |
+  | Matières | 24 | 25 | 25 | 25 | 25 |
+  | DFV gzip (octets) | 481 324 | 529 600 | 1 231 624 | 1 559 258 | |
+
+- **Essais corrigés** — Joints de vitre à une face (8 à 13 ‰ de rayons perdus à eux seuls) ; leur envers posé trop près de la peau (0,1 à 0,4 ‰) ; pied de rétroviseur visible de l'intérieur ; plancher et pied de montant sans face extérieure (0,06 à 0,10 ‰ sans les ailes) ; branches du volant trop larges, traversées par les doigts.
+
 ## 28 décembre 2026 — Fusée (rc) : habitacle fermé et moteur à plat complété
 
 Claude Code · `claude/zealous-johnson-8xwgvh` · base `45a90d5f` · données de `rc` seul, Web et Godot, aucun code commun modifié · demande du propriétaire : aucun trou entre l'habitacle et l'extérieur, et le moteur du vrai véhicule. Suite de « Enfoncement réduit, bloc moteur et longerons rigides ».
@@ -7257,6 +7278,32 @@ Claude Code · `claude/intelligent-hypatia-x4uf2y` · base `90e73d18` · `d1` se
 - **`g1` réexporté** avec le script modifié : géométrie identique.
 - **`main` intégré** (`61a52a36`, PR 277, puis `a5fdfb2b`, PR 278 à 280), conflits dans les textes et la table des fiches, les deux côtés gardés. `chassis_web.js` sur `d1`, Standard et xHigh : 0 écart avec la hauteur déjà en place.
 
+## 28 décembre 2026 — Zouzouki Jimmi (ji) · Relecture indépendante, corrections et contrôles finaux
+
+Claude Code · `claude/bold-heisenberg-zujdr0` · base [f363f74](https://github.com/aqmtsoudage/Destruction-Fury/commit/f363f746), `main` intégré ([61a52a3](https://github.com/aqmtsoudage/Destruction-Fury/commit/61a52a36), PR 277, conflit dans `log.md` seulement) · Web et Godot · suite et fin de l'entrée « Coque étanche, moteur R06A, habitacle propre et vue cockpit (point d'étape) »
+
+- **Avant.** Hayon arraché, la roue de secours restait suspendue. Un relecteur qui n'avait pas fait le travail a trouvé en plus : dents noires au bord avant du compartiment, écran central gris-brun, bagues d'aérateur argentées, cadrans kaki, plénum trop court, bouchon d'huile absent, tablier sans isolant, ceintures arrière absentes, dos de banquette lisse, deux erreurs dans `guides/ji.md`. En vue cockpit, le cadre de porte dépassait la garniture du montant.
+- **`tools/blender/blend_cars.py`** — fiche `ji` : `spare` et `sparec` dans `tient` (ouvrant `trunk`), `hcb` 1,045 → 1,0512 (la découpe du capot mordait sur la lèvre fixe), `fusmat` ; `ji_coque` (isolant noir du tablier) ; `ji_demibloc` (traverse suivie en neuf points) ; `ji_moteur` (plénum jusqu'au vase de lave-glace, bouchon d'huile, boîtier d'échangeur, serrure) ; `ji_garnitures` (montant et bord du ciel) ; `ji_sieges` (appuie-tête, dos losangé, ceintures arrière en xHigh) ; `ji_ecr` (nouveau), `ji_planche` (dalle noire, tuiles verte et orange, cadrans gris, barre de droite alignée) ; `ji_console` (second porte-gobelet en xHigh) ; `ji_divers` (plafonnier clair) ; `JI_TOL` (moteur 3,4 mm, sièges 3,1 mm). Aucune fonction commune modifiée.
+- **Conduite à gauche**, demandée par le propriétaire pendant ce travail ; le modèle réel n'existe qu'à droite. `JI_YD`, `JI_KP` (nouveau) et `JI_VOL` ; `ji_planche`, `ji_garnitures`, `ji_console` (pédales, frein à main), `ji_moteur` (servofrein à gauche, bloc hydraulique à droite, tubes, faisceau) ; `rhd` retiré de `TYPES.ji` dans `docs/index.html` et `scripts/data/vehicle_types.gd` ; centre du volant de la fiche `ji` de `habitacle_ck.py`. Remplace la conduite à droite de l'entrée précédente.
+- **`tools/blender/habitacle_ck.py`** — matières de la fiche `ji`. **Données** : paquets, modèles, `hab_ji`, fiches du menu et entrée `ji` de `vehicles_meta.gd` refaits ; les 57 autres entrées et paquets sont ceux de `main`.
+- **Guides** — `guides/ji.md` (chiffres, pièges, erreurs corrigées), `vehicule-de-reference.md` (deux apports de plus).
+
+  | | Standard avant le chantier | final | xHigh avant | final | Limite |
+  |---|---:|---:|---:|---:|---:|
+  | Triangles | 49 805 | 49 987 | 138 642 | 172 132 | 50 000 / 200 000 |
+  | Objets | 54 | 55 | 55 | 55 | 55 |
+  | Matières | 24 | 25 | 25 | 25 | 25 |
+  | DFV gzip (octets) | 481 324 | 529 895 | 1 231 624 | 1 565 290 | |
+  | Décompression médiane | 3,2 ms | 3,5 ms | 6,8 ms | 9,3 ms | |
+  | Temps d'image, sept exemplaires et `g1` | 616 ms | 630 ms | 1 964 ms | 1 961 ms | + 10 % |
+
+- **Temps** — Processeur seul (quatre cœurs, sans carte graphique), 640 × 360, Stade ; moyennes de deux passages de 24 images en Standard, trois de 16 en xHigh ; en xHigh, les médianes vont de 1 880 à 1 951 ms (+ 4 %). Mesurés avant les retouches de cette entrée (822 triangles de plus en xHigh, 31 en Standard). Le fichier xHigh n'est chargé que sur ordinateur (`vehTry`, `XQ&&!MOB`).
+- **Contrôles sur le modèle final, `ji`** — `etancheite_web.js`, 160 000 rayons, treize états, Standard et xHigh, graines 4242, 1111, 7777 : 0 écart. `enfoncement_web.js` et `enfoncement.tscn`, `mains_web.js` et `pilote_web.js` (Low à xHigh), `mains.gd`, `pilote.gd`, `miroirs.gd` et `miroirs_web.js` (Standard, xHigh), `cockpit_fit`, `cockpit_match`, `crush_box`, `fury_kits`, `wheel_damage`, `roof_crush`, `echappement` et `lots` (deux jeux), `chassis_web.js` : OK. `web_test.js` et `damage_test.tscn`, Low à xHigh : `VIDE` 0. `WHEELCLASH` 0. `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK. Surfaces superposées à moins de 0,4 mm : 5 croisements ponctuels sur 2 970 rayons, aucune plage. Bancs lancés avant la fusion de `main` (PR 278 à 280). Rejoués après, OK : `enfoncement_web.js`, `pilote_web.js` (Standard), contrôles de paquets.
+- **`miroirs_web.js` en xHigh** — le délai de chargement de 45 s du banc est trop court sans carte graphique : lancé depuis une copie à 300 s, mêmes critères.
+- **Défauts du code commun, non corrigés** — `glassDrop` (`docs/index.html`) et son équivalent dans `car_damage.gd` (`var z := 2.0 if p["lo"].has("gate") else 1.0`) : une porte arrachée laisse les éclats de sa vitre suspendus dans le vide ; correction proposée : passer la vitre à l'état 2 (disparue) aussi pour `door`. `enfoncement.tscn` sans affichage : erreurs de script `bulb_pop` et `add_debris` (`Fx` absent du banc), sans effet sur le résultat.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, export web de Godot, multijoueur ; scintillement en mouvement jugé par le calcul seulement.
+- **Passation** — PR en brouillon vers `main`, fusion demandée ensuite par le propriétaire (PR 284). Rien en cours. Après toute retouche de l'habitacle, refaire `hab_ji`.
+
 ## 28 décembre 2026 — La Tranchante (hc) : habitacle fermé et moteur K20C1 modelé
 
 Claude Code · `claude/stoic-bell-tvwoqt` · base `45a90d5f` (PR 275) · Web et Godot · demande du propriétaire : aucun trou entre l'habitacle et l'extérieur, voiture neuve ou détruite, et le vrai moteur au bon endroit. Suite de l'entrée de livraison de `hc` (PR 261) et de « Enfoncement réduit, bloc moteur et longerons rigides ».
@@ -7316,6 +7363,18 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `90e73d18`, puis `main` `61
 - **Non vérifié** : iPhone et carte graphique réels ; scintillement en mouvement (seul un calcul des faces confondues a été fait).
 - **État et reprise** : PR 280, fusion demandée par le propriétaire. `main` (PR 278 et 279) intégrée : `pilote`, `chassis_web`, paquets et `veh_mur.py --check` rejoués, OK. Prochaine action : essai du propriétaire sur la version publiée.
 
+## 28 décembre 2026 — Dégâts : vitres et cadres suspendus après une porte arrachée (tous véhicules)
+
+Claude Code · `claude/bold-heisenberg-zujdr0` · base `74a9844b` · suite du défaut signalé dans l'entrée Zouzouki Jimmi (ji) · Web et Godot
+
+- **Avant** — Porte arrachée, les éclats de sa vitre restaient en l'air sur `ji` et `rd`, seuls des 58 véhicules dont la porte emporte la vitre. Sur `rd`, le joint de la vitre arrière restait aussi, et tout ce qui est déclaré « porte » était rattaché à une seule des deux portes du côté : la première sur le web, la dernière sous Godot.
+- **[docs/index.html](docs/index.html)** — `panTakes` (nouvelle) dit si l'ouvrant contient toute la vitre ; `glassDrop` la fait alors disparaître sans reste ; `supCalc` rattache à la porte le joint d'un seul tenant qui fait le tour de cette vitre ; `supOwn` partage les pièces entre les portes d'un même côté selon la longueur.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** — Mêmes règles : `_takes_pane`, `_sup_seal`, `_sup_abreast` (nouvelles), `_glass_drop`, `_sup_own`, appel dans `_sup_build`.
+- **tools/regression/vitres_portes.js, .gd, .tscn** (nouveaux) — Chaque ouvrant latéral arraché à son tour ; le web cherche par rayons la tôle et les garnitures restées autour de la vitre, Godot compare ses états à ceux du web.
+- **Essai annulé** — Marquer le verre comme appartenant à la porte dans la grille des appuis : un morceau du toit de `rd` partait avec la porte avant.
+- **Contrôles** — `vitres_portes` Standard et xHigh : 58 véhicules, 0 écart, états identiques dans les deux jeux (avec `main` à `a5fdfb2b`). En Standard : `enfoncement_web.js` (`rd`, `ji`, `g1`), `pilote_web.js`, `lots_web.js`, `lots.tscn` (`rd`, `ji`) : 0 écart. Étanchéité de `rd` en Standard, états cote, nu, epave et neuf, 60 000 rayons : 0 écart avant et après (cote, dedans 0,00 → 0,03 ‰). Captures des deux jeux regardées. Rejoués après la fusion de `main` (PR 281 et 282, `x4` et `ht`) : `vitres_portes` sur les 58, Standard et xHigh, deux jeux, 0 écart ; `enfoncement_web.js` et `pilote_web.js` Standard (`rd`, `ji`, `ht`, `x4`), contrôles de paquets : OK. `lots_web.js` xHigh, un état sur neuf en écart pour `rd`, avec la correction comme sur `main` ; `ji` à 4 points pour 3 admis dans un passage, 0 écart dans le suivant.
+- **Limites** — Aucun changement d'équilibre ni de modèle. Le toit noir de `rd` perd toujours une bande au-dessus de la porte arrière quand elle part : défaut antérieur, non corrigé. Non vérifié : iPhone, Mac, carte graphique réelle, export web de Godot, multijoueur.
+
 ## 28 décembre 2026 — Puce (ht) : habitacle fermé, V6 modelé, intérieur et vue cockpit propres au modèle
 
 Claude Code · `claude/upbeat-knuth-sxjerx` · base `986580e` intégré · données de `ht`, Web et Godot · demande du propriétaire : aucun trou entre l'habitacle et l'extérieur, vrai moteur, vrai intérieur, plafond xHigh à 200 000. Méthode de `g1` (« La Gouaille »). Fait suite au « Châssis commun tenu sous le plancher », dont l'entrée `ht` n'a plus d'objet.
@@ -7337,3 +7396,25 @@ Claude Code · `claude/upbeat-knuth-sxjerx` · base `986580e` intégré · donn�
 - **Non vérifié** : `damage_test.tscn` et `lots.tscn` Godot avec affichage au-delà de Low (trop lents en rendu logiciel) ; scintillement en mouvement (mesuré seulement : 8 points superposés sur 40 000, 11 avant) ; iPhone, Mac, carte graphique réels.
 - **Fusion de `main` (PR 279 et 280)** : `ht` et `sp` gardées toutes deux dans `UBOWN`, `OWN_UNDER`, `habitacle_ck.py` et la consigne de référence. Réexport de `ht` avec l'outil fusionné : mêmes triangles en Standard (comparés un à un), mêmes nombres et métadonnées en xHigh, WHEELCLASH 0 ; `web_test.js` xHigh gros choc sur `ht` et `sp`, contrôles des paquets et `veh_mur.py --check` : OK. Autres bancs non rejoués après la fusion.
 - **Reprise** : pull request en brouillon, non fusionnée. Prochaine action : essai en jeu par le propriétaire.
+
+## 28 décembre 2026 — Land Croiseur 67 (x4) : coque étanche, moteur 1GD-FTV, intérieur de l'AX, vue cockpit
+
+Claude Code · `claude/focused-ramanujan-0gaug6` · base [90e73d1](https://github.com/aqmtsoudage/Destruction-Fury/commit/90e73d18) · Web et Godot · suite de la [PR 208](https://github.com/aqmtsoudage/Destruction-Fury/pull/208)
+
+- **Avant.** Aucune coque (`etancheite_web.js` : « coque non modelée »), moteur commun, habitacle sommaire (920 triangles en Standard, 9 920 en xHigh), vitres opaques en Standard, poste de conduite commun, portes et battants arrière sans contour propre. 32 063 et 123 995 triangles.
+- **`tools/blender/blend_cars.py`** — bloc `X4-COQUE` / `FIN-X4` appelé par `x4_habitacle` : `x4_coque`, `x4_linteaux`, `x4_doublure`, `x4_joints`, `x4_garnitures`, `x4_capot`, `x4_moteur`, `x4_planche`, `x4_volant`, `x4_console`, `x4_sieges`, `x4_divers`, `x4_pilote`, `x4_arches`. Fiche `x4` : `tient`, `lat`, `pan`, `capot`, `tab`, `intv`, `hcb`, `hidao`, `aonu`, `fusmat` complété pour tenir 55 groupes et 25 matières. Rien d'autre n'est modifié.
+- **`tools/blender/habitacle_ck.py`** — fiche `x4` ; `hab_x4.glb` (assets, docs) ; clé `hab` dans `docs/index.html` (`TYPES.x4`) et `scripts/data/vehicle_types.gd`. Paquets, .glb et métadonnées : seul `x4` change.
+- **Triangles** — 45 487 en Standard, 158 845 en xHigh, 55 groupes, 25 matières. Au-delà des 150 000 visés : 8 845, pris par le moteur (13 434) et l'habitacle (33 564 avec garnitures et pilote). Limite xHigh des guides portée à 200 000 (demande du propriétaire).
+- **Choix** — Portes et battants coupés à la ceinture : le code commun ne fait partir la vitre qu'avec un `gate`, un contour de porte entière laissait vitre et joint en l'air. Doublures des battants rattachées à leur battant ; roue de secours tenue par un support aux sommets serrés, elle part avec lui.
+- **Défauts trouvés et corrigés** — Fentes entre garnitures et joints de vitre (envers des encadrements ajoutés) ; marche du plancher ; branches du volant dans les gants ; sièges avant 23 cm trop reculés, pilote loin de son dossier ; six durites sans extrémité ; moquette et tapis confondus avec le plancher (scintillement).
+- **Vu seulement à l'image** — Cadre et doublure de la porte arrière dépassaient dans le passage de roue, roue partie : le banc n'a pas cet état. Repris par `x4_arches`, contrôlé avec un état « roues » ajouté à une copie du banc hors dépôt.
+- **Contrôle `vide` de Godot, défaut du banc** — `_vide_scan` (`damage_test.gd`) ajoute ses triangles à une copie (`as PackedInt32Array`) : aucun morceau n'est rattaché, et toute pièce dévoilée pendant l'essai est signalée, ici `cache_bay`. Copie corrigée du banc : 0 morceau en Low, Standard et xHigh. Correction proposée dans le guide, non faite (code commun).
+- **Essai à ne pas répéter** — Une facette retournée exactement au même plan que l'originale fait disparaître les deux aux yeux du banc : la rentrer de 1,5 mm.
+- **Tests, Web** — `mains_web.js` et `miroirs_web.js` Standard et xHigh, `mains_web.js` Low, `pilote_web.js`, `lots_web.js`, `echappement_web.js` : OK. `web_test.js`, Low à xHigh, six chocs : VIDE 0. `enfoncement_web.js` : OK en Low et Standard ; en xHigh le flanc plie de 9 et 22 cm pour 8 et 20 admis, comme avant, et comme `g1` et `rd`. En xHigh, `mains` et `miroirs` ont demandé un délai de chargement allongé (rendu logiciel).
+- **Tests, Godot** — `cockpit_fit`, `cockpit_match`, `pilote`, `miroirs`, `mains`, `crush_box`, `roof_crush`, `echappement`, `lots`, `enfoncement` : OK, 0 erreur de script.
+- **Tests, paquets** — `WHEELCLASH` 0 dans les deux qualités ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK. Silhouettes fermées : recouvrement d'au moins 99,998 % avec la version précédente.
+- **Étanchéité** — `etancheite_web.js`, 160 000 rayons, 13 états, tirages 4242, 1111 et 7777, Standard et xHigh. Première série : un seul écart, un rayon « percé » capot retiré (habillage du montant 1 mm devant l'encadrement du pare-brise). Corrigé, série entière relancée sur le modèle final : 0 écart sur les 13 états, trois tirages, deux qualités. Battants partis et roues retirées, sur une copie du banc hors dépôt : 0 écart aussi. Seule la pièce cachée `bay` a bougé ensuite ; neuf, roues, hayon et tout retiré relancés : OK. Tableau dans [guides/x4.md](guides/x4.md).
+- **Coût**, huit `x4` dans le champ, Parking, web, rendu logiciel, quatre cœurs, deux séries en alternance — xHigh 2 830 → 2 919 ms (+3 %) ; Standard 896 → 1 000 ms (+12 %, habitacle visible par les vitres). Chargement jusqu'à la partie inchangé (37 à 41 s → 35 à 37 s en xHigh). Paquets : 266 → 420 Ko et 870 → 1 214 Ko, plus 525 Ko pour la vue cockpit.
+- **Relecture indépendante** — Deux passages ; au second, rien de bloquant. Durites et combiné contestés, vérifiés par la géométrie et par [cobby.jp](https://cobby.jp/landcruiser70-interior.html) (vitesse au centre, compte-tours à gauche, écran à droite) : conservés.
+- **Limites** — Code commun, non modifié : vitre et joint d'une porte arrachée restent en place ; jambes du pilote en vue cockpit, ressorts et longerons vus roues retirées. Détail dans [guides/x4.md](guides/x4.md). Aucun essai sur téléphone, Mac ou carte graphique réels, ni en multijoueur.
+- **État et reprise** : [PR 281](https://github.com/aqmtsoudage/Destruction-Fury/pull/281), fusion demandée par le propriétaire. Six chocs `web_test.js` rejoués sur le modèle final, Standard et xHigh : OK. Prochaine action : essai sur téléphone et carte graphique réels.

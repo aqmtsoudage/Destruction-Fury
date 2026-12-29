@@ -234,6 +234,11 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `d1` | Tôle interrogée par rayons (`D1Peau`) : la coque se pose sur la peau finie, sans recopier sa loi de forme | caisse sans fonction de surface |
 | `d1` | Lèvre de joint croisée avec la jupe du hayon (`d1_coque`, `d1_volet`) : une fente droite de 4 mm laisse passer un rayon rasant dans l'angle | jour dans l'angle d'un ouvrant |
 | `d1` | Matières `helmet` et `suit` réservées au pilote : une marque de cadran dans l'une d'elles déplace la tête et les mains en jeu (`pilFit`) | combiné modelé |
+| `ji` (Zouzouki Jimmi) | Envers des joints de vitre (fin de `ji_volets`) : un joint à une seule face est un trou vu de l'habitacle, même sur une coque étanche. Bande à 5 mm sous la peau, 17 mm sur la vitre, rangée avec l'ouvrant qui la porte | toute caisse à vitres creusées, avec `mur` et `tient` |
+| `ji` | Dessous de plancher et face extérieure du pied de montant avant : sans l'aile, une face tournée vers l'habitacle ne ferme rien de dehors | ailes amovibles |
+| `ji` | `ji_allege` avec `JI_TOL` : en Standard, chaque pièce rapportée perd les triangles qui ne changent pas sa forme, écart de surface mesuré dans les deux sens. Caisse, verre, coque et doublures exclus. Ici 64 300 triangles ramenés à moins de 50 000, caisse identique | budget Standard plein après ajout du moteur et de l'habitacle |
+| `ji` | Pièce portée par un ouvrant (roue de secours du hayon) déclarée dans `tient` avec son ouvrant : elle part avec lui au lieu de rester suspendue | roue de secours, échelle ou porte-bagages de hayon |
+| `ji` | `hcb` relevé au niveau du joint dessiné : plus bas, la découpe du capot mord sur la lèvre fixe et son bord se déchiquette | capot à retombée avant |
 | `rd` (Baroudeur) | Toit et montants noirs tenus par les ouvrants (`rd_tole`) : `cutPan` ne découpe que la peinture. Le cadre noir devient une pièce à clé (`trim.cadre`, `trim.volet`), doublée d'une peau peinte cachée 4 mm dessous, que la porte ou le hayon emporte | bandeau de vitres, montants ou toit d'une autre couleur que la caisse |
 | `rd` | `mur` déclaré par le modèle (`rd_mur`) : `veh_mur.py` et `murOf` ne mesurent que la peinture, les vitres et la benne, donc pas un toit noir, et le pilote le traversait au tonneau | toit noir |
 | `rd` | Habitacle rattaché à la caisse : `tient` reçoit `dash`, `seat`, `stw`, `stcol`, `drv` et `helm` vers `int` sans ouvrant, et la planche a des sections serrées, à plus de 2 cm des garnitures. Sinon le jeu devine par contact et la planche part avec les portes. À contrôler portes retirées | habitacle modelé avec des garnitures de porte |
@@ -255,6 +260,8 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `sp` | Parois à deux faces écartées de 0,6 mm (`sp_envers`) au lieu de `deux` : deux faces confondues trompent le banc d'étanchéité | coque contrôlée par `etancheite_web.js` |
 | `sp` | Moteur central : `mur` à 0 dans la baie, derrière la cloison des sièges | moteur central ou arrière |
 | `d1` | Garniture de porte rattachée par contact : patte et liens cachés (`d1_patte`, `d1_lien`) dont les sommets ne touchent que la porte. À contrôler ouvrant par ouvrant, à gauche et à droite : la grille du jeu n'est pas symétrique | porte arrachée, garniture restée en l'air |
+| `x4` (Land Croiseur 67) | Envers des encadrements de vitre (`x4_joints`) : leurs facettes tournées vers le dehors, retournées et rentrées de 1,5 mm, ferment la fente entre garniture et verre. Jamais au même plan : le banc et le jeu perdraient la face d'origine | rayons « dedans vide » d'`etancheite_web.js` au coin d'une vitre |
+| `x4` | Portes et battants coupés à la ceinture (`x4_sous`) ; doublures des battants qui les suivent ; support de roue de secours aux sommets serrés contre le battant, pour que la roue parte avec lui | break à battants arrière (`pan`, genre `leaf`) |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
