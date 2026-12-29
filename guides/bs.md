@@ -56,7 +56,7 @@ Aucun plan coté ni vue de dessus du 311 n'a été trouvé.
 - Le car n'a pas de pièce `hood` : le code commun n'affiche alors jamais l'objet `moteur` (`docs/index.html`, appel à `engBay` et saut de la clé `moteur`). Le moteur est donc en géométrie fixe (`cellule`), sous le capot intérieur rouge, visible par la calandre percée et par le dessous ouvert. Le bloc rigide des chocs est la boîte par défaut autour de `eng`, déplacée au centre du vrai moteur.
 - **Salle** (`bs_salon`) : treize banquettes à deux places, siège du convoyeur, banquette du fond, mains courantes, trappes, aérateurs, garniture de porte.
 - **Poste** (`bs_poste`) : planche argentée d'un montant à l'autre, compteur 0–120, combiné ovale de cinq cadrans, voyants, platine à quatre tirettes, radio, volant noir à deux branches, levier long, frein à main, pédales, pare-soleil, rétroviseur, siège sur socle.
-- **Vue cockpit** : fiche `bs` de `habitacle_ck.py`, `hab_bs.glb` (6 392 triangles), clé `hab` dans les deux jeux. Volant et lois de bras des camions (clé `kit`).
+- **Vue cockpit** : fiche `bs` de `habitacle_ck.py`, `hab_bs.glb` (6 392 triangles), clé `hab` dans les deux jeux. Volant et lois de bras des camions (clé `roue='truck'`).
 
 Sources : [origo.hu, essai d'un 311 de 1969](https://www.origo.hu/auto/2012/07/retro-mobil-ikarus-311-1969-veteran-teszt), [musée des transports](https://www.kozlekedesimuzeum.hu/en/news/a-new-piece-of-the-collection-an-ikarus-311), [oldikarus.hu](https://oldikarus.hu/fooldal/31-311/), Wikipédia en hongrois (Ikarus 31).
 

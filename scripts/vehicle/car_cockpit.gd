@@ -148,6 +148,8 @@ var hab := {}                            # habitacle du modèle (_hab), vide : p
 var _hab_mats := {}                      # ses matières : nom dans le fichier -> ShaderMaterial
 var _dials: Array[Dictionary] = []       # ses aiguilles : {n, k (rpm, kmh, temp), max, a (angles)}
 var _nv := [0.0, 0.0, 0.5, 0.8]          # positions affichées des aiguilles (0 à 1)
+var _chf: Array[Dictionary] = []          # vitesse chiffrée d'un habitacle modelé (pièces chf_R_D) : {n, r (rang), d (chiffre)}
+var _chv := -1                            # vitesse affichée (km/h)
 var _flow := Vector2.ZERO
 var _lit := -1.0
 var _bounce := Color(-1, -1, -1)         # lumière du ciel renvoyée par l'habitacle, dernière valeur envoyée
@@ -367,6 +369,10 @@ func _build_hab(E: Vector3) -> MeshInstance3D:
 			var mi := _add_hab(n, p)
 			mi.transform = Transform3D.IDENTITY
 			_dials.append({"n": mi, "k": n.substr(4), "max": float(d["max"]), "a": d["a"]})
+		elif n.begins_with("chf_"):
+			var mi := _add_hab(n, self)
+			mi.visible = false
+			_chf.append({"n": mi, "r": int(n.get_slice("_", 1)), "d": int(n.get_slice("_", 2))})
 	return fixe
 
 
@@ -542,6 +548,13 @@ func _physics_process(dt: float) -> void:
 	for d in _dials:
 		var v: float = [_nv[0] * _tach_max, _nv[1] * _spd_max, _nv[2]][["rpm", "kmh", "temp"].find(d["k"])]
 		(d["n"] as Node3D).rotation.z = deg_to_rad(lerpf(d["a"][0], d["a"][1], clampf(v / float(d["max"]), 0.0, 1.02)))
+	if not _chf.is_empty():
+		var kmh := int(roundf(absf(car.speed) * 3.6))
+		if kmh != _chv:
+			_chv = kmh
+			for c in _chf:
+				var u: int = [1, 10, 100][c["r"]]
+				(c["n"] as Node3D).visible = (c["r"] == 0 or kmh >= u) and floori(float(kmh) / u) % 10 == c["d"]
 	# Témoins (bits : moteur, huile, batterie, température, pneu, frein, phares, feu).
 	var w := 0
 	var t := Car.sim_t
