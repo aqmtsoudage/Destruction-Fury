@@ -243,6 +243,10 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `sp` | Peau interrogée par rayons (`SpPeau`) : chaque paroi de la coque s'arrête sous la tôle sans cote relevée à la main | véhicule déjà modelé auquel on ajoute une coque |
 | `sp` | Parois à deux faces écartées de 0,6 mm (`sp_envers`) au lieu de `deux` : deux faces confondues trompent le banc d'étanchéité | coque contrôlée par `etancheite_web.js` |
 | `sp` | Moteur central : `mur` à 0 dans la baie, derrière la cloison des sièges | moteur central ou arrière |
+| `cp` (Le Galet) | Dos des entourages noirs de vitre (`cp_envers`) : la bande peinte dans la caisse n'a qu'une face, vue de dedans c'était un jour ; mêmes facettes 3 mm derrière, plus la tranche au bord du verre | vitres entourées d'une bande noire de la caisse |
+| `cp` | Ressorts de suspension du jeu enfermés : parois creusées autour d'eux dans le compartiment moteur et le coffre. Aucun banc ne les voit, il faut comparer leur place (`cornGeo` dans `docs/index.html`) à la coque | coque dont les parois de roue sont à moins de 0,69 m de l'axe |
+| `cp` | Planche creusée derrière les aérateurs et les cadrans (`cp_perce`). Un fond posé derrière une façade pleine ne se voit pas : lancer un rayon depuis l'œil du pilote vers chaque instrument | planche faite d'un volume plein |
+| `cp` | Rayons verticaux, capot ôté, sur les joues : aucune pièce noire de la caisse (logement de phare) ne doit être au-dessus de la doublure | phares dont le logement rentre sous le capot |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 

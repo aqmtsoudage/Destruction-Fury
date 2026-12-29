@@ -7299,3 +7299,14 @@ Claude Code · `claude/determined-hopper-6macy4` · base [61a52a3](https://githu
 - **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `cp` et clé facultative `meplat` (la jante à méplat du modèle est remplacée par la jante ronde du kit). `hab` activé dans `docs/index.html` et `vehicle_types.gd`, `cp` seulement.
 - **Après.** Standard 49 948 triangles, 55 objets, 23 matières ; xHigh moins de 153 000, 55 objets, 23 matières. Silhouettes avant/après : IoU de 0,9992 à 0,9999.
 - **Tests à ce commit.** `WHEELCLASH` 0 dans les deux qualités ; contrôle maison des faces de dos et des surfaces confondues. Bancs du dépôt rejoués après la fusion de `main` : voir l'entrée suivante. Aucune donnée d'équilibre changée.
+
+## 29 décembre 2026 — Galet (cp) : instruments en retrait, cache moteur, auvent, ressorts enfermés
+
+Claude Code · `claude/determined-hopper-6macy4` · base `239ebefb` · suite de l'entrée précédente · données de `cp` seul, Web et Godot
+
+- **Avant.** Fonds des aérateurs, cadrans et autoradio 14 à 30 mm derrière une planche pleine, donc invisibles du pilote ; moitié droite de la planche rabattue sur l'axe ; ressorts de suspension du jeu traversant le compartiment moteur et le coffre ; logement de phare noir au-dessus de la doublure par endroits ; emblème inventé sur le volant.
+- **`tools/blender/blend_cars.py`, `CP-BLOC`** : `cp_pose` et `cp_nappe` (signe du côté droit) ; `cp_perce` (nouveau) et `cp_planche` (creux réels, autoradio avancé) ; `cp_za`, `cp_coque`, `cp_baie` (voûte arrière plus haute de 8 mm, parois creusées autour des ressorts, joues relevées au droit des phares, façade noire derrière la calandre, chant de porte garni) ; `cp_moteur` (plaque claire sur toute la largeur du cache, cartouche sans inscription, auvent jusqu'aux ailes) ; `cp_volant` (emblème retiré) ; `cp_sieges`, `cp_divers` (dossiers arrière et pare-soleil arrondis, moquette mate).
+- **Raison.** Comparaison avec les photos du vrai véhicule et relecture indépendante des images.
+- **Après.** Standard 49 958 triangles, xHigh 152 925 ; 55 objets, 23 matières ; `WHEELCLASH` 0 dans les deux. Silhouettes avant/après : IoU de 0,9992 à 0,9999.
+- **Sorties** : paquets et .glb de `cp`, `hab_cp.glb`, `hab_cp.glb.gz`. **Consigne** : quatre lignes `cp` dans `vehicule-de-reference.md`.
+- **Tests à ce commit.** Contrôles de construction ci-dessus et rayons depuis l'œil du pilote. `enfoncement_web.js` : OK en q=0 et q=1, ÉCHEC en q=3 (flanc, déjà présent avant ce travail). Les autres bancs sont relancés après la fusion de `main` (PR 281, 282, 284) : résultats dans l'entrée suivante.
