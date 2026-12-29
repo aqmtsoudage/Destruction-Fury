@@ -11,11 +11,11 @@ Jouable sur Web et Godot, de Low à xHigh.
 | Qualité | Triangles, avant → après | Groupes | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
 | Standard | 22 344 → 35 738 | 49 → 52 | 16 → 20 | 175 927 → 309 427 | 958 784 → 1 697 400 | 0 |
-| xHigh | 115 282 → 144 362 | 52 → 52 | 17 → 20 | 746 648 → 1 040 292 | 3 681 500 → 5 088 060 | 0 |
+| xHigh | 115 282 → 142 094 | 52 → 52 | 17 → 20 | 746 648 → 1 025 835 | 3 681 500 → 5 020 696 | 0 |
 
 Vue cockpit, à part : `hab_wg.glb`, 11 909 triangles, 241 623 octets compressés.
 
-xHigh reste sous les 150 000 triangles visés, la réserve de 50 000 n'est pas entamée. Répartition xHigh / Standard : habitacle 19 884 / 10 078 (pilote compris), moteur 16 500 / 4 452, coque étanche 4 148 / 3 080, dessous du capot 4 512 / 576, habillage du hayon 204, plus l'encadrement de lunette 2 568 / 176, dont une moitié reprise de la caisse.
+xHigh reste sous les 150 000 triangles visés, la réserve de 50 000 n'est pas entamée. Répartition xHigh / Standard : habitacle 19 884 / 10 078 (pilote compris), moteur 16 500 / 4 452, coque étanche 4 148 / 3 080, dessous du capot 2 244 / 576, habillage du hayon 204, plus l'encadrement de lunette 2 568 / 176, dont une moitié reprise de la caisse.
 
 ## Références
 

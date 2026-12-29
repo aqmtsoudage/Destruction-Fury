@@ -4612,7 +4612,7 @@ def wg_volets(S,m,X):
     g1_lame(N,[[f(y,z,.040) for y in(0.,.20,.40,.585)] for z in(.635,.75,.87,.985)],MO,(-.8,0.,.8),lisse=False)
     g1_lame(N,[[f(y,z,e) for y,e in((.683,.012),(.690,.022),(float(w(z))-.004,.006))] for z in(1.044,1.12,1.20,1.30,1.376)],PA,(-.8,0.,.9),lisse=False);g1_lame(N,[[f(y,z,e) for z,e in((1.3815,.012),(1.3870,.022),(1.3925,.006))] for y in(0.,.34,.674)],PA,(-.8,0.,.9),lisse=False)
     # capot
-    nx,ny=(46,25) if X else (17,9);x0,x1=.992,2.252;c=np.array((1.640,0.));w=lambda d,a,b:1-float(_ss((d-a)/(b-a)));R=[]
+    nx,ny=(32,18) if X else (17,9);x0,x1=.992,2.252;c=np.array((1.640,0.));w=lambda d,a,b:1-float(_ss((d-a)/(b-a)));R=[]
     for i in range(nx):
         x=x0+(x1-x0)*i/(nx-1);r=[]
         for j in range(ny):
