@@ -170,6 +170,8 @@ La manche est un tissu simulé (`tools/blender/manches.py`) sur un bras anatomiq
 | Reflets nets | `nm=1` | les deux jeux gardent les normales de la surface, arrondi fin (`nrm8`), même quand un ouvrant part |
 | Jante en relief | `rimp` | profil de révolution, du centre visible au côté caché, en rayons de jante ; la texture de face (`jante.py`) s'y projette ; plate de loin et en Fury |
 | Ouvrants sur leurs joints | `capot`, `hcb`, `hcr`, `gate`, `gaten`, `lat` | contours du modèle au lieu de rectangles déduits |
+| Écran de caméra ou autre glace vivante | `glace` (`FICHES` de `habitacle_ck.py`) | préfixe de la matière changée en `ck_mirror` près de `miroir` ; par défaut `chrome` |
+| Vitesse chiffrée animée | `S['ckn']` (`blend_cars.py`) : par rang (unités, dizaines, centaines), les chiffres 0 à 9 en quadrilatères | pièces `chf_R_D` de `hab_<id>.glb`, une seule montrée par rang dans les deux jeux ; ne rien modeler de fixe à cet endroit |
 | Qui part avec quoi | `tient`, `fixe`, matière de face « nom.clé » | plus de recherche de contact |
 | Étanchéité | `tient` en matière `paint` | tôle de structure couleur caisse ; l'habitacle est retenu derrière la tôle sur tous les véhicules, `mur` étant mesuré sur le modèle |
 | Cellule fixe sans coque complète | `cell` (exemple `o6`) | tablier, coques de roue, plancher et ciel restent sur la caisse, sous sa tôle, et affichés en vue cockpit |
@@ -321,14 +323,24 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `u3` | Contour d'ouvrant rentré de 4 mm (`u3_retrait`) : la découpe passe au bord intérieur du ruban noir du joint, qui reste entier sur la caisse. Au milieu du ruban, un triangle sur deux partait avec la porte et le joint se voyait en pointillé | joint dessiné par un ruban |
 | `u3` | Bord de l'ouverture d'une vitre d'ouvrant en matière `paint` : noir (`btrim`), le jeu ne le découpe pas et il reste en l'air, hayon parti | vitre dans un hayon ou une porte à contour tracé |
 | `u3` | Clé `aomax={(objet, matière): plafond}` : ombre calculée plafonnée sur les tôles de structure ; sinon les montants sont noirs en vue cockpit | habitacle à tôle apparente |
+| `bs` (Bahut) | Clé `rug={matière: rugosité}` de `FICHES` : rugosité imposée au cockpit, le reste du modèle ne change pas | cadrans noirs qui blanchissent sous le soleil |
+| `bs` | Sans pièce `hood`, le jeu n'affiche jamais l'objet `moteur` : moteur modelé en géométrie fixe (`cellule`), vu par la calandre percée et le dessous ouvert | véhicule sans capot ouvrant |
+| `bs` | Base de `levier` placée un peu sous le pied de la tige : le bout incliné d'une tige qui descend sous la base reste dans les pièces fixes et seul le pommeau bouge | levier incliné |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
+
+| `mx` (Renaud Touille) | Peau maillée à part (`ml_shell`) sortie entièrement à l'envers : `mx_endroit` retourne chaque morceau dont la face regarde dans sa peau | bouclier ou capot rapporté ; à vérifier par rayons de face, aucun autre banc ne le voit |
+| `mx` | Camion à cabine avancée avec `hab` : la jante est celle du kit, pas la jante de camion (`mains.gd`, `mains_web.js`) | volant de camion modelé |
+| `mx` | Sans capot, l'objet `moteur` reste sans `tab` (il serait masqué) et `engar` donne le bloc rigide | moteur sous cabine |
+| `mx` | `mx_tour_de_porte` : avec des portières `lat`, le jeu ne découpe que la peinture ; les faces noires du tour de vitre (`btrim`) restaient en l'air porte arrachée. Matière « nom.portg » : elles partent avec la porte | tout véhicule à `lat` dont la tôle porte des faces non peintes dans le contour de porte |
+| `mx` | Combiné : un fond incliné ou une casquette basse cache les cadrans sans qu'aucun banc ne le voie ; contrôler par un rayon de l'œil vers le haut de chaque cadran | toute vue cockpit modelée |
 
 ### Contrôles nouveaux
 
 - `tools/regression/etancheite_web.js` : jours d'une coque modelée, treize états. Trois tirages au moins (`graine=`), les plis changent avec le hasard : sur `g1`, le premier passait et le deuxième montrait le moteur à travers le tablier.
 - `tools/regression/enfoncement_web.js` et `enfoncement.tscn` : profondeur des chocs, bloc moteur ni écrasé ni traversé, mêmes valeurs dans les deux jeux.
 - `pilote_web.js` et `pilote.gd` acceptent un pilote plié avec son habitacle (`mur`).
+- **Faces à l'envers et surfaces confondues**, par mesure sur le paquet : rayons venus de tout autour et de l'œil du pilote (la première face touchée ne doit pas être vue de dos, peinture exceptée), et couples de triangles de matières différentes à moins de 0,4 mm l'un de l'autre. Sur `mx`, le premier a trouvé un bouclier invisible.
 - Jour isolé au banc (un ou deux rayons, lieux dispersés) : c'est une fente d'un bord à l'autre, pas du bruit. Sur `u5`, elles venaient toutes d'un tour de vitre plus court que la baie ou d'une jupe trop courte. Les rayons au hasard disent qu'il y a un trou, pas où : dessiner l'export brut depuis les yeux du pilote, faces simples, fond uni, et compter les pixels de fond par point de sortie ; puis l'inverse, de dehors, en comptant les pixels d'habitacle.
 - `ZEBRA=1 ONLY=body` à passer dans les **deux** qualités : chaque simplification a ses propres défauts.
 - `DBGPY=<script>` : inspection de la scène construite, pour mesurer un jeu, un perçage ou le sens d'une face sans exporter.
