@@ -7722,3 +7722,14 @@ Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `fff52a40` · out
 - **Vérifié sur l'export de `fff52a40`.** `etancheite_web.js` q1 et q3, trois tirages, 13 états, et `salle=6.0` q1 et q3 : 0 écart, 0 percé. `enfoncement`, `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match` : OK. Moteur : aucun sommet visible de dehors.
 - **Restes mesurés.** Faces vues de dos, `bs.glb` xHigh : 926 rayons sur 452 818 de dehors (3 731 avant), 1 740 sur 215 494 de dedans (14 759 avant), surtout des joncs chromés ; une face correcte suit à 1 ou 2 cm pour la garniture. 20 rayons sur des surfaces confondues (mastic et chrome), comme avant.
 - **Limites.** Images finales et relecture non faites à ce commit.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Tableau de bord incliné, planche claire, pare-soleil replié
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `8882855a` · Web et Godot
+
+- **Avant.** Vue cockpit : pare-soleil pendant devant le conducteur, cadrans coupés au bas de l'écran, planche presque noire.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `bs_poste`** — face des instruments inclinée de 43°, cadrans, platine à tirettes et grille des vitesses posés dessus, radio déplacée ; pare-soleil relevé contre le pavillon.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py), fiche `bs`** — `alub` en `ck_panel` (tôle peinte claire).
+- **Données.** Paquets, `.glb` et `hab_bs.glb` de `bs` réexportés ; triangles inchangés (51 580 et 165 824), `WHEELCLASH` 0.
+- **Vérifié.** `mains`, `miroirs`, `pilote`, `enfoncement` (Web et Godot), `cockpit_fit`, `cockpit_match` : OK.
+- **Limites à ce commit.** `etancheite_web.js` relancé sur cet export, pas encore terminé ; relecture non faite.

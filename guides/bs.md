@@ -86,7 +86,7 @@ Le jeu n'affiche un moteur modelé qu'avec un capot (`engBay` dans `docs/index.h
 ## Habitacle et vue cockpit
 
 - Salle : banquettes brunes à deux places et banquette du fond, mains courantes, filets à bagages, rideaux, tapis rayé, plafond nervuré et lampes.
-- Poste : planche en tôle grise, compteur 0 à 100 (échelle estimée) derrière le volant, cinq cadrans, platine à tirettes, grille des vitesses, radio, tuyaux de chauffage, capot moteur à poignées.
+- Poste : planche en tôle grise (`ck_panel` en vue cockpit), face des instruments inclinée de 43° vers le conducteur, compteur 0 à 100 (échelle estimée, graduations sans chiffres) et cinq cadrans, platine à tirettes, grille des vitesses, radio, tuyaux de chauffage, pare-soleil replié, capot moteur à poignées.
 - `hab_bs.glb` (clé `hab`, fiche dans `habitacle_ck.py`) : lois de bras `truck`, jante du kit de rayon 0,235 (50 cm réels), aiguilles vivantes du compteur et de la température.
 - Écarts assumés pour les mains : branches du volant tournées (deux presque horizontales, une en bas) et plongeantes ; levier décalé de 8 cm vers la droite du conducteur.
 

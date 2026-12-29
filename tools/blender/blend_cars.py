@@ -33048,30 +33048,33 @@ def bs_poste(S,m,X):
     K=S['skin'];VI=M('vinylb',(.105,.040,.026),0,.50);FL=M('floorb',(.050,.036,.030),0,.8);CH=m['CH'];DK=m['DK'];AL=M('alub',(.55,.56,.57),.75,.34);SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);PL=M('plate',(.82,.82,.78),0,.5);r=math.radians;zf=BS_PF
     fx=lambda y,z:float(K.hit(np.array([(0.,max(abs(y),.0005),z)]),(1,0,0),6.)[0,0])-.060
     # planche : nappe au bas du pare-brise, façade vers le conducteur, dessous
+    # la face des instruments est inclinée de 43° vers le conducteur, comme sur les photos
     ys=np.linspace(-.98,.98,15 if X else 7);sec=[];
     for y in ys:
-        xa=fx(y,1.68)+.012;x0=min(3.730,xa-.16);sec.append([(xa,float(y),1.668),(x0+.050,float(y),1.660),(x0+.010,float(y),1.640),(x0,float(y),1.605),(x0+.012,float(y),1.490),(x0+.060,float(y),1.450),(fx(y,1.45)+.012,float(y),1.450)])
+        xa=fx(y,1.72)+.012;x0=min(3.730,xa-.17);sec.append([(xa,float(y),1.718),(x0+.128,float(y),1.713),(x0+.105,float(y),1.705),(x0,float(y),1.595),(x0+.012,float(y),1.490),(x0+.060,float(y),1.450),(fx(y,1.45)+.012,float(y),1.450)])
     n=len(sec[0]);V=[p for q in sec for p in q];F=[(i*n+j,(i+1)*n+j,(i+1)*n+j+1,i*n+j+1) for i in range(len(sec)-1) for j in range(n-1)]
     o=mesh_from('dash',V,F,[AL],None,True);orient_faces(o,lambda c_,n_:n_.dot(c_-Vector((c_.x+.12,c_.y,1.56))));crisp(o,40)
     for q,s in((sec[0],-1),(sec[-1],1)):o=mesh_from('dash',q,[tuple(range(n))],[AL],None,False);orient_faces(o,lambda c_,n_,s=s:n_.y*s)
-    xd=lambda y:min(3.730,fx(y,1.68)+.012-.16)      # nu de la façade
+    xd=lambda y:min(3.730,fx(y,1.72)+.012-.17)      # nu de la façade
+    ta=math.atan2(.105,.110);st,ct=math.sin(ta),math.cos(ta);pente=lambda y,s,h:(xd(y)+s*st-h*ct,float(y),1.595+s*ct+h*st);inc=(0,ta-math.pi/2,0)      # repère de la face inclinée
     # compteur à gauche, derrière le volant (km/h, 0 à 100 ; aiguille vivante), puis le bloc de cinq petits cadrans à droite de la colonne (deux d'air,
     # huile 0-3-6 kp/cm², carburant, eau 0 à 100 ; aiguille d'eau vivante), disposés d'après les photos ; échelle du compteur estimée
     def cadran(y,z,rc,tr,ai,src=None,a0=225.,a1=-45.):
-        x0=xd(y)-.006;at=lambda u,v,h,y=y,z=z,x0=x0:(x0-h,float(y+u),float(z+v))
+        x0,_,z=pente(y,.076+(z-1.575)*.75,.006);at=lambda u,v,h,y=y,z=z,x0=x0:(x0-h*ct+v*st,float(y+u),float(z+h*st+v*ct))
         g1_cadran('dash',at,0.,0.,rc*.93,20 if X else 8,X,prof=.004,a0=a0,a1=a1,tr=tr,ai=ai,fin=.78,mats=(CH,DK,PL,PL),larg=rc*.045,src=src)
-        lathe('dash',[(rc,.008),(rc+.007,-.004),(rc+.001,-.008),(rc-.004,-.002)] if X else [(rc,.008),(rc+.005,-.007),(rc-.004,-.002)],CH,(x0,float(y),z),'x',20 if X else 8)
+        o=lathe('dash',[(rc,.008),(rc+.007,-.004),(rc+.001,-.008),(rc-.004,-.002)] if X else [(rc,.008),(rc+.005,-.007),(rc-.004,-.002)],CH,(x0,float(y),z),'x',20 if X else 8)
+        for v in o.data.vertices:a,b=v.co.x-x0,v.co.z-z;v.co.x=x0+a*ct+b*st;v.co.z=z-a*st+b*ct
     cadran(.745,1.610,.066,11,.0,('kmh',100.))
     for y,z,rc,tr,ai,src in((.520,1.628,.040,5,.45,None),(.430,1.612,.040,5,.40,None),(.338,1.590,.042,7,.35,None),(.485,1.537,.040,5,.6,None),(.392,1.522,.042,6,.55,('temp',120.))):
         cadran(y,z,rc,tr,ai,src,215.,-35.)
-    # platine à tirettes et voyants, posée sur la planche ; grille des vitesses
-    box('dash',.085,.46,.012,(xd(.05)+.080,.05,1.668),DK,.006 if X else 0.,(0,r(-6),0),seg=1)
+    # platine à tirettes et voyants, posée sur la face inclinée ; grille des vitesses
+    box('dash',.100,.46,.012,pente(.03,.085,.004),DK,.006 if X else 0.,inc,seg=1)
     for k in range(14):
-        y=-.14+(k%7)*.063;x=xd(y)+(.055 if k<7 else .105);cyl('dash',.009,.020,(x,y,1.682),(0,0,0),CH,10 if X else 5,seg=1);cyl('dash',.0135,.011,(x,y,1.697),(0,0,0),DK,10 if X else 5,seg=1)
-    box('dash',.070,.095,.003,(xd(.22)+.085,.22,1.667),DK,0.,(0,r(-6),0));box('dash',.055,.080,.002,(xd(.22)+.085,.22,1.670),PL,0.,(0,r(-6),0))
+        y=-.16+(k%7)*.063;sk=.062 if k<7 else .112;cyl('dash',.009,.020,pente(y,sk,.018),inc,CH,10 if X else 5,seg=1);cyl('dash',.0135,.011,pente(y,sk,.033),inc,DK,10 if X else 5,seg=1)
+    box('dash',.070,.095,.003,pente(-.27,.080,.001),DK,0.,inc);box('dash',.055,.080,.002,pente(-.27,.080,.004),PL,0.,inc)
     # poste radio et boîte à gants à droite
-    box('dash',.060,.230,.130,(xd(-.34)-.012,-.34,1.545),DK,.008 if X else 0.,seg=1);box('dash',.006,.200,.028,(xd(-.34)-.045,-.34,1.578),CH,0.)
-    for y in(-.42,-.26):cyl('dash',.016,.020,(xd(y)-.048,y,1.520),(0,r(90),0),CH,12 if X else 6,seg=1)
+    box('dash',.060,.230,.110,(xd(-.40)-.012,-.40,1.530),DK,.008 if X else 0.,seg=1);box('dash',.006,.200,.028,(xd(-.40)-.045,-.40,1.558),CH,0.)
+    for y in(-.48,-.32):cyl('dash',.016,.020,(xd(y)-.048,y,1.505),(0,r(90),0),CH,12 if X else 6,seg=1)
     box('dash',.012,.240,.120,(xd(-.66)-.002,-.66,1.545),AL,.004 if X else 0.,seg=1);cyl('dash',.012,.012,(xd(-.66)-.012,-.66,1.545),(0,r(90),0),CH,8 if X else 5,seg=1)
     # tuyaux de chauffage chromés sous la planche, côté convoyeur
     T=[]
@@ -33107,7 +33110,7 @@ def bs_poste(S,m,X):
         rod('arm',(xs-.02,yd+s2*.20,zh-.30),(xs+.18,yd+s2*.27,1.64),.045,SUIT,8);rod('arm',(xs+.18,yd+s2*.27,1.64),(xw-.10,yd+s2*.20,zw+.02),.038,SUIT,8)
         box('leg',.46,.14,.14,(xs+.24,yd+s2*.11,1.45),SUIT,.03,(0,r(-4),0),seg=1);box('leg',.12,.12,.36,(xs+.49,yd+s2*.11,1.26),SUIT,.03,(0,r(-14),0),seg=1)
     # pare-soleil, rétroviseur intérieur, poignée et serrure de la porte du conducteur
-    box('dash',.012,.62,.17,(fx(.6,2.26)-.070,.60,2.255),VI,.005 if X else 0.,(0,r(24),0),seg=1);box('dash',.040,.26,.085,(fx(.06,2.35)-.060,.0,2.33),DK,.012 if X else 0.,seg=1);box('dash',.004,.24,.070,(fx(.06,2.35)-.083,.0,2.33),CH,0.)
+    box('dash',.012,.62,.11,(fx(.6,2.36)-.090,.60,2.350),VI,.005 if X else 0.,(0,r(62),0),seg=1);box('dash',.040,.26,.085,(fx(.06,2.35)-.060,.0,2.33),DK,.012 if X else 0.,seg=1);box('dash',.004,.24,.070,(fx(.06,2.35)-.083,.0,2.33),CH,0.)
     yg=float(K.hit(np.array([(3.05,0.,1.55)]),(0,1,0),2.2)[0,1])-.075;box('garni',.14,.020,.040,(3.12,yg,1.55),CH,.008 if X else 0.,seg=1);box('garni',.55,.035,.055,(2.90,yg-.010,1.42),VI,.015 if X else 0.,seg=1)
 def bs_moteur(S,m,X):
     """Csepel D-414.3 : quatre cylindres en ligne diesel à préchambre, 5 517 cm³, longitudinal à l'avant entre les deux sièges, sous le capot intérieur (cotes et côtés des accessoires estimés, voir guides/bs.md)"""

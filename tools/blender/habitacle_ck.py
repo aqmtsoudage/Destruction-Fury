@@ -75,7 +75,7 @@ FICHES = {
                     'plate': 'ck_mark', 'rmecran': 'ck_mark', 'rmfil': 'ck_fabric', 'rmglace': 'ck_mirror', 'suit': 'ck_red'}),
     # autocar : grand volant de 50 cm presque à plat, sur les lois « truck » des deux jeux (jante de rayon 0,235), redressé à leur inclinaison
     'bs': dict(volant=((3.44, .620, 1.735), 28., .250), bras='truck', levier=((3.360, .360, .905), (3.190, .280, 1.550)), miroir=((3.934, .06, 2.350), .16), noir=2.2, ciel=(2.28, 1.5),
-               mat={'vinylb': 'ck_vinyl', 'lining': 'ck_fabric', 'floorb': 'ck_fabric', 'alub': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'dark': 'ck_vinyl',
+               mat={'vinylb': 'ck_vinyl', 'lining': 'ck_fabric', 'floorb': 'ck_fabric', 'alub': 'ck_panel', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'dark': 'ck_vinyl',
                     'suit': 'ck_red', 'helmet': 'ck_plastic'}),
 }
 
