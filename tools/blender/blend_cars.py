@@ -26435,6 +26435,9 @@ def w2_cellule(S,m,X):
     # auvent vu de l'habitacle : du tablier au bas du pare-brise, puis coin du montant
     st=(0.,.9130,1.0270);b=[w2_retrait(st,min(y/ye(.913),.985),.0095) for y in ys];g1_lame(N,[[tuple(np.array(p)-(.0040,0.,.0015)) for p in R[-1][:-1]],b],TR,(.2,0.,.2),lisse=False)
     e=[tuple(np.array(p)-(.0040,0.,.0015)) for p in R[-1][-2:]];k=[(.905,fl(.905,float(W2_C1(.905))-.004,.0100),float(W2_C1(.905))-.004),b[-1]];g1_lame(N,[e,k[::-1]],TR,(.2,0.,.4),lisse=False)
+    # les mêmes vus de l'avant, et bout du bas de caisse sous le tablier : aile ou capot parti, l'envers de la garniture n'est pas dessiné
+    d_=np.array((.0012,0.,.0012));g1_lame(N,[[tuple(np.array(p)-(.0010,0.,.0004)) for p in R[-1][:-1]],[tuple(np.array(p)+d_) for p in b]],PA,(3.,0.,4.),lisse=False);g1_lame(N,[[tuple(np.array(p)+d_) for p in q] for q in(e,k[::-1])],PA,(3.,0.,4.),lisse=False)
+    g1_lame(N,[[(W2_XT,.600,z),(W2_XT,.700,z),(W2_XT,fl(W2_XT,z,.0050),z)] for z in(.1740,.2150)],PA,(3.,0.,.2),lisse=False)
     # plancher, bas de caisse
     xs=w2_grille([W2_XT-.002,.850,.40,-.067,-.140,-.636,-.6365,-.700,-.758],.24 if not X else .16);g1_lame(N,[[(x,y,zf) for y in(0.,.18,.36,.538)] for x in xs],TR,(.1,0.,2.),lisse=False);R=[]
     for x in xs:
@@ -26446,7 +26449,7 @@ def w2_cellule(S,m,X):
     for z in zz:x0=J('av',z);R.append([(x0+(W2_XT-.0040-x0)*t,fl(x0+(W2_XT-.004-x0)*t,z,.045+(.0060-.045)*t),z) for t in(0.,.5,1.)])
     x0=J('av',.845);R.append([(x0,fl(x0,.838,.045),.8460),(.915,fl(.915,.832,.030),.8400),(.957,fl(.957,.828,.0100),.8330)]);g1_lame(N,R,TR,(.3,0.,.6),lisse=False)
     jx=lambda z:float(np.interp(z,[.120]+[q[0] for q in W2_JAV]+[.8900],[.900]+[q[1] for q in W2_JAV]+[.9400]));R=[]      # pied avant et bout de bas de caisse vus de dehors, sous l'aile : elle peut partir
-    for z in((.172,.230,.285,.36,.45,.55,.65,.72,.765,.80,.832,.845,.866,.884) if X else (.172,.285,.45,.62,.765,.832,.866,.884)):j=jx(z);R.append([(x,fl(x,min(z,float(W2_C1(x))-.003),d),min(z,float(W2_C1(x))-.003)) for x,d in((j+.002,.0050),(j+.012,.0120),((j+.012+W2_XT)/2,.0120),(W2_XT-.0005,.0050))])
+    for z in((.172,.230,.285,.36,.45,.55,.65,.72,.765,.80,.832,.845,.866,.884) if X else (.172,.285,.45,.62,.765,.832,.866,.884)):j=jx(z);R.append([(x,fl(x,min(z,float(W2_C1(x))-.003),d),min(z,float(W2_C1(x))-.003)) for x,d in((j-.006,.0050),(j+.012,.0120),((j+.012+W2_XT)/2,.0120),(W2_XT-.0005,.0050))])
     g1_lame(N,R,PA,(1.,2.,.6),lisse=False)
     zz=[zs,.40,.49,.60,.70,.76,.82,.868,.882];g1_lame(N,[[(x,fl(x,min(z,.862),.045),z) for x in(J('ma',z),(J('ma',z)+J('mr',z))/2,J('mr',z))] for z in zz],TR,(-.1,0.,.6),lisse=False)
     zl=lambda x:float(np.interp(-x,[-J('ar',z) for z in(zs,.45,.60,.70,.775,.80,.87,.893)],[zs,.45,.60,.70,.775,.80,.87,.893]));xb=lambda z:-1.045-.466*max(0.,z-.42);S['w2xb']=xb;R=[]
