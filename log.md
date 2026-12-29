@@ -7993,3 +7993,10 @@ Claude Code · `refonte/mx-habitacle-moteur` · fusion d'`origin/main` · Web et
 - **Conflits** (`log.md`, `habitacle_ck.py`, `vehicule-de-reference.md`) : les deux côtés gardés.
 - **`tools/regression/mains.gd`, `mains_web.js`.** La jante attendue d'un camion à habitacle modelé suit désormais ses bras (`bras='truck'` comme `tw` : grande jante ; sinon jante du kit comme `mx`) au lieu de la seule présence de l'habitacle, qui aurait faussé le contrôle de `tw` arrivé sur `main`.
 - **Vérifié.** `mx` réexporté avec le code fusionné : mêmes 49 191 et 162 585 triangles, 0 différent (seul l'ordre varie d'un export à l'autre) ; fichiers commités inchangés. `mains_web.js` en cockpit : OK. Reste de la série et `mains` de `tw` : en cours, résultat à consigner.
+
+## 29 décembre 2026 — Toupie (mx) · Contrôles sur l'arbre fusionné
+
+Claude Code · `refonte/mx-habitacle-moteur` · journal seul, suite de « Fusion de `main` »
+
+- **`mx`, toute la série** (Web et Godot : étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK.
+- **`tw`** : `mains_web.js` et `mains.gd` OK.
