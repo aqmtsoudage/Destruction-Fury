@@ -1,3 +1,13 @@
+# La Précieuse (o3) : coque étanche, moteur et habitacle · claude/happy-cori-bwhp90
+
+## État livré · `o3` seule, Web et Godot
+
+29 décembre 2026. Coque étanche, six à plat refroidi par air, coffre, intérieur de 1967 et vue cockpit propres au modèle. Aucun code commun ni équilibre modifié. Mesures et limites : [guides/o3.md](guides/o3.md) et log.md.
+
+- Ouvert : essai sur iPhone, Mac et carte graphique réels ; flanc xHigh web à 21 cm pour 20 admis, d'avant ce travail ; recul horizontal de la tôle sous panneau `FLUSH` dans `car_damage.gd` (`_panel`), correction proposée dans log.md.
+- Git : pull request en brouillon ; ne pas fusionner sans demande du propriétaire.
+- Prochaine action : essai du propriétaire.
+
 # Baroudeur (rd) : coque étanche, moteur et habitacle · claude/cool-thompson-lqhhqv
 
 ## État livré · `rd` seul, Web et Godot
