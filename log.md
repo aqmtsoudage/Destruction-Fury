@@ -7531,7 +7531,9 @@ Claude Code · `claude/x3-etancheite-moteur-interieur` · base [9da6a0e9](https:
 - **Régression trouvée par `etancheite_web.js`** — portes en place, 1,13 ‰ de rayons traversaient l'encadrement : sorti de la tôle de caisse, il n'était plus vu que du dehors. `fin` lui donne une face intérieure 3 mm derrière et ferme la tranche : 0,00 ‰ sur la voiture neuve, deux qualités. Essais sans tranche, ou à faces confondues : 0,24 à 1,84 ‰.
 - **`main` intégré** (`fc3b288e`), deux côtés gardés dans `log.md`, `habitacle_ck.py` et la consigne de référence.
 - **Chiffres** — 51 741 triangles en Standard (52 000 au plus accordés par le propriétaire pour ce véhicule) et 181 038 en xHigh, 54 groupes, `WHEELCLASH` 0.
-- **Essai** — `vitres_portes.js`, Standard et xHigh : vitres de portes parties en entier (0 à 5 % du tour encore bordé), custode restée, 0 écart. Lot complet : résultats au commit suivant.
+- **Essai** — `vitres_portes.js`, Standard et xHigh : vitres de portes parties en entier (0 à 5 % du tour encore bordé), custode restée, 0 écart.
+- **Lot complet (81 contrôles), 0 écart** — étanchéité 78 essais sur 78 (0,03 ‰ au plus sans choc, 0,06 ‰ après choc, 0 ‰ percé) ; `vitres_portes` web et Godot, de Low à xHigh ; dégâts et lots, 0 morceau flottant dans les deux jeux ; mains, rétroviseurs, pilote, cockpit, enfoncement, kits Fury, échappement Godot, paquets. Puis `main` intégré (`ba35b8e0`) et 69 contrôles rejoués, 0 écart : tous sauf les tirages d'étanchéité 1111 et 7777, faits juste avant sur la même géométrie.
+- **Non vérifié** — Téléphone, Mac, carte graphique réelle, rendu Mobile de Godot, export web de Godot, multijoueur, scintillement en mouvement, `echappement_web.js` ; coût non remesuré.
 
 ## 28 décembre 2026 — Volvic 242 (`wg`) : coque étanche, moteur B230F, habitacle et vue cockpit propres
 
