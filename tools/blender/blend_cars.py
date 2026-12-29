@@ -7308,11 +7308,20 @@ def rm_cach(S,a,b):
             for d,k in zip(D,q):
                 if abs(k)>.02 and T.ray_cast(Vector(c+N[f.index]*(.0008 if k>0 else -.0008)),Vector(d),9.)[0] is None:break
             else:hid.add(f)
-        nu=o.name.split('.')[0]
+        nu=o.name.split('.')[0];W=o.matrix_world
+        def loin(q,Q):      # la facette entière est cachée : ses coins et ses bords aussi, pas seulement son centre
+            c=Vector(C[q.index]);n=Vector(N[q.index]);v=[W@x.co for x in q.verts];P=[c]+[x.lerp(c,.04) for x in v]+[((x+y)*.5).lerp(c,.04) for x,y in zip(v,v[1:]+v[:1])]
+            r=0 if XQX else max(24,int(len(P)*30*min(1.,8e-6/max(q.calc_area(),1e-9))))      # Standard : une facette vue par une fente, ou sur moins de 8 mm², ne compte pas
+            for p in P:
+                for d,k in zip(D,ND[q.index]):
+                    if k>.02 and Q.ray_cast(p+n*.0008,Vector(d),9.)[0] is None:
+                        r-=1
+                        if r<0:return False
+            return True
         if nu in RM_DOS or dark:      # dos des garnitures plaquées sur une tôle fermée, retirés
-            D_=[f for f in hid if (nu in RM_DOS or f.material_index in dark) and not any(k>.02 and T0.ray_cast(Vector(C[f.index]+N[f.index]*.0008),Vector(d),9.)[0] is None for d,k in zip(D,ND[f.index]))];hid-=set(D_);bmesh.ops.delete(bm,geom=D_,context='FACES')
+            D_=[f for f in hid if (nu in RM_DOS or f.material_index in dark) and loin(f,T0)];hid-=set(D_);bmesh.ops.delete(bm,geom=D_,context='FACES')
         if nu in('bumper','bumpr','gframe'):      # pare-chocs et calandre : seconde peau couverte à moins de 6 cm par la première, même pièce
-            D_=[f for f in hid if (lambda h:h is not None and VN[h]==nu)(T.ray_cast(Vector(C[f.index]+N[f.index]*.0008),Vector(N[f.index]),.06)[2])];hid-=set(D_);bmesh.ops.delete(bm,geom=D_,context='FACES')
+            D_=[f for f in hid if (lambda h:h is not None and VN[h]==nu)(T.ray_cast(Vector(C[f.index]+N[f.index]*.0008),Vector(N[f.index]),.06)[2]) and loin(f,T)];hid-=set(D_);bmesh.ops.delete(bm,geom=D_,context='FACES')
         see=set(bm.faces)-hid;hid-={f for f in hid if any(q in see and q.normal.dot(f.normal)>.6 for v in f.verts for q in v.link_faces)}      # une couronne du même galbe autour des facettes vues garde son maillage
         for F,t in((hid,a if XQX or nu not in('bumper','bumpr','gframe') else 58.),({f for f in bm.faces if f.material_index in dark}-hid,b)):
             F={f for f in F if f.is_valid};V=[v for v in bm.verts if v.link_faces and all(q in F for q in v.link_faces)];E=[e for e in bm.edges if e.link_faces and all(q in F for q in e.link_faces)]
@@ -8043,6 +8052,13 @@ def rm_enfouies(noms,bas):
             q=(w.to_3x3()@f.normal).normalized();P=[w@f.calc_center_median()]+([w@(v.co*.8+f.calc_center_median()*.2) for v in f.verts] if f.calc_area()>4e-4 else [])
             if not any(q.dot(d)>.03 and T.ray_cast(p+q*.0006,d,3.)[0] is None for p in P for d in D):h.append(f)
         bmesh.ops.delete(bm,geom=h,context='FACES');bm.to_mesh(o.data);bm.free()
+def rm_allege(noms,t):
+    """Standard : petites pièces rondes (moins de 80 cm, plus de 20 triangles) ramenées à la part t de leurs triangles ; coque, panneaux et grandes surfaces intacts"""
+    for o in [o for o in bpy.context.scene.objects if o.type=='MESH' and o.name.split('.')[0] in noms]:
+        P=[o.matrix_world@v.co for v in o.data.vertices]
+        if not P or sum(len(f.vertices)-2 for f in o.data.polygons)<=20 or max(max(p[i] for p in P)-min(p[i] for p in P) for i in range(3))>.80:continue
+        if o.modifiers:me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();o.data=me
+        q=o.modifiers.new('a','DECIMATE');q.ratio=t;me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();o.data=me
 def rm_caches(S):
     """les garnitures de porte et les demi-blocs avant sont modelés : ni intérieur de porte ni structure d'aile communs cachés en plus"""
     g1_caches(S)
@@ -8051,6 +8067,7 @@ def rm_interieur(S,m):
     X=XQX and XQS>0;mm_(m)
     for f in(rm_coque,rm_capot,rm_moteur,rm_habillage,rm_garnitures,rm_sieges,rm_planche,rm_volant,rm_console,rm_divers):f(S,m,X)
     rm_pilote(S,m)
+    if not X:rm_allege(('moteur','dash','seat','stw','stcol','porte'),.66)
     rm_enfouies(('moteur',),-.25);rm_enfouies(('dash','seat','stw','stcol'),-.6)
     if not X:rm_jambages(S)
 def rm_ws1(y,z):t=(z-1.5)/.385;return np.array([1.8205-(.21+.055*t)*y*y-.068*(1-t)*y**4-(z-1.45)*1.665,y,z])
@@ -30359,7 +30376,7 @@ def SPEC0(id):
          roofw=.72,crown=.02,tuck=.03,shl=DS(L,[(0,.08),(1.5,.08),(1.9,.065),(3.98,.065)]),shp=1.6,tw=.4,dsill=.03,bow=.01,rwid=.06,
          endF=(.001,1.,.01),endR=(.001,1.,.01),hcam=.03,hedge=.03,blackpillars=False,
          seamsx=[],seamsm=DX(L,[1.57,2.74,3.80]),sidex=DR(L,[(1.62,3.71)]),screenx=DR(L,[(1.25,1.98)]),ghx=(L/2-3.71,L/2-1.25),roofx=L/2-2.8,
-         seatdx=.3,exown=True,skinned=True,hullfix=hullfix_rm,hoodhw=(.918,.838),partmap=dict(tow='bumper'),interieur=rm_interieur,hidfix=rm_caches,checkw_extra=('coque','capot','porte','dash','seat','stw','moteur','drv','arm','leg','bumper','bumpr','trim','exh'),fusmat={('int','rmfil'):'plate',('porte','rmfil'):'plate',('int','rmnoir'):'bumpk',('int','rmtapis'):'bumpk',('porte','rmnoir'):'bumpk',('porte','rmtapis'):'bumpk',('porte','dark'):'bumpk',('coque','rmtapis'):'bumpk',('capot','rmtapis'):'bumpk',('static','trim'):'bumpk',('exh','dark'):'exhs'},intv=1,nm=1,glassx=('glassw','glassf'),clair=True,
+         seatdx=.3,exown=True,skinned=True,hullfix=hullfix_rm,hoodhw=(.918,.838),partmap=dict(tow='bumper'),interieur=rm_interieur,hidfix=rm_caches,checkw_extra=('coque','capot','porte','dash','seat','stw','moteur','drv','arm','leg','bumper','bumpr','trim','exh'),fusmat={('int','rmfil'):'plate',('porte','rmfil'):'chromeb',('int','rmnoir'):'bumpk',('int','rmtapis'):'bumpk',('porte','rmnoir'):'bumpk',('porte','rmtapis'):'bumpk',('porte','dark'):'bumpk',('coque','rmtapis'):'bumpk',('capot','rmtapis'):'bumpk',('static','trim'):'bumpk'},intv=1,nm=1,glassx=('glassw','glassf'),clair=True,
          capot=[(x,y) for x,y in RM_HL if x>1.72]+[(2.800,.842),(3.029,.800)],hcr=rm_hcr(),hcb=1.2165,gate=RM_GATE,gaten=-2.,lat=rm_lat(),tab=RM_TAB,tient=dict(coque=('static','coque',''),capot=('static','capot','hood'),porte=('static','porte',None)),aonu=(('coque','paint'),),hidao=('moteur',),aolis=.10,aopart=.45,aok=96,aofix=dict(seam=1.),
          hoodu=[.95,.90,.85,.80,.75,.70,.65,.60,.56,.52,.48,.44,.40,.30,.20,.10,0.],hoodf=hood_hl,extras=[rm_x])
     if id=='cy':   # Porsche Cayenne Turbo GT Coupé (2021-2023) : peau continue passant par les points relevés en 3D (caméras de 9 photos reconstituées ensemble)

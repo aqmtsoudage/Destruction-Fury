@@ -7269,3 +7269,12 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = entrée précédente ·
 - **[docs/index.html](docs/index.html)** `HOODF` et **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** `HOOD_FRONT` — entrée `rm` retirée (limite de l'ancien capot, qui primait sur le contour de la fiche). Aucun autre véhicule concerné.
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — fiche `rm` : `capot` prolongé jusqu'au bord avant (x 3,029) ; `RM_GATE` : limite à -2,888 et haut à 1,445. `rm_sieges` : socle de la banquette remonté de 5 cm.
 - **Vérifié.** `VIDE` q3 : 0 morceau. `WHEELCLASH` 0. Capot de 2,38 à 4,17 (repère du jeu) au lieu de 2,38 à 3,10. Contrôles complets relancés sur ce paquet, résultats dans l'entrée suivante.
+
+## 29 décembre 2026 — Balèze (rm) · Faces extérieures retirées à tort, remises en place
+
+Claude Code · `claude/friendly-hopper-g11ej9` · base = entrée précédente · Web et Godot · corrige « habitacle fermé, vrai moteur… »
+
+- **Avant.** Le tri des faces cachées ajouté pendant la mission jugeait une facette d'après son seul centre : des facettes visibles par un bord manquaient au badge « 1500 », aux marchepieds du pare-chocs arrière, aux feux et aux barres de calandre ; l'intérieur noir des échappements était fondu dans l'inox. Le contrôle de silhouette ne le voyait pas ; vu sur les images.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `rm_cach` : une facette n'est retirée que si son centre, ses coins et le milieu de ses bords sont cachés (Standard : tolérance pour une fente ou moins de 8 mm²). Fiche `rm` : `('exh','dark')` n'est plus fondu ; `('porte','rmfil')` rejoint `chromeb` pour rester à 55 objets. `rm_allege` (nouveau, Standard seul) : pièces intérieures et moteur de moins de 80 cm ramenées à 66 % de leurs triangles, pour rester sous 50 000.
+- **Vérifié.** Seize vues extérieures, matière et profondeur de chaque point (437 000) comparées à la version de `main` : hors passages de roue, fermés volontairement, environ 0,1 % de points différents en xHigh, tous sur des arêtes ou des joints. Standard 49 688 triangles, 25 matières, 55 objets ; xHigh 172 619, 25, 55 ; `WHEELCLASH` 0. Autres contrôles relancés ensuite.
+
