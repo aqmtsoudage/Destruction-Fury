@@ -7380,6 +7380,7 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
   const pose=(o,n)=>{o.matrixAutoUpdate=false;o.matrix.fromArray(H[n].userData.nd.matrix)};
   im=put('fixe',g);pose(piv,'volant');const v=put('volant',spin);v.material=v.material.map(hand);put('pilote',g,1);
   for(const n in H)if(/^aig_/.test(n)){const p=new THREE.Group(),x=H[n].userData.nd.extras;pose(p,n);g.add(p);ck.dials.push({m:put(n,p),k:{rpm:0,kmh:1,temp:2}[n.slice(4)],max:x.max,a:x.a})}
+  for(const n in H)if(/^chf_/.test(n)){const m=put(n,g);m.visible=false;(ck.chf||(ck.chf=[])).push({m,r:+n.split('_')[1],d:+n.split('_')[2]})}/* vitesse chiffrée : pièces chf_rang_chiffre */
  }else{
  /* tableau de bord : du bas du pare-brise vers le pilote, élargi jusqu'aux portières */
  const cowl=V3(0,f.y0-.005,f.zb-.02),sz=clamp((f.zb-(E.z+.85))/.55,.42,1.5),sy=truck?clamp((cowl.y-fl-.05)/.62,.45,1.6):1;add('dash',TRS(cowl,0,[f.cowl_hw/.75,sy,sz]));
@@ -7470,6 +7471,7 @@ function ckUpd(c,ck,dt){ckArms(c,ck,dt);
  const k=dt>0?Math.min(1,dt*14):1,tg=[c.alive?clamp(c.rpm/ck.tach,0,1.04):0,clamp(Math.abs(c.vf||0)*3.6/ck.spd,0,1.03),clamp(.48+(1-c.hp/100)*.6,0,1),clamp(.92-simT/900,.12,1)];
  for(let i=0;i<4;i++){ck.nv[i]+=(tg[i]-ck.nv[i])*(i<2?k:k*.1);if(!ck.dials)ck.needles[i].rotation.z=(i<2?-135+270*ck.nv[i]:-60+120*ck.nv[i])*Math.PI/180}
  if(ck.dials)for(const d of ck.dials)d.m.rotation.z=(d.a[0]+(d.a[1]-d.a[0])*clamp(ck.nv[d.k]*[ck.tach,ck.spd,1][d.k]/d.max,0,1.02))*Math.PI/180;
+  if(ck.chf){const v=Math.round(Math.abs(c.vf||0)*3.6);if(v!==ck.chv){ck.chv=v;for(const q of ck.chf){const u=10**q.r;q.m.visible=(!q.r||v>=u)&&(v/u|0)%10===q.d}}}
  /* témoins (bits : moteur, huile, batterie, température, pneu, frein à main, phares, feu) */
  let w=0;if(simT<1.2)w=255;else{const hp=c.hp;if(hp<50||c.misT>0)w|=1;if(hp<25)w|=2;if(hp<15||!c.alive)w|=4;if(hp<35)w|=8;for(let i=0;i<4;i++)if(c.tf[i]>=1||c.lost[i])w|=16;if(c.in.hb)w|=32;if(NIGHT)w|=64;
   if((hp<10||simT<(c.efT||0))&&simT%.5<.3)w|=128}

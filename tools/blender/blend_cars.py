@@ -36833,7 +36833,7 @@ def rim_mx(x,y,r,wd,side,r0,dark):
     else:
         lathe('cap',P([(.455,-.010+dz),(.450,.060+dz),(.432,.078+dz),(.400,.082+dz),(.385,.125+dz),(.355,.138+dz),(.0,.140+dz)]),HB,(x,yf,r),'y',36 if X else 20)
         for i in range(10):t=2*math.pi*i/10;dp_cyl('lug',.0085,.012,(x+R*.418*math.cos(t),yf+side*(.086+dz),r+R*.418*math.sin(t)),(math.pi/2,0,0),NU,6)
-MX_SEG=dict(zip('01258',('abcdef','bc','abged','afgcd','abcdefg')))      # chiffres des cadrans, à sept segments
+MX_SEG=dict(zip('0123456789',('abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg')))      # chiffres des cadrans, à sept segments
 def mx_chiffres(mat,txt,x,y,z,h=.0095,l=.0048,e=.0007):
     """nombre posé sur un cadran vu vers l'avant : la droite du lecteur est -y"""
     P=dict(a=((0,1),(1,1)),b=((1,1),(1,.5)),c=((1,.5),(1,0)),d=((0,0),(1,0)),e=((0,.5),(0,0)),f=((0,1),(0,.5)),g=((0,.5),(1,.5)));L_=len(txt)*l*1.45-l*.45
@@ -36876,7 +36876,13 @@ def mx_habitacle(S,m):
         cadran(y,z,.027,-1.15,1.15,7 if X else 3,g_,1.,a_)
         for t_,dy,dz in(txt if X else()):mx_chiffres(M('plate',(.82,.82,.78),0,.5),t_,X_(dq)-.0052,y-dy,z+dz-.004,.006,.0032,.0005)
     T_(dq+.006,yd,2.072,.006,.096,.092,EC)
-    for z,l,e in((2.102,.080,.012),(2.082,.062,.004),(2.062,.080,.002),(2.044,.052,.003)):T_(dq+.010,yd,z,.002,l,e,M('plate',(.82,.82,.78),0,.5))      # bandeau clair et lignes de texte
+    for z,l,e in((2.102,.080,.012),(2.044,.052,.003)):T_(dq+.010,yd,z,.002,l,e,M('plate',(.82,.82,.78),0,.5))      # bandeau clair et ligne de texte ; entre eux, la vitesse animée
+    # vitesse chiffrée de la vue cockpit : par rang (unités à droite, dizaines, centaines), les chiffres 0 à 9 en segments, dont les deux jeux n'en montrent qu'un
+    UV_=dict(a=(0,1,1,1),b=(1,1,1,.5),c=(1,.5,1,0),d=(0,0,1,0),e=(0,.5,0,0),f=(0,1,0,.5),g=(0,.5,1,.5));xn=X_(dq+.0115)
+    def seg_(yc,k_,h=.030,l=.016,e=.0017):
+        u0,v0,u1,v1=UV_[k_];a_=np.array((yc-(u0-.5)*l,2.072+(v0-.5)*h));b_=np.array((yc-(u1-.5)*l,2.072+(v1-.5)*h));t=(b_-a_)/np.linalg.norm(b_-a_);w=np.array((-t[1],t[0]))*e
+        return[(xn,*(a_+w)),(xn,*(b_+w)),(xn,*(b_-w)),(xn,*(a_-w))]
+    S['ckn']=[[[seg_(yd-.012+.024*r,k_) for k_ in MX_SEG[str(d)]] for d in range(10)] for r in range(3)]
     for y,d in((.855,.512),(-.80,.538),(-.38,.640)):lathe('dash',[(.052,.006),(.052,-.008),(.044,-.010),(.040,.004),(0,.004)],NO,(X_(d+.004),y,1.985),'x',20 if X else 10);T_(d+.010,y,1.985,.004,.080,.008,AG)
     T_(.562,-.64,1.840,.012,.420,.190,NO,0,.004);T_(.570,-.64,1.910,.008,.090,.018,AG)
     # colonne, volant à quatre branches, commodos

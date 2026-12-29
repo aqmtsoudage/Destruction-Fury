@@ -171,6 +171,7 @@ La manche est un tissu simulé (`tools/blender/manches.py`) sur un bras anatomiq
 | Jante en relief | `rimp` | profil de révolution, du centre visible au côté caché, en rayons de jante ; la texture de face (`jante.py`) s'y projette ; plate de loin et en Fury |
 | Ouvrants sur leurs joints | `capot`, `hcb`, `hcr`, `gate`, `gaten`, `lat` | contours du modèle au lieu de rectangles déduits |
 | Écran de caméra ou autre glace vivante | `glace` (`FICHES` de `habitacle_ck.py`) | préfixe de la matière changée en `ck_mirror` près de `miroir` ; par défaut `chrome` |
+| Vitesse chiffrée animée | `S['ckn']` (`blend_cars.py`) : par rang (unités, dizaines, centaines), les chiffres 0 à 9 en quadrilatères | pièces `chf_R_D` de `hab_<id>.glb`, une seule montrée par rang dans les deux jeux ; ne rien modeler de fixe à cet endroit |
 | Qui part avec quoi | `tient`, `fixe`, matière de face « nom.clé » | plus de recherche de contact |
 | Étanchéité | `tient` en matière `paint` | tôle de structure couleur caisse ; l'habitacle est retenu derrière la tôle sur tous les véhicules, `mur` étant mesuré sur le modèle |
 | Cellule fixe sans coque complète | `cell` (exemple `o6`) | tablier, coques de roue, plancher et ciel restent sur la caisse, sous sa tôle, et affichés en vue cockpit |

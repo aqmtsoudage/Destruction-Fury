@@ -14,8 +14,8 @@ Refonte complète de la géométrie, dans les deux jeux. Identifiant, nom, caté
 
 | Qualité | Triangles | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 49 191 | 55 | 25 | 494 032 | 2 654 832 | 0 (566 objets testés) |
-| xHigh | 162 585 | 55 | 25 | 1 458 714 | 6 867 524 | 0 (749 objets testés) |
+| Standard | 49 167 | 55 | 25 | 493 837 | 2 652 768 | 0 (566 objets testés) |
+| xHigh | 162 561 | 55 | 25 | 1 458 499 | 6 865 460 | 0 (749 objets testés) |
 | Avant la cabine fermée (PR 252), Standard | 49 486 | 54 | 25 | 486 019 | 2 491 836 | 0 |
 | Avant la cabine fermée (PR 252), xHigh | 145 197 | 54 | 25 | 1 286 499 | 5 930 824 | 0 |
 | Ancien, Standard | | 57 | 27 | 175 739 | 1 309 516 | |
@@ -79,7 +79,7 @@ Renault Trucks DTI 11 Euro VI : 6 cylindres en ligne, 10,8 l, diesel à rampe co
 
 ## Habitacle et vue cockpit
 
-`hab: true`, `hab_mx.glb` (`habitacle_ck.py`, fiche `mx`) : combiné d'après photo : compte-tours 5 à 25 (×100) à droite et température, aiguilles vivantes ; carburant et pression d'air fixes ; écran central à bandeau et lignes, sans chiffres ; mains sur la jante, rétroviseurs gauche et droit, écran de caméra en troisième miroir (clé `glace`). Disposition d'après les photos d'un C de série ; la place du sélecteur est **estimée**. Le fond du combiné reste vertical : incliné, il passait devant la moitié haute des cadrans, ce qu'aucun banc ne voit (contrôler par un lancer de rayon de l'œil vers le haut de chaque cadran). **Non fait** : vitesse chiffrée animée (demande le code commun `car_cockpit.gd` et `docs/index.html`), zone verte du compte-tours (26e matière).
+`hab: true`, `hab_mx.glb` (`habitacle_ck.py`, fiche `mx`) : combiné d'après photo : compte-tours 5 à 25 (×100) à droite et température, aiguilles vivantes ; carburant et pression d'air fixes ; écran central avec la vitesse chiffrée animée (`S['ckn']`) ; mains sur la jante, rétroviseurs gauche et droit, écran de caméra en troisième miroir (clé `glace`). Disposition d'après les photos d'un C de série ; la place du sélecteur est **estimée**. Le fond du combiné reste vertical : incliné, il passait devant la moitié haute des cadrans, ce qu'aucun banc ne voit (contrôler par un lancer de rayon de l'œil vers le haut de chaque cadran). **Non fait** : zone verte du compte-tours (26e matière).
 
 Les faces noires du tour de vitre partent avec la porte (`mx_tour_de_porte`, matière « nom.portg »).
 

@@ -12,6 +12,7 @@ Sorties : assets/vehicles/cockpit/hab_<id>.glb et la même en docs/veh/hab_<id>.
   levier    levier de vitesses (soufflet, tige, pommeau), repère du véhicule : la main du jeu le déplace en le cisaillant depuis sa
             base ; extras : base et centre du pommeau
   aig_*     aiguilles vivantes (rpm, kmh, temp) dans leur cadran ; extras : fin d'échelle, angles
+  chf_R_D   vitesse chiffrée (facultative, S['ckn']) : le chiffre D du rang R (0 unités) ; les jeux en montrent un par rang
 Matières : nom de la matière du kit (ck_*), couleur et rugosité du modèle dans le fichier. Occlusion par sommet (COLOR_0). Les
 triangles tournés à l'opposé de l'œil, où que soit la tête, sont retirés.
 
@@ -115,7 +116,7 @@ def export(S,vid):
         if o.type!='MESH' or o.name.startswith('Plane'):continue
         P,N,UV,T,FM,FC=odata(o,dg,30,False)
         if len(T):O.append([o.name.split('.')[0],[dict(matinfo(s.material),n=s.material.name.split('.')[0]) if s.material else dict(n='dark',c=[.02]*3,m=0,r=.6) for s in o.material_slots],P,N,T,FM,o.get('aig')])
-    CK_OUT.update(O=O,aig=CK_AIG,temoins=S.get('ckw'))
+    CK_OUT.update(O=O,aig=CK_AIG,temoins=S.get('ckw'),chiffres=S.get('ckn'))
 ''' + code[i:], src, 'exec'), g)
     sys.argv = argv
     return out
@@ -473,6 +474,17 @@ def main():
         p.add(('ck_needle', (1., .25, .05), .4), *facettes(*A, lambda q: np.tile((0, 0, -1.), (len(q), 1))))
         p.add(('ck_plastic', (.02, .02, .02), .4), *facettes(*M, lambda q: q + (0, 0, -1e-4)))
         pieces.append(p)
+    for r, chiffres in enumerate(R.get('chiffres') or []):               # vitesse chiffrée : une pièce par rang et par chiffre
+        for d, segs in enumerate(chiffres):
+            p = Piece('chf_%d_%d' % (r, d))
+            for q in segs:
+                P = np.array([jeu(v) for v in q])
+                n = np.cross(P[1] - P[0], P[2] - P[0])
+                T = np.array(((0, 1, 2), (0, 2, 3)))
+                if n @ (oeil - P[0]) < 0:
+                    T, n = T[:, ::-1], -n
+                p.add(('ck_mark', (.82, .82, .78), .5), P, np.tile(n / np.linalg.norm(n), (4, 1)), np.zeros((4, 2)), T)
+            pieces.append(p)
     for k, q in enumerate(R['temoins'] or []):                            # rangée des témoins de l'atlas ck_gauges.png (128 px chacun)
         P = np.array([jeu(p) for p in q])
         n = np.cross(P[1] - P[0], P[2] - P[0])

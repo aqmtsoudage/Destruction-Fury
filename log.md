@@ -8000,3 +8000,13 @@ Claude Code · `refonte/mx-habitacle-moteur` · journal seul, suite de « Fusion
 
 - **`mx`, toute la série** (Web et Godot : étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK.
 - **`tw`** : `mains_web.js` et `mains.gd` OK.
+
+## 29 décembre 2026 — Vitesse chiffrée animée en vue cockpit (code commun), activée sur la Toupie (mx)
+
+Claude Code · `refonte/mx-habitacle-moteur` · suite de « Contrôles sur l'arbre fusionné » · Web et Godot · demande du propriétaire : corriger le code commun sans risque de casse
+
+- **Avant.** Aucun habitacle modelé ne pouvait afficher sa vitesse en chiffres ; l'écran central de `mx` montrait des lignes fixes.
+- **`scripts/vehicle/car_cockpit.gd` (`_hab`, `_physics_process`), `docs/index.html` (`cockpit`, `ckUpd`).** Si `hab_<id>.glb` porte des pièces `chf_R_D` (rang R, chiffre D), une seule est montrée par rang, sans zéro de tête, selon la vitesse. Sans ces pièces, rien ne change pour les autres véhicules.
+- **`habitacle_ck.py`** : pièces `chf_R_D` depuis `S['ckn']`. **`blend_cars.py` (`mx_habitacle`)** : `S['ckn']`, chiffres 0 à 9 dans `MX_SEG`, deux lignes fixes retirées de l'écran. `mx` réexporté : 49 167 et 162 561 triangles.
+- **Non retenu.** `cutPan` (découpe des portières `lat` limitée à la peinture) : 17 véhicules passent par ce code et ont des faces `btrim`, le modifier risquait de les casser ; `mx` reste corrigé par ses fiches.
+- **Vérifié.** Vitesse affichée égale à la vitesse demandée (0 à 130 km/h) dans les deux jeux ; `g1` et `tw` : aucune pièce en plus (Web) ; `mains_web.js` en cockpit : OK. Série complète des bancs en cours, résultat à consigner.
