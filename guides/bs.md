@@ -15,6 +15,20 @@ Jouable sur Web et Godot en Low, Standard et xHigh, modes Classique, Fury et Naw
 
 ![Planche](vehicules/bs.jpg)
 
+## Coût (29 décembre 2026)
+
+`realisme_web.js` à huit (`g1` et sept `bs`), arène 6, xHigh, 960 × 540, Chromium sans GPU (rendu logiciel, 4 cœurs), trois paires avant/après en alternance ; seule la comparaison a un sens.
+
+| | Avant | Après |
+|---|---:|---:|
+| Temps d'image médian (médiane des trois passes) | 3 612 ms | 3 726 ms (+3 %) |
+| Triangles de la scène | 1 438 250 | 1 558 230 |
+| Chargement de la partie (trois passes) | 41,3 à 46,5 s | 44,2 à 47,7 s |
+| Mémoire JavaScript | 217 à 244 Mo | 233 à 235 Mo |
+| Paquet Standard / xHigh | 457 278 / 1 154 440 o | 480 661 / 1 399 942 o |
+
+`hab_bs.glb.gz` (126 Ko) s'ajoute en vue cockpit. Le paquet xHigh n'est chargé que sur ordinateur (`vehTry`).
+
 ## Cotes
 
 | Cote | Source | Modèle |

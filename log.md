@@ -7702,3 +7702,13 @@ Claude Code · `refonte/bs-coque-moteur-interieur` · base `7ca8e0e0` (fusion de
 - **Vérifié sur `bs`.** `etancheite_web.js` q1 et q3, trois tirages, 13 états : 0 écart ; q1 avec `salle=6.3` : 0 écart ; `mains`, `miroirs`, `pilote`, `enfoncement` (Web et Godot), `cockpit_fit`, `cockpit_match` : OK ; `WHEELCLASH` 0.
 - **Limites à ce commit.** `etancheite_web.js` à refaire sur l'export final ; `lots`, `echappement`, `crush_box`, `roof_crush`, contrôles des paquets, coût à huit, silhouette avant/après, images finales et relecture : non faits.
 - **Détail** : [guides/bs.md](guides/bs.md).
+
+## 29 décembre 2026 — Icarus 113 (bs) · Marchepied sous la tôle, départs hors de la caisse, coût
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `238045e2` · Web et Godot
+
+- **Avant.** Le nez du marchepied dépassait la tôle rentrée au bas de la porte (vu de trois quarts arrière). `etancheite_web.js` lançait ses rayons « dehors » de 4,5 × 1,38 m : sur un car long, certains départs tombaient dans la caisse.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `bs_coque`** — nez de marche rentré de 2,2 cm sous la tôle ; paquets et `.glb` de `bs` réexportés.
+- **[tools/regression/etancheite_web.js](tools/regression/etancheite_web.js)** — rayon de départ porté à la demi-longueur + 2,2 pour les véhicules longs (les autres ne changent pas).
+- **Vérifié.** Silhouette et profondeur vues de dehors, sept vues, grille de 2 cm : aucun écart avec `7ca8e0e0` ; `lots` et `echappement` (Web et Godot), `crush_box`, `roof_crush`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK ; coût à huit dans [guides/bs.md](guides/bs.md) ; `WHEELCLASH` 0.
+- **Limites à ce commit.** `etancheite_web.js`, `enfoncement`, `mains`, `pilote` à repasser sur cet export ; images finales et relecture non faites.

@@ -32939,7 +32939,7 @@ def bs_coque(S,m,X):
                     return -v if dedans else v
                 orient_faces(o,vis)
     # ---- marchepied de la porte des voyageurs : deux marches fermées des quatre côtés
-    yo=demi((a_+b_)/2,.95)+.012;mil=((a_+b_)/2,-.90,1.4)
+    yo=min(demi(x,z) for x in(a_,(a_+b_)/2,b_) for z in(.465,.95))-.022;mil=((a_+b_)/2,-.90,1.4)      # nez de marche sous la tôle, rentrée en bas
     for z,y0,y1 in((.680,.620,.880),(.458,.880,yo)):
         bs_quad(N,FL,[(a_,-y0,z),(b_,-y0,z),(b_,-y1,z),(a_,-y1,z)],mil)
         bs_quad(N,FL,[(a_,-y0,z),(b_,-y0,z),(b_,-y0,z+.225),(a_,-y0,z+.225)],mil)
