@@ -7841,6 +7841,55 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = `main` avec la PR 285 �
 - **Après fusion de `main`.** `lots` Web et Godot, `mains_web.js`, `web_test.js` q1 (`arrach`, `cote`, `VIDE` 0), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `etancheite_web.js`, 13 états, Standard et xHigh, un tirage : 0 écart.
 
 
+## 29 décembre 2026 — Toupie (mx) · Cabine fermée, moteur, habitacle et vue cockpit
+
+Claude Code · `refonte/mx-habitacle-moteur` · base `7ca8e0e` (PR 252 fusionnée) · Web et Godot · `mx` seul exporté
+
+- **Avant.** `etancheite_web.js` en écart dans tous les états (environ 5,3 ‰), moteur commun de substitution absent faute de capot (aucun moteur), poste de conduite commun aux camions. Standard 49 486 triangles / 54 objets, xHigh 145 197 / 54, 25 matières.
+- **`tools/blender/blend_cars.py` (bloc `MX-BLOCK`).** `mx_coque`, `mx_mur`, `mx_lat`, clés `tient`, `lat`, `mur`, `fixe`, `engar` : cabine fermée, portes doublées et découpées sur leur joint. `mx_moteur` : 6 cylindres en ligne DTI 11 sous la cabine. `mx_details` : combiné, écran de caméra, console, sélecteur, ceintures, plafonniers, tapis.
+- **`mx_endroit`.** Le bouclier avant sortait entièrement à l'envers, donc invisible dans les deux jeux, depuis la PR 252. Il est retourné.
+- **Aussi.** Faces confondues supprimées (supports de filtres, poulie, pare-soleil, plafonnier, socle de siège, barre arrière, miroirs, coulures de béton) ; bas de la garniture de dos, colliers du filtre à air et soufflet de colonne corrigés.
+- **Vue cockpit.** `tools/blender/habitacle_ck.py` : fiche `mx`, clé nouvelle `glace` (écran de caméra en miroir vivant) ; `hab_mx.glb` ; `hab: true` dans `docs/index.html` et `scripts/data/vehicle_types.gd`.
+- **Bancs `tools/regression/mains.gd` et `mains_web.js`.** Un camion à habitacle modelé a la jante du kit, pas la jante de camion : le banc mesurait le mauvais rayon.
+- **Après.** Standard 49 471 triangles / 55 objets / 25 matières, xHigh 179 451 / 55 / 25, WHEELCLASH 0. Au-delà de 150 000 : moteur, habitacle, coque et tours de vitre.
+- **Vérifié sur la géométrie finale.** Surfaces confondues 0 (std et xHigh) ; `veh_mur.py --check` OK ; `mains.gd`, `miroirs.gd`, `pilote.gd`, `cockpit_fit.gd`, `pilote_web.js`, `enfoncement_web.js` OK. Rayons vus de dos : environ 1 060, contre 14 000 avant ; restent des envers de garnitures vus à travers les vitres, des chants de tôles ouvertes (trémie, bavette, échappement) et les optiques sans leur verre.
+- **Non vérifié à ce commit** (bancs en cours sur la géométrie finale) — `etancheite_web.js` (six tirages), `mains_web.js`, `miroirs_web.js`, `echappement`, `cockpit_match.gd`, `crush_box.gd`, `roof_crush.gd`, `enfoncement.tscn`, `lots`, `VIDE`, tests de paquets ; coût d'affichage et temps de chargement ; images finales et relecture ; fiches du menu.
+- **Estimé.** Parenté DTI 11 = D11K, implantation des accessoires du moteur, place du sélecteur.
+
+## 29 décembre 2026 — Toupie (mx) · Moteur allégé pour le temps d'image
+
+Claude Code · `refonte/mx-habitacle-moteur` · suite de « Cabine fermée, moteur, habitacle et vue cockpit » · Web et Godot · `mx` seul exporté
+
+- **Bancs de l'entrée précédente, terminés ensuite sur sa géométrie.** `etancheite_web.js` 0 écart (q 1 et 3, graines 4242, 1111, 7777) ; `mains_web.js`, `miroirs_web.js`, `echappement`, `cockpit_match.gd`, `crush_box.gd`, `roof_crush.gd`, `enfoncement.tscn`, `lots` Web et Godot sur `mx`, `VIDE` 0, tests de paquets : OK.
+- **Avant.** Huit camions en xHigh : temps d'image +13 % sur la PR 252 (4 604 → 5 208 ms, médianes), au-delà des 10 % permis.
+- **`tools/blender/blend_cars.py`, `mx_moteur`.** Sans chanfreins, cylindres et durites à sections plus courtes, moins de lames de radiateur ; un support remonté de 3 mm (face confondue née du retrait des chanfreins).
+- **Après.** Standard 48 943 triangles, xHigh 161 681 ; 55 objets, 25 matières ; WHEELCLASH 0 ; surfaces confondues 0 ; `veh_mur.py --check` OK. Temps d'image +9,6 % (4 716 → 5 170 ms, moyenne de trois paires, SwiftShader), marge faible devant le bruit de mesure.
+- **Non vérifié à ce commit** (bancs relancés, en cours) — étanchéité, enfoncement, `lots`, `VIDE`, mains, `crush_box`, `cockpit_fit`, paquets ; images finales, relecture, fiches du menu.
+
+## 29 décembre 2026 — Toupie (mx) · Combiné lisible en vue cockpit (images finales)
+
+Claude Code · `refonte/mx-habitacle-moteur` · suite de « Moteur allégé pour le temps d'image » · Web et Godot · `mx` seul exporté
+
+- **Bancs relancés de l'entrée précédente, terminés sur sa géométrie.** Étanchéité, enfoncement, `lots`, `VIDE`, mains, `crush_box`, `cockpit_fit`, paquets : OK.
+- **Avant.** Images finales : en vue cockpit, le combiné était presque entièrement caché (fond incliné passant devant les cadrans, casquette basse, moyeu haut), sans chiffres ni compteur de vitesse. Aucun banc ne le signalait.
+- **`tools/blender/blend_cars.py`, `mx_habitacle`, `mx_chiffres` (nouveau).** Fond du combiné et écran verticaux, casquette relevée d'environ 3 cm, moyeu abaissé ; chiffres à sept segments ; le cadran gauche devient le compteur de vitesse 0 à 125 km/h (aiguille `kmh`), le droit reste le compte-tours.
+- **`tools/blender/habitacle_ck.py`, fiche `mx`.** Matière `plate` → `ck_mark` (graduations et chiffres rétroéclairés).
+- **Guide.** `guides/mx.md` à jour, planche `guides/vehicules/mx-avant-apres.jpg`.
+- **Après.** Standard 48 943 triangles, xHigh 162 545 ; 55 objets, 25 matières ; WHEELCLASH 0 ; `mains_web.js` OK.
+- **Images.** Six chocs Web et Godot (Godot en `gl_compatibility`), Low et xHigh ; vues avant/après depuis `7ca8e0e`.
+- **Non vérifié à ce commit** (en cours) — tous les autres bancs sur cette géométrie, relecture indépendante, fiches du menu.
+
+## 29 décembre 2026 — Toupie (mx) · Corrections de la relecture, fiches du menu, contrôles finaux
+
+Claude Code · `refonte/mx-habitacle-moteur` · suite de « Combiné lisible en vue cockpit » · Web et Godot · `mx` seul exporté
+
+- **Avant.** Relecture indépendante des images : porte arrachée, les faces noires du tour de vitre restaient en l'air (le jeu ne découpe que la peinture) ; combiné différent du vrai (compteur à aiguille au lieu de trois petites jauges et d'un écran) ; compte-tours rogné à droite ; ailettes du radiateur cachées par la face lisse de l'échangeur.
+- **`tools/blender/blend_cars.py`.** `mx_tour_de_porte` (nouveau) : faces non peintes du contour de portière en matière `nom.portg`, elles partent avec la porte ; `fusmat` `('porte','trim')`. `mx_habitacle` : compte-tours 5 à 25, jauges carburant, air et température (aiguille vivante `temp`), écran à bandeau et lignes, logement élargi. `mx_moteur` : ailettes sur la face de l'échangeur.
+- **Fiches** `docs/fiches/mx*.webp`, `assets/ui/fiches/mx*.res` ; planche `guides/vehicules/mx-avant-apres.jpg` ; `guides/mx.md` ; deux lignes dans `vehicule-de-reference.md`.
+- **Après.** Standard 49 191 triangles, xHigh 162 585 ; 55 objets, 25 matières ; WHEELCLASH 0.
+- **Vérifié sur la géométrie finale.** `etancheite_web.js` 0 écart (q 1 et 3, graines 4242, 1111, 7777) ; `enfoncement_web.js`, `enfoncement.tscn`, `mains` et `miroirs` et `pilote` (Web et Godot), `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd`, `roof_crush.gd`, `echappement.gd`, `lots` Web et Godot, `VIDE` 0 (q 1 et 3), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. Surfaces confondues 0. Rayons vus de dos : 1 059 (envers de garnitures vus par les vitres, chants de tôles ouvertes, optiques sans verre). Huit camions en xHigh, SwiftShader, trois paires : 4 705 → 5 124 ms (+8,9 %).
+- **Limites.** Vitesse chiffrée non animée (code commun) ; zone verte absente (26e matière) ; montant avant gauche mal raccordé en vue cockpit ; portière entrouverte après un gros choc ; les six chocs n'ont pas été recapturés après ces dernières retouches ; aucun essai sur matériel réel ni en multijoueur.
+
 ## 29 décembre 2026 — Code commun web : teintes par véhicule, erreurs WebGL du cockpit, bancs d'enfoncement et de coût
 
 Claude Code · `claude/loving-noether-43bc1m` · base `fc3b288e` (`main`, PR 294) · Web seulement, sauf les consignes · demande du propriétaire : corriger les défauts communs relevés pendant le travail sur `wg`, sans risque
@@ -7936,6 +7985,37 @@ Claude Code · `feat/tw-etancheite-moteur-interieur` · base `7ca8e0e0`, `main` 
 - **Reste** — Low, porte arrachée : habitacle masqué par une plaque (règle commune `seeIn` / `sees_in`, non touchée). Deux coins de tôle sous l'auvent, capot parti. Sept faces d'un triangle confondues dans le moteur, sept dans l'habitacle, en xHigh.
 - **Non vérifié** — iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur, recouvrement avec un plan coté (aucun plan complet trouvé).
 - **Prochaine action** — essai et décision de fusion par le propriétaire.
+
+## 29 décembre 2026 — Toupie (mx) · Fusion de `main`
+
+Claude Code · `refonte/mx-habitacle-moteur` · fusion d'`origin/main` · Web et Godot
+
+- **Conflits** (`log.md`, `habitacle_ck.py`, `vehicule-de-reference.md`) : les deux côtés gardés.
+- **`tools/regression/mains.gd`, `mains_web.js`.** La jante attendue d'un camion à habitacle modelé suit désormais ses bras (`bras='truck'` comme `tw` : grande jante ; sinon jante du kit comme `mx`) au lieu de la seule présence de l'habitacle, qui aurait faussé le contrôle de `tw` arrivé sur `main`.
+- **Vérifié.** `mx` réexporté avec le code fusionné : mêmes 49 191 et 162 585 triangles, 0 différent (seul l'ordre varie d'un export à l'autre) ; fichiers commités inchangés. `mains_web.js` en cockpit : OK. Reste de la série et `mains` de `tw` : en cours, résultat à consigner.
+
+## 29 décembre 2026 — Toupie (mx) · Contrôles sur l'arbre fusionné
+
+Claude Code · `refonte/mx-habitacle-moteur` · journal seul, suite de « Fusion de `main` »
+
+- **`mx`, toute la série** (Web et Godot : étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK.
+- **`tw`** : `mains_web.js` et `mains.gd` OK.
+
+## 29 décembre 2026 — Vitesse chiffrée animée en vue cockpit (code commun), activée sur la Toupie (mx)
+
+Claude Code · `refonte/mx-habitacle-moteur` · suite de « Contrôles sur l'arbre fusionné » · Web et Godot · demande du propriétaire : corriger le code commun sans risque de casse
+
+- **Avant.** Aucun habitacle modelé ne pouvait afficher sa vitesse en chiffres ; l'écran central de `mx` montrait des lignes fixes.
+- **`scripts/vehicle/car_cockpit.gd` (`_hab`, `_physics_process`), `docs/index.html` (`cockpit`, `ckUpd`).** Si `hab_<id>.glb` porte des pièces `chf_R_D` (rang R, chiffre D), une seule est montrée par rang, sans zéro de tête, selon la vitesse. Sans ces pièces, rien ne change pour les autres véhicules.
+- **`habitacle_ck.py`** : pièces `chf_R_D` depuis `S['ckn']`. **`blend_cars.py` (`mx_habitacle`)** : `S['ckn']`, chiffres 0 à 9 dans `MX_SEG`, deux lignes fixes retirées de l'écran. `mx` réexporté : 49 167 et 162 561 triangles.
+- **Non retenu.** `cutPan` (découpe des portières `lat` limitée à la peinture) : 17 véhicules passent par ce code et ont des faces `btrim`, le modifier risquait de les casser ; `mx` reste corrigé par ses fiches.
+- **Vérifié.** Vitesse affichée égale à la vitesse demandée (0 à 130 km/h) dans les deux jeux ; `g1` et `tw` : aucune pièce en plus (Web) ; `mains_web.js` en cockpit : OK. Série complète des bancs en cours, résultat à consigner.
+
+## 29 décembre 2026 — Vitesse chiffrée : série complète des bancs
+
+Claude Code · `refonte/mx-habitacle-moteur` · journal seul
+
+- `mx`, toute la série (étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK. `mains` de `g1` et `tw`, Web et Godot : OK.
 
 ## 29 décembre 2026 — Pionnier (dt) · Coque étanche, moteur, intérieur et vue cockpit : premier état
 
