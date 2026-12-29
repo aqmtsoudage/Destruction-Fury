@@ -82,6 +82,8 @@ Règles des deux jeux pour ces modèles :
 - Un phare ou un feu dont le recul avant réduction dépasse 45 cm (`amz`, `_an_mz`) est broyé et disparaît (`lightFlat`, `_light_flat`). La tôle visible recule bien moins : ne pas comparer ce seuil au recul affiché.
 - Une roue repoussée bute au fond de son passage.
 - Une pièce du capot ou du hayon part entière : `lo.s` y est le côté de pli, tiré au sort, pas un côté d'appartenance.
+- **Vitre emportée par une porte** : quand le contour de l'ouvrant monte jusqu'au toit (`lat`), la vitre part en entier avec la porte, sans éclats suspendus, et le joint d'un seul tenant qui en fait le tour la suit (`panTakes`, `_takes_pane`, `_sup_seal`). Une porte coupée sous la vitre laisse le cadre sur la caisse : la vitre y reste.
+- **Quatre portes** : une matière déclarée `door` dans `tient` est partagée entre les portes d'un même côté, morceau par morceau, selon la longueur (`supOwn`, `_sup_own`).
 
 Une clé en mètres s'ajoute à `METRIC` (`tools/dfv_to_glb.py`) et à la liste de `vScale` (`docs/index.html`), sinon elle reste à l'échelle réelle. Contrôle : `node tools/regression/etancheite_web.js ids=<id> q=1`, puis `q=3`, chacun sur trois tirages (`graine=4242`, `1111`, `7777`) : les plis dépendent du hasard.
 
