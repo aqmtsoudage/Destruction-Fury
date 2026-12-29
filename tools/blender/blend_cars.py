@@ -15391,14 +15391,14 @@ def rr_coque(S,m,X):
         ja=float(np.interp(z,[p[1] for p in RR_JMI],[p[0] for p in RR_JMI]));x=ja if z<1.24 else float(np.interp(z,[1.235,1.70],[ja,-.245]));y=K.y(x,z)
         R.append([(x+.075,y-.085,z),(x+.026,y-.040,z),(x+.014,y-.007,z),(x-.014,y-.007,z),(x-.026,y-.040,z),(x-.075,y-.085,z)]);C.append([(x+.075,y-.085,z),(x+.050,y-.125,z),(x-.050,y-.125,z),(x-.075,y-.085,z)])
     lame(R,PA,(-.15,3.,.9));lame(C,NO,(-.15,0.,.9))
-    def cadre(P,sens,step=.09):
+    def cadre(P,sens,step=.09,bord=((.020,.012),(.038,.050),(.045,.11))):
         """feuillure le long d'un joint (x, z) : gradin couleur caisse qui passe sous le bord du panneau, puis retour noir vers l'habitacle ; sens : direction (x, z) qui sort de la porte"""
         P=np.array(P,float);d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))];s=np.linspace(0,d[-1],max(3,int(d[-1]/(step*(.6 if X else 1.7)))+1));x=np.interp(s,d,P[:,0]);z=np.interp(s,d,P[:,1]);sx=np.array(sens,float)/np.linalg.norm(sens);R=[]
         for a,c in zip(x,z):
-            o=lambda k:(a+sx[0]*k,c+sx[1]*k);p=lambda k,e:(o(k)[0],K.y(*o(k))-e,o(k)[1])      # chaque bord suit la tôle à sa hauteur : sous le pavillon elle rentre vite
-            R.append([p(-.045,.014),p(.000,.012),p(.020,.012),p(.038,.050),p(.045,.11)])
+            o=lambda k:(a+sx[0]*k,min(c+sx[1]*k,float(K.z(a+sx[0]*k,.60))-.004));p=lambda k,e:(o(k)[0],K.y(*o(k))-e,o(k)[1])      # chaque bord suit la tôle à sa hauteur, bornée à l'arête du toit (au-dessus, K.y saute hors tôle)
+            R.append([p(-.045,.014),p(.000,.012)]+[p(*q) for q in bord])
         lame([r[:4] for r in R],PA,(float(np.mean(x))-sx[0]*.6,3.,float(np.mean(z))-sx[1]*.6),ang=35);lame([r[3:] for r in R],NO,(float(np.mean(x))-sx[0]*2.,0.,float(np.mean(z))-sx[1]*2.))
-    cadre(RR_JAV,(1,0));cadre(RR_PAV,(1.,1.));cadre([(.42,1.735),(.05,1.755),(-.215,1.76)],(0,1));cadre([(-.215,1.76),(-.60,1.755),(-.95,1.722)],(0,1));cadre(RR_PAR,(-1.,.8));cadre(RR_JAR[1:],(-1,0))
+    cadre(RR_JAV,(1,0));cadre(RR_PAV,(1.,1.),bord=((.008,.012),(.004,.026),(-.006,.050)));cadre([(.42,1.735),(.05,1.755),(-.215,1.76)],(0,1));cadre([(-.215,1.76),(-.60,1.755),(-.95,1.722)],(0,1));cadre(RR_PAR,(-1.,.8));cadre(RR_JAR[1:],(-1,0))
     # pied de montant avant : joue du tablier au montant, et sa face côté aile
     zz=[.335,.55,.80,1.0,1.12]
     for x,mat,v in((T+.004,PA,(9.,.6,.7)),(T-.006,NO,(-9.,.6,.7))):lame([[(x,.72,z),(x,fl(x,z,.012),z)] for z in zz],mat,v)
@@ -15614,20 +15614,20 @@ def rr_planche(S,m,X):
         for y in(-.045,0.,.045):
             for z in(.958,.928):box(N,.004,.022,.008,(.6155,y,z),BL,0,seg=1)
 def rr_volant(S,m,X):
-    """volant L460 : jante gainée de cuir cerclée de bois, moyeu rectangulaire sans emblème, deux branches à pavés noirs, étrier chromé en bas ; colonne et deux commodos"""
-    I=rr_int_mats();EB,CU,BO,PN,CH,BL=[I[k] for k in('EB','CU','BO','PN','CH','BL')];N='stw';n=lambda a,b:b if X else a
+    """volant L460 : jante gainée de cuir clair à bande extérieure ébène, moyeu rectangulaire sans emblème, deux branches à pavés noirs, étrier chromé en bas ; colonne et deux commodos"""
+    I=rr_int_mats();EB,CU,PN,CH,BL=[I[k] for k in('EB','CU','PN','CH','BL')];N='stw';n=lambda a,b:b if X else a
     c=np.array((RR_VOL[0],RR_VOL[1],RR_VOL[2]));t=math.radians(68.);up=np.array((math.cos(t),0,math.sin(t)));nr=np.array((-math.sin(t),0,math.cos(t)));lc=lambda a,b,h:tuple(c+np.array((0.,a,0.))+up*b+nr*h);R0=.180
     k=n(6,14);q_=n(20,56);R=[[lc((R0+.0165*math.cos(w))*math.cos(q),(R0+.0165*math.cos(w))*math.sin(q),.0165*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)] for q in np.linspace(0,math.tau,q_+1)];crisp(loft_rings(N,R,CU,False),70)
-    crisp(loft_rings(N,[[lc((R0+.0185+.0045*math.cos(w))*math.cos(q),(R0+.0185+.0045*math.cos(w))*math.sin(q),.0045*math.sin(w)) for w in np.linspace(0,math.tau,n(3,8),endpoint=False)] for q in np.linspace(0,math.tau,q_+1)],BO,False),70)
+    crisp(loft_rings(N,[[lc((R0+.0185+.0045*math.cos(w))*math.cos(q),(R0+.0185+.0045*math.cos(w))*math.sin(q),.0045*math.sin(w)) for w in np.linspace(0,math.tau,n(3,8),endpoint=False)] for q in np.linspace(0,math.tau,q_+1)],EB,False),70)
     H=[tuple(p) for p in ml_fil([(-.072,-.058,.030),(.072,-.058,.030),(.078,.052,.022),(-.078,.052,.022)],n(1.2,.4))]
     g1_relief(N,CU,[H],lc,-.030,.020,n(.006,.009))
     for sd in(1,-1):      # branches et pavés de commandes
-        g1_relief(N,PN,[[(sd*.070,-.026),(sd*.170,-.012),(sd*.170,.034),(sd*.070,.040)]],lc,-.022,.008,n(0.,.004))
+        g1_relief(N,PN,[[(sd*.070,-.030),(sd*.116,-.016),(sd*.170,-.006),(sd*.170,.006),(sd*.126,.014),(sd*.070,.040)]],lc,-.014,-.002,n(0.,.003))
         if X:
-            for a,b in((.096,.022),(.122,.022),(.096,-.004),(.122,-.004),(.148,.010)):g1_bloc(N,CH,lc,sd*a,b,.008,.006,.008,.0105,.001)
-    g1_tige(N,CH,[lc(.166,-.018,-.004),lc(.128,-.050,0.),lc(.074,-.100,.002),lc(0.,-.108,.002),lc(-.074,-.100,.002),lc(-.128,-.050,0.),lc(-.166,-.018,-.004)],.0085,n(5,10))
+            for a,b in((.096,.020),(.118,.010),(.096,-.008),(.118,-.012)):g1_bloc(N,CH,lc,sd*a,b,.007,.005,-.002,.0012,.001)
+    g1_tige(N,CH,[lc(.104,-.026,-.022),lc(.096,-.070,-.008),lc(.064,-.096,0.),lc(0.,-.106,0.),lc(-.064,-.096,0.),lc(-.096,-.070,-.008),lc(-.104,-.026,-.022)],.0080,n(5,10))
     ax=lambda s_,a_,b_:tuple(c-nr*s_+np.array((0.,a_,0.))+up*b_);crisp(loft_rings('stcol',[[ax(s_,a_,b_) for a_,b_ in((-.050,-.052),(.050,-.052),(.062,-.012),(.052,.030),(-.052,.030),(-.062,-.012))] for s_ in(.030,.095,.230)],EB),40)
-    for sd in(1,-1):g1_tige('stcol',PN,[ax(.072,sd*.052,0.),ax(.062,sd*.112,.014),ax(.050,sd*.176,.026)],.0075,n(5,9),.0100)
+    for sd in(1,-1):g1_tige('stcol',PN,[ax(.088,sd*.052,0.),ax(.086,sd*.105,.012),ax(.084,sd*.160,.022)],.0075,n(5,9),.0100)
 def rr_console(S,m,X):
     """console centrale large : plateau en bois, platine métal (sélecteur à gâchette, molettes, démarrage), accoudoir en cuir, flancs gainés ; pédalier et repose-pied"""
     I=rr_int_mats();EB,CU,BO,PN,CH,BL=[I[k] for k in('EB','CU','BO','PN','CH','BL')];N='dash';n=lambda a,b:b if X else a;w=.160
@@ -15639,7 +15639,7 @@ def rr_console(S,m,X):
         g1_extr(N,CU,[(x,z+.004) for x,z in T],sd*(w-.012),sd*w,(-.3,1.),2,35)
     g1_extr(N,EB,[(-.190,.742),(-.190,.340)],-w,w,(-1.,0.),0)
     box(N,.200,.170,.008,(.385,0.,.748),CH,0,seg=1)
-    rod(N,(.440,.030,.750),(.452,.030,.812),.011,CH,n(6,14));box(N,.074,.052,.044,(.452,.030,.836),EB,n(.010,.016),(0,math.radians(-12),0),seg=1)      # sélecteur
+    rod(N,(.448,.030,.750),(.452,.030,.814),.006,CH,n(6,14));box(N,.046,.036,.030,(.452,.030,.824),EB,n(.008,.013),(0,math.radians(-12),0),seg=1)      # sélecteur
     for x,y,r in((.385,-.038,.020),(.340,.028,.017),(.330,-.048,.026)):
         g1_rev(PN,[(r,0),(r,.014),(r*.8,.018),(.001,.018)],(x,y,.752),(0,0,1.),n(9,24),40,N);
         if X:g1_rev(CH,[(r+.001,.004),(r+.003,.006),(r+.001,.012)],(x,y,.752),(0,0,1.),24,40,N)

@@ -8176,3 +8176,13 @@ Avant : moteur commun, intérieur commun, capot sans compartiment.
 Mesures (hors export final) : Standard 51 876 triangles (39 636 avant), soit 1 876 dans la tolérance de 2 000 : habitacle, coque et moteur sont les pièces visibles par les vitres. xHigh 132 609 (84 354 avant). WHEELCLASH 0.
 Tests : `etancheite_web.js` graine 4242, 40 000 rayons, neuf/capot/gros/nu/épave, q=1 et q=3 : 0,00 ‰.
 Non fait : habitacle cockpit `hab_rr`, pilote et mains, autres graines et états, autres bancs, images.
+
+## 29 décembre 2026 — Duchesse (rr) · Vue cockpit propre et export
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de d00c09ab. Portée : web et Godot, véhicule `rr` seul.
+Avant : poste de conduite commun de la famille en vue cockpit.
+- `tools/blender/habitacle_ck.py`, `FICHES['rr']` (jante du modèle, sélecteur court sur la console) ; sorties `assets/vehicles/cockpit/hab_rr.glb`, `docs/veh/hab_rr.glb.gz` (8 718 triangles).
+- `scripts/data/vehicle_types.gd` (`"hab": true`) et `docs/index.html` (`hab:1`).
+- `blend_cars.py` : `rr_volant` (bande ébène, branches et étrier reculés des mains), sélecteur et commodos ; `rr_coque.cadre` borné à l'arête du toit (la feuillure haute traversait le haut du pare-brise) et plus étroit le long du montant avant.
+- Paquets `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `xq/rr.glb`, `vehicles_meta.gd` (seule l'entrée `rr` change).
+Tests : `pilote_web.js`, `mains_web.js`, `miroirs_web.js`, `mains.gd` (écart web 0,28 mm), `miroirs.gd`, `cockpit_fit.gd` (pare-brise 0,3 %), `cockpit_match.gd 1 rr` : OK. `etancheite_web.js` graine 4242, 40 000 rayons : q1 et q3 à 0,00 ‰ (gros q3 : 0,05 ‰ dedans).
+Non fait : autres graines à 160 000 rayons, enfoncement, autres bancs, poids et temps d'image, images.
