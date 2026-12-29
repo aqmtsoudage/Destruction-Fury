@@ -7336,7 +7336,7 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `90e73d18`, puis `main` `61
 - **Non vérifié** : iPhone et carte graphique réels ; scintillement en mouvement (seul un calcul des faces confondues a été fait).
 - **État et reprise** : PR 280, fusion demandée par le propriétaire. `main` (PR 278 et 279) intégrée : `pilote`, `chassis_web`, paquets et `veh_mur.py --check` rejoués, OK. Prochaine action : essai du propriétaire sur la version publiée.
 
-## 28 décembre 2026 — La Baronne (w2) : coque étanche, moteur et vue cockpit propres (en cours)
+## 28 décembre 2026 — La Baronne (w2) : coque étanche, moteur et vue cockpit propres
 
 Claude Code · `claude/pensive-mayer-jjvqef` · base `61a52a36` · Web et Godot
 
@@ -7353,7 +7353,9 @@ Claude Code · `claude/pensive-mayer-jjvqef` · base `61a52a36` · Web et Godot
 - **Fusion de `main` (`a5fdfb2b`)**, les deux côtés gardés ; `tient` rattache aussi la planche, les sièges, le volant et le pilote à la caisse, règle apportée par `rd`. Colonne et commodos exportés.
 - **Coût**, Stade, 640 × 360, sept `w2` et une `g1`, SwiftShader sur 4 cœurs, sans carte graphique, deux passages alternés, moyenne : xHigh 2 207 → 2 160 ms (dans le bruit), Standard 723 → 855 ms (+ 18 %, habitacle visible par `intv`).
 - **`enfoncement_web.js` q=3 : ÉCHEC**, comme `g1` et `sp` : flanc 8,3 et 22 cm, inchangé ; choc arrière moyen 19,2 → 20,1 % pour 20. Banc commun, non modifié.
-- **Reste.** Bancs à relancer après ces corrections. Non faits : série d'images finales, relecture indépendante, fiches du menu.
+- **Validation finale**, modèle corrigé et `main` à `558bb5a4` intégrée. Étanchéité 78 sur 78, Standard et xHigh, trois tirages. `mains`, `miroirs`, `pilote`, `lots`, `chassis_web`, `crush_box`, `roof_crush`, `echappement`, `cockpit_fit`, `cockpit_match`, `vitres_portes` (Web et Godot), VIDE, `enfoncement.tscn` et paquets : OK. `enfoncement_web.js` OK en Low, seul échec en xHigh, ci-dessus. Six chocs regardés, Web et Godot, Low et xHigh. Coût non remesuré après ces corrections : 36 triangles de plus en Standard, 1 en xHigh.
+- **Relecture indépendante** faite sur la première version, corrections contrôlées par moi. Laissés : étiquettes vierges de la traverse, fond de coffre clair au soleil du côté gauche.
+- **Reprise** : pull request en brouillon, sans fusion.
 - **Non vérifié** : appareils réels, rendu Mobile de Godot, multijoueur.
 
 ## 28 décembre 2026 — Dégâts : vitres et cadres suspendus après une porte arrachée (tous véhicules)
