@@ -7460,5 +7460,6 @@ Claude Code · `claude/x3-etancheite-moteur-interieur` · base [9da6a0e9](https:
 
 - **Avant.** Porte arrachée sans choc : la vitre et le filet noir de son encadrement restaient en l'air. La correction commune du 28 décembre n'agit que si le contour de la porte contient toute la vitre ; ceux de `x3` s'arrêtaient à la ceinture.
 - **`tools/blender/blend_cars.py`** — `X3_LAT` : contours des deux portes montés jusqu'au toit. `fin` du véhicule `x3` : encadrement coupé au milieu des montants et rangé par porte (`vitav`, `vitar`, déclarés dans `tient`), avant l'allègement. Aucun code commun modifié.
-- **Chiffres** — 50 052 triangles en Standard (52 000 au plus accordés par le propriétaire pour ce véhicule) et 174 094 en xHigh, 54 groupes, `WHEELCLASH` 0.
+- **Vu à l'image ensuite** — un filet noir restait à la ceinture (habillage intérieur, d'un seul tenant, groupe `int`) et le haut du montant milieu partait avec les portes. `x3_doublure` : ceinture coupée et rangée par porte, haut du montant milieu ajouté à `coque` ; `fusmat` : ces pièces prennent la matière `trim`. `hab_x3` refait.
+- **Chiffres** — 50 274 triangles en Standard (52 000 au plus accordés par le propriétaire pour ce véhicule) et 174 482 en xHigh, 54 groupes, `WHEELCLASH` 0.
 - **Essai** — `vitres_portes.js`, Standard et xHigh : vitres de portes parties en entier (0 à 5 % du tour encore bordé), custode restée, 0 écart. Lot complet : résultats au commit suivant.

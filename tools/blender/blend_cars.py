@@ -15930,7 +15930,17 @@ def x3_doublure(S,m,X):
     """habillage intérieur : montants, brancards et ceinture d'un seul tenant autour des trois vitres, ciel de toit ; bords raccordés à la tôle et au verre, sans jour"""
     K=S['skin'];kit=S['kit'];VI=x3_mats()['VI'];N='seat';h=.17 if not X else .16;s=lambda Q:kit.pts(Q,'s');t=lambda Q:kit.pts(Q,'t');J=x3_joint(K);j=J[(J[:,2]>1.20)&(J[:,2]<1.56)];j=K.snap(j+np.array((.040,.012,0.)),6,.05)
     C=np.concatenate([s([(.900,1.085)]),t([(.878,.752),(.846,.738),(.700,.704),(.495,.653),(.440,.632)]),t([(.300,.560),(0.,.565),(-.500,.565),(-1.000,.555),(-1.500,.535),(-1.660,.520)]),j[::-1],s([(-2.060,1.180),(-1.600,1.190),(-1.020,1.165),(-.187,1.145),(.500,1.105)])])
-    g1_envers(kit.patch(N,VI,C,(0,.93,.36),-.024,h,skirt=-.0195,hole=x3_trous(K,kit)))
+    ob=g1_envers(kit.patch(N,VI,C,(0,.93,.36),-.024,h,skirt=-.0195,hole=x3_trous(K,kit)))
+    kit.patch('coque',bpy.data.materials['paint'],s([(-.084,1.132),(-.128,1.190),(-.275,1.652),(-.399,1.655),(-.343,1.197),(-.290,1.132)]),(0,.93,.36),-.014,.16,skirt=-.0055)      # haut du montant milieu, derrière les cadres de portes : il reste sur la caisse
+    if 'CK_OUT' not in globals():      # ceinture sous les vitres de porte : à part, elle part avec sa porte (clés vitav et vitar de tient) ; d'un seul tenant dans la vue cockpit
+        zb=lambda x:1.163+(.830-x)*.0579;ZN=(('vitav',-.125,.850),('vitar',-1.270,-.300))
+        for o in ob:
+            for nom,x0,x1 in ZN:
+                b=bmesh.new();b.from_mesh(o.data);ok=lambda q,e=0.:x0-e<(c:=q.calc_center_median()).x<x1+e and c.z<zb(c.x)+e
+                for co,no in(((x0,0,0),(1,0,0)),((x1,0,0),(1,0,0)),((.830,0,1.163),(.0579,0,1.))):
+                    q=[q for q in b.faces if ok(q,.10)];bmesh.ops.bisect_plane(b,geom=q+list({e for f in q for e in f.edges})+list({v for f in q for v in f.verts}),plane_co=co,plane_no=no,dist=1e-5)
+                d=b.copy();bmesh.ops.delete(d,geom=[q for q in d.faces if not ok(q)],context='FACES');bmesh.ops.delete(b,geom=[q for q in b.faces if ok(q)],context='FACES')
+                p=o.copy();p.data=o.data.copy();p.name=nom;d.to_mesh(p.data);bpy.context.scene.collection.objects.link(p);b.to_mesh(o.data);b.free();d.free()
     C=t(ht_sx([(.474,0),(.469,.199),(.450,.355),(.432,.462),(.416,.556),(.380,.580),(0.,.592),(-.500,.592),(-1.000,.580),(-1.500,.560),(-1.625,.545),(-1.640,.30),(-1.640,0.)]));g1_envers(kit.patch(N,VI,C,(0,0,1),-.030,.22 if not X else .16,skirt=-.0255,pair=False))
 def x3_trous(K,kit):
     """contours 3D des trois vitres"""
@@ -33606,7 +33616,7 @@ def SPEC0(id):
          crx=DS(L,[(0,.98),(1.4,1.03),(4.0,1.07),(4.938,1.05)]),crd=.002,lod=-.002,
          roofw=.662,bow=.018,crown=.0292,rwid=.06,dsill=.0115,tuck=.05,shl=DS(L,[(0,.035),(1.0,.04),(1.4,.066),(1.65,.102),(1.8,.112),(2.5,.113),(3.4,.150),(3.9,.162),(4.2,.168),(4.5,.115),(4.938,.06)]),shp=1.76,apy=.085,tw=.656,endF=(.55,.52,.02,2.0),endR=(.78,.58,.03,2.2),hcam=.05,hedge=.02,
          seamsx=[],sidex=DR(L,[(1.45,2.43),(2.52,3.50),(3.58,4.28)]),screenx=DR(L,[(1.41,2.52),(4.42,4.76)]),ghx=(L/2-4.8,L/2-1.37),roofx=L/2-3.0,interieur=x3_habitacle,extras=[x3_x],
-         checkw_extra=('coque','moteur','bumpF','bumpR','arch','under','seam','trim'),lat=X3_LAT,gate=X3_GATE,gaten=-2.,capot=x3_capar()[0],hcr=x3_capar()[1],hcb=.955,tab=X3_TX,tient=dict(vitav=('static','vitav','door'),vitar=('static','vitar','door'),coque=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood')),fixe=('grille',),aonu=(('coque','paint'),('coque','x3_vinyle')),hidao=('moteur',),hidfix=x3_caches,fusmat={('mir','dark'):'trim',('bumpF','dark'):'trim',('bumpF','cadreradar'):'noirlaq',('bumpR','dark'):'trim',('grille','dark'):'noirlaq',('static','optnoir'):'noirlaq',('static','dark'):'trim',('int','x3_jante'):'x3_vinyle',('int','chrome'):'x3_alu',('int','chromex3'):'x3_alu',('static','mo_metal'):'x3_alu'},intv=1,nm=1,aolis=.10,aopart=.45,aok=96,aofix=dict(seam=1.))
+         checkw_extra=('coque','moteur','bumpF','bumpR','arch','under','seam','trim'),lat=X3_LAT,gate=X3_GATE,gaten=-2.,capot=x3_capar()[0],hcr=x3_capar()[1],hcb=.955,tab=X3_TX,tient=dict(vitav=('static','vitav','door'),vitar=('static','vitar','door'),coque=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood')),fixe=('grille',),aonu=(('coque','paint'),('coque','x3_vinyle')),hidao=('moteur',),hidfix=x3_caches,fusmat={('vita','x3_vinyle'):'trim',('mir','dark'):'trim',('bumpF','dark'):'trim',('bumpF','cadreradar'):'noirlaq',('bumpR','dark'):'trim',('grille','dark'):'noirlaq',('static','optnoir'):'noirlaq',('static','dark'):'trim',('int','x3_jante'):'x3_vinyle',('int','chrome'):'x3_alu',('int','chromex3'):'x3_alu',('static','mo_metal'):'x3_alu'},intv=1,nm=1,aolis=.10,aopart=.45,aok=96,aofix=dict(seam=1.))
     if id=='rr':   # Range Rover (L460, 2022-2024, empattement standard) : profil, vitrages et ouvrants relevés sur photo (caméra reconstituée), cotes Land Rover
         L=5.052
         return V2(L,2.0,col=(.45,.42,.36),cam=37,tz=.95,camh=1.8,exl=.07,noglass=True,rim='rr',track=(1.7023,1.7043),flare=0.,lipw=0.,archx=[(.045,.045),(.035,.03)],wva=[(.84,.27),(.84,.27)],
