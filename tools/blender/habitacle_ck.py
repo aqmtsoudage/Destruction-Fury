@@ -66,6 +66,10 @@ FICHES = {
     # fourgon au volant presque horizontal (36° sur l'horizontale) : les lois de bras du jeu ne le suivent pas si bas, le volant de la vue cockpit est donc redressé comme celui des 4x4
     'u3': dict(volant=((1.505, .435, 1.260), 36., .195), bras='x4', levier=((1.450, .040, .606), (1.330, .075, 1.010)), miroir=((1.545, 0., 1.752), .16), noir=2.2, ciel=(1.62, 1.6),
                mat={'u3skai': 'ck_vinyl', 'u3noir': 'ck_plastic', 'u3tissu': 'ck_fabric', 'u3ciel': 'ck_fabric', 'plate': 'ck_mark', 'chrome': 'ck_chrome', 'u3rouge': 'ck_red'}),
+    # autocar au grand volant presque à plat (28° sur l'horizontale), redressé à l'inclinaison des camions ; volant et lois de bras des camions
+    'bs': dict(volant=((3.440, .620, 1.735), 28., .245), bras='truck', kit=(.235, .0135, .015), levier=((3.3935, .34, .88), (3.32, .345, 1.4)), miroir=((3.920, .100, 2.250), .11), noir=2.2, ciel=(2.33, 1.8),
+               mat={'vinylb': 'ck_vinyl', 'rubber': 'ck_vinyl', 'dark': 'ck_plastic', 'alub': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'vertbs': 'ck_mark', 'amber': 'ck_mark',
+                    'sealr': 'ck_red', 'lining': 'ck_fabric', 'suit': 'ck_red'}),
     'x4': dict(volant=((.180, .355, 1.275), 65., .176), bras='x4', levier=((.145, -.015, .930), (.100, -.015, 1.100)), miroir=((.450, 0., 1.690), .13), noir=2.2, ciel=(1.66, 1.),
                mat={'dashm': 'ck_vinyl', 'tissux4': 'ck_vinyl', 'silver': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'ciel': 'ck_fabric', 'bois': 'ck_plastic', 'suit': 'ck_red'}),
     # Balèze : pas de levier, une molette au tableau ; la main s'y pose (pommeau, devant la molette) et la bascule à peine (base au milieu)
@@ -301,7 +305,8 @@ def main():
     lois = json.load(open(os.path.join(CK, 'bras.json')))['lois']
     K = dict(lois['car'], **lois[F['bras']])
     c = jeu(F['volant'][0])
-    s = F['volant'][2] * VSC / KIT_R
+    kr, kt, kz = F.get('kit', (KIT_R, KIT_r, KIT_rz))                  # volant du kit : celui des voitures, ou celui des camions
+    s = F['volant'][2] * VSC / kr
     t = math.radians(90 - F['volant'][1])
     rx = lambda a: np.array(((1, 0, 0), (0, math.cos(a), -math.sin(a)), (0, math.sin(a), math.cos(a))))
     RM, RK = rx(t), rx(math.radians(K['inc']))                            # inclinaison du modèle, et celle des lois des bras
@@ -349,9 +354,9 @@ def main():
                 L = (P - c) @ RM / s
                 d = np.hypot(L[:, 0], L[:, 1])
                 # bout des branches latérales un peu pincé : la main qui glisse sur la jante passe au-dessus sans la toucher
-                e = np.clip((np.abs(L[:, 0]) - .130) / .025, 0, 1) * (np.abs(L[:, 1]) < .045) * (L[:, 1] > 0) * (d < .163)
+                e = np.clip((np.abs(L[:, 0]) - (kr - .05)) / .025, 0, 1) * (np.abs(L[:, 1]) < .045) * (L[:, 1] > 0) * (d < kr - .017)
                 L[:, 1] *= 1 - .36 * e * e * (3 - 2 * e)
-                if not F.get('jante') and d[q].min() > (F['meplat'][0] - .025 if 'meplat' in F else .150) and d[q].max() < .205 and len(q) > 400:
+                if not F.get('jante') and d[q].min() > (F['meplat'][0] - .025 if 'meplat' in F else kr - .030) and d[q].max() < kr + .025 and len(q) > 400:
                     continue                                              # jante : refaite à la section du kit
                 k = 'ck_alu' if m['n'].startswith('chrome') else F['mat'][m['n']]
                 a, b, uv, tt, _ = plis(L, N @ RM, q, np.zeros(len(q), int))
@@ -374,7 +379,7 @@ def main():
         lev.add(('ck_plastic', (.02, .02, .02), .6), np.array([b, b + (0, 0, .001), b + (.001, 0, 0)]), np.array([[0, 1., 0]] * 3), np.zeros((3, 2)), np.array([[0, 1, 2]]))
     if not F.get('jante'):                                                # jante : celle du modèle reste (méplat), à la section du kit dans blend_cars.py
         v = next(m for nom, mats, *_ in R['O'] if nom == 'stw' for m in mats if F['mat'].get(m['n']) == 'ck_vinyl')
-        vol.add(('ck_leather', teinte(v)[1], .55), *tore(KIT_R, KIT_r, KIT_rz, meplat=F.get('meplat')))
+        vol.add(('ck_leather', teinte(v)[1], .55), *tore(kr, kt, kz, meplat=F.get('meplat')))
     # ---- tri des faces : garder celles que l'œil peut voir, tête bougée de 9 cm
     coins = [oeil + np.array((x, y, z)) * .09 for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
     n0 = fixe.tri()

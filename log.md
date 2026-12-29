@@ -7687,3 +7687,18 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = `main` avec la PR 285 �
 - **Vérifié sur `rm`, Standard.** Mêmes nombres dans les deux jeux : 369 triangles de plastique et 152 de chrome par porte avant, 332 et 107 par porte arrière ; 82 restent sur la caisse (joint).
 - **Après fusion de `main`.** `lots` Web et Godot, `mains_web.js`, `web_test.js` q1 (`arrach`, `cote`, `VIDE` 0), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `etancheite_web.js`, 13 états, Standard et xHigh, un tirage : 0 écart.
 
+
+## 29 décembre 2026 — Bahut (bs) · Coque étanche, moteur Csepel D-414, habitacle et poste propres
+
+Claude Code · `claude/fervent-bell-ego59e` · base = `main` 7ca8e0e0 · Web et Godot
+
+- **Avant.** Pas de coque : de 2,7 à 3,2 ‰ des rayons de l'habitacle voyaient dehors, 13 états sur 13 en écart. Aucun moteur propre. Habitacle d'environ 3 300 triangles en Standard et poste de conduite commun en vue cockpit. 49 344 / 135 530 triangles, 46 objets, 24 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (bloc `BS`) — `bs_cabine` remplacé par `bs_habitacle` : `bs_paroi`, `bs_tableau`, `bs_cellule` (garniture continue et parois peintes), `bs_salon`, `bs_capot`, `bs_moteur` (quatre cylindres en ligne, boîte, radiateur, durites, batteries), `bs_poste`, `bs_siege`. `hullfix_bs` : dessous ouvert sous le moteur et la boîte. Fiche : `intv=1`, `cell`, `tient`, `fusmat`, matière `vertbs` ; `eng` au centre du vrai moteur.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** — fiche `bs` ; clé facultative `kit` (rayon et section du volant du kit), défaut inchangé pour les autres véhicules. `hab` activé (`docs/index.html`, `scripts/data/vehicle_types.gd`), `hab_bs.glb` produit (6 192 triangles).
+- **Paquets** — `bs` seul exporté : `docs/veh/{std,xq}/bs.dfv.gz`, `assets/vehicles/{,xq/}bs.glb`, bloc `bs` de `vehicles_meta.gd`.
+- **Budget.** Standard 51 138 triangles (1 138 des 2 000 tolérés : en dessous, les contours de baie laissaient des jours autour des glaces), xHigh 164 726 (14 726 au-delà des 150 000 visés : moteur 8 400, salle 17 000, poste 7 900) ; 55 objets et 25 matières dans les deux.
+- **Étanchéité** — `etancheite_web.js`, 13 états, q1 et q3, tirages 4242, 1111, 7777 : 0 écart ; pire 0,10 ‰ depuis l'habitacle, 0,05 ‰ depuis dehors, 0 percé.
+- **Tests réussis** — `enfoncement_web.js` et `enfoncement.tscn` (bloc modelé à 100 %, recul 4 cm, mesuré avec ses cotes passées à `boites`), `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match` (Nawak Standard, Classique xHigh), `crush_box` (Low, xHigh), `roof_crush`, `echappement.gd`, `lots` (q1), `VIDE` 0 (Standard et xHigh), `WHEELCLASH` 0, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`. Aucune nouvelle surface confondue. Carrosserie fermée : profondeurs comparées sous 13 angles, écarts limités aux passages de roue (fermés), à la calandre et au dessous ouvert.
+- **Coût** — huit `bs` en xHigh, SwiftShader, quatre cœurs, sans puce graphique : image +8,7 % en moyenne (5 086 → 5 527 ms), +5,7 % en médiane ; chargement 41,4 → 42,1 s. DFV xHigh 1 154 440 → 1 410 357 octets, Standard 457 278 → 473 312.
+- **Signalé, non modifié** — sans pièce `hood`, `docs/index.html` (appel à `engBay`, saut de la clé `moteur`) n'affiche jamais l'objet `moteur` : moteur laissé en géométrie fixe ; correction possible : afficher `moteur` quand le véhicule a `tient` sans capot. Données de jeu contraires au vrai car : `cyl` 6 (réel 4), 145 ch et 490 N·m (réels 95 ch, environ 335 N·m).
+- **Limites** — aucune porte ni trappe ne s'arrache, comme avant ; disposition des accessoires du moteur estimée ; ni puce graphique, ni Mac, ni téléphone réels.
