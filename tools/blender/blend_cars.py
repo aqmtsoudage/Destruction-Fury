@@ -17045,7 +17045,7 @@ def d1_x(S,m):
     d1_profile(S,m)
     d1_vents(S,m)
     X=XQX and XQS>0;d1_coque(S,m,X);d1_capot(S,m,X);d1_volet(S,m,X);d1_moteur(S,m,X);S['m1']=m;d1_sieges(S,X);d1_planche(S,X);d1_volant(S,X);d1_console(S,X);d1_divers(S,X);d1_portes(S,X)
-    for sd in(1,-1):join_objs([o for o in bpy.data.objects if o.name.split('.')[0]=='tl' and sum((o.matrix_world@v.co).y for v in o.data.vertices)*sd>0])      # les deux verres rouges d'un même feu : un seul objet en jeu
+    for sd in(1,-1):join_objs([o for o in bpy.data.objects if o.name.split('.')[0]=='tl' and o.data.materials[0]==m['LT'] and sum((o.matrix_world@v.co).y for v in o.data.vertices)*sd>0])      # les deux verres rouges d'un même feu : un seul objet en jeu ; l'orange reste à part
     for o in bpy.data.objects:                      # mêmes coupures de lissage que l'export (30 degrés, caisse 50)
         if o.type=='MESH' and not o.name.startswith('Plane') and o.name.split('.')[0] not in ('tyre','rim'):sharp_edges(o,50. if o.name.startswith('body') else 30.)
 
