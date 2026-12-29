@@ -35,17 +35,21 @@ Dodge Challenger SRT Hellcat de 2015 à 2023, caisse étroite, volant à gauche.
 - **Coffre** : `lid` va avec un groupe `trunkin` (tapis et bras de charnière). Sans lui, le jeu enfonce la tôle du couvercle dans le coffre au lieu de la percer.
 - **Baguette sous la vitre** : matière « trim.bande », rattachée à la porte par `tient`. Son envers est rangé dans `porte` ; il la déborde de 4 à 7 mm, 3 mm au pied de montant. Sans ce débord, un jour reste au ras du verre.
 
+- **Façade avant** : le cache noir au-dessus du radiateur est dans la coque, pas dans `moteur`. Rigide, il était traversé par la tôle au choc avant (`enfoncement.tscn`, « tôle dans le bloc »).
+- **Bas de porte et seuil** : la découpe descend 2 cm sous le bas de porte et le seuil est noir ; sinon des pointes de peinture restent en dents de scie.
+- **Planche de bord** : bandeau graphite d'un seul tenant (`sd_graph`), de l'aérateur gauche à l'écran.
+
 ## Contrôle mesuré
 
 | | Standard avant | Standard après | xHigh avant | xHigh après |
 |---|---:|---:|---:|---:|
-| Triangles | 49 947 | 49 973 | 107 920 | 148 758 |
+| Triangles | 49 947 | 49 999 | 107 920 | 148 869 |
 | Objets | 57 | 55 | 57 | 55 |
-| Matières | 29 | 24 | 29 | 24 |
-| Paquet web | 463 ko | 486 ko | 942 ko | 1 328 ko |
-| `.glb` Godot | 2 027 ko | 2 408 ko | 3 736 ko | 5 545 ko |
+| Matières | 29 | 25 | 29 | 25 |
+| Paquet web | 463 ko | 486 ko | 942 ko | 1 329 ko |
+| `.glb` Godot | 2 027 ko | 2 403 ko | 3 736 ko | 5 553 ko |
 
-Parts en xHigh : moteur 16 942, habitacle 18 100 environ, enveloppe et garnitures de porte 8 900 environ. La réserve au-delà de 150 000 n'a pas servi. Vue cockpit : 13 500 triangles, 284 ko compressés. Silhouettes, avant et après : recouvrement de 0,999 en Standard et 1,000 en xHigh.
+Parts en xHigh : moteur 16 942, habitacle 18 100 environ, enveloppe et garnitures de porte 8 900 environ. La réserve au-delà de 150 000 n'a pas servi. Vue cockpit : 13 565 triangles, 287 ko compressés. Silhouettes, avant et après : recouvrement de 0,999 en Standard et 1,000 en xHigh.
 
 ### Étanchéité
 
@@ -54,18 +58,18 @@ Parts en xHigh : moteur 16 942, habitacle 18 100 environ, enveloppe et garniture
 | État | Standard | xHigh |
 |---|---:|---:|
 | neuf | 0,00 / 0,00 / 0,00 | 0,00 / 0,00 / 0,00 |
-| capot | 0,00 / 0,00 / 0,00 | 0,00 / 0,00 / 0,00 |
-| hayon | 0,01 / 0,00 / 0,00 | 0,00 / 0,00 / 0,00 |
+| capot | 0,00 / 0,00 / 0,00 | 0,01 / 0,00 / 0,00 |
+| hayon | 0,00 / 0,00 / 0,00 | 0,00 / 0,00 / 0,00 |
 | portes | 0,00 / 0,00 / 0,00 | 0,00 / 0,00 / 0,00 |
-| ailes | 0,00 / 0,03 / 0,00 | 0,00 / 0,03 / 0,00 |
-| nu | 0,00 / 0,01 / 0,00 | 0,00 / 0,01 / 0,00 |
-| avant | 0,00 / 0,01 / 0,00 | 0,00 / 0,03 / 0,00 |
-| gros | 0,00 / 0,04 / 0,00 | 0,00 / 0,03 / 0,00 |
-| coin | 0,03 / 0,05 / 0,00 | 0,00 / 0,06 / 0,00 |
-| tonneau | 0,03 / 0,01 / 0,00 | 0,03 / 0,01 / 0,00 |
+| ailes | 0,00 / 0,00 / 0,00 | 0,00 / 0,00 / 0,00 |
+| nu | 0,00 / 0,01 / 0,00 | 0,00 / 0,00 / 0,00 |
+| avant | 0,01 / 0,01 / 0,00 | 0,00 / 0,01 / 0,00 |
+| gros | 0,01 / 0,01 / 0,00 | 0,00 / 0,01 / 0,00 |
+| coin | 0,00 / 0,03 / 0,00 | 0,01 / 0,05 / 0,00 |
+| tonneau | 0,01 / 0,01 / 0,00 | 0,03 / 0,00 / 0,00 |
 | arriere | 0,00 / 0,00 / 0,00 | 0,00 / 0,00 / 0,00 |
-| cote | 0,00 / 0,00 / 0,00 | 0,00 / 0,04 / 0,00 |
-| epave | 0,03 / 0,00 / 0,00 | 0,01 / 0,00 / 0,00 |
+| cote | 0,00 / 0,01 / 0,00 | 0,00 / 0,00 / 0,00 |
+| epave | 0,03 / 0,00 / 0,00 | 0,06 / 0,00 / 0,00 |
 
 78 essais sur 78. Avant : 951 à 983 ‰ depuis l'habitacle en Standard (tirage 4242, cinq états, refus « coque non modelée » contourné).
 
@@ -74,11 +78,11 @@ Parts en xHigh : moteur 16 942, habitacle 18 100 environ, enveloppe et garniture
 - Web, OK : `vitres_portes`, `mains_web`, `miroirs_web`, `pilote_web`, `enfoncement_web` en Standard (bloc à 100 %, recul 5 cm), `lots_web`, `chassis_web`, `echappement_web`, `test_web_vehicle_packages.js`, `test_dfv_packages.py`, VIDE à 0 morceau dans les deux qualités.
 - Godot, OK : `mains`, `miroirs`, `pilote`, `cockpit_fit`, `cockpit_match`, `enfoncement` (0,2 cm d'écart avec le web), `crush_box`, `roof_crush`, `lots`, `echappement`, `vitres_portes`, VIDE à 0 morceau.
 - `WHEELCLASH` 0 ; moteur : aucun croisement avec le capot, la face avant ni la caisse.
-- Faces vues de dos, 500 000 rayons depuis dehors : 0,5 %, toutes derrière une vitre ou une grille (garnitures à face simple) ; depuis l'habitacle, 0,1 % (joints de pavillon).
+- Faces vues de dos, 500 000 rayons depuis dehors : 0,5 %, toutes derrière une vitre ou une grille (garnitures à face simple) ; depuis l'habitacle, 0,1 % (joints de pavillon). Capot entièrement ôté : 4,8 % ; couvercle de coffre ôté : 2,5 % (l'essai enlève aussi la doublure, le jeu non).
 
 ### Coût
 
-Web, rendu logiciel SwiftShader sur quatre cœurs, sans carte graphique (valeur relative), City, huit exemplaires, 960 × 540, 24 images, trois passes alternées. Mesuré avant les dernières retouches (moins de 200 triangles d'écart).
+Web, rendu logiciel SwiftShader sur quatre cœurs, sans carte graphique (valeur relative), City, huit exemplaires, 960 × 540, 24 images, trois passes alternées. Mesuré avant les dernières retouches (moins de 400 triangles d'écart).
 
 | | Avant | Après | Écart |
 |---|---:|---:|---:|

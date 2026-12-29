@@ -17059,7 +17059,7 @@ def sd_moteur(S,m,X):
         for r,l,p in((.050,.020,.8),(.130,.030,.62),(.214,.034,.45)):
             for e in(-1,1):t=a+e*l/r;V_.append((c[0]+.004+e*l*math.sin(p)*.6,r*math.cos(t),c[2]+r*.86*math.sin(t)))
         g1_sens(mesh_from(N,V_,[(0,1,3,2),(2,3,5,4)],[NO],None,True),lambda p,q:-q.x)
-    zc=lambda y,a:min(.862,C.T(C.xc(y)-a,y,.040));NV=S['sdm']['NO'];g1_lame('coque',[[(C.xc(y)-.205,y,zc(y,.205)-.016),(C.xc(y)-.198,y,zc(y,.198)),(C.xc(y)-.060,y,zc(y,.060)),(C.xc(y)-.010,y,C.T(C.xc(y)-.010,y,.026))] for y in n((0.,.25,.48,.66,.735),(0.,.12,.25,.37,.48,.58,.66,.735))],NV,(1.4,0.,2.4),lisse=False)      # cache galbé d'une aile à l'autre, dans la coque : il plie avec la tôle, le moteur reste rigide
+    zc=lambda y,a:min(.866,C.T(C.xc(y)-a,y,.036));NV=S['sdm']['NO'];g1_lame('coque',[[(C.xc(y)-.205,y,zc(y,.205)-.016),(C.xc(y)-.198,y,zc(y,.198)),(C.xc(y)-.060,y,zc(y,.060)),(C.xc(y)-.010,y,C.T(C.xc(y)-.010,y,.026))] for y in n((0.,.25,.48,.66,.735),(0.,.12,.25,.37,.48,.58,.66,.735))],NV,(1.4,0.,2.4))      # cache galbé d'une aile à l'autre, dans la coque : il plie avec la tôle, le moteur reste rigide
     g1_pave(NV,(C.xc(0.)-.075,0.,zc(0.,.075)-.002),(.040,.070,.007),.008 if X else 0.,.002,nom='coque');g1_pave(NV,(C.xc(0.)-.075,0.,zc(0.,.075)+.005),(.018,.022,.010),nom='coque')
     # durites, climatisation, chauffage, faisceaux
     g1_tuyau(CA,[(1.628,-.080,.650),(1.690,-.110,.672),(1.790,-.170,.742),(1.930,-.250,.768),(2.050,-.330,.758),(2.112,-.392,.735)],.0205,n(7,12),n(5,14));g1_tuyau(CA,[(1.630,.060,.500),(1.720,.120,.440),(1.860,.230,.400),(2.020,.340,.390),(2.110,.392,.392)],.0195,n(6,12),n(4,12))
