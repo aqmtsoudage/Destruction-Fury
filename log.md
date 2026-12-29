@@ -7226,4 +7226,5 @@ Claude Code · `claude/x3-etancheite-moteur-interieur` · base [f74dee3f](https:
 - **Mesuré** (rattachement calculé par le jeu web) : toutes les garnitures suivent leur porte, Standard et xHigh ; feux du hayon et leur boîtier suivent le hayon.
 - **Essai annulé** — encadrement de vitres coupé en bas et arc : le filet bas touche autant la vitre que la porte et reste avec la vitre. Code commun, voir [guides/x3.md](guides/x3.md).
 - **Chiffres** — 49 952 et 173 558 triangles, 52 groupes, 23 matières, `WHEELCLASH` 0.
-- **Tests** — lot complet en cours à ce commit ; résultats au commit suivant.
+- **Tests, lot complet (72 bancs), sans écart** — `mains`, `miroirs`, `pilote` web et Godot ; `cockpit_fit`, `cockpit_match` (nawak et fury), `crush_box`, `fury_kits`, `echappement.gd`, enfoncement web et Godot, paquets, `veh_mur.py --check` ; `lots` et dégâts (treize chocs) web et Godot, quatre qualités, 0 morceau flottant ; `etancheite_web.js`, treize états, trois tirages, deux qualités : 78 essais sur 78, 0,03 ‰ au plus sans choc, 0,06 ‰ après choc, 0 ‰ percé. `roof_crush` ne rend pas de verdict.
+- **Retouche suivante**, `fin` du véhicule `x3` — bord rentré de la tôle autour des feux, côté hayon, tenu par la doublure du hayon : il restait un fil sombre dans l'ouverture du coffre. Fiches du menu refaites. Bancs concernés relancés : résultats au commit suivant.
