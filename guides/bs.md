@@ -8,10 +8,10 @@ Jouable sur Web et Godot en Low, Standard et xHigh, modes Classique, Fury et Naw
 
 | Qualité | Triangles hors roues | Maillages | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 51 580 | 52 | 25 | 480 661 | 2 418 564 | 0 |
-| xHigh | 165 824 | 52 | 25 | 1 399 942 | 6 452 868 | 0 |
+| Standard | 51 760 | 53 | 23 | 487 266 | 2 507 508 | 0 |
+| xHigh | 167 180 | 53 | 23 | 1 429 610 | 6 703 800 | 0 |
 
-Échelle × 1,38 appliquée une seule fois, à l'export. Limites : 50 000 (tolérance 2 000) en Standard, 200 000 (150 000 visés) en xHigh. La tolérance Standard (+1 580) paie le moteur, la coque et le poste. Au-delà de 150 000 en xHigh (+15 824) : moteur 12 464, coque 6 174, poste 9 870, salle 10 470, contre 126 846 pour la carrosserie.
+Échelle × 1,38 appliquée une seule fois, à l'export. Limites : 50 000 (tolérance 2 000) en Standard, 200 000 (150 000 visés) en xHigh. La tolérance Standard (+1 760) paie surtout le moteur (1 732 triangles, jamais dessiné en jeu ; sans lui, 50 028), puis la coque et le poste. Au-delà de 150 000 en xHigh (+17 180) : moteur 12 496, coque 6 550, poste 10 818, salle 10 470, contre 126 846 pour la carrosserie.
 
 ![Planche](vehicules/bs.jpg)
 
@@ -25,9 +25,9 @@ Jouable sur Web et Godot en Low, Standard et xHigh, modes Classique, Fury et Naw
 | Triangles de la scène | 1 438 250 | 1 558 230 |
 | Chargement de la partie (trois passes) | 41,3 à 46,5 s | 44,2 à 47,7 s |
 | Mémoire JavaScript | 217 à 244 Mo | 233 à 235 Mo |
-| Paquet Standard / xHigh | 457 278 / 1 154 440 o | 480 661 / 1 399 942 o |
+| Paquet Standard / xHigh | 457 278 / 1 154 440 o | 487 266 / 1 429 610 o |
 
-`hab_bs.glb.gz` (126 Ko) s'ajoute en vue cockpit. Le paquet xHigh n'est chargé que sur ordinateur (`vehTry`).
+Temps d'image, chargement et mémoire mesurés avant les corrections de relecture (+1 356 triangles depuis). `hab_bs.glb.gz` (137 Ko) s'ajoute en vue cockpit. Le paquet xHigh n'est chargé que sur ordinateur (`vehTry`).
 
 ## Cotes
 
@@ -67,12 +67,12 @@ Coque, salle et capot moteur intérieur se déforment avec la caisse. Le poste d
 
 ## Coque étanche (clés `tient`, `mur`)
 
-Autocar à fond continu, sans capot ni coffre ouvrant : parois doublées, découpées aux baies exactes avec feuillures et lèvres derrière les vitres, pavillon, plancher, quatre coffres de roue à deux faces, marchepied, encadrement et doublure de la porte, coffre arrière, puits et capot moteur, tôle de façade derrière la calandre.
+Autocar à fond continu, sans capot ni coffre ouvrant : parois doublées, découpées aux baies exactes avec feuillures et lèvres derrière les vitres, pavillon, plancher, quatre coffres de roue à deux faces, marchepied, encadrement et doublure de la porte, coffre arrière, puits et capot moteur, cloison avant pleine largeur derrière le radiateur.
 
 | `etancheite_web.js`, pire des 13 états et de 3 tirages (‰ dedans / dehors) | Avant | Après |
 |---|---:|---:|
-| Standard | 3,13 / 0,20 | 0,06 / 0,04 |
-| xHigh | 2,75 / 0,17 | 0,04 / 0,00 |
+| Standard | 3,13 / 0,20 | 0,05 / 0,03 |
+| xHigh | 2,75 / 0,17 | 0,06 / 0,01 |
 | Salle entière, `salle=6.0`, un tirage (après) | — | 0,03 / 0,00 (q1), 0,05 / 0,00 (q3) |
 
 Aucun rayon « percé ». Le banc ne sondait que le poste : l'argument `salle=6.0` allonge départs et cibles jusqu'au fond du car.

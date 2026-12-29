@@ -7759,3 +7759,13 @@ Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `1f35338e` · Web
 - **Données.** Paquets, `.glb` et `hab_bs.glb` de `bs` : Standard 51 760 triangles, xHigh 167 180, 23 matières, 53 objets, `WHEELCLASH` 0.
 - **Vérifié à ce commit.** Silhouette et profondeur vues de dehors identiques à `7ca8e0e0` ; moteur jamais visible de dehors ; `mains_web` OK.
 - **Limites à ce commit.** Étanchéité, autres bancs et chocs à repasser sur cet export.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Bancs repassés après la relecture
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `b5bb65af` · Web et Godot
+
+- **Aucun code du jeu modifié** ; guides mis à jour ([guides/bs.md](guides/bs.md), [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md)).
+- **Résultats sur l'export de `b5bb65af`.** `etancheite_web` OK en q1 et q3 (graines 4242, 1111, 7777) : au plus 0,05 / 0,03 ‰ et 0,06 / 0,01 ‰, percé 0 ; salle entière (`salle=6.0`) au plus 0,05 / 0,00 ‰. `enfoncement_web`, `enfoncement.tscn`, `mains` et `miroirs` et `pilote` (web et Godot), `cockpit_fit`, `cockpit_match`, `lots` et `echappement` (web et Godot), `crush_box`, `roof_crush`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` OK.
+- **Tolérance Standard (+1 760).** Surtout le moteur (1 732 triangles) que les jeux ne dessinent pas sans capot, demandé par la mission ; sans lui, 50 028.
+- **Vu aux chocs.** Calandre arrachée : radiateur et cloison, plus le poste. Sous l'arrière, le pare-chocs crème écrasé est traversé par la tôle (déformation commune, non traitée).
+- **Limites.** temps d'image, chargement et mémoire mesurés avant les corrections (+1 356 triangles xHigh depuis) ; étanchéité non mesurée sous Godot ; fiches du menu inchangées (extérieur identique).
