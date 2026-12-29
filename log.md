@@ -8028,3 +8028,14 @@ Claude Code · `claude/busy-shannon-ps3vud` · base `ec10ae5` · Web et Godot ·
 - **Exports** — `dt` seul (`.glb`, `.dfv.gz`, `hab_dt`) ; dans `vehicles_meta.gd`, seule l'entrée `dt` change.
 - **Contrôles sur cet état** — silhouettes S, F, R, T identiques au départ (0,9921 / 0,9857 / 0,9917 / 0,9933) ; `WHEELCLASH 0` ; `etancheite_web.js` OK en q=1 et q=3 sur les tirages 4242 et 1111 (avant les derniers décalages de calques).
 - **Reste** — fusion de `main`, vitesse chiffrée du combiné, bancs complets sur la version finale, images finales, relecture indépendante, guide et fiches du menu.
+
+## 29 décembre 2026 — Pionnier (dt) · Calques écartés, vitesse vivante, bancs complets
+
+Claude Code · `claude/busy-shannon-ps3vud` · base `ec10ae5`, `main` fusionnée jusqu'à `eeb990e` · Web et Godot · suite du « premier état »
+
+- **Avant** — aérateurs latéraux noyés dans le bandeau, touches du volant enfouies dans leur platine, colliers, soufflets, garnitures du coffre et dos de porte confondus avec la pièce voisine à moins de 0,6 mm ; « 0 » figé au combiné.
+- **`tools/blender/blend_cars.py`, bloc DTI** — `dt_planche` : aérateurs latéraux couchés sur le bandeau (`biais`), calques des écrans et des instruments écartés d'au moins 1,2 mm, vitesse chiffrée `S['ckn']` (mécanisme de la PR 299), « 0 » gardé sur le seul modèle vu de dehors. `dt_volant`, `dt_console`, `dt_portes`, `dt_malle`, `dt_moteur`, `dt_coque` : décalages de 1,5 à 8 mm. Code de comptage temporaire retiré.
+- **Exports** — `dt` seul, poste de conduite reconstruit.
+- **Triangles** — Standard 49 344 → 50 698 ; xHigh 108 816 → 154 690 ; 53 objets ; 22 → 23 matières.
+- **Contrôles sur cette version** — `etancheite_web.js` : 78 sur 78 (13 états, q=1 et q=3, tirages 4242, 1111, 7777). `WHEELCLASH 0` ; `VIDE` 0 morceau (web et Godot, q=1 et q=3). `enfoncement_web.js`, `enfoncement.tscn` (bloc 100 %) ; `mains_web.js`, `mains.gd`, `miroirs_web.js`, `miroirs.gd`, `pilote_web.js`, `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd`, `roof_crush.gd`, `lots_web.js`, `lots.tscn`, `echappement_web.js`, `echappement.gd`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : passés. Silhouettes identiques au départ. Par calcul sur le paquet : aucun volume retourné, aucun moteur au-dessus du capot, surfaces confondues 641 → 490 cm² en Standard.
+- **Reste** — mesure de coût, images finales, relecture indépendante, guide et fiches du menu.
