@@ -12,6 +12,7 @@ Sorties : assets/vehicles/cockpit/hab_<id>.glb et la même en docs/veh/hab_<id>.
   levier    levier de vitesses (soufflet, tige, pommeau), repère du véhicule : la main du jeu le déplace en le cisaillant depuis sa
             base ; extras : base et centre du pommeau
   aig_*     aiguilles vivantes (rpm, kmh, temp) dans leur cadran ; extras : fin d'échelle, angles
+  chf_R_D   vitesse chiffrée (facultative, S['ckn']) : le chiffre D du rang R (0 unités) ; les jeux en montrent un par rang
 Matières : nom de la matière du kit (ck_*), couleur et rugosité du modèle dans le fichier. Occlusion par sommet (COLOR_0). Les
 triangles tournés à l'opposé de l'œil, où que soit la tête, sont retirés.
 
@@ -32,7 +33,7 @@ JANTE_CAMION = .235, .0135, .015                 # le même pour la catégorie �
 FIXE = ('dash', 'seat', 'stcol')
 PILOTE = ('drv', 'helm', 'visor', 'arm', 'leg')
 
-# Fiche d'un véhicule : volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
+# Fiche d'un véhicule : glace (facultatif) : matière qui, près du miroir, reçoit l'image arrière (écran de caméra d'un camion) ; volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
 # (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire), jante=1 (garder la jante du modèle : volant à méplat), auto=1 (sélecteur immobile : la main s'y pose, rien ne bouge), meplat=(distance du centre au plat, rayon de raccord, place la plus basse des mains en degrés ; repère du kit) : la jante refaite suit ce méplat et les mains s'arrêtent avant son coin, et correspondance matière du modèle -> matière du kit, curseur=1 (instruments à écran : un repère remplace l'aiguille).
 # roue='truck' (facultatif, avec bras='truck') : catégorie camion du jeu ; ses mains serrent la grande jante fine du kit, pas celle des voitures.
 # colonne=1 (facultatif) : levier de boîte au volant, pris dans la colonne (« stcol ») : les morceaux tenus tout entiers autour du trait base-pommeau.
@@ -85,6 +86,9 @@ FICHES = {
     # fourgon au volant presque horizontal (36° sur l'horizontale) : les lois de bras du jeu ne le suivent pas si bas, le volant de la vue cockpit est donc redressé comme celui des 4x4
     'u3': dict(volant=((1.505, .435, 1.260), 36., .195), bras='x4', levier=((1.450, .040, .606), (1.330, .075, 1.010)), miroir=((1.545, 0., 1.752), .16), noir=2.2, ciel=(1.62, 1.6),
                mat={'u3skai': 'ck_vinyl', 'u3noir': 'ck_plastic', 'u3tissu': 'ck_fabric', 'u3ciel': 'ck_fabric', 'plate': 'ck_mark', 'chrome': 'ck_chrome', 'u3rouge': 'ck_red'}),
+    # porteur à cabine avancée : volant presque à plat (36°), redressé comme celui du fourgon ; sélecteur à droite du siège, la main s'y pose sans le déplacer
+    'mx': dict(volant=((3.430, .500, 2.135), 36., .222), bras='x4', levier=((3.22, .18, 1.76), (3.22, .18, 1.86)), miroir=((3.690, .020, 2.245), .09), glace='ecran', noir=2.2, ciel=(2.95, 2.5), auto=1,
+               mat={'dashm': 'ck_vinyl', 'noirp': 'ck_plastic', 'garni': 'ck_fabric', 'seatm': 'ck_leather', 'alubr': 'ck_alu', 'ecran': 'ck_mark', 'plate': 'ck_mark', 'ceint': 'ck_red'}),
     'x4': dict(volant=((.180, .355, 1.275), 65., .176), bras='x4', levier=((.145, -.015, .930), (.100, -.015, 1.100)), miroir=((.450, 0., 1.690), .13), noir=2.2, ciel=(1.66, 1.),
                mat={'dashm': 'ck_vinyl', 'tissux4': 'ck_vinyl', 'silver': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'ciel': 'ck_fabric', 'bois': 'ck_plastic', 'suit': 'ck_red'}),
     # Balèze : pas de levier, une molette au tableau ; la main s'y pose (pommeau, devant la molette) et la bascule à peine (base au milieu)
@@ -116,7 +120,7 @@ def export(S,vid):
         if o.type!='MESH' or o.name.startswith('Plane'):continue
         P,N,UV,T,FM,FC=odata(o,dg,30,False)
         if len(T):O.append([o.name.split('.')[0],[dict(matinfo(s.material),n=s.material.name.split('.')[0]) if s.material else dict(n='dark',c=[.02]*3,m=0,r=.6) for s in o.material_slots],P,N,T,FM,o.get('aig')])
-    CK_OUT.update(O=O,aig=CK_AIG,temoins=S.get('ckw'))
+    CK_OUT.update(O=O,aig=CK_AIG,temoins=S.get('ckw'),chiffres=S.get('ckn'))
 ''' + code[i:], src, 'exec'), g)
     sys.argv = argv
     return out
@@ -408,7 +412,7 @@ def main():
                 vol.add(teinte(m, k), a, b, uv, tt)
                 continue
             k = None
-            if m['n'].startswith('chrome') and np.linalg.norm(P[q].reshape(-1, 3).mean(0) - jeu(mir)) < mr:
+            if m['n'].startswith(F.get('glace', 'chrome')) and np.linalg.norm(P[q].reshape(-1, 3).mean(0) - jeu(mir)) < mr:
                 k = 'ck_mirror'
             if m['n'] == 'plate' and nom == 'seat':
                 k = 'ck_plastic'
@@ -474,6 +478,17 @@ def main():
         p.add(('ck_needle', (1., .25, .05), .4), *facettes(*A, lambda q: np.tile((0, 0, -1.), (len(q), 1))))
         p.add(('ck_plastic', (.02, .02, .02), .4), *facettes(*M, lambda q: q + (0, 0, -1e-4)))
         pieces.append(p)
+    for r, chiffres in enumerate(R.get('chiffres') or []):               # vitesse chiffrée : une pièce par rang et par chiffre
+        for d, segs in enumerate(chiffres):
+            p = Piece('chf_%d_%d' % (r, d))
+            for q in segs:
+                P = np.array([jeu(v) for v in q])
+                n = np.cross(P[1] - P[0], P[2] - P[0])
+                T = np.array(((0, 1, 2), (0, 2, 3)))
+                if n @ (oeil - P[0]) < 0:
+                    T, n = T[:, ::-1], -n
+                p.add(('ck_mark', (.82, .82, .78), .5), P, np.tile(n / np.linalg.norm(n), (4, 1)), np.zeros((4, 2)), T)
+            pieces.append(p)
     for k, q in enumerate(R['temoins'] or []):                            # rangée des témoins de l'atlas ck_gauges.png (128 px chacun)
         P = np.array([jeu(p) for p in q])
         n = np.cross(P[1] - P[0], P[2] - P[0])

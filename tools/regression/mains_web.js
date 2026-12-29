@@ -68,7 +68,7 @@ function pageSkin() {
 }
 /* mesures lourdes à un instant : vue dégagée, mains à l'image, contact avec la jante, contacts interdits */
 function pageMeas() {
-  const c = player, ck = c.ck, f = ckFit(c.T.id), E = f.eye, G = window.__skin(), out = {}, truck = ck.lock > 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const c = player, ck = c.ck, f = ckFit(c.T.id), E = f.eye, G = window.__skin(), out = {}, truck = ck.lock > 2 && (!c.T.hab || ckHab(c.T.id).volant.userData.nd.extras.bras === 'truck') /* camion à habitacle modelé et bras de voiture : jante du kit */, V = (x, y, z) => new THREE.Vector3(x, y, z);
   // vue : œil au repos, regard du jeu (0,3 m plus bas à 12 m), 68 degrés en paysage, 88 en portrait
   const view = (asp, fov) => { const h = 240, w = Math.round(h * asp), buf = new Uint8Array(w * h), zb = new Float32Array(w * h).fill(1e9), t = Math.tan(fov * Math.PI / 360), pi = Math.atan(.3 / 12), cp = Math.cos(pi), sp = Math.sin(pi);
     const pr = (x, y, z) => { x -= E.x; y -= E.y; z -= E.z; const Z = z * cp - y * sp, Y = y * cp + z * sp; return [(-x / (Z * t * asp) * .5 + .5) * w, (.5 - Y / (Z * t) * .5) * h, Z] };
