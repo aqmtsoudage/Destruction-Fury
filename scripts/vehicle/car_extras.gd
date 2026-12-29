@@ -25,12 +25,12 @@ const OWN_TAIL := ["rd", "jp", "pk", "rm", "sd", "ji"]
 ## Châssis commun affiché plus haut (m) sous une caisse à garde au sol élevée, sans effet sur les dégâts (web : UBUP).
 const UB_UP := {"ji": 0.2, "cp": 0.2, "p9": 0.16}
 ## Dessous de caisse complet dans le modèle : châssis commun non dessiné (web : UBOWN).
-const OWN_UNDER := ["g1"]
+const OWN_UNDER := ["g1", "ht", "sp"]
 ## Châssis commun tenu sous le plancher de l'habitacle : hauteur maximale (m), de z à z (web : UBMAX, mesurés par
 ## tools/regression/chassis_web.js).
 const UB_MAX := {
 	"a6": [0.291, -1.13, 1.34], "cp": [0.241, -1.21, 1.21], "cy": [0.394, -2.1, 1.51], "cz": [0.286, -1.0, 1.42], "d1": [0.287, -2.07, 1.31],
-	"dt": [0.307, -1.25, 1.25], "e3": [0.258, -0.78, 1.48], "ec": [0.241, -0.98, 1.39], "gt": [0.231, -1.32, 1.32], "ht": [0.188, -1.05, 1.35],
+	"dt": [0.307, -1.25, 1.25], "e3": [0.258, -0.78, 1.48], "ec": [0.241, -0.98, 1.39], "gt": [0.231, -1.32, 1.32],
 	"jp": [0.82, -0.98, 0.93], "mk": [0.682, -1.88, 1.48], "ml": [0.482, -1.61, 1.72], "mu": [0.205, -1.38, 1.38], "mv": [0.229, -1.18, 1.29],
 	"my": [0.302, -1.33, 1.33], "o1": [0.358, -1.14, 0.6], "o2": [0.253, -0.78, 1.21], "o3": [0.392, -1.04, 1.23], "o5": [0.375, -1.08, 1.17],
 	"o6": [0.326, -1.11, 1.15], "o7": [0.417, -1.1, 1.22], "p9": [0.303, -1.05, 1.26], "pk": [0.739, -0.51, 1.76], "ra": [0.437, -1.79, 1.51],

@@ -8,6 +8,26 @@
 - Git : PR en brouillon, fusion à la demande du propriétaire.
 - Prochaine action : relecture du propriétaire.
 
+# Baroudeur (rd) : coque étanche, moteur et habitacle · claude/cool-thompson-lqhhqv
+
+## État livré · `rd` seul, Web et Godot
+
+28 décembre 2026. Coque étanche, six cylindres en ligne, habitacle et vue cockpit propres au modèle. Aucune donnée de jeu changée. Mesures et limites : [guides/rd.md](guides/rd.md) et log.md.
+
+- Ouvert : essai sur iPhone et carte graphique réels ; `btrim` ignoré par la mesure de peau commune ; Standard à 49 997 triangles, sans marge.
+- Git : PR 280, fusion demandée par le propriétaire le 28 décembre 2026.
+- Prochaine action : relecture du propriétaire.
+
+# La Tranchante : habitacle fermé et moteur · claude/stoic-bell-tvwoqt
+
+## En cours · `hc`, Web et Godot
+
+28 décembre 2026. Cellule fermée toujours affichée et moteur K20C1 modelé, dans le bloc `HC-BLOCK` de `blend_cars.py` ; aucun code commun modifié, extérieur et équilibre inchangés. Description, mesures et limites : guides/hc.md ; détail dans log.md.
+
+- Ouvert : aucun essai sur iPhone, Mac ni carte graphique réels.
+- Git : PR 278 en brouillon ; ne pas fusionner sans demande du propriétaire.
+- Prochaine action : essai du propriétaire.
+
 # Bras et avant-bras réalistes en vue cockpit · claude/tender-turing-fzsdmw
 
 ## État livré · 58 véhicules, Web et Godot
