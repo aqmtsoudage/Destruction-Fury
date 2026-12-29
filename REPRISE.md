@@ -1,3 +1,13 @@
+# Paquebot (sd) : coque étanche, moteur et habitacle · claude/upbeat-mayer-cjt1vo
+
+## État livré · `sd` seul, Web et Godot
+
+29 décembre 2026. Coque étanche, V8 à compresseur, coffre, habitacle et vue cockpit propres au modèle. Extérieur fermé et équilibre inchangés. Mesures et limites : [guides/sd.md](guides/sd.md) et log.md.
+
+- Ouvert : essai sur iPhone et carte graphique réels ; `enfoncement_web.js q=3` échoue comme avant (flanc, code commun).
+- Git : PR en brouillon ; ne pas fusionner sans demande du propriétaire.
+- Prochaine action : relecture du propriétaire.
+
 # Baroudeur (rd) : coque étanche, moteur et habitacle · claude/cool-thompson-lqhhqv
 
 ## État livré · `rd` seul, Web et Godot

@@ -257,6 +257,9 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `sp` | Moteur central : `mur` à 0 dans la baie, derrière la cloison des sièges | moteur central ou arrière |
 | `x4` (Land Croiseur 67) | Envers des encadrements de vitre (`x4_joints`) : leurs facettes tournées vers le dehors, retournées et rentrées de 1,5 mm, ferment la fente entre garniture et verre. Jamais au même plan : le banc et le jeu perdraient la face d'origine | rayons « dedans vide » d'`etancheite_web.js` au coin d'une vitre |
 | `x4` | Portes et battants coupés à la ceinture (`x4_sous`) ; doublures des battants qui les suivent ; support de roue de secours aux sommets serrés contre le battant, pour que la roue parte avec lui | break à battants arrière (`pan`, genre `leaf`) |
+| `sd` (Paquebot) | Groupe `trunkin` (tapis, bras de charnière) pour tout coffre découpé par `lid` : sans lui, le jeu enfonce la tôle du couvercle dans le coffre au lieu de la percer. Contour `lid` arrêté avant les feux, sinon ils partent avec le couvercle | coffre découpé sur ses joints |
+| `sd` | Baguette sous la vitre tenue par la porte (« trim.bande ») et envers rangé dans `porte`, qui la déborde de 4 à 7 mm vers l'extérieur de chaque morceau (`sd_coque`). Sans débord, les rayons passent au ras du verre ; un envers exactement confondu avec la baguette trompe le banc et fait pire | porte découpée sous une baguette fixe |
+| `sd` | Fond des passages de roue écarté de l'amortisseur commun (`sd_caches`), puis flancs de banquette resserrés d'autant : aucun banc ne voit le ressort traverser la paroi, seule l'image le montre | passages de roue serrés |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
