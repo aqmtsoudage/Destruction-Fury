@@ -30082,7 +30082,7 @@ def u1_coque(S,m,X):
     wd=np.array(U1_WD)/np.linalg.norm(U1_WD);za=((0.,.30,.495,.530),(1.499,1.491,1.4805,1.474))
     R=[[tuple(kit.pts([(y,float(np.interp(y,*c)))],'f')[0]-wd*.034) for c in(za,((0.,.530),(1.572,1.556)))] for y in(0.,.30,.495,.530)]
     for vers in((0.,0.,.9),(3.,0.,3.)):L(R,vers,True,CI,'seat',True)      # deux faces : par le pare-brise on le voit de l'envers
-    R=[[tuple(kit.pts([p_],'f')[0]-wd*.038) for p_ in c] for c in(((.690,1.030),(.755,1.030)),((.668,1.130),(.748,1.125)),((.650,1.200),(.738,1.205)),((.580,1.462),(.668,1.500)),((.522,1.480),(.522,1.556)))]
+    R=[[tuple(kit.pts([p_],'f')[0]-wd*d_) for p_ in c] for d_,c in zip((.058,.052,.044,.038,.038),(((.690,1.030),(.755,1.030)),((.668,1.130),(.748,1.125)),((.650,1.200),(.738,1.205)),((.580,1.462),(.668,1.500)),((.522,1.480),(.522,1.556))))]
     for vers in((0.,0.,.9),(3.,0.,3.)):L(R,vers,True,q['VI'],'seat',True)      # garnitures de montants de pare-brise
     # --- dos du pourtour de pare-brise, puis cadres des ouvrants
     w=ml_half([(0,1.575),(.530,1.558),(.668,1.522),(.718,1.360),(.748,1.200),(.768,1.058),(.740,1.038),(0,1.038)]);o=u1_pan(S,N,PA,u1_ct(w,.20 if X else .34),'w',.026,hole=S['geo']['wsi'])[0];F=[list(f_.vertices) for f_ in o.data.polygons if f_.center.z<1.128 and abs(f_.center.y)<.60 and f_.center.x<1.085];I=sorted({i_ for f_ in F for i_ in f_})
