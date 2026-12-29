@@ -355,7 +355,14 @@ func _stamp_car(c: Car) -> void:
 		var p := Vector2(wp.x, wp.z)
 		var pr := prev[k]
 		prev[k] = p
-		if not had or air or (sp < 0.3 and c.spin < 0.05):
+		if air:
+			continue
+		if snow and not c.lost[k] and (not had or (sp < 0.3 and c.spin < 0.05)):
+			# À l'arrêt aussi, chaque pneu tasse la neige sous son appui ; jamais sur la glace.
+			var cell0 := clampi(floori(p.y + oz), 0, ch - 1) * cw + clampi(floori(p.x + ox), 0, cw - 1)
+			if arena.data.ice[cell0] <= 0.5 and rut_at(p.x, p.y) < 0.100:
+				_dig(p.x, p.y, p.x, p.y, 105.0, maxf(c.ww * 0.42, 0.19), 1.0)
+		if not had or (sp < 0.3 and c.spin < 0.05):
 			continue
 		if wood and BoisData.no_marks(p.x, p.y, arena.height_at(p.x, p.y)):      # tablier du pont, lit de la rivière
 			continue
@@ -404,13 +411,9 @@ func _stamp_car(c: Car) -> void:
 				_dig(pr.x, pr.y, p.x, p.y, dc, c.ww * 0.42, 0.3 + 0.35 * clampf(slip * 0.8 + m * 0.5, 0.0, 1.0), mv)
 			continue
 		if snow:
-			# Neige (Alaska) : la roue tasse la neige et s'y enfonce. Premier passage : 12 mm sur la neige tassée,
-			# 30 mm dans la poudreuse, 60 mm de plus dans la neige fraîche des chutes de neige. Le creux
-			# s'approfondit ensuite à chaque passage (et sous une roue qui patine sur place) jusqu'au sol dur :
-			# 30 à 105 mm selon la neige, 80 mm de plus de neige fraîche, 150 mm au plus. Parois à 45°.
-			# Le creux est ouvert jusqu'au bord avant de l'appui de la roue, là où elle sera au prochain tampon
-			# (longueur parcourue + 0,2 m) : la roue avant roule dans son creux, pas devant. Rien sur la glace.
-			# Mêmes nombres que stamp() de docs/index.html.
+			# La neige porte une empreinte d'au moins 10 cm dès le premier passage ; elle se creuse
+			# davantage selon le terrain, la neige fraîche et les passages successifs. Pas sur la glace.
+			# La même loi est appliquée dans stamp() du jeu web.
 			var fs: float = Weather.snow
 			var ln := pr.distance_to(p)
 			if ln < 3.0:
@@ -423,7 +426,7 @@ func _stamp_car(c: Car) -> void:
 				var d0 := float(dep[clampi(floori((q.y + oz) * dpx), 0, dh - 1) * dw + clampi(floori((q.x + ox) * dpx), 0, dw - 1)])
 				var step := (1.6 + m * 6.5) * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0)
 				var inc := maxf(1.0, step * clampf(ln / 0.25, 0.17, 1.0)) if mv else step * 0.17 * minf(1.0, slip * 3.0)
-				_dig(pr.x, pr.y, e.x, e.y, minf(minf(150.0, 30.0 + m * 75.0 + 80.0 * fs), maxf(12.0 + 18.0 * m + 60.0 * fs, d0 + inc)), c.ww * 0.42, 1.0, mv)
+				_dig(pr.x, pr.y, e.x, e.y, minf(150.0, maxf(102.0 + 10.0 * m + 45.0 * fs, d0 + inc)), maxf(c.ww * 0.42, 0.19), 1.0, mv)
 			# Couleur : neige tassée bleu-gris au fond de la trace, liseré clair de neige rejetée.
 			var sa := clampf((0.06 + m * 0.1 + slip * 0.22) * mf, 0.0, 0.45) * (1.8 if lost else 1.0)
 			_add(seg, Vector4(236.0 / 255.0, 241.0 / 255.0, 248.0 / 255.0, sa * 0.5), Vector4(ww * 1.7, 0.0, 0.0, 0.0), ww * 1.7)
