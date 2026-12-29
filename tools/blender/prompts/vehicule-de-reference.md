@@ -186,6 +186,8 @@ Détail des clés de dégâts : [Dégâts](../../../guides/agents/degats.md#coqu
 
 `tools/blender/habitacle_ck.py` (`FICHES`, § 6) ; clé `hab` ; `ckHab`, `ckRdy` et `cockpit` dans `docs/index.html`, `_build_hab` et `_hab_mat` dans `car_cockpit.gd`. Sans la clé, un véhicule garde le poste commun à sa famille.
 
+Combiné sur écran (exemple `x3`) : `curseur=1` dans la fiche remplace les aiguilles par un repère clair qui suit la graduation.
+
 ### Outils du script Blender
 
 Fonctions du bloc `G1` sans cote de la Golf, à appeler telles quelles :
@@ -247,6 +249,11 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `wg` | Surfaces confondues cherchées sur le modèle exporté : triangles projetés sur une grille de 4 mm, deux matières de même orientation à moins de 0,6 mm. Repères, glaces et cuvettes à 0,8 mm au moins de leur fond, 1 mm si possible ; flancs de siège plus larges que le coussin sur toute la hauteur | tout habitacle ou moteur modelé. Contrôle : ne reste que ce qui est caché |
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+| `x3` (Rapace) | Feux réunis par projecteur (`x3_feux`) : un groupe par côté au lieu d'un par lampe, sept groupes en tout | limite de 55 objets atteinte |
+| `x3` | Garnitures de portes en pièces fixes tenues par contact, faites avant que `tient` vers `door` sache choisir entre deux portes d'un même côté ; pour un nouveau véhicule, `tient` suffit | berline, SUV, tout véhicule à quatre portes |
+| `x3` | Caisson caché collé à la peau de porte, derrière la garniture : il suit la porte et entraîne tout ce qu'elle porte ; bords de garniture à 3 cm du bas de caisse et des montants | portes arrachées : poignées et joncs restaient en l'air sans que les bancs de dégâts le voient |
+| `x3` | Contour de porte (`lat`) monté jusqu'au toit, bord de vitre compris ; encadrement de vitres coupé au milieu des montants et rangé par porte (`nom.vitav`, `nom.vitar` et clés de `tient`) | vitre et encadrement partent avec la porte, rien ne reste en l'air |
+| `x3` | Boîtier de feu arrière coupé au joint du hayon (3 mm, comme le vrai joint) | la moitié portée par le hayon part avec lui |
 | `u5` (Le Colosse) | Coque de `g1` limitée à la cabine, cloison pleine, `mur` arrêté à la cloison (`u5_mur` : première case vide, rien n'est retenu derrière) ; ouvrants du chargement (`pan`) gardés à côté de `tient` | fourgon à cabine séparée |
 | `u5` | Porte au bas avant creux : dans `lat`, l'aile passe avant la porte. Son bord bombé suit le creux qu'un contour convexe de porte ne sait pas suivre | joint de porte concave |
 | `u5` | Tour de vitre côté habitacle (`g1_envers(kit.patch(…))`) : garniture et sérigraphie posées dehors sont invisibles de dos. Son bord passe sous la tôle, la jupe de la glace descend jusqu'à lui | toute vitre à encadrement posé |
