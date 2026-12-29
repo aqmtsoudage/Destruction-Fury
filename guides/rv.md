@@ -88,4 +88,4 @@ Inchangées et conformes au modèle réel : V8, transmission intégrale, 650 ch,
 - Écran central sans pictogrammes, instrument de gauche simplifié.
 - Grille d'auvent sous le pare-brise absente.
 - Durites facettées et moyeu de roue un peu olive en Standard.
-- Garnitures de porte sans la clé `tient` : avec deux portes par côté, le code commun ne choisit pas la même dans les deux jeux (`supOwn` et `_sup_own`, voir `log.md`).
+- Garnitures de porte (`porte`) sans la clé `tient` : elles suivent leur porte par contact.

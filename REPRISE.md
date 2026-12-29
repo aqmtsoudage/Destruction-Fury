@@ -4,9 +4,18 @@
 
 29 décembre 2026. Mesures, sources et limites dans guides/rv.md ; essais dans log.md.
 
-- Ouvert : temps d'image sur carte graphique réelle et iPhone ; choix de la porte pour une pièce `tient` (`supOwn`, `_sup_own`), code commun.
-- Git : PR en brouillon, fusion à la demande du propriétaire.
-- Prochaine action : relecture du propriétaire.
+- Ouvert : temps d'image sur carte graphique réelle et iPhone.
+- Git : PR 287, fusion demandée par le propriétaire le 29 décembre 2026.
+- Prochaine action : essai du propriétaire sur la version publiée.
+# La Turinoise (d1) : habitacle étanche, moteur, intérieur · claude/intelligent-hypatia-x4uf2y
+
+## État livré · `d1` seul, Web et Godot
+
+28 décembre 2026. Coque étanche à quatre portes, moteur seize soupapes en travers, intérieur relevé sur photos et affiché en vue cockpit. Standard 49 822 triangles, xHigh 168 477. Règles et sources : guides/d1.md ; mesures et essais dans log.md.
+
+- Ouvert : essai sur iPhone et PC réels par le propriétaire ; en xHigh, `enfoncement_web.js` trouve le flanc à 22 cm pour 20 permis, comme sur `g1` et `ht` (loi commune, non touchée).
+- Git : PR 285 en brouillon, à ne pas fusionner sans demande du propriétaire.
+- Prochaine action : avis du propriétaire sur la planche avant/après.
 
 # Baroudeur (rd) : coque étanche, moteur et habitacle · claude/cool-thompson-lqhhqv
 

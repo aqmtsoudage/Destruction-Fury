@@ -7251,6 +7251,34 @@ Claude Code · `claude/zealous-johnson-8xwgvh` · base `90e73d18` intégré · W
 - **Tests, web.** `chassis_web.js`, 58 véhicules en Standard et xHigh : plus aucun écart au-delà de 1 % du plancher et 1 cm ; `cz` garde 0,5 %. `sp` n'a pas de plancher, le châssis y reste seul visible. `web_test.js`, `vide` : 41 véhicules en Standard, 23 en xHigh ; 0 morceau en l'air sauf `mk` (1) et `u4` (4, Standard), à l'identique avant. `lots_web.js` (`ht`, `mv`, `rc`) : 0 écart. `enfoncement_web.js` (`ht`, `mv`, `rc`, `u8`) : OK. `gdparse` : OK.
 - **Non vérifié** : rendu Godot (moteur absent de la machine), iPhone et carte graphique réels.
 
+## 28 décembre 2026 — La Turinoise (d1) : habitacle étanche, moteur et intérieur propres au véhicule
+
+Claude Code · `claude/intelligent-hypatia-x4uf2y` · base `90e73d18` · `d1` seul, Web et Godot, aucun code commun modifié · demande du propriétaire : aucun trou, vrai moteur, vrai intérieur, plafond xHigh porté à 200 000 triangles. Suite de l'allègement de `d1` (PR 204) et de la méthode de `g1`.
+
+- **Avant.** Moteur commun, pas de coque : du siège on voyait dehors (881 ‰ des rayons en Standard, 2,3 ‰ en xHigh, voiture neuve). Vue cockpit : poste commun.
+- **`tools/blender/blend_cars.py`**
+  - `D1Peau`, `d1_contours`, `d1_tole`, `d1_coupe`, `d1_long`, `d1_coque`, `d1_demibloc`, `d1_capot`, `d1_volet` (nouvelles) : coque posée sur la tôle finie, quatre portes, capot, hayon, passages de roue, coffre.
+  - `d1_moteur` (nouvelle) : quatre cylindres en travers, turbo, échangeur, boîte, accessoires et faisceaux.
+  - `d1_matieres`, `d1_matelas`, `d1_sieges`, `d1_planche`, `d1_volant`, `d1_console`, `d1_divers`, `d1_portes`, `d1_pilote` : habitacle relevé sur photos.
+  - `d1_x`, `d1_caches`, `d1_lat`, `d1_spec` : raccordement, clés `capot`, `hcb`, `hcr`, `gate`, `gaten`, `lat`, `tab`, `tient`, `fixe`, `intv`, `fusmat`.
+- **`tools/blender/habitacle_ck.py`** `FICHES['d1']` ; clé `hab` dans `docs/index.html` (`TYPES`) et `scripts/data/vehicle_types.gd`.
+- **Sorties** : `docs/veh/{std,xq}/d1.dfv.gz`, `assets/vehicles/d1.glb`, `assets/vehicles/xq/d1.glb`, `vehicles_meta.gd` (bloc de `d1`), `hab_d1.glb` et `hab_d1.glb.gz` (nouveaux), fiches du menu.
+- **Guides** : `d1.md`, `vehicule-de-reference.md` (apports de `d1`), plafond xHigh dans `vehicules.md` et `vehicule-de-reference.md`.
+- **Budget** : Standard 40 662 → 49 822 triangles, 54 objets, 24 matières ; xHigh 141 426 → 168 477, 55 objets, 25 matières. WHEELCLASH 0.
+- **Étanchéité, `etancheite_web.js`**, 13 états, Standard et xHigh, graines 4242, 1111 et 7777 : 13 écarts sur 13 par tirage avant ; 78 états sur 78 à OK après.
+- **Essais corrigés** — Joint du hayon droit : un rayon rasant passait dans l'angle, lèvre croisée avec la jupe. Marque de cadran en matière `helmet` : tête du pilote mal placée. Bout de planche à moins de 3 cm d'une porte : il partait avec elle. Pilote trop haut : casque à travers le toit écrasé, descendu de 22 mm.
+- **Tests, OK** — Godot : `pilote.gd` Low à xHigh, `mains.gd` et `miroirs.gd` Low et xHigh, `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd`, `echappement.gd`, `damage_test.tscn` Low à xHigh, `lots.tscn` Standard et xHigh. Web : `web_test.js` Low à xHigh, `lots_web.js` Standard et xHigh, `echappement_web.js`, `pilote_web.js`. VIDE 0. `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`. `roof_crush.gd` lancé sans erreur de script. Recouvrement du plan inchangé sur les quatre vues.
+- **Relecture indépendante, corrigé dans `blend_cars.py`** (Web et Godot) — `d1_portes`, `d1_patte`, `d1_lien` : garniture, vide-poche, nervures et ouvre-porte restaient en l'air, porte partie ; ils suivent leur porte, manivelle à l'arrière seulement (vitres avant électriques). `d1_coque` : retour de feuillure et pied de tablier noirs côté habitacle, bourrelet au bas des portes, lèvre du hayon en chicane. `d1_sieges` : matelas relevés, dos de banquette moquetté, berceau élargi. `d1_pilote` : avancé de 3 cm, cuisse relevée. `d1_volant` : pastille lisse sans motif. `d1_moteur` : câble de masse et durites d'auvent raccordés. `d1_divers` : pédales ovales.
+- **Essai annulé** : contour d'aile de `d1_lat` descendu au bas de caisse ; en xHigh, le bas de caisse partait avec l'aile.
+- **Feu arrière, régression de ce chantier corrigée** : `d1_x` joignait les trois verres pour gagner des objets, l'orange passait au rouge. Seuls les deux rouges sont joints. Extérieur comparé à `90e73d18`, sommet par sommet et matière par matière, Standard et xHigh : 0 écart au-delà de 4 mm.
+- **Version corrigée revalidée.** Étanchéité 78 états sur 78 à OK, 0 percé, puis tirage 4242 rejoué (26 états) après la correction du feu. Web : `pilote_web`, `mains_web`, `miroirs_web` (délai de chargement allongé en xHigh sur cette machine), `lots_web`, `chassis_web`, `web_test`, `enfoncement_web` Low et Standard. Godot : `pilote`, `mains`, `miroirs`, `cockpit_fit`, `cockpit_match`, `crush_box`, `echappement`, `damage_test`, `enfoncement.tscn` Low et Standard. VIDE 0. Paquets et `veh_mur.py --check`.
+- **Temps d'image, avant → après** (`realisme_web.js`, Stade, sept `d1` et une `g1`, 640 × 360, rendu logiciel, quatre cœurs, trois paires alternées, moyenne) : Standard 829 → 876 ms (+6 %, coût de la coque et de l'habitacle visible, `intv`), xHigh 2 428 → 2 482 ms (+2 %, dans la dispersion). Chargement jusqu'à la partie : 7,7 → 8,4 s et 46,7 → 44,1 s. Mesuré avant la correction du feu, à triangles et objets égaux.
+- **Après fusion des PR 281 à 284** (arrachage des portes modifié en commun) : `vitres_portes` Standard et xHigh dans les deux jeux, étanchéité (8 états, tirage 4242), `web_test`, `damage_test` rejoués en Standard et xHigh : OK, VIDE 0.
+- **Reste** : `enfoncement_web.js` xHigh, flanc à 22 cm pour 20 permis, comme avant (23 cm), `g1` et `ht` : loi commune. Corps commun visible derrière le siège en regardant à 143° vers l'arrière en vue cockpit.
+- **Non vérifié** : carte graphique réelle, iPhone, Mac ; `roof_crush.gd` sans comparaison à avant ; aucune seconde relecture indépendante.
+- **`g1` réexporté** avec le script modifié : géométrie identique.
+- **`main` intégré** (`61a52a36`, PR 277, puis `a5fdfb2b`, PR 278 à 280), conflits dans les textes et la table des fiches, les deux côtés gardés. `chassis_web.js` sur `d1`, Standard et xHigh : 0 écart avec la hauteur déjà en place.
+
 ## 28 décembre 2026 — Zouzouki Jimmi (ji) · Relecture indépendante, corrections et contrôles finaux
 
 Claude Code · `claude/bold-heisenberg-zujdr0` · base [f363f74](https://github.com/aqmtsoudage/Destruction-Fury/commit/f363f746), `main` intégré ([61a52a3](https://github.com/aqmtsoudage/Destruction-Fury/commit/61a52a36), PR 277, conflit dans `log.md` seulement) · Web et Godot · suite et fin de l'entrée « Coque étanche, moteur R06A, habitacle propre et vue cockpit (point d'étape) »
@@ -7434,3 +7462,12 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `61a52a36` fusionnée (PR 
 - **Non vérifié** — carte graphique réelle, PC et iPhone ; coût d'`intv` seul ; vue cockpit en images dans Godot (bancs seulement).
 - **Après fusion de `main` (`558bb5a4`, PR 278 à 284)** — Conflits de `REPRISE.md`, `log.md` et `habitacle_ck.py` : les deux côtés gardés ; seuls les paquets et métadonnées `rv` diffèrent de `main`. Réexport identique. Rejoués à OK : étanchéité (q=1 tirage 4242, six états ; q=3 tirage 7777, quatre états), enfoncement, châssis, miroirs, paquets et `web_test.js` q=1 en Web ; en Godot, `damage_test.tscn`, pilote et mains de Low à xHigh, `vide` (0 morceau), enfoncement, miroirs, `crush_box`, `roof_crush`, `cockpit_fit`, `cockpit_match`, échappement, lots.
 - **Piège du banc Godot** — Remettre les `.import` suivis à leur état d'origine périme le cache local : les scripts ne se chargent plus (`SCRIPT ERROR`) et les bancs rendent pourtant le code 0. Réimporter avant, et compter les `SCRIPT ERROR`. Les essais Godot ci-dessus ont été refaits ainsi, 0 erreur.
+
+## 29 décembre 2026 — Pièce tenue par une porte : même choix dans les deux jeux (contrôle)
+
+Claude Code · `claude/loving-meitner-9hygpv` · `main` intégré (`9da6a0e9`, PR 285) · Web et Godot · suite de l'entrée « Savane (rv) · Coque étanche, V8 biturbo, habitacle modelé et vue cockpit (point d'étape) »
+
+- **Défaut signalé, déjà corrigé.** `supOwn` (`docs/index.html`) prenait la première porte du côté, `_sup_own` (`car_damage.gd`) la dernière. La PR 284 (`593f7a42`) partage ces pièces selon la longueur, dans les deux jeux et pour tous les véhicules. Aucun code changé ici ; la mention « non corrigé » du point d'étape est périmée.
+- **Contrôle.** Entrées réelles de `supOwn`, relevées en Web Standard sur tous les véhicules à attache `door` (`rd`, `ht`, `sp`, `ji`, `g1`), passées à `_sup_own` : 19 pièces, 0 triangle attribué différemment. `rd`, seul à deux portes par côté, répartit ses pièces sur les quatre.
+- **Savane après fusion**, à OK : étanchéité Standard (tirage 4242, trois états), enfoncement Web, paquets, `vide` dans les deux jeux, `damage_test.tscn` (trois chocs).
+- **Non vérifié** : xHigh pour la comparaison des portes.
