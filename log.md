@@ -7739,3 +7739,17 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = `main` avec la PR 285 �
 - **Vérifié sur `rm`, Standard.** Mêmes nombres dans les deux jeux : 369 triangles de plastique et 152 de chrome par porte avant, 332 et 107 par porte arrière ; 82 restent sur la caisse (joint).
 - **Après fusion de `main`.** `lots` Web et Godot, `mains_web.js`, `web_test.js` q1 (`arrach`, `cote`, `VIDE` 0), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `etancheite_web.js`, 13 états, Standard et xHigh, un tirage : 0 écart.
 
+
+## 29 décembre 2026 — Code commun web : teintes par véhicule, erreurs WebGL du cockpit, bancs d'enfoncement et de coût
+
+Claude Code · `claude/loving-noether-43bc1m` · base `fc3b288e` (`main`, PR 294) · Web seulement, sauf les consignes · demande du propriétaire : corriger les défauts communs relevés pendant le travail sur `wg`, sans risque
+
+- **Teintes, `docs/index.html`, `vMat`.** Avant : une matière était partagée par son nom seul, le premier véhicule chargé imposait sa teinte aux autres (55 noms ont des réglages différents selon les fiches). Les 58 véhicules montés dans deux ordres : 170 matières fausses sur 51 véhicules en Standard, 151 sur 46 en xHigh. La clé comprend maintenant couleur, métal, rugosité, lueur et transparence ; les matières identiques restent partagées. Après : 0 sur 58, contre la fiche de chacun.
+- **Erreurs WebGL, `docs/index.html`, `preload`.** Avant : 24 « Two textures of different types use the same sampler location » au chargement en xHigh. Cause : la garniture préchauffée passait par `ckCut` sans la texture `uCkWin`, restée sur l'emplacement du reflet. Elle reçoit une texture vide. Après : 0.
+- **`tools/regression/enfoncement_web.js`.** En `q=3`, le relief des plis fins (1 à 3 cm) était compté comme enfoncement ; `enfoncement.gd` mesure toujours avec les plis de référence. Le banc web fait de même, seuils inchangés, et affiche à part le flanc avec les plis affichés. L'écart au bloc moteur se mesure toujours avec les plis affichés.
+- **`tools/regression/realisme_web.js`.** `HUIT=<id>` s'applique aussi au joueur, qui gardait une `g1`.
+- **Essai retiré.** Borner les plis du flanc à 20 cm dans les quatre calculs de déformation : inutile, la profondeur est la même dans les deux jeux. Aucun shader ni script Godot modifié.
+- **Fausse alerte.** Épaules du pilote visibles vers l'arrière en vue cockpit : le banc tournait la tête à 2,6 rad, le jeu s'arrête à 1,4 (`LOOK`).
+- **Contrôles (rendu logiciel).** `web_test.js` Low à xHigh, `lots_web`, `vitres_portes`, `pilote_web`, `etancheite_web` en Standard et xHigh, `mains_web`, `miroirs_web`, `chassis_web` en Standard, sur des véhicules choisis : OK. Temps d'image, grille de huit véhicules différents, trois passages alternés : Standard 1 057 → 1 019 ms, xHigh 2 601 → 2 408 ms, dans la dispersion ; dessins inchangés.
+- **Non vérifié.** Carte graphique, téléphone et Mac réels.
+- **État.** Teintes et enfoncement xHigh des 58 véhicules rejoués sur cette version ; résultats dans l'entrée suivante ou la PR.
