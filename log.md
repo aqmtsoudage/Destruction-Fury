@@ -9258,3 +9258,10 @@ Claude Code · `claude/sleepy-volta-5msl8e` · base `82ea862` · Web uniquement 
 - **[guides/agents/arenes.md](guides/agents/arenes.md)** — Puce « Zone industrielle » sous Parking.
 - **Tests faits** (SwiftShader, 960 × 540, High). Générateur : `check` sans chevauchement, 53 996 triangles, 46 lampes, 2,4 Mo. `node --check` des scripts de la page : sans erreur. Captures jour et nuit de la première version (est seul) : aucune erreur de page hors polices bloquées.
 - **Pas vérifié.** Rendu de la version avec le nord et le sud (captures en cours). Low identique au pixel près, Standard, xHigh, téléphone, textures « Simples », coût par image. Godot non modifié. Aucun test sur iPhone, Mac M1 ni GPU réel.
+
+## 30 décembre 2026 — Parking · Zone industrielle : contrôle du nord et du sud
+
+Claude Code · `claude/sleepy-volta-5msl8e` · suite de l'entrée précédente · Web uniquement
+
+- **[tools/regression/parking_web.py](tools/regression/parking_web.py)**, `CAMS` — Vues `nord` et `sud` recadrées : un poteau masquait le bord de l'image.
+- **Tests** (SwiftShader, 960 × 540, High). Version avec l'est, le nord et le sud : huit vues de jour et huit de nuit, aucune erreur de page, bâtiments posés au sol, fenêtres et lampes cohérentes de nuit à l'œil.
