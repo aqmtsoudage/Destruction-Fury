@@ -39109,7 +39109,7 @@ def SPEC0(id):
          seamsx=DX(L,[1.36,2.655,3.87]),sidex=DR(L,[(1.55,2.62),(2.68,3.84),(3.90,4.80)]),screenx=DR(L,[(1.37,2.20),(4.60,4.98)]),ghx=(L/2-4.85,L/2-1.36),roofx=L/2-3.3,
          hoodu=[.95,.90,.84,.76,.66,.56,.46,.36,.26,.14,0.],hoodf=hood_rr,bodyf=rr_body,nosubdiv=True,extras=[rr_x],
          interieur=rr_habitacle,intv=1,fusmat=RR_FUSMAT,capot=rr_capot_bord()[0],hcb=RR_HCB,hcr=rr_capot_bord()[1],gate=RR_GATE,gaten=-2.,lat=rr_lat(),tab=RR_TAB,fixe=('grille',),hidfix=g1_caches,
-         tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood'),porte=('int','porte','door'),portg=('static','porte','door')))
+         tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood'),porte=('int','porte','door'),portg=('static','porte','door'),**{k:('int','int','') for k in('dash','seat','stw','stcol','drv','helm','visor','arm','leg')}))
     if id=='dt':   # Dacia Duster (3e génération, 2024) : surfaces réglées sur le plan coté du constructeur, vitres et portes sur photo calée, cotes Dacia
         L=4.343
         return V2(L,1.813,col=(.62,.60,.54),cam=37,tz=.85,camh=1.75,exl=.07,noglass=True,nogroove=True,rim='dt',track=(1.578,1.556),flare=0.,lipw=.014,

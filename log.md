@@ -8220,3 +8220,10 @@ Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 4c801f71. P
 - Pour rester sous 52 000 triangles en Standard : jante du volant à 17 pas au lieu de 20, ciel et envers de porte réduits plus fort (angle 25° et 30°).
 Tests : voiture neuve, graine 7777, q1, six lancements : 0,04 ‰. Standard 51 864 triangles (1 864 sur la tolérance de 2 000), xHigh 133 105, WHEELCLASH 0.
 Non fait : passe complète d'étanchéité en cours ; autres bancs à rejouer sur ce paquet.
+
+## 29 décembre 2026 — Duchesse (rr) · Intérieur fixé à la caisse
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 6ef33b76. Portée : web et Godot, `rr` seul.
+- Vu au rendu final : au choc latéral, la porte arrière arrachée emportait la planche, les sièges et la tablette (pièces intérieures larges de 2,4 m), `supBuild` les rattachant par contact.
+- Fiche `rr` de `blend_cars.py` : `tient` déclare `dash`, `seat`, `stw`, `stcol`, `drv`, `helm`, `visor`, `arm`, `leg` en `('int','int','')`, comme la référence `g1`.
+Tests : sonde web après le choc latéral : largeur de la porte arrière arrachée 2,41 → 0,57 m, plus aucune pièce intérieure emportée. Triangles inchangés (51 864 / 133 105), WHEELCLASH 0.
+Non fait : bancs à rejouer ; images à refaire.

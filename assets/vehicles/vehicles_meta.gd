@@ -35659,6 +35659,7 @@ const DATA := {
    "volet": "trunk",
    "capot": "hood",
    "porte": "door",
+   "int": "",
    "grille": ""
   },
   "lat": [
