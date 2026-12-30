@@ -62,6 +62,8 @@ Paramètres : « Compteur » sur Oui, puis « Essai de performance : Lancer », 
 3. coûts : un élément retiré à la fois, sans limite d'images et à résolution fixe, retiré puis remis quatre fois de suite (0,6 s à chaque fois) : un téléphone qui ralentit ralentit les deux côtés. Le gain s'affiche « ? » quand les quatre passages ne s'accordent pas ;
 4. repos de 12 s, écran vide, puis la référence une dernière fois. Si elle remonte, le téléphone avait ralenti sa puce ; si elle reste basse, la cause est dans le jeu.
 
+Deux lignes séparent les causes : « Voitures sans leurs triangles » garde tous les ordres et ne dessine qu'un triangle par dessin (l'écart avec « Sans les autres voitures » est le prix des ordres) ; « Avec les ordres répétés » coupe `GLF`, un gain négatif est donc ce que le filtre fait gagner.
+
 Les gains ne s'additionnent pas. Comparer deux versions sur le même appareil, débranché, même arène et même préréglage.
 
 ### xHigh sur téléphone (web)
@@ -89,3 +91,14 @@ Le creux d'un sommet (`chDisp`, trois fois avec la normale) ne dépend que de l'
 - Banc qui ne dessine pas entre les chocs : `LOTK.cuq = 1e9` avant de comparer deux images.
 
 Mesuré en rendu logiciel, sommets seuls (vue de 4 × 4 points), mêlée abîmée, xHigh téléphone, Stade : voitures 175 → 40 ms (22 en gris uni), image principale 230 → 85, herbe comprise ; ombres inchangées (66 à 78).
+
+### Ordres à la carte graphique et lectures d'images (web)
+
+Relevé du 30 décembre 2026, 12 h 44, iPhone 16, 6 voitures, après les bosses cuites : tenue 27, 28, 25 puis 21 au Stade ; 30, 27, 20, 25, 28, 27, 27, 19, 16 au Parking (13 à 14 avant). Voitures neuves et voitures abîmées se valent après repos (44 et 41) : les dégâts ne coûtent presque plus rien, le téléphone ralentit toujours sa puce à chaud. Au Stade, sur 41 ms : 17 pour les 5 autres voitures, dont 3 seulement pour leurs matières, 8 pour le sol, 6 pour le décor. Hypothèse : sous Safari, chaque ordre WebGL coûte cher. Elle reste à confirmer par la ligne « Avec les ordres répétés » de l'essai.
+
+- `GLF` (avant et après la création de `renderer`) : un ordre qui redonne à la carte graphique la valeur qu'elle a déjà n'est pas envoyé (image active, tampons et attributs de sommets par VAO, tableaux de réglages). Un ordre WebGL ajouté en direct sur le contexte, sans passer par three, doit utiliser les mêmes fonctions de `gl`, jamais une copie prise avant `GLF`. Perte de la mémoire graphique : `GLF.raz()` oublie tout.
+- `uPak` : les petits réglages `u…` d'une matière de voiture partent en un seul tableau `uPK`. Il s'appelle en dernier dans `onBeforeCompile`, une fois tous les textes ajoutés. Un réglage nouveau n'a rien de spécial à faire s'il s'appelle `u` suivi d'une majuscule ou d'un chiffre et n'est pas un tableau.
+- Nombre d'ordres par image, mêlée abîmée, xHigh téléphone : environ 3 900 → 1 750 au Stade, 3 400 → 1 720 au Parking.
+- Netteté au loin (`afSet`) : sur téléphone, 2 lectures au plus pour le sol et le décor, au lieu de 8. En rendu logiciel, un quart à un tiers du calcul de l'image en moins ; écart moyen 0,2 sur 255 au plus, vérifié aussi à hauteur de pare-brise. Les images demandées à 16 (livrée, autocollants, pneus) y restent : elles ne coûtent rien de mesurable et le dessus d'un pare-chocs vu à plat changeait de teinte.
+- Une forme découpée en anneaux pour porter des bandes de couleur ne garde que les anneaux qui bordent un changement (cônes : 1 128 → 336 triangles).
+- Pièces au sol sur téléphone : ombre dans la carte proche seulement (27 m).
