@@ -33,10 +33,10 @@ const GROUND_LAYER := 1 << 10
 const NEAR_LAYER := 1 << 11
 const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS, ALASKA, COTE, BOIS, VOLCAN]
 
-## Dôme et Pacific Fury dès Standard, hors téléphones et textures « Simples » : sable à mottes et à grains
+## Dôme et Pacific Fury dès Standard (dès High sur téléphone), hors textures « Simples » : sable à mottes et à grains
 ## (inc/sable_grain.gdshaderinc, tools/gen_sable.py) à la place du scan de SABLES.
 func sable_vif() -> bool:
-	return (kind == DOME or kind == COTE) and Quality.level() > 0 and Quality.value("tx") >= 1 and not Quality._phone()
+	return (kind == DOME or kind == COTE) and Quality.level() > 0 and Quality.value("tx") >= 1 and (Quality.hq() or not Quality._phone())
 
 
 static var _creux: Dictionary[Shader, Shader] = {}      # une seule compilation par lancement du jeu
@@ -843,6 +843,7 @@ func _build_ground() -> void:
 		if sable_vif():
 			var ts := "512" if tx == 1 else "1k"
 			mat.set_shader_parameter("grains", true)
+			mat.set_shader_parameter("leger", Quality._phone())
 			mat.set_shader_parameter("mottes_tex", Tribune.tex("sable_mottes%s.jpg" % ts))
 			mat.set_shader_parameter("grains_tex", Tribune.tex("sable_grains%s.jpg" % ts))
 		elif SABLES.has(kind):

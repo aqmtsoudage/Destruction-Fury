@@ -36,6 +36,7 @@ uniform vec3 key_dir = vec3(-0.879, 0.242, -0.410);   // vers le soleil (CoteDat
 uniform vec2 g_origin = vec2(112.0, 74.0);
 uniform vec2 g_size = vec2(224.0, 148.0);
 uniform bool hq = true;
+uniform bool leger = false;      // téléphone : une seule couche de mottes, relief des vieilles traces coupé plus près
 uniform bool xq = false;
 uniform bool pbr = false;                     // image de sable chargée (réglage Textures)
 uniform vec3 tint = vec3(0.70, 0.67, 0.62);   // albédo du sable (la peinture est celle du sable en plein jour)
@@ -175,19 +176,19 @@ void fragment() {
 			// Coquillages gris de la peinture : des taches floues au milieu de vrais grains, effacées aussi.
 			float gris = ks * smoothstep(0.12, 0.4, pe.b * lo.r / max(lo.b * pe.r, 0.001) - 1.0);
 			c = mix(c, lo * c / max(pe, vec3(0.01)) * vec3(1.1, 1.09, 1.07), max(lw * 0.92, gris));
-			if (lw > 0.02 && dc < 32.0) {
+			if (lw > 0.02 && dc < (leger ? 14.0 : 32.0)) {
 				vec2 e = 1.5 / vec2(textureSize(ground_col, 0));
 				gv = vec2(textureLod(ground_col, uv0 + vec2(e.x, 0.0), lc).g - textureLod(ground_col, uv0 - vec2(e.x, 0.0), lc).g,
-					textureLod(ground_col, uv0 + vec2(0.0, e.y), lc).g - textureLod(ground_col, uv0 - vec2(0.0, e.y), lc).g) * -1.6 * intact * (1.0 - smoothstep(18.0, 32.0, dc));
+					textureLod(ground_col, uv0 + vec2(0.0, e.y), lc).g - textureLod(ground_col, uv0 - vec2(0.0, e.y), lc).g) * -1.6 * intact * (1.0 - smoothstep(leger ? 8.0 : 18.0, leger ? 14.0 : 32.0, dc));
 			}
 			// Sable piétiné par plaques, ferme ailleurs ; cassé le long des traces.
 			float ro = max(max(0.42 * smoothstep(-0.1, 0.16, mx.x) * smoothstep(0.25, 0.6, loose), 0.5 * lw) * intact, 0.9 * casse);
-			vec4 sv = sable_vif(p, cv, kr, ro, ddx, ddy, mv, key_dir, lm, hq);
+			vec4 sv = sable_vif(p, cv, kr, ro, ddx, ddy, mv, key_dir, lm, hq && !leger);
 			gv += sv.xy;
 			c *= sv.z;
 			ombre = sv.w;
 			vif = ks * smoothstep(0.03, 0.34, wp.y) * (1.0 - casse * 0.5);
-			float tm = smoothstep(-0.12, 0.1, mx.x) * smoothstep(0.2, 0.55, loose) * intact * (1.0 - smoothstep(35.0, 70.0, dc));
+			float tm = smoothstep(-0.12, 0.1, mx.x) * smoothstep(0.2, 0.55, loose) * intact * (1.0 - smoothstep(leger ? 12.0 : 35.0, leger ? 22.0 : 70.0, dc));
 			if (tm > 0.01) {
 				vec3 q = sg_pas(p, lm, 1.5);
 				gv += q.xy * 0.62 * tm;
@@ -242,8 +243,10 @@ void fragment() {
 		c = mix(c, c * vec3(0.88, 0.86, 0.83), pack * 0.7);
 		float oc = 1.0 - 0.6 * smoothstep(0.0, 0.06, dm);
 		c *= vec3(oc) / (1.0 - vec3(0.6, 0.52, 0.42) * (1.0 - oc));
-		// Une paroi qui tourne le dos au soleil est déjà sombre.
-		c *= mix(vec3(1.0), vec3(0.3, 0.37, 0.52), max(sh * smoothstep(0.0, 0.05, d), ombre * 0.75) * clamp(dot(normalize(vec3(gd.x, 1.0, gd.y)), key_dir) / key_dir.y * 1.6, 0.0, 1.0));
+		// Une paroi qui tourne le dos au soleil est déjà sombre ; celle d'en face, éclairée, lui renvoie une lumière chaude : sans elle,
+		// le creux d'une roue partie faisait un trou noir à contre-jour.
+		float nl = clamp(dot(normalize(vec3(gd.x, 1.0, gd.y)), key_dir) / key_dir.y * 1.6, 0.0, 1.0);
+		c *= mix(vec3(1.0), vec3(0.3, 0.37, 0.52), max(sh * smoothstep(0.0, 0.05, d), ombre * 0.75) * nl) * (1.0 + vec3(1.3, 1.02, 0.72) * (1.0 - nl) * smoothstep(0.0, 0.05, dm));
 	} else {
 		c = mix(c, c * vec3(0.76, 0.74, 0.71), pack * 0.85);
 		c *= 1.0 + 0.1 * clamp(length(gd) * 2.0, 0.0, 1.0) * (1.0 - pack) + 0.12 * berm;

@@ -8364,3 +8364,18 @@ Claude Code · `claude/admiring-gauss-7bctoe` · départ `b038527e` · `main` `f
 
 - **Conflits.** `log.md` et `vehicule-de-reference.md` (lignes `u1` et `u2`) : les deux côtés gardés. Entrée `u1` des métadonnées celle de la branche, les autres celles de `main`.
 - **Vérifié après fusion.** `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK. Aucun autre banc rejoué.
+
+## 30 décembre 2026 — Pacific Fury, Dôme, bois, maïs · Sable, vrais creux et eau sur téléphone en High et xHigh
+
+Claude Code · `claude/affectionate-sagan-iraedg` · départ `429b386e`, puis fusion de `main` (`3de3a2c2`) · Web et Godot · suite de l'entrée « Eau et sable réalistes » du 29 décembre
+
+- **Demande du propriétaire.** Garder Low ; sur téléphone, nouvelles textures et nouveaux effets en High et xHigh.
+- **Avant.** `MOB` (web) et `Quality._phone()` (Godot) gardaient l'ancien sable et l'ancienne eau à tous les niveaux ; le pneu enfoncé était coupé droit par le sol.
+- **[docs/index.html](docs/index.html)** — `SAT`, `EAUT` : ouverts aux téléphones dès High. Téléphones seulement : `sand` à une couche de mottes, relief des vieilles traces à moins de 14 m (32), empreintes à moins de 22 m (70), anisotropie 2 et 1 pour les mottes et les grains (4 ou 8, et 2), 1 pour l'eau (2 ou 4).
+- **Godot** — [scripts/arena/arena.gd](scripts/arena/arena.gd) `sable_vif`, paramètre `leger` ; [scripts/arena/tribune.gd](scripts/arena/tribune.gd) `eau` ; [shaders/ground_cote.gdshader](shaders/ground_cote.gdshader), [shaders/ground_dome.gdshader](shaders/ground_dome.gdshader) : uniforme `leger`, mêmes distances.
+- **Défaut trouvé en chemin, corrigé partout.** Creux laissé par une roue garée puis partie : trou noir vu face au soleil à Pacific Fury (ordinateur compris). La paroi à l'ombre ne recevait que le ciel ; la lumière renvoyée par la paroi éclairée est ajoutée (`coteGround`, `ground_cote.gdshader`), sans lecture de texture.
+- **Temps d'image** (rendu logiciel, 852 × 393, profil téléphone, deux versions chargées ensemble et mesurées à tour de rôle, cinq tours, ancien → nouveau) : Pacific Fury High 435 → 465 ms (+7 %), face à la mer 184 → 190 (+3 %), xHigh 477 → 504 (+6 %) ; Dôme High 752 → 763 (+1 %). Sans allègement : +17 à +21 % à Pacific Fury, +17 % face à la mer.
+- **Essais séparés, Pacific Fury High** : anisotropie 5 % de l'image, profondeur écrite 2,5 %, vieilles traces et empreintes 2 %, éclairage du sable 1,5 %, épaisseur et ombre des mottes 1 %.
+- **Mémoire** (calculée, sans compression) : environ + 8,5 Mo à Pacific Fury, 5,6 au Dôme, 2,8 au bois, 1,4 au maïs.
+- **Vérifié.** Captures `?mob=1` High et xHigh à Pacific Fury, High et xHigh au Dôme, High au bois, High et xHigh au maïs : 0 erreur, 13 textures au plus par matériau ; ordinateur High et xHigh à Pacific Fury : 0 erreur. `ornieres_web.js` boue, Pacific Fury et Dôme : 58 véhicules, conforme. Godot Compatibilité High, profil téléphone forcé, Pacific Fury et Dôme : aucune erreur de script ni de shader.
+- **Limites.** Aucun essai sur un vrai iPhone ; l'écriture de la profondeur s'y comporte autrement qu'en rendu logiciel. Godot : temps d'image du profil téléphone non mesuré, rivière et mare non revues dans ce profil. Falaise de Pacific Fury : toujours calculée sur téléphone, sans son image.

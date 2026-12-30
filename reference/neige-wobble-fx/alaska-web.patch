@@ -1,5 +1,5 @@
 diff --git a/docs/index.html b/docs/index.html
-index 18a8e57..f4cd79c 100644
+index c211ebc5..577d4239 100644
 --- a/docs/index.html
 +++ b/docs/index.html
 @@ -1115,7 +1115,7 @@ const AKN='float hs2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54
@@ -17,8 +17,8 @@ index 18a8e57..f4cd79c 100644
  const MACT=LQ||A12?null:(()=>{const dn=LDT.add(),t=new THREE.TextureLoader().load('tex/macro.webp',()=>dn(),undefined,()=>{/* picture missing: neutral, not black */t.image=new ImageData(new Uint8ClampedArray([128,128,0,255]),1,1);t.needsUpdate=true;dn()});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;return t})();
 +/* snow seen up close: a computed picture of crystals (reference/neige-wobble-fx/gen_neige.py), after the « Snow » lab of wobble-fx (dxu, MIT: licences/wobble-fx.txt). Standard and above on computers; never on a phone */
 +const NEO=!LQ&&!MOB&&renderer.capabilities.isWebGL2,neoTex=f=>{const dn=LDT.add(),t=new THREE.TextureLoader().load('tex/'+f+'.jpg',()=>dn(),undefined,()=>{t.image=new ImageData(new Uint8ClampedArray([128,128,98,255]),1,1);t.needsUpdate=true;dn()});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=HQ?8:2;return t},CRIT=A9&&NEO?neoTex('cristaux'):null,AKICE=A9?(()=>{const t=new THREE.TextureLoader().load('maps/alaska_glace.webp');t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t})():null;
- /* water: a computed picture (tools/gen_eau.py: slope of the fine ripples, net of light) and one of foam, read by the sea, the river and the pond. Method and constants of the « Realistic water » lab of wobble-fx (dxu, MIT: licences/wobble-fx.txt). Standard and above on computers; Low and phones keep the computed water (shaders/inc/eau.gdshaderinc) */
- const EAUT=(A8||A10||A11)&&!LQ&&!MOB&&renderer.capabilities.isWebGL2?['eau','ecume'].map((f,k)=>{if(k&&A8)return null;const dn=LDT.add(),t=new THREE.TextureLoader().load('tex/'+f+'.jpg',()=>dn(),undefined,()=>{t.image=new ImageData(new Uint8ClampedArray(k?[0,0,0,255]:[128,128,0,255]),1,1);t.needsUpdate=true;dn()});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=XQ?4:2;return t}):null,
+ /* water: a computed picture (tools/gen_eau.py: slope of the fine ripples, net of light) and one of foam, read by the sea, the river and the pond. Method and constants of the « Realistic water » lab of wobble-fx (dxu, MIT: licences/wobble-fx.txt). Standard and above on computers, High and above on phones; below, the computed water (shaders/inc/eau.gdshaderinc) */
+ const EAUT=(A8||A10||A11)&&!LQ&&(!MOB||HQ)&&renderer.capabilities.isWebGL2?['eau','ecume'].map((f,k)=>{if(k&&A8)return null;const dn=LDT.add(),t=new THREE.TextureLoader().load('tex/'+f+'.jpg',()=>dn(),undefined,()=>{t.image=new ImageData(new Uint8ClampedArray(k?[0,0,0,255]:[128,128,0,255]),1,1);t.needsUpdate=true;dn()});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=MOB?1:XQ?4:2;return t}):null,
   EAUF=EAUT?`#define EAU
 @@ -2710,46 +2712,78 @@ if(A11)BOD.tick=dt=>{if(!dt)return;const S=BOD.s,U=BOD.U,run=['play','count','sp
   S.casT-=dt;{const dx=BO.FL[0]-cx,dz=BO.FL[1]-cz,l=Math.hypot(dx,dz),f=_v1.set(0,0,-1).applyQuaternion(camera.quaternion),see=(f.x*dx+f.z*dz)/l>.8&&l<150&&cz>20&&cx>-60;S.see=see?(S.see||0)+dt:0;if(S.see>.5&&S.casT<=0){S.casT=55;S.cas=1;boSnd('falls')}S.cas=Math.max(0,S.cas-dt*.11);U.uFv.value+=(smooth(0,.6,S.cas)-U.uFv.value)*(1-Math.exp(-dt*1.4))}

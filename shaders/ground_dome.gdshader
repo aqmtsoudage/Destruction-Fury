@@ -29,6 +29,7 @@ uniform sampler2D rut_lo : filter_nearest, repeat_disable;            // cases d
 uniform vec2 g_origin = vec2(68.0, 46.0);
 uniform vec2 g_size = vec2(136.0, 92.0);
 uniform bool hq = true;
+uniform bool leger = false;      // téléphone : une seule couche de mottes
 uniform bool pbr = true;
 uniform int rut_steps = 0;                    // couches de parallaxe (0 : Low)
 uniform int sh_steps = 0;                     // pas de l'ombre propre
@@ -159,7 +160,7 @@ void fragment() {
 		if (grains) {
 			// Terre hersée : mottes par plaques, cassées le long des traces ; vieilles empreintes par-dessous.
 			float tm = (1.0 - smoothstep(0.1, 0.55, dh)) * flt;
-			vec4 sv = sable_vif(p, cv, flt, max(0.16 + 0.6 * tm, 0.9 * casse * flt), ddx, ddy, mv, key_dir, lm, hq);
+			vec4 sv = sable_vif(p, cv, flt, max(0.16 + 0.6 * tm, 0.9 * casse * flt), ddx, ddy, mv, key_dir, lm, hq && !leger);
 			vec3 q = sg_pas(p, lm, 1.0);
 			float tq = (0.3 + 0.7 * tm) * flt * (1.0 - wet);
 			g_pn = (sv.xy * (2.1 - 0.8 * dh) + q.xy * 2.2 * tq) * 0.5;      // doublée plus bas, comme le scan
