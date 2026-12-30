@@ -8903,3 +8903,13 @@ Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `775038a8` · Web et Godo
 - **Vérifié** (essai de travail non commité, q=1 et q=3). Web : la roue suit le hayon ouvert (0,43 m) et arraché ; elle tombe seule après 2 chocs arrière forts ou 4 faibles, hayon en place. Godot : elle suit le hayon arraché et tombe seule au premier choc arrière. 55 objets, 21 matières, 51 916 / 186 344 triangles ; `WHEELCLASH` 0 ; silhouettes identiques à l'état précédent ; faces vues de dos 31 / 33 et 71 / 72, confondues 30 / 38, inchangées.
 - **[guides/ml.md](guides/ml.md)** : chiffres et rattachement de la roue.
 - **Passation — Prochaine action.** Relancer les bancs et l'étanchéité sur ce modèle et noter leurs résultats.
+
+## 30 décembre 2026 — Bunker (ml) · Bancs après la roue détachable et la fusion de main
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `a69fbf0e` (avec `origin/main`, PR 309 à 316) · Web et Godot, `ml` seul · suite de « La roue de secours tombe de nouveau seule »
+
+- **Fichiers.** `guides/ml.md` : tableau d'étanchéité. Aucun code modifié.
+- **Étanchéité.** `etancheite_web.js` q=1 et q=3, tirages 4242, 1111 et 7777 : 0 écart sur les six.
+- **Bancs réussis.** `enfoncement_web.js` et `enfoncement.tscn` ; `pilote`, `mains`, `miroirs` (Web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` (q=0 et 3), `roof_crush` ; `lots` (Web q=0 et 3, Godot q=1 et 3) ; `echappement` (Web et Godot) ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `VIDE` 0 morceau (Web et Godot, q=0 et 3).
+- **Roue de secours**, sur l'arbre fusionné (Web et Godot, q=1 et 3) : mêmes résultats que dans l'entrée précédente.
+- **Non vérifié.** Étanchéité en Low ; coût par image non remesuré depuis cette retouche ; puce graphique, Mac et téléphone réels.
