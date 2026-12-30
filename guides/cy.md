@@ -39,14 +39,30 @@ Vue cockpit : `hab_cy.glb`, 13 006 triangles, 288 Ko sur le Web ; chargée seule
 
 | Domaine | Tenu | Preuve |
 |---|---|---|
-| Étanchéité | en cours | [section](#étanchéité) |
+| Étanchéité | oui | [tableau](#étanchéité) |
 | Moteur | oui | bloc à 100 % après tous les chocs (`enfoncement_web.js`, `enfoncement.tscn`), rien au-dessus du capot fermé |
 | Intérieur | oui | `pilote`, `mains`, `miroirs`, `cockpit_fit`, `cockpit_match` réussis dans les deux jeux |
 | Dégâts | oui | `VIDE` 0 morceau |
 
 ## Étanchéité
 
-Trois tirages en cours sur cette version ; tableau à remplir.
+`etancheite_web.js`, en millièmes : depuis l'habitacle / depuis dehors / meuble devant la tôle. Le plus mauvais de trois tirages (`graine=4242`, `1111`, `7777`). 0 écart sur les six lancements ; avant, sans coque, 13 états sur 13 en écart.
+
+| État | Standard | xHigh | Maximum admis |
+|---|---:|---:|---:|
+| Neuve | 0 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Capot parti | 0,03 / 0,03 / 0 | 0 / 0,01 / 0 | 0,05 / 0,05 / 0 |
+| Hayon parti | 0,01 / 0 / 0 | 0,01 / 0,01 / 0 | 0,05 / 0,05 / 0 |
+| Portes parties | 0 / 0,03 / 0 | 0 / 0,03 / 0 | 0,05 / 0,05 / 0 |
+| Ailes parties | 0,01 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Tout retiré | 0,01 / 0,03 / 0 | 0,01 / 0,04 / 0 | 0,05 / 0,05 / 0 |
+| Choc avant | 0 / 0 / 0 | 0 / 0,01 / 0 | 0,2 / 0,1 / 0,1 |
+| Très gros choc avant | 0,01 / 0,01 / 0 | 0 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc de coin | 0 / 0,01 / 0 | 0 / 0,03 / 0 | 0,3 / 0,1 / 0,1 |
+| Tonneau | 0,05 / 0 / 0 | 0 / 0 / 0 | 0,2 / 0,2 / 0,5 |
+| Choc arrière | 0,01 / 0,03 / 0 | 0,01 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc de côté | 0,03 / 0,03 / 0 | 0 / 0,01 / 0 | 0,5 / 3 / 3 |
+| Épave, quatorze chocs | 0,54 / 0,05 / 0 | 0,05 / 0,07 / 0 | 1,5 / 3 / 3,5 |
 
 ## Coût
 
