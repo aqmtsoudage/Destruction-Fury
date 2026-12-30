@@ -9245,3 +9245,16 @@ Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`2243
 Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d8cf`, cadence web sur téléphone) · seul conflit possible : `log.md`, les deux côtés gardés
 
 - **Tests** (rendu logiciel). `node --check` OK ; captures web High ordinateur et xHigh téléphone (`?mob=1`) sans erreur de page. Godot non concerné par cette fusion.
+
+## 30 décembre 2026 — Parking · Zone industrielle, essai web à l'est, au nord et au sud
+
+Claude Code · `claude/sleepy-volta-5msl8e` · base `82ea862` · Web uniquement (Godot à faire) · essai en High et xHigh, en attente de l'accord du propriétaire
+
+- **Avant.** Autour du Parking : hangars simples (`HG`, neuf boîtes bardées avec `zone_clad.png`) et une cheminée.
+- **Demande.** Une vraie zone industrielle, essai à l'est ; en cours de travail, le propriétaire a demandé d'occuper aussi le nord et le sud.
+- **[tools/gen_zone_indus.py](tools/gen_zone_indus.py)** (nouveau) — Atlas unique 2048 (couleur, relief et rugosité, lumières de nuit) et `docs/maps/zone_indus.bin` : cinq secteurs (est, nord-ouest, nord-est, sud-ouest, sud-est), ombre du jour, occlusion et lumière des lampes cuites par sommet. Sept familles (usine, silos et cuves, rack, quais, énergie, toitures, cour), une fonction chacune, posées par `at()`. `check` refuse deux emprises qui se chevauchent. Scans CC0 d'ambientCG (CorrugatedSteel007A, Concrete034, Bricks097, Rust004, Asphalt025C, Planks012), non commités. Enseignes inventées.
+- **[docs/index.html](docs/index.html)**, bloc `if(A6)` des alentours et `pkSet` — En High et xHigh, chargement de l'atlas et de la géométrie (un matériau, un maillage par secteur, sans lampe ni ombre portée de plus) ; les hangars 0 à 6 de `HG` et l'ancienne cheminée ne sont plus construits, les deux de l'ouest restent. Low et Standard : ancien décor.
+- **[tools/regression/parking_web.py](tools/regression/parking_web.py)** — Vues `est*`, `jeu_est`, `nord*`, `sud*`, ligne `STATS` (dessins, triangles), `FURY_SCALE`.
+- **[guides/agents/arenes.md](guides/agents/arenes.md)** — Puce « Zone industrielle » sous Parking.
+- **Tests faits** (SwiftShader, 960 × 540, High). Générateur : `check` sans chevauchement, 53 996 triangles, 46 lampes, 2,4 Mo. `node --check` des scripts de la page : sans erreur. Captures jour et nuit de la première version (est seul) : aucune erreur de page hors polices bloquées.
+- **Pas vérifié.** Rendu de la version avec le nord et le sud (captures en cours). Low identique au pixel près, Standard, xHigh, téléphone, textures « Simples », coût par image. Godot non modifié. Aucun test sur iPhone, Mac M1 ni GPU réel.

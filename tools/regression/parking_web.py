@@ -5,6 +5,10 @@ FURY_CHECK_DIR (défaut /tmp/furycheck/three.min.js, par exemple `npm pack three
 Usage : python3 tools/regression/parking_web.py <qualité 0-3> <nuit 0|1> <préfixe> <vues> [n_images]
 Vues (séparées par des virgules) : poursuite, cockpit (relance la page en vue intérieure), ensemble, portail, ilot,
 rangee, choc (joueur lancé contre un îlot : bilan CHOC), partie (20 s de course : bilan PARTIE, voitures bloquées, hauteur maximale), seq (24 images en course).
+Vues côté est (zone industrielle) : est, est_nord, est_sud, est_large, est_pres, jeu_est (caméra de poursuite,
+joueur tourné vers l'est). Vues nord et sud : nord, sud, nord_large, sud_large.
+Chaque capture est suivie de STATS <vue> : dessins et triangles de l'image.
+FURY_SCALE=2 : captures en 1920 x 1080.
 Sorties : <préfixe>_<vue>.png, <préfixe>_seq_NN.png, et sur la sortie standard TEMPS_IMAGE_MS (rendu logiciel
 SwiftShader : valeurs relatives seulement).
 """
@@ -15,7 +19,13 @@ root = pathlib.Path(os.environ.get('FURY_DOCS', pathlib.Path.cwd() / 'docs'))   
 tmp = pathlib.Path(os.environ.get('FURY_CHECK_DIR', '/tmp/furycheck'))
 q = int(sys.argv[1]); night = sys.argv[2] == '1'; prefix = sys.argv[3]; views = sys.argv[4].split(',')
 n_time = int(sys.argv[5]) if len(sys.argv) > 5 else 0
-CAMS = {'ensemble': [-96, 26, 70, 20, 0, -6], 'portail': [30, 3, 6, 100, 4, -2], 'ilot': [-6, 2.2, 6, -30, 1, 22], 'rangee': [20, 2.6, 26, -10, 1.2, 42], 'abri': [13, 2.6, 7, 24, 1, 16.5], 'epave': [34, 2.2, 8, 28.5, .6, 15.7]}
+CAMS = {'ensemble': [-96, 26, 70, 20, 0, -6], 'portail': [30, 3, 6, 100, 4, -2], 'ilot': [-6, 2.2, 6, -30, 1, 22], 'rangee': [20, 2.6, 26, -10, 1.2, 42], 'abri': [13, 2.6, 7, 24, 1, 16.5], 'epave': [34, 2.2, 8, 28.5, .6, 15.7],
+        # zone industrielle, côté est (depuis la piste, puis en hauteur et de près)
+        'est': [34, 4.2, 4, 120, 8, -2], 'est_nord': [46, 3.6, 16, 132, 9, -46], 'est_sud': [46, 3.6, -18, 132, 8, 46],
+        'est_large': [-24, 30, 12, 136, 0, 0], 'est_pres': [88, 7, -20, 128, 7, 8],
+        # côtés nord et sud (depuis la piste, puis en hauteur)
+        'nord': [16, 4.2, 14, -10, 7, -100], 'sud': [-16, 4.2, -14, 10, 7, 100],
+        'nord_large': [0, 34, 40, 0, 0, -100], 'sud_large': [0, 34, -40, 0, 0, 100]}
 
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -34,7 +44,7 @@ init = (seed + f"localStorage.setItem('bf_qset',JSON.stringify({{mat:{q}}}));loc
 exe = glob.glob('/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell')
 with sync_playwright() as pp:
     browser = pp.chromium.launch(executable_path=exe[0] if exe else None, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-dev-shm-usage'])
-    page = browser.new_page(viewport={'width': 960, 'height': 540})
+    page = browser.new_page(viewport={'width': 960, 'height': 540}, device_scale_factor=float(os.environ.get('FURY_SCALE', '1')))
     errors = []
     page.on('pageerror', lambda e: errors.append((getattr(e, 'stack', '') or str(e))[:500]))
     page.on('console', lambda m: errors.append(m.text[:300]) if m.type == 'error' else None)
@@ -57,12 +67,17 @@ with sync_playwright() as pp:
 
     def shot(name):
         page.wait_for_timeout(400)
-        page.screenshot(path=f'{prefix}_{name}.png'); print('CAPTURE', f'{prefix}_{name}.png', flush=True)
+        page.screenshot(path=f'{prefix}_{name}.png', timeout=180000); print('CAPTURE', f'{prefix}_{name}.png', flush=True)
+        st = page.evaluate("""()=>new Promise(r=>{const I=__derby.renderer.info;requestAnimationFrame(()=>{I.autoReset=false;I.reset();requestAnimationFrame(()=>{const o={dessins:I.render.calls,triangles:I.render.triangles};I.autoReset=true;r(o)})})})""")
+        print('STATS', name, st, flush=True)
 
     for v in views:
         if v in ('seq', 'partie', 'traverse', 'arbre') or v.startswith('choc'):
             continue
-        if v in ('poursuite', 'cockpit'):
+        if v == 'jeu_est':   # caméra de jeu : le joueur placé sur l'allée centrale, tourné vers l'est
+            page.evaluate('()=>{__derby.DBG.cam=null;const c=__derby.player;c.x=26;c.z=-6;c.h=Math.PI/2;c.vx=0;c.vz=0;c.w=0}')
+            page.wait_for_timeout(2500)
+        elif v in ('poursuite', 'cockpit'):
             page.evaluate('__derby.DBG.cam=null')
         else:
             page.evaluate(f'__derby.DBG.cam={CAMS[v]}')
