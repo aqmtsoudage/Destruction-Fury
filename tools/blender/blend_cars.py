@@ -17137,9 +17137,10 @@ def tgi_malle(S,m,X):
         if X:g1_rev(CH,[(.019,0),(.019,.007),(.012,.009)],(-2.06,s*.594,.900),(0,-s,0),12 if X else 6,nom=N)      # prise 12 V
         g1_tige(N,CH,[(-2.10+a,s*(.588-b),.780+c) for a,b,c in((.030,0,0),(.015,.025,0),(-.015,.025,0),(-.030,0,0))],.005,4)      # anneau
         if X:g1_pave(VI,(-2.04,s*.590,1.02),(.130,.016,.040),0,0,nom=N)
-def tgi_siege(S,N,O_c,up_d,av_d,lg,la,ep,X,cuir,joue=.040,plis=4,taille=((0,.95),(.3,1.),(1,1.)),bj=((0,.6),(.4,1.),(1,.8)),bout=(.07,.10),us=None):
-    """un coussin de siège en cuir (assise ou dossier)"""
-    coussin(O_c,up_d,av_d,lg,la,ep,joue,plis if X else 0,taille,bout,bj,cuir,name=N,us=us if not X else None)
+def tgi_siege(S,N,O_c,up_d,av_d,lg,la,ep,X,cuir,joue=.040,plis=4,taille=((0,.95),(.3,1.),(1,1.)),bj=((0,.6),(.4,1.),(1,.8)),bout=(.07,.10),us=None,dos=None):
+    """un coussin de siège en cuir (assise ou dossier) ; dos : matière de la grande face arrière (moquette d'un dossier vu du coffre)"""
+    o=coussin(O_c,up_d,av_d,lg,la,ep,joue,plis if X else 0,taille,bout,bj,cuir,name=N,us=us if not X else None)
+    if dos:o.data.materials.append(dos);max(o.data.polygons,key=lambda p:p.loop_total).material_index=len(o.data.materials)-1
 def tgi_sieges(S,m,X):
     """sept places en cuir cognac : deux sièges avant à appuie-tête séparé et panneaux à coutures hexagonales, banquette trois places et ses appuie-tête, deux sièges de troisième rangée à dossier anguleux, ceintures"""
     q=tgi_mats();CU,VI,MO,CH,RO,LQ=[q[k] for k in('CU','VI','MO','CH','RO','LQ')];N='seat'
@@ -17149,7 +17150,7 @@ def tgi_sieges(S,m,X):
     up,av=ax(17);l1,n1=ass(7);h,f=ax(9)
     for s in(1,-1):
         y=s*.405;O=(-.200,y,.466);tgi_siege(S,N,O,l1,n1,.420,.530,.095,X,CU,.038,4,((0,.92),(.30,1.),(1,.98)),((0,.6),(.4,1.),(1,.8)),(.10,.05),(0,.10,.45,.90,1.))
-        coussin(pt(O,l1,.425,n1,.004),l1,n1,.105,.430,.092,.012,0,bout=(.10,.40),mat=CU,name=N,us=(0,.5,1.))      # rallonge d'assise
+        coussin(pt(O,l1,.418,n1,.004),l1,n1,.112,.430,.092,.012,0,bout=(.06,.18),mat=CU,name=N,us=(0,.5,1.))      # rallonge d'assise
         O=(-.199,y,.572);tgi_siege(S,N,O,up,av,.665,.520,.095,X,CU,.055,5,dos,jou,(.05,.09),(0,.04,.20,.45,.62,.80,.93,1.))
         if X:x3_alveoles(pt(O,up,.135,av,.098),up,av,.440,.150,((0,.55),(.45,.70),(.75,.95),(1,1.)),CU,r=.052,h=.006);x3_alveoles(pt((-.200,y,.466),l1,.060,n1,.098),l1,n1,.320,.150,((0,1.),(1,1.)),CU,r=.052,h=.005)
         O=(-.392,y,1.250);coussin(O,h,f,.180,.270,.095,0,0,((0,.88),(.3,1.),(.75,.97),(1,.72)),(.16,.26),mat=CU,name=N,us=(0,.15,.75,1.) if not X else None)      # appuie-tête
@@ -17163,14 +17164,14 @@ def tgi_sieges(S,m,X):
     u2,a2=ax(22);l2,n2=ass(7);h2,f2=ax(14)
     for s in(1,-1):
         y=s*.385;tgi_siege(S,N,(-.985,y,.550),l2,n2,.465,.410,.105,X,CU,.020,3,((0,.95),(.8,1.),(1,.97)),((0,.7),(.4,1.),(1,.8)),(.07,.12),(0,.10,.88,1.))
-        O=(-.965,y,.650);tgi_siege(S,N,O,u2,a2,.540,.440,.095,X,CU,.030,4,((0,.86),(.3,.90),(.45,1.),(.85,1.),(1,.92)),((0,.6),(.4,1.),(1,.5)),(.05,.10),(0,.06,.30,.55,.80,.94,1.))
+        O=(-.965,y,.650);tgi_siege(S,N,O,u2,a2,.540,.440,.095,X,CU,.030,4,((0,.86),(.3,.90),(.45,1.),(.85,1.),(1,.92)),((0,.6),(.4,1.),(1,.5)),(.05,.10),(0,.06,.30,.55,.80,.94,1.),dos=VI)
         if X:x3_alveoles(pt(O,u2,.060,a2,.097),u2,a2,.420,.120,((0,1.),(1,1.)),CU,r=.050,h=.005)
         coussin((-1.180,y,1.160),h2,f2,.125,.260,.090,0,0,((0,.92),(.35,1.),(.8,.97),(1,.86)),(.35,.40),mat=CU,name=N,us=(0,.4,1.) if not X else None)
         for d in(-.055,.055):rod(N,(-1.150,y+d,1.100),(-1.170,y+d,1.190),.0065,CH,6 if X else 4)
         A=[(-1.260,s*.640,1.280),(-1.180,s*.540,1.160),(-1.090,s*.490,.860),(-.990,s*.540,.690)]
         for dx_,s_ in((.004,1),(.0028,-1)):g1_sens(mesh_from(N,[(x+dx_,y_+e,z) for x,y_,z in A for e in(-.022,.022)],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(3)],[MO],None,False),lambda p,q_,s_=s_:(q_.x+q_.z)*s_>0)
         g1_pave(RO,(-.930,s*.160,.660),(.018,.026,.022),nom=N)
-    tgi_siege(S,N,(-.985,0.,.548),l2,n2,.450,.350,.100,X,CU,.012,2,((0,1.),(1,1.)),((0,1.),(1,1.)),(.07,.12),(0,.12,.88,1.));tgi_siege(S,N,(-.962,0.,.652),u2,a2,.535,.340,.090,X,CU,.014,3,((0,1.),(1,1.)),((0,1.),(1,1.)),(.05,.09),(0,.08,.92,1.))
+    tgi_siege(S,N,(-.985,0.,.548),l2,n2,.450,.350,.100,X,CU,.012,2,((0,1.),(1,1.)),((0,1.),(1,1.)),(.07,.12),(0,.12,.88,1.));tgi_siege(S,N,(-.962,0.,.652),u2,a2,.535,.340,.090,X,CU,.014,3,((0,1.),(1,1.)),((0,1.),(1,1.)),(.05,.09),(0,.08,.92,1.),dos=VI)
     coussin((-1.182,0,1.150),h2,f2,.110,.230,.085,0,0,((0,.94),(.35,1.),(.8,.97),(1,.88)),(.34,.38),mat=CU,name=N,us=(0,.4,1.) if not X else None)
     g1_pave(VI,(-.820,0.,.375),(.280,1.130,.165),.020 if X else 0,0,nom=N)      # piètement de la banquette
     O=(-1.105,0.,.640)
@@ -17179,9 +17180,8 @@ def tgi_sieges(S,m,X):
     u3,a3=ax(17);l3,n3=ass(5)
     for s in(1,-1):
         y=s*.305;tgi_siege(S,N,(-1.770,y,.640),l3,n3,.370,.430,.085,X,CU,.022,2,((0,.96),(1,1.)),((0,.7),(.4,1.),(1,.8)),(.08,.12),(0,.15,.85,1.))
-        O=(-1.755,y,.700);tgi_siege(S,N,O,u3,a3,.360,.440,.080,X,CU,.030,3,((0,.90),(.4,1.),(.8,1.),(1,.90)),((0,.6),(.4,1.),(1,.7)),(.05,.10),(0,.08,.40,.75,.92,1.))
+        O=(-1.755,y,.700);tgi_siege(S,N,O,u3,a3,.360,.440,.080,X,CU,.030,3,((0,.90),(.4,1.),(.8,1.),(1,.90)),((0,.6),(.4,1.),(1,.7)),(.05,.10),(0,.08,.40,.75,.92,1.),dos=VI)
         coussin((-1.862,y,1.048),ax(10)[0],ax(10)[1],.140,.250,.080,0,0,((0,1.),(.5,.96),(1,.66)),(.20,.30),mat=CU,name=N,us=(0,.2,.8,1.) if not X else None)
-        g1_sens(mesh_from(N,[pt(pt(O,u3,a,a3,-.005),(0,1,0),b,a3,0) for a,b in((.0,-.225),(.0,.225),(.355,.215),(.355,-.215))],[(0,1,2,3)],[VI],None,False),lambda p,q_:q_.x<0)      # dos en moquette noire
         g1_pave(VI,(-1.560,y,.560),(.300,.400,.080),0,0,nom=N)
 TGI_VO=((.500,.385,.935),67.,.1850)      # volant : centre, inclinaison de l'axe sur l'horizontale (degrés), rayon (m)
 def tgi_plan(o,u,v):

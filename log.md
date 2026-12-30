@@ -8017,6 +8017,15 @@ Claude Code · `refonte/mx-habitacle-moteur` · journal seul
 
 - `mx`, toute la série (étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK. `mains` de `g1` et `tw`, Web et Godot : OK.
 
+## 30 décembre 2026 — Éclaireur (tg) · Dossiers vus du coffre
+
+Claude · `claude/adoring-ritchie-y28sp4` · base `4e58e8b9` · web et Godot
+
+- **Avant** : au choc arrière (images web et Godot), le cuir traversait le rectangle de moquette rapporté derrière les dossiers de la troisième rangée ; en Standard ce rectangle restait à l'intérieur du siège.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `TG-HAB` : `tgi_siege` accepte `dos`, matière de la face arrière du coussin, utilisée pour les dossiers des deuxième et troisième rangées ; le rectangle rapporté est ôté ; rallonge d'assise avant au bout moins pointu, au contact de l'assise.
+- **Exports** : `tg` seul. Standard 51 882 triangles, xHigh 177 039, 55 objets, 25 matières, WHEELCLASH 0.
+- **Contrôles** : jours à la règle de Godot 0,01 ‰ (Standard) et 0 (xHigh), moteur sous le capot. Bancs touchés en cours, résultats à l'entrée suivante.
+
 ## 30 décembre 2026 — Éclaireur (tg) · Corrections après relecture indépendante
 
 Claude · `claude/adoring-ritchie-y28sp4` · base `bc6479c5` · web et Godot
