@@ -9350,3 +9350,13 @@ Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`2243
 Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d8cf`, cadence web sur téléphone) · seul conflit possible : `log.md`, les deux côtés gardés
 
 - **Tests** (rendu logiciel). `node --check` OK ; captures web High ordinateur et xHigh téléphone (`?mob=1`) sans erreur de page. Godot non concerné par cette fusion.
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : contrôles finaux et coût
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `54d0c922` (fusion de `main`, 173 commits ; seul conflit : ce journal). Aucun code modifié.
+- **Sur la version fusionnée.** `etancheite_web.js` q1 et q3, `graine=4242` : 0 écart. Bancs Web et Godot (mains, miroirs, pilote, enfoncement, lots, vide, échappement, paquets, cockpit, crush, toit) : réussis, sauf `enfoncement_web.js` q3, flanc, identique au départ (4 / 8 / 10 / 19 cm).
+- **Avant la fusion, géométrie identique.** Étanchéité sur trois tirages (6 lancements à 0 écart), six chocs Web et Godot en Low et xHigh, planches avant / après relues.
+- **Réexport avec le `blend_cars.py` fusionné.** Mêmes métadonnées et mêmes triangles ; seul le casque du pilote diffère (ordre des sommets) : paquets commités gardés.
+- **Coût** (huit `cy`, SwiftShader, Xeon quatre cœurs à 2,10 GHz, 960 × 540) : image xHigh 3 139 → 3 357 ms (+7 %), Standard 1 092 → 1 235 ms (+13 %) ; rendu seul xHigh +15 %.
+- **[guides/cy.md](guides/cy.md)** : coût, modèle et limites mis à jour.
+- **Non vérifié.** Puce graphique, Mac et téléphone réels ; export Web de Godot.

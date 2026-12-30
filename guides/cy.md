@@ -32,8 +32,9 @@ Vue cockpit : `hab_cy.glb`, 15 328 triangles, 347 Ko sur le Web ; chargée seule
 - `CyPeau`, `cy_coque`, `cy_cadres`, `cy_trous`, `cy_arche`, `cy_baie`, `cy_capot`, `cy_volet`, constantes `CY_*` : coque étanche, ouvrants découpés sur leurs joints. Clés `tient`, `capot`, `hcr`, `hcb`, `gate`, `lat`, `tab`, `fixe`.
 - `cy_ceinture` : bandeau vitré latéral percé sous les glaces et doublé.
 - `CY_AR_COUPE`, `CY_AV_COUPE`, `cy_off` : contours de découpe des portes ; `cy_decoller` : surfaces confondues écartées à l'export.
-- `cy_moteur` : bloc, culasses, turbos et tuyaux, admission, refroidisseurs, courroies et accessoires, boîte, radiateurs et ventilateur, batterie de secours, bocaux, durites, faisceaux, cache.
+- `cy_moteur` : bloc, culasses, turbos et tuyaux, admission, refroidisseurs, courroies et accessoires, boîte, boîtiers de filtre à air, borne de secours, bocaux, durites, faisceaux, cache marqué « V8 BITURBO ».
 - `cy_habitacle` : ciel, planche à combiné cinq cadrans et écran, volant sport, console et sélecteur à bascule, sièges baquets et banquette deux places, garnitures de porte (objet `porte` de `tient` : elles partent avec leur porte), pédales, rétroviseur, tapis, pilote.
+- `cy_essuie` : balais couchés au pied du pare-brise et leurs bras (les essuie-glaces communs flottaient à 10 cm du bas de la vitre).
 - Vue cockpit : fiche `cy` de `tools/blender/habitacle_ck.py`, clé `hab` dans les deux jeux.
 
 ## Attendus par domaine
@@ -71,21 +72,23 @@ Huit `cy` dans le champ, arène 6, web, 960 × 540, rendu logiciel SwiftShader, 
 
 | Mesure | Avant | Après | Écart |
 |---|---:|---:|---:|
-| Image xHigh, médiane | 3 303 ms | 3 280 ms | −1 % |
-| Image xHigh, moyenne | 3 241 ms | 3 272 ms | +1 % |
-| Image Standard, médiane | 1 014 ms | 1 208 ms | +19 % |
-| Chargement jusqu'à la partie, xHigh | 44,5 s | 43,5 s | −2 % |
-| Chargement jusqu'à la partie, Standard | 7,3 s | 7,6 s | +4 % |
-| Triangles dessinés, xHigh | 953 788 | 1 198 876 | +26 % |
+| Image xHigh, médiane | 3 139 ms | 3 357 ms | +7 % |
+| Image xHigh, moyenne | 3 454 ms | 3 182 ms | −8 % |
+| Image Standard, médiane | 1 092 ms | 1 235 ms | +13 % |
+| Chargement jusqu'à la partie, xHigh | 45,8 s | 50,6 s | +10 % |
+| Chargement jusqu'à la partie, Standard | 7,5 s | 7,8 s | +4 % |
+| Triangles dessinés, xHigh | 953 788 | 1 221 868 | +28 % |
 
-- Rendu seul de la scène, sans le reste de l'image de jeu : xHigh 1 020 → 1 226 ms (+20 %), Standard 512 → 684 ms (+34 %).
-- Habitacle visible par les vitres en Standard (`intv`) : 622 → 684 ms en rendu seul (un seul tirage sans `intv`), 8 dessins et 44 000 triangles de plus pour huit voitures.
-- Le seuil de 10 % porte sur l'image xHigh en jeu. L'image Standard le dépasse (habitacle visible, coque et moteur) ; aucune face n'a été allégée pour elle.
+- Rendu seul de la scène (`frame.js`, hors dépôt), sans le reste de l'image de jeu : xHigh 1 168 → 1 340 ms (+15 %, cinq paires alternées), Standard 559 → 682 ms (+22 %, trois).
+- Habitacle visible par les vitres en Standard (`intv`) : 668 → 682 ms en rendu seul (un seul tirage sans `intv`), 8 dessins et 46 000 triangles de plus pour huit voitures.
+- Le seuil de 10 % porte sur l'image xHigh en jeu (+7 %). Le rendu seul xHigh et l'image Standard le dépassent (habitacle visible, coque et moteur) ; aucune face n'a été allégée pour eux.
 
 ## Limites
 
 - `enfoncement_web.js` en xHigh : la cible du flanc (8 cm au choc moyen) est dépassée ; la version de départ donne les mêmes valeurs (4 / 8 / 10 / 19 cm).
-- Surfaces de matières différentes à moins de 0,4 mm, clé `decoller` comprise : 581 cm² en Standard (975 au départ), 373 cm² en xHigh (1 438) ; surtout des croisements rasants (becquet de toit avec le pavillon, joues de passage de roue sous les garnitures). Zéro n'est pas atteint.
+- Surfaces de matières différentes à moins de 0,4 mm, clé `decoller` comprise : 551 cm² en Standard (975 au départ), 340 cm² en xHigh (1 438), tous des croisements rasants ; aucune surface parallèle à moins de 1° (0 cm², contre 28 et 237 au départ).
 - Découpe des portes : les contours `lat` sont convexes, le joint peint ne l'est pas ; la tôle s'ouvre à 7 cm au plus du joint peint, à la ceinture, et s'arrête à 0,40 m, au-dessus du seuil.
 - La glace latérale arrière est en deux morceaux (porte et custode), séparés sur le montant peint déjà présent.
-- Non vérifié : puce graphique, Mac et téléphone réels ; export Web de Godot.
+- Échappement : quatre sorties aux angles, comme à la version validée, alors que le Turbo GT réel en a deux au centre.
+- Vue cockpit : des lamelles en escalier se voient sur le montant gauche ; la géométrie y est lisse, l'ombre portée du jeu est la cause probable, non confirmée.
+- Non vérifié : puce graphique, Mac et téléphone réels ; export Web de Godot ; tête tournée en vue cockpit ; dessous de caisse ; scintillement en mouvement.
