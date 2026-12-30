@@ -12476,10 +12476,11 @@ def cy_x(S,m):
     W2=[(2.880,1.141),(3.30,1.158),(3.70,1.175),(3.825,1.193),(3.882,1.230),(3.850,1.279),(3.70,1.349),(3.49,1.419),(3.24,1.478),(3.0,1.512),(2.866,1.519)]
     AL=[(1.655,1.098),(1.80,1.096),(2.25,1.103),(2.75,1.120),(3.30,1.139),(3.72,1.157),(3.86,1.177),(3.917,1.226),(3.878,1.291),(3.72,1.367),(3.50,1.439),(3.24,1.498),(3.0,1.532),(2.75,1.541),(2.52,1.530),(2.30,1.492),(2.10,1.408),(1.90,1.302),(1.76,1.196)]
     side=lambda P,sh:[(q[0],S['K'].sidey(q[0],q[1]),q[1]) for q in smo(P,.03,True,sh)]
-    skcut(S,side(AL[::2],(0,)),yaw=90,pitch=18,mat=2,hull=True)             # pas de tôle peinte derrière le bandeau vitré
+    skcut(S,[(d,S['K'].sidey(d,z),z) for d,z in cy_off(smo(AL,.03,True,(0,)),-.012)],yaw=90,pitch=18,hull=True)      # tôle ôtée sous le bandeau, à 12 mm de son bord : la porte n'y laisse pas de barre
     for W,sh in((W1,(0,2,3)),(W2,(0,10))):skcut(S,side(cy_retrait(W,.015),sh),yaw=90,pitch=18,hull=True)      # vraies baies sous les verres
-    cy_ceinture(S,GB,TR,side(AL,(0,)),[side(cy_retrait(W1,.008),(0,2,3)),side(cy_retrait(W2,.008),(0,10))])
-    skpanel(S,'glassd',GL,side(W1,(0,2,3)),yaw=90,pitch=18,proud=.006,depth=.004,step=.07);skpanel(S,'glassq',GL,side(W2,(0,10)),yaw=90,pitch=18,proud=.006,depth=.004,step=.07)
+    zp=lambda W,sh:[(d,S['K'].sidey(d,z),z) for d,z in((min(max(a,1.678),3.785),b) for a,b in cy_off(smo(W,.03,True,sh),.045))]      # à 6 cm de la vitre au plus : le bandeau part avec la porte
+    cy_ceinture(S,GB,TR,side(AL,(0,)),[side(cy_retrait(W1,.008),(0,2,3)),side(cy_retrait(W2,.008),(0,10))],zones=(zp(W1,(0,2,3)),zp(CY_W2P,(0,3,4,8))))
+    skpanel(S,'glassd',GL,side(W1,(0,2,3)),yaw=90,pitch=18,proud=.006,depth=.004,step=.07);skpanel(S,'glassq',GL,side(CY_W2P,(0,3,4,8)),yaw=90,pitch=18,proud=.006,depth=.004,step=.07);skpanel(S,'glassq',GL,side(CY_W2Q,(0,5)),yaw=90,pitch=18,proud=.0072,depth=.004,step=.07)
     seam_side(S,[(1.845,1.112),(1.960,1.315)],.016,BK,off=.009);seam_side(S,[(3.752,1.176),(3.545,1.408)],.014,BK,off=.009)   # montants de custode
     # --- face avant : ouvertures réelles
     CG=rpoly([(-.488,.757),(.488,.757),(.488,.551),(-.488,.551)],.014)
@@ -12605,6 +12606,12 @@ CY_HCR=[(1.045,0.),(1.040,.200),(1.022,.450),(.975,.650),(.930,.790)]      # bor
 CY_HAYON=(-1.25,(.70,.50),(.74,.64),(.80,.70),(.90,.718),(1.00,.722),(1.10,.700),(1.20,.660),(1.30,.645),(1.45,.610),(1.52,.580),(1.60,.520))      # hayon : abscisse limite, puis (hauteur, demi-largeur)
 CY_AV=[(.885,.360),(.896,.52),(.887,.69),(.879,.85),(.869,.95),(.826,1.035),(.759,1.094),(.71,1.22),(.57,1.33),(.37,1.44),(.17,1.52),(-.05,1.565),(-.30,1.575),(-.30,1.118),(-.22,1.035),(-.18,.94),(-.17,.80),(-.167,.66),(-.146,.55),(-.15,.385)]      # porte avant (x, z)
 CY_AR=[(-.15,.385),(-.146,.55),(-.167,.66),(-.17,.80),(-.18,.94),(-.22,1.035),(-.30,1.118),(-.30,1.575),(-.55,1.56),(-.80,1.53),(-1.03,1.47),(-1.10,1.42),(-1.284,1.159),(-1.311,1.065),(-1.27,.94),(-1.245,.868),(-.86,.385)]      # porte arrière
+# découpe dans le jeu : contours convexes (demi-plans). La porte arrière passe la première, la porte avant prend le reste ; 7 cm d'écart au joint peint à la ceinture
+CY_AR_COUPE=[(-.15,.385),(-.175,.80),(-.215,1.035),(-.315,1.575),(-.55,1.56),(-.80,1.53),(-1.03,1.47),(-1.10,1.42),(-1.284,1.159),(-1.311,1.065),(-1.27,.94),(-1.245,.868),(-.86,.385)]
+CY_AV_COUPE=[(.885,.360),(.896,.52),(.887,.69),(.879,.85),(.869,.95),(.826,1.035),(.71,1.22),(.57,1.33),(.37,1.44),(.17,1.52),(-.05,1.565),(-.32,1.575),(-.32,.385)]
+# vitres arrière (d, z) : porte et custode, séparées sur le montant peint
+CY_W2P=[(2.880,1.141),(3.30,1.158),(3.70,1.175),(3.747,1.182),(3.5546,1.397),(3.49,1.419),(3.24,1.478),(3.0,1.512),(2.866,1.519)]
+CY_W2Q=[(3.748,1.182),(3.825,1.193),(3.882,1.230),(3.850,1.279),(3.70,1.349),(3.5556,1.397)]
 CY_AILE=[(.895,.36),(1.02,.36),(1.75,.86),(1.90,.93),(2.02,.98),(2.03,1.12),(.93,1.12),(.90,1.06),(.875,.69)]      # aile avant
 CY_FUSMAT={('int','dark'):'dashm',('int','chrome'):'cyalu',('int','trim'):'dashm',('static','seatm'):'trim',('static','dashm'):'dark',('static','embk'):'gloss',('static','lglc'):'gloss',
            ('grille','frm'):'dark',('grille','slatn'):'dark',('mirL','dark'):'gloss',('mirR','dark'):'gloss',('bumpR','dark'):'trim'}
@@ -12615,7 +12622,14 @@ def cy_retrait(P,e):
 def cy_lat():
     """portes et ailes sur leurs rainures (cy_x) : la porte arrière, la porte avant, l'aile"""
     f=lambda P:[v for p in P for v in p]
-    return [['door',.560]+f(CY_AR),['door',.560]+f(CY_AV),['fender',f(CY_CAPOT[:-1])]+f(CY_AILE)]
+    aile=[p for p in CY_AILE if p not in((1.75,.86),(1.90,.93))]      # corde sous le passage de roue : pas de tôle à cet endroit
+    return [['door',.560]+f(CY_AR_COUPE),['door',.560]+f(CY_AV_COUPE),['fender',.660]+f(aile)]
+def cy_off(P,e):
+    """contour (d, z) écarté de e vers l'extérieur, onglet borné à 2 e"""
+    Q=np.array([(p[0],p[1]) for p in P],float);Q=Q[np.linalg.norm(Q-np.roll(Q,1,0),axis=1)>1e-6]
+    sg=np.sign(np.sum(Q[:,0]*np.roll(Q[:,1],-1)-np.roll(Q[:,0],-1)*Q[:,1]))
+    T=np.roll(Q,-1,0)-Q;T/=np.linalg.norm(T,axis=1)[:,None];N=np.stack([T[:,1],-T[:,0]],1)*sg;M=np.roll(N,1,0)
+    return [(float(a),float(b)) for a,b in Q+e*(N+M)/np.maximum(1+np.sum(N*M,1),.5)[:,None]]
 class CyPeau:
     """tôle fermée de cy (caisse maîtresse, avant découpe) pour poser la coque et l'habitacle"""
     def __init__(s,S):
@@ -12772,7 +12786,7 @@ def cy_volet(S,m,X):
     xs=[-2.10,-1.95,-1.80,-1.65,-1.50,-1.38,-1.285]
     g1_lame(N,[[Y(x,.600),Y(x,.636),(x,float(np.interp(x,[-2.10,-1.50],[.660,.665])),P.z(x,.665)-.010)] for x in xs],[TR,PA],(0.,0.,0.5),mi=[0,1],lisse=False)      # montants de lunette
     g1_lame(N,[[Y(x,y) for y in(0.,.20,.40,.55,.600,.636)] for x in(-1.50,-1.38,-1.285)],TR,(0.,0.,0.3),lisse=False)      # traverse haute
-def cy_ceinture(S,mat,dos,outer,holes,proud=.003,step=.06,retrait=.012):
+def cy_ceinture(S,mat,dos,outer,holes,proud=.003,step=.06,retrait=.012,zones=()):
     """bandeau de vitrage ajouré : un contour extérieur, des trous sous les verres ; doublé à l'intérieur (la tôle manque derrière les vitres)"""
     from mathutils.geometry import delaunay_2d_cdt
     step=step/(2 if XQX else 1)
@@ -12787,8 +12801,9 @@ def cy_ceinture(S,mat,dos,outer,holes,proud=.003,step=.06,retrait=.012):
         LO=[dense(p2(O))]
         for h in holes:
             H=p2(p3(S,h,sd,1));g=sum(H,Vector((0,0)))/len(H);LO.append(dense([v+(g-v).normalized()*retrait*.4 for v in H]))
+        ZO=[p2(p3(S,z,sd,1)) for z in zones]      # zones des portes : morceaux séparés, qui partent avec elles
         V=[];E=[]
-        for L in LO:
+        for L in LO+ZO:
             n0=len(V);V+=L;E+=[(n0+i,n0+(i+1)%len(L)) for i in range(len(L))]
         def dans(p,L):
             r=False;j=len(L)-1
@@ -12806,14 +12821,17 @@ def cy_ceinture(S,mat,dos,outer,holes,proud=.003,step=.06,retrait=.012):
         for p in vs:
             r=pray(S,c+e1*p[0]+e2*p[1],d)
             P3.append(r[0] if r else c+e1*p[0]+e2*p[1]);N.append(r[1] if r else d)
-        F=[]
+        F=[[] for _ in range(len(ZO)+1)]
         for f in fs:
             i,j,k=f[:3];m_=(Vector(vs[i])+Vector(vs[j])+Vector(vs[k]))/3
             if not dans(m_,LO[0]) or any(dans(m_,H) for H in LO[1:]):continue
-            a,b,cc=P3[i],P3[j],P3[k];F.append((i,j,k) if (b-a).cross(cc-a).dot(d)>0 else (k,j,i))
-        use=sorted({i for f in F for i in f});ix={v:n for n,v in enumerate(use)};F=[tuple(ix[v] for v in f) for f in F]
-        o=mesh_from('trim',[tuple(P3[i]+N[i]*proud) for i in use],F,[mat],None,True);setn(o,[N[i] for i in use])
-        o=mesh_from('coque',[tuple(P3[i]-N[i]*.008) for i in use],[f[::-1] for f in F],[dos],None,True);setn(o,[-N[i] for i in use])
+            a,b,cc=P3[i],P3[j],P3[k];F[next((n for n,Z in enumerate(ZO,1) if dans(m_,Z)),0)].append((i,j,k) if (b-a).cross(cc-a).dot(d)>0 else (k,j,i))
+        for r,G in enumerate(F):
+            if not G:continue
+            e=.0012 if r else 0.      # 1 mm d'écart : le jeu ne soude pas les morceaux entre eux
+            use=sorted({i for f in G for i in f});ix={v:n for n,v in enumerate(use)};G=[tuple(ix[v] for v in f) for f in G]
+            o=mesh_from('trim',[tuple(P3[i]+N[i]*(proud+e)) for i in use],G,[mat],None,True);setn(o,[N[i] for i in use])
+            o=mesh_from('trim' if r else 'coque',[tuple(P3[i]-N[i]*(.008+e)) for i in use],[f[::-1] for f in G],[dos],None,True);setn(o,[-N[i] for i in use])
 def cy_moteur(S,m,X):
     """V8 biturbo à 90° de 3 996 cm³ (alésage et course 86 mm), en long à l'avant : turbos dans le V, admission dehors des culasses, échangeurs air-eau, boîte
     automatique à 8 rapports sous le tunnel ; couvre-moteur, distribution, vase, borne de secours, servofrein, durites et faisceaux raccordés. Aucune marque."""

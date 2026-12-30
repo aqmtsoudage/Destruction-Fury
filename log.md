@@ -8203,3 +8203,12 @@ Claude Code · `claude/youthful-thompson-u0s9e9` · base [7fdb011](https://githu
 - **Cause trouvée.** Le revers du bord de pavillon commençait à la deuxième colonne : vu de dehors, portes retirées, un rayon passait par la face arrière. `cy_ciel` : revers sur toute la largeur. `graine=1111`, q1 : portes 0,06 → 0,01 ‰, tout retiré 0,05 → 0,03 ‰. Standard 46 061 triangles, xHigh 108 329.
 - **Étanchéité de la version figée.** `etancheite_web.js`, 13 états, Standard et xHigh, `graine` 4242, 1111 et 7777 : 0 écart sur les six lancements. Tableau dans [guides/cy.md](guides/cy.md).
 - **Coût.** Huit `cy`, web, SwiftShader, Xeon 2,10 GHz (`realisme_web.js`, arène 6, trois séries alternées) : image xHigh 3 055 → 3 183 ms en médiane (+4,2 %, sous les 10 %), Standard 1 010 → 1 165 ms (+15,4 %). Rendu seul de la scène : xHigh +13,5 %, Standard +21 %. `intv` en Standard : +1 %. Faces cachées non allégées : la mesure en jeu reste sous la limite.
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : découpe des ouvrants (étape, paquets pas encore régénérés)
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `ef440c10`. Web et Godot (géométrie commune).
+- **Avant.** Les images finales ont montré, porte arrachée, un coin de tôle et le bandeau vitré restés dans l'ouverture ; et les ailes avant ne se détachaient plus (défaut absent de la version de départ, introduit par la clé `lat`). Cause : le jeu découpe un ouvrant par demi-plans, donc par un contour convexe ; le bord intérieur d'aile vu de dessus, concave, excluait toute l'aile.
+- **Fichier.** `tools/blender/blend_cars.py` (code de `cy` seulement) : `cy_lat` avec contours de découpe convexes `CY_AR_COUPE`, `CY_AV_COUPE` (7 cm d'écart au plus avec le joint peint, à la ceinture), aile avec une demi-largeur et une corde sous le passage de roue ; `cy_off` ; `cy_ceinture` scindé en un morceau par porte (`zones`) ; vitre arrière séparée en porte et custode (`CY_W2P`, `CY_W2Q`) sur le montant peint ; tôle sous le bandeau ôtée au lieu d'être noircie.
+- **Effet attendu.** Portes et ailes partent entières, avec leur vitre et leur bandeau. Carrosserie fermée inchangée.
+- **Contrôlé.** Export d'essai hors dépôt, vues web en xHigh : porte avant, porte arrière, hayon, aile. 0 `WHEELCLASH`, 55 objets, 24 matières.
+- **Pas encore fait.** Étanchéité (en cours), autres bancs, export des paquets, `hab_cy.glb`.
