@@ -8319,3 +8319,15 @@ Claude Code · `claude/admiring-gauss-7bctoe` · départ `b038527e` · `main` `f
 
 - **Conflits.** `log.md` et `vehicule-de-reference.md` (lignes `u1` et `u2`) : les deux côtés gardés. Entrée `u1` des métadonnées celle de la branche, les autres celles de `main`.
 - **Vérifié après fusion.** `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK. Aucun autre banc rejoué.
+
+## 30 décembre 2026 — Ressorts : la mesure de voûte compte la coque
+
+Claude Code · `claude/admiring-gauss-7bctoe` · départ `3de3a2c2` · Web et Godot · suite de la PR 307 (`u1`)
+
+- **Avant.** La mesure de voûte qui fixe le haut des ressorts des voitures et SUV ignorait les tôles fixes du modèle : sous la coque fermée de `u1`, le ressort arrière montait trop haut.
+- **[docs/index.html](docs/index.html), `Car.archTop`** — Parmi les géométries partagées, les tôles fixes peintes (`static`, `paint`) sont comptées.
+- **[scripts/vehicle/car_corners.gd](scripts/vehicle/car_corners.gd), `_arch_top`** — Même chose avec les nœuds `static__*__paint__*`.
+- **Effet.** Sur les 44 voitures et SUV, seul `u1` change : haut des ressorts arrière 492 → 476 mm, dans les deux jeux. Le ressort monte toujours 3 cm au-dessus de la voûte, comme partout (caché sur `u1` par son bossage).
+- **Tests.** Hauteurs relevées sur les 44 véhicules (web q=1, Godot) ; `u1` : `etancheite_web.js` q=1 et q=3, graine 4242, 0 écart ; `enfoncement_web.js` q=3 et `enfoncement.tscn` q=0 OK ; `test_dfv_packages.py`, `test_web_vehicle_packages.js` après fusion de `main`.
+- **Non modifié.** `cutPan` / `_cut_panels` : la découpe limitée à la peinture est voulue (`rd`, `u2`, `u3` s'en servent ; une pièce non peinte part avec l'ouvrant par une matière `<matière>.<clé de tient>`). Damier d'ombre dans le chargement de `u1` : ni le `shadowSide` de `u5`/`g1`, ni le biais, ni l'ombre portée des seules tôles de coque ne l'enlèvent.
+- **Limites.** Pas d'image de contrôle du ressort roue partie ; rien essayé sur appareil.
