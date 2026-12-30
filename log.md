@@ -8342,6 +8342,18 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `b4f0868c` · suite d
 - **Non vérifié.** Aucune durée sur un vrai téléphone ; le mode multijoueur à 6 voitures n'a pas été joué.
 - **Suite.** Relancer l'essai sur l'iPhone 16, Stade et Parking : la ligne « Tenue » doit rester à 30. Ensuite : fumée et feu, ombres du décor fixes, herbe et décor visibles seulement, textures compressées, puis Godot.
 
+## 30 décembre 2026 — Ressorts : la mesure de voûte compte la coque
+
+Claude Code · `claude/admiring-gauss-7bctoe` · départ `3de3a2c2` · Web et Godot · suite de la PR 307 (`u1`)
+
+- **Avant.** La mesure de voûte qui fixe le haut des ressorts des voitures et SUV ignorait les tôles fixes du modèle : sous la coque fermée de `u1`, le ressort arrière montait trop haut.
+- **[docs/index.html](docs/index.html), `Car.archTop`** — Parmi les géométries partagées, les tôles fixes peintes (`static`, `paint`) sont comptées.
+- **[scripts/vehicle/car_corners.gd](scripts/vehicle/car_corners.gd), `_arch_top`** — Même chose avec les nœuds `static__*__paint__*`.
+- **Effet.** Sur les 44 voitures et SUV, seul `u1` change : haut des ressorts arrière 492 → 476 mm, dans les deux jeux. Le ressort monte toujours 3 cm au-dessus de la voûte, comme partout (caché sur `u1` par son bossage).
+- **Tests.** Hauteurs relevées sur les 44 véhicules (web q=1, Godot) ; `u1` : `etancheite_web.js` q=1 et q=3, graine 4242, 0 écart ; `enfoncement_web.js` q=3 et `enfoncement.tscn` q=0 OK ; `test_dfv_packages.py`, `test_web_vehicle_packages.js` après fusion de `main`.
+- **Non modifié.** `cutPan` / `_cut_panels` : la découpe limitée à la peinture est voulue (`rd`, `u2`, `u3` s'en servent ; une pièce non peinte part avec l'ouvrant par une matière `<matière>.<clé de tient>`). Damier d'ombre dans le chargement de `u1` : ni le `shadowSide` de `u5`/`g1`, ni le biais, ni l'ombre portée des seules tôles de coque ne l'enlèvent.
+- **Limites.** Pas d'image de contrôle du ressort roue partie ; rien essayé sur appareil.
+
 ## 30 décembre 2026 — Essai de performance : durée affichée corrigée (web)
 
 Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0a8a6ee4` · suite de « xHigh sur téléphone : tenir 30 images/s, premier lot » · Web seulement
@@ -8365,5 +8377,6 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0a8a9f47` · suite d
 - **Mesuré ici, sommets seuls, rendu logiciel, mêlée abîmée q3 téléphone, Stade.** Voitures 175 → 40 ms ; image principale 230 → 85 ; ombres 78 → 66 (bruit de mesure) ; total 366 → 200 (185 à la mesure précédente). Parking après : 130 au total, voitures 37 (170 avant).
 - **Essais annulés.** Creux sur 16 puis 21 bits. Normale du modèle gardée quand le creux est nul ; normale comparée après normalisation : deux sommets de `jp` à normale nulle devenaient (0, 0, 1), un triangle de 30 à 60 points changeait. Voiture recuite en trois images : « Le » de « Le Furieux » (`u8`) disparaissait pendant deux images.
 - **Vérifié.** `lots_web.js` q3 téléphone `g1,cz,u8,mx,tr,jp,u1,u2` et `g1` sous la neige d'Alaska, q3 ordinateur `jp`, q1 ordinateur `g1,u8` : aucun écart groupé ; deux états à 4 points isolés pour 3 admis (`jp` moyen ; `u8` neuve q1, identique avant ce lot). Repli : `g1,mx` 0 écart. Perte puis retour de la mémoire graphique (`g1`, `u8`, `tr`) : même image. Forme finale dès la première image après un choc. `essai_web.js` Stade q3, Parking q3 et q1, `fx_flow_web.js q=1` : OK. `epaves_web.js q=1` : première épave photographiée 1 à 82 points changés au réveil, sur les pneus seulement ; 3 à 19 avant ce lot, tirages différents ; une fois sur douze une épave (`rm`, vitesse résiduelle 0,02 m/s) ne s'est pas endormie, non rejouée sur l'ancienne version (la physique n'est pas touchée par ce lot).
+- **Rejoué après fusion de `main` (`42edbbf7`, mesure de voûte des ressorts).** `essai_web.js` Stade et Parking q3, `lots_web.js` `u1,jp,g1` q3 téléphone : OK, 0 écart.
 - **Non vérifié.** Aucune durée sur un vrai téléphone ; la texture entière sous Safari (d'où le contrôle et le repli) ; le multijoueur.
 - **Suite.** Relancer l'essai sur l'iPhone 16, Stade et Parking. Ensuite, selon le tableau : matières du sol, ombres du décor, fumée, textures compressées.
