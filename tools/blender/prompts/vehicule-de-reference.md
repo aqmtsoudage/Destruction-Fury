@@ -334,6 +334,14 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 | `mx` | Sans capot, l'objet `moteur` reste sans `tab` (il serait masqué) et `engar` donne le bloc rigide | moteur sous cabine |
 | `mx` | `mx_tour_de_porte` : avec des portières `lat`, le jeu ne découpe que la peinture ; les faces noires du tour de vitre (`btrim`) restaient en l'air porte arrachée. Matière « nom.portg » : elles partent avec la porte | tout véhicule à `lat` dont la tôle porte des faces non peintes dans le contour de porte |
 | `mx` | Combiné : un fond incliné ou une casquette basse cache les cadrans sans qu'aucun banc ne le voie ; contrôler par un rayon de l'œil vers le haut de chaque cadran | toute vue cockpit modelée |
+| `ra` (Marmotte) | Une nappe vue des deux côtés : deux nappes écartées de 2,5 mm avec deux points « vers » placés de part et d'autre de son plan. Deux points du même côté donnent deux faces tournées pareil : vérifier les normales sur le paquet | nappe mince vue de l'habitacle et du compartiment (pied de montant, bac d'auvent) |
+| `ra` | Cache noir au dos du pied de rétroviseur, tourné vers l'habitacle : le pied rentre dans la caisse et se voyait de dos | jour au banc `part:mirL` / `part:mirR`, capot ou ailes retirés |
+| `ra` | `rh_caches` (`hidfix`) : petites pièces cachées retirées, sommets soudés puis décimation du moteur et de l'intérieur, après l'occlusion (la décimation seule ne fait rien sur des arêtes dédoublées) | moteur ou habitacle au-dessus du budget |
+| `ra` | Joints noirs de vitre en faces de caisse (`btrim`) sous une porte découpée par `lat` : les passer à la porte (matière `nom.vitav` / `.vitar`), avec leur face intérieure, et la garniture 5 mm sur le verre | vitre emportée dont le joint reste en l'air (`vitres_portes`), puis jour sous la garniture (`etancheite`) |
+| `ra` | Radiateur, façade, boîtiers et conduit d'air en objets `coque` (matières ramenées par `fusmat`), pas dans `moteur` : ils se plient avec la tôle et la boîte rigide reste celle du groupe motopropulseur | `enfoncement_web` : « tôle sur le bloc » alors que le moteur est à sa place |
+| `ra` | Levier de vitesses : tout le pommeau tient dans le gabarit de `habitacle_ck.py` (3,3 cm de rayon à sa hauteur), sinon un morceau reste fixe | `mains_web` : contact `habitacle` au passage de vitesse |
+| `ra` | Caisson caché entre la peau et la garniture de porte : il part avec sa porte par la clé `vitav` / `vitar` (renommé après l'allégement), car au seul contact celui de la porte arrière restait sur place | pièce noire debout dans l'embrasure après la porte arrachée (aucun banc ne le voit) |
+| `ra` | Passe des joints de vitre : prendre tout le cache noir du montant milieu, au-delà des 7,5 cm autour des vitres | éclats noirs en dents de scie sur le montant milieu, portes arrachées (aucun banc ne le voit) |
 
 ### Contrôles nouveaux
 

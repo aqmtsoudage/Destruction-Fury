@@ -8156,3 +8156,16 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
 
+## 30 décembre 2026 — Marmotte (ra) : coque étanche, chaîne hybride, habitacle et vue cockpit
+
+Claude Code · `claude/gallant-lovelace-9xafkx` · base `0fca0d9e` · Web et Godot · suite de la PR 197
+
+- **Avant.** Pas de coque : le regard traversait l'habitacle vers le moteur, le coffre et les passages de roue ; moteur et poste de conduite communs ; 49 838 triangles en Standard, 125 821 en xHigh.
+- **`tools/blender/blend_cars.py`.** Blocs `RA-SKIN` (`RaSkin.keep`, `RaSkin.fin`) et `RA-HAB` : `rh_coque`, `rh_demibloc`, `rh_doublure`, `rh_volet`, `rh_capot_d`, `rh_moteur` (A25A-FXS et boîte-pont), `rh_arriere`, `rh_planche`, `rh_volant`, `rh_console`, `rh_sieges`, `rh_garnitures`, `rh_malle`, `rh_divers`, `rh_pilote`, `rh_caches` ; fiche `ra` (`tab`, `tient`, `lat`, `gate`, `mur`, `fusmat`).
+- **`tools/blender/habitacle_ck.py`** : fiche `ra`. **`docs/index.html`** (`TYPES.ra`) et **`scripts/data/vehicle_types.gd`** : clé `hab`. Paquets, `.glb`, métadonnées de `ra` seul, `hab_ra.glb`. `guides/ra.md`, `vehicule-de-reference.md`.
+- **Portes arrachées.** Le caisson noir de la porte arrière restait debout et des éclats de joint restaient sur le montant milieu : caisson et cache du montant passés aux clés `vitav` / `vitar`.
+- **Après.** Standard 51 995 triangles (tolérance de 2 000 utilisée : habitacle, moteur, coque et joints ajoutés sont visibles), xHigh 172 494 (au-delà de 150 000 : habitacle, moteur, coque) ; 55 groupes, 24 matières.
+- **Tests.** Détail et chiffres dans `guides/ra.md`, « Contrôle mesuré ». Tous OK sauf `lots_web.js` (1 écart de 7 points sur le bord du capot, aucun avant ; surface confondue non trouvée).
+- **Limites.** Banc logiciel seulement ; estimées : cotes du bloc sous son cache, organes arrière, dessous du capot, coffre.
+- **Code commun, signalé et non modifié** (`docs/index.html`, déjà présent sur la base) : `lotLod` lève « reading 'version' » puis `Lot.put` « reading 'S' » quand le banc vide la partie pendant qu'un lot se construit ; la géométrie libérée n'a plus d'attributs. Correction proposée : annuler `LOTK.job` dans `clearMatch`.
+
