@@ -12686,6 +12686,7 @@ def cy_coque(S,m,X):
     zz=[.362,.50,.66,.82,.95,1.035,1.095]
     R=[[(T-.006,min(.86,fl(T,z,.05)),z),(ja(z)+.035,fl(ja(z),z,.048),z),(ja(z)+.008,fl(ja(z),z,.006),z),(ja(z)-.004,fl(ja(z),z,.008),z),(ja(z)-.006,fl(ja(z),z,.040),z)] for z in zz]
     g1_lame(N,R,[TR,PA],(-1.,0.,.9),mi=[0,1,1,1],lisse=False)
+    g1_lame(N,[[(x+.004,y+.002,z) for x,y,z in r[:3]] for r in R],DK,(4.,2.,0.),lisse=False)      # son revers : aile arrachée, on la voit de l'avant
     # passages de roue : parois côté baie et habitacle, à 14 mm sous la tôle noire vue de la roue
     for xc,av in((1.4475,1),(-1.4475,0)):
         a,b=xc-.432,xc+.432;xx=[a]+[xc+.427*math.cos(t) for t in np.linspace(math.pi,0,9 if X else 7)][1:-1]+[b]
