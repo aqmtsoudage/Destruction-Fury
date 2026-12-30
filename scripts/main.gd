@@ -1220,8 +1220,8 @@ func _process_contacts() -> void:
 			var other: Object = c["other"]
 			if other is Car:
 				# Chaque paire est vue par les deux voitures : on ne la traite qu'une fois.
-				# (Une voiture d'un autre ordinateur ne relève pas ses contacts.)
-				if (other as Car).remote or p.get_instance_id() < other.get_instance_id():
+				# (Une voiture d'un autre ordinateur, ou une épave figée, ne relève pas ses contacts.)
+				if (other as Car).remote or (other as Car).figee or p.get_instance_id() < other.get_instance_id():
 					_car_hit(p, other as Car, c)
 			elif not (other is RigidBody3D) and not p.remote:   # les bottes de paille et plots ne font pas de dégâts
 				_world_hit(p, c)

@@ -143,7 +143,7 @@ const srv = http.createServer((rq, rs) => {
     await p.evaluate(() => { const D = window.__derby, c = window.__ts.cs[5]; c.hold = false; window.__put(c, -60, D.CT.sh(-60) + 10, .4, 0); c.hp = 0; c.die(); c.cool(); });
     await until(t1 - 2);   // une IA qui fuit a pu pousser un véhicule posé : remis à sa place avant la vague
     await p.evaluate(SET => { const D = window.__derby; window.__ts.cs.forEach((c, i) => { const q = SET[i]; if (c.hold) window.__put(c, q[0], q[5] ? q[1] : D.CT.sh(q[0]) + q[1], q[2], 0); }); }, SET);
-    await p.evaluate(() => { const c = window.__ts.cs[5]; c.vx = c.vy = c.vz = c.w = c.rw = c.pq = 0; c.sp = [c.x, c.y, c.z, c.h, c.rl, c.pit]; c.slp = 1; });   // sommeil forcé : sans dessin, ses lots de pièces ne finissent pas (doze)
+    await p.evaluate(() => { const c = window.__ts.cs[5]; c.vx = c.vy = c.vz = c.w = c.rw = c.pq = 0; c.sp = [c.x, c.y, c.z, c.h, c.rl, c.pit]; c.slp = c.fin = 1; });   // sommeil forcé : sans dessin, ses lots de pièces ne finissent pas (doze)
     await until(t1 - 1.5); await snap('large', '3_approche'); await snap('plage', '3_approche');
     const wall = nTime ? await ftime(Math.min(nTime, 40)) : 0;   // la grande vague occupe le haut de l'image
     await until(t1 - .4); await snap('plage', '4_deferle');
