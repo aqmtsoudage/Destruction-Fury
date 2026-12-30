@@ -8183,3 +8183,14 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `2024da4f` · Web et Godot 
 - **Sorties** : paquets web, `.glb` et `vehicles_meta.gd` de `mk`. Standard 36 096 triangles, xHigh 163 802.
 - **Contrôles.** `ailes` et `nu` à OK en q=1, tirage 4242 ; `VIDE` 0 morceau (q1, q3) ; `enfoncement_web.js` OK ; aucune face retournée, moteur sous la tôle.
 - **Non vérifié à ce commit.** Six bancs complets (relancés), suite Godot sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Rebord d'auvent capot ôté et joint de toit enfoncé
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `cf49af26` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Six bancs complets après `cf49af26` : q=3 à OK sur les tirages lus ; en q=1, `capot` à 0,07 ‰ (maximum 0,05) sur deux tirages et `tonneau` à 0,30 ‰ (maximum 0,2) sur un.
+- **Cause.** Le haut du tablier s'arrêtait 4 mm sous la tôle d'auvent, qui part avec le capot ; le joint entre le toit noir et la tôle peinte s'entrouvre quand le toit s'enfonce.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `mk_coque` : rebord d'auvent prolongé vers l'arrière au ras de la tôle ; bande peinte 7 mm sous le joint de toit.
+- **Sorties** : paquets web, `.glb` et `vehicles_meta.gd` de `mk`. Standard 36 172 triangles, xHigh 163 878.
+- **Contrôles.** `capot` (q=1, tirages 4242 et 7777) et `tonneau` (q=1, tirage 1111) à OK ; `VIDE` 0 morceau (q1, q3) ; aucune face retournée, moteur sous la tôle.
+- **Non vérifié à ce commit.** Six bancs complets (relancés), enfoncement et suite Godot sur ces paquets.

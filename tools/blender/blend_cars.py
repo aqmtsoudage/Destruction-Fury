@@ -11580,7 +11580,7 @@ def mk_coque(S,X):
         R=[[(x,y,z) for y in(0.,.20,.40,.596)]+[(x,w(x,z) if x<1.0 else max(.66,w(x,max(z,.85))),z)] for z in zz]
         R.append([(x,y,ht(x,y)-d) for y in(0.,.20,.40,.596)]+[(x,w(x,1.20),ht(x,w(x,1.2))-d-.003)]);return R
     g1_lame(N,tab(MK_XT,.0015),PA,(3.,0.,.8),lisse=False);g1_lame(N,tab(MK_XT-.010,.004),NO,(-1.,0.,.8),lisse=False)
-    g1_lame(N,[[(x,y,ht(x,y)-e) for y in(0.,.20,.40,.596,.665)] for x,e in((MK_XT-.012,.0035),(1.040,.0050))],PA,(1.0,0.,3.),lisse=False)      # rebord sous l'auvent : ferme la fente capot ôté
+    g1_lame(N,[[(x,y,ht(x,y)-e) for y in(0.,.20,.40,.596,.665)] for x,e in((MK_XT-.040,.0015),(MK_XT-.012,.0010),(1.040,.0020))],PA,(1.0,0.,3.),lisse=False)      # rebord sous l'auvent : ferme la fente capot ôté
     # pieds : avant (auvent à la porte), milieu, arrière ; feuillure de bas de caisse
     for x0,x1,z1 in((.770,MK_XT-.004,1.285),):g1_lame(N,[[(x,fl(x,max(z,.85))-(.040 if z<1.0 else .012),z) for x in(x1,(x0+x1)/2,x0)] for z in(.520,.700,.900,1.100,1.200,z1)],PA,(.9,3.,1.),lisse=False)
     for x0,x1 in((-.165,-.255),(-1.085,-1.170)):
@@ -11598,6 +11598,7 @@ def mk_coque(S,X):
         bm.to_mesh(o.data);bm.free()
     for sd in(1,-1):      # combinés ressort-amortisseur arrière : ils relient le pont au plancher
         g1_tige(N,M('dark',(.02,.02,.02),0,.7),[(S['axles'][1],sd*.470,.420),(S['axles'][1],sd*.470,MK_ZC-.045)],.034,10 if X else 6)
+    g1_lame(N,[[(x,y,ht(x,y)-.007) for y in(0.,.11,.22,.33,.44,.55)] for x in(.450,.492,.534,.572)],PA,(.53,0.,3.),lisse=False)      # sous le joint toit noir / tôle, qui s'entrouvre toit enfoncé
     # compartiment moteur : tabliers d'aile, gouttières, façade
     xm=xs(MK_XT,2.200)
     g1_lame(N,[[(x,.596,.440),(x,.596,.900),(x,.610,1.020),(x,.660,ht(x,.66)-.075),(x,.700,ht(x,.70)-.035),(x,max(.72,w(x,1.04)-.004),min(ht(x,.76)-.020,1.20))] for x in xm],PA,(1.6,0.,1.4),ang=40)
