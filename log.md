@@ -8800,6 +8800,27 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `78c5695a`, fusion de `orig
 - **Performances** mesurées sur `1d6668b8` (avant les retouches suivantes, environ 1 % de triangles de plus) : huit Titan, SwiftShader sans GPU, 4 cœurs Xeon 2,10 GHz : image médiane xHigh 3 071 → 3 168 ms (+3 %), Standard 881 → 940 ms (+7 %).
 - **Non vérifié.** Matériel avec GPU, téléphone, export Windows/macOS ; performances sur la géométrie finale.
 
+## 30 décembre 2026 — Téléphone xHigh · Moins d'ordres à la carte graphique, sol et décor plus légers à lire (étape 2, lot 3)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0d9fcf77` · Web seulement · suite des entrées « bosses cuites » (PR 315) et PR 308
+
+- **Demande du propriétaire.** 30 images par seconde tenues en xHigh sur iPhone. Relevé de 12 h 44, iPhone 16, version installée sur l'écran d'accueil : Stade 27, 28, 25 puis 21 ; Parking 30 puis 16 à 28 (13 à 14 avant la PR 315).
+- **Avant.** Environ 3 900 ordres WebGL par image au Stade, dont un millier redonnaient une valeur déjà en place. Les photos du sol, lues jusqu'à 8 fois chacune par point, faisaient les trois quarts du calcul du sol.
+- **[docs/index.html](docs/index.html)**
+  - `GLF` et le bloc `isWebGL2` après `renderer` : ordres répétés non envoyés ; `GLF.on=false` rend l'ancien comportement ; oubli complet au retour de la mémoire graphique. Exposé dans `ESB`.
+  - `uPak`, `UPK` : réglages des matières de voiture groupés dans `uPK`, appelés en dernier par `livCompile`, `lotLiv`, `cuMat`, `dbFrz`, `glsPatch`, `chPatch`.
+  - `afSet` (`cap`, `pl`), `QP`, `QS`, menu « Sol au loin » : 2 lectures au plus sur téléphone, sauf les images demandées à 16 (livrée, autocollants, pneus). Le menu y propose 1× et 2×. Ordinateur inchangé.
+  - `propMeshes` : cône de 1 128 à 336 triangles, tous appareils.
+  - `dbPage` : sur téléphone, pas d'ombre de pièce au sol au-delà de la carte proche.
+- **[docs/essai.js](docs/essai.js)** : « Voitures en gris uni » et « Voitures au plus léger » remplacées par « Voitures sans leurs triangles » et « Avec les ordres répétés » ; « Sol uni, sans matières » devient « Sans le sol » (il le cachait en entier). Même durée. **[tools/regression/essai_web.js](tools/regression/essai_web.js)** suit.
+- **Mesuré ici** (rendu logiciel, 393 × 852, xHigh téléphone, mêlée abîmée). Ordres par image : Stade environ 3 900 → 1 750, Parking 3 400 → 1 720. Temps d'image : Stade 1 210 → 830 ms, Parking 716 → 570, par la seule baisse des lectures.
+- **Essais écartés.** Livrée à 2, 4 ou 8 lectures : même temps, mais 9, 7 et 4 points changeaient sur le pare-chocs de `u8` ; laissée à 16. Première version du cône : un anneau tombait sur la limite d'une bande et l'arrondi le changeait de couleur (3,7 % des points) ; corrigé, il reste 0,1 à 1 % de points de bord lissé.
+- **Vérifié.** Filtre coupé puis remis : image identique, 0 point, dans les douze arènes, aucune erreur WebGL. Réglages groupés contre séparés, dans la même page : `g1,jp,ra,u8,tr,mx`, neuf états chacun, 0 point. `lots_web.js` : q3 téléphone `u8,g1,cz,mx,tr,jp,u1,u2`, neige en Alaska `g1,mx`, q1 `g1,jp`, q3 ordinateur `g1,u8` : 0 écart. Perte puis retour de la mémoire graphique (`g1`, `jp`) : même image. `fx_flow_web.js q=1`, `essai_web.js` Stade q3 et q1, Parking q3 : OK.
+- **Écart antérieur, non corrigé.** `epaves_web.js q=3` : selon les voitures tirées au sort, 0 à 9 points changent au réveil d'une épave (3 admis). Deux passages sur trois en écart avec ce lot, un sur deux sur la version en ligne ; `a6` 6 points avant, `hc` 7 et `pk` 9 après.
+- **Non vérifié.** Aucune durée sur un vrai téléphone ; le filtre sous Safari ; le multijoueur ; les ombres des pièces au sol n'ont pas été revues en match (le cône, si : Stade, profil téléphone).
+- **Rejoué après fusion de `main` (`2dedb1a8`, Duchesse).** Sans conflit. `essai_web.js` Stade et Parking q3, `lots_web.js` `rr,g1,mk` q3 téléphone : OK, 0 écart.
+- **Reprise.** Relancer l'essai sur l'iPhone 16, Stade et Parking. Si « Avec les ordres répétés » montre un gain nettement négatif, continuer à réduire les ordres (décor, 285 dessins par image) ; sinon revenir aux triangles, puis fumée, ombres du décor calculées une fois, textures compressées. Portage Godot à l'étape 5.
+
 ## 30 décembre 2026 — Bunker (ml) · Habitacle étanche, V8 M177, intérieur et vue cockpit propres
 
 Claude Code · `claude/hopeful-maxwell-b4mn5v` · base [0fca0d9e](https://github.com/aqmtsoudage/Destruction-Fury/commit/0fca0d9e) (`main`) · Web et Godot, `ml` seul · suite de la reproduction du G 63 (PR 46)
