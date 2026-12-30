@@ -334,6 +334,9 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `u1` | Devant le dos peint du pourtour de pare-brise : ciel en haut, garnitures de montants, copie noire de la tôle au pied, rangée dans le statique (le jeu masque au poste les petits statiques de la coque) ; insonorisant sous la planche | vue cockpit |
 | `u1` | Joint de porte reculé sur le montant là où son contour tombe sur le pare-brise (`u1_jamb`, clé `ym`) : sinon il barre la vitre et épaissit le montant au poste | pare-brise enveloppant |
 | `u1` | Contour du capot mené jusque devant la face : une coupe tangente à la tôle laisse une lèvre déchiquetée capot arraché | face avant plongeante |
+| `u1` | Ouvrant tracé (`pan`) : le jeu n'y découpe que la tôle peinte ; une face noire de la carrosserie dans son contour (tôle sous un habillage) se range dans l'objet de l'ouvrant, sinon elle reste en travers de l'ouverture | bas de porte ou de vantail habillé |
+| `u1` | Copie noire contre la tôle, vue du poste : décalée le long de la tôle et jamais vers le haut, sinon elle affleure dehors en dents de scie. Contrôle : rayons venus du dehors, la copie n'est jamais la première face | liseré de peinture au pied du pare-brise |
+| `u1` | Branches basses du volant à 40° sous l'horizontale : à 24°, les doigts les traversaient volant braqué (`mains_web.js`, braquage ±0,5) | volant à trois branches modelé |
 | `bs` (Bahut) | Clé `rug={matière: rugosité}` de `FICHES` : rugosité imposée au cockpit, le reste du modèle ne change pas | cadrans noirs qui blanchissent sous le soleil |
 | `bs` | Sans pièce `hood`, le jeu n'affiche jamais l'objet `moteur` : moteur modelé en géométrie fixe (`cellule`), vu par la calandre percée et le dessous ouvert | véhicule sans capot ouvrant |
 | `bs` | Base de `levier` placée un peu sous le pied de la tige : le bout incliné d'une tige qui descend sous la base reste dans les pièces fixes et seul le pommeau bouge | levier incliné |
