@@ -61,7 +61,7 @@ FICHES = {
     # Panthère : combiné à cinq cadrans, compte-tours à fond or ; jante du kit, gainée ; sélecteur court à bascule (Tiptronic)
     'cy': dict(volant=((.235, .385, 1.030), 66., .183), bras='x4', levier=((.336, 0., .735), (.302, 0., .830)), miroir=((.400, 0., 1.455), .13), noir=2.0, ciel=(1.45, 2.4),
                mat={'seatm': 'ck_leather', 'dashm': 'ck_vinyl', 'cyor': 'ck_leather', 'cyalu': 'ck_alu', 'gloss': 'ck_bakelite', 'dark': 'ck_plastic', 'red': 'ck_red', 'plate': 'ck_mark',
-                    'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'suit': 'ck_red'}),
+                    'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'suit': 'ck_red', 'cyjaune': 'ck_marker'}),
     'd1': dict(volant=((.289, .335, .838), 65., .178), bras='x4', levier=((.150, 0., .424), (.112, 0., .650)), miroir=((.262, 0., 1.168), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'d1vinyl': 'ck_vinyl', 'd1cuir': 'ck_vinyl', 'd1plast': 'ck_plastic', 'd1moq': 'ck_fabric', 'd1cloth': 'ck_fabric', 'd1quilt': 'ck_fabric', 'chrome': 'ck_chrome',
                     'd1jaune': 'ck_mark', 'suit': 'ck_red'}),

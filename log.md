@@ -8244,3 +8244,13 @@ Claude Code · `claude/youthful-thompson-u0s9e9` · base [7fdb011](https://githu
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY`, `cy_coque` : revers et flanc avant du passage reportés sur le bord avant mesuré de l'élargisseur (z −0,865 à 0,40 m ; −1,26 à 0,93 m). La joue sous la banquette est gardée : elle ferme un jour réel entre seuil et assise.
 - **Sorties** : paquets web et .glb de `cy`. Standard 45 489 triangles, 54 objets ; xHigh 105 213, 55 objets ; 24 matières. 0 `WHEELCLASH`.
 - **Pas encore fait.** Étanchéité de cette version en cours de mesure ; non validée à ce commit.
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : corrections après relecture indépendante
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `41fe14f4`. Web et Godot, `cy` seul.
+- **Avant.** Relecture des images finales par un agent qui n'avait pas fait le travail : cadran de la montre caché derrière le fond de son boîtier, tige du rétroviseur devant la glace, essuie-glaces à 10 cm du bas de la vitre sans bras, chiffres « 0 » en losange, plancher blanchi par le reflet du ciel, pédales en l'air, conduits d'air ouverts sur le vide, tuyau de lave-glace dépassant de l'auvent, câble rouge hors de sa borne, bandes de siège pleines, cache-bagages étroit et ouvert sur le chant.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY` : moquette et bas de coque en noir mat (`cy_coque`, `cy_cadres`) ; `cy_essuie` (balais au pied du pare-brise et bras) à la place des essuie-glaces communs pour `cy` ; `cy_planche` (cadran de la montre en avant, lunette or ; chiffres arrondis) ; `cy_volant` (repère jaune, matière `cyjaune`) ; `cy_sieges` (bande perforée en semis de points en xHigh, étroite en Standard) ; `cy_divers` (tige du rétroviseur par l'arrière, pédales tenues au plancher) ; `cy_ciel` (cache-bagages à 0,66 m, chant fermé, rebord jusqu'aux garnitures dans la coque) ; `cy_moteur` (boîtiers de filtre à air et patte, marquage « V8 BITURBO » sans marque, câble et tuyau raccordés).
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)**, fiche `cy` : `cyjaune` → `ck_marker`.
+- **Effets.** `mur.h` de `cy` (boîte qui protège l'habitacle) : 0,911 en jeu aux cases du cache-bagages (0,909 au départ) ; aucune autre métadonnée de véhicule ne change.
+- **Sorties** : paquets web, .glb et `hab_cy` de `cy`. Standard 45 962 triangles, 54 objets ; xHigh 108 031, 55 objets ; 24 matières. 0 `WHEELCLASH`.
+- **Pas encore fait à ce commit.** Étanchéité, bancs et chocs sur cette géométrie : en cours.
