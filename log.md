@@ -8265,6 +8265,101 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
 
 
+## 29 décembre 2026 — Duchesse (rr) · Coque étanche modelée
+
+Claude Code · `claude/nice-goldberg-55kdao` · base `0fca0d9` · Web et Godot (fiche Blender ; paquets exportés au dernier commit de la série)
+
+- **Avant.** `rr` n'avait ni coque ni habitacle propre : parois d'arches et dessous posés à la va-vite dans `rr_body`, et le banc d'étanchéité refusait la fiche (clés `tient` et `mur` absentes). Avec la clé ajoutée pour la mesure : 4,7 ‰ de jour voiture neuve, 8,2 ‰ capot ôté (q=3, tirage 4242, 60 000 rayons).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `rr_body` : les parois d'arches et le plancher provisoires sont retirés. Nouveau bloc `RR-COQUE` : `rr_coque` (tablier, auvent, planchers, tunnel, seuils, quatre passages de roue, baie avant, dessous, coffre, cadres de porte et de hayon), `rr_doublure` (ciel, montants, flancs, hayon, gardes devant les joues de l'aileron), `rr_capot_dessous`, `rr_porte_tags` (les tours de vitre noirs suivent leur porte, avec une feuille au revers), `rr_copie` (doublure tirée de la tôle, facettes fondues sans toucher aux bords : une réduction par nombre ou une dissolution des bords ouvrait des jours au ras du verre). Fiche : `interieur=rr_habitacle`, `intv`, `tab`, `capot`, `hcb`, `hcr`, `gate`, `lat`, `fixe`, `tient`, `hidfix=g1_caches`. Rétroviseurs : pied raccourci pour ne plus entrer dans l'habitacle.
+- **Contrôle.** `etancheite_web.js ids=rr`, tirage 4242, 40 000 rayons : q=1, les treize états sous les maxima (neuf et capot à 0,00 ‰) ; q=3, neuf, capot, gros et épave sous les maxima. WHEELCLASH 0.
+- **Restant.** Moteur, habitacle, vue cockpit, budgets, les trois tirages à 160 000 rayons et les autres bancs : pas encore faits.
+
+## 29 décembre 2026 — Duchesse (rr) · Moteur D350 et habitacle L460
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de la coque étanche (82d1abc3). Portée : paquet `rr`, web et Godot (rien n'est encore exporté dans `docs/veh` ni `assets/`).
+Avant : moteur commun, intérieur commun, capot sans compartiment.
+`tools/blender/blend_cars.py` :
+- `rr_moteur` : 3.0 six en ligne diesel Ingenium D350 MHEV 48 V, longitudinal avant (bloc x 1,36–1,95), deux turbos à droite, admission à gauche, chaîne à l'arrière, boîte 8 rapports, alterno-démarreur, accessoires, durites et faisceaux ; `rr_baie` : radiateur, ventilateur, joint, barre de tourelles, faux plancher. Sources : media.jlr.com/range-rover/en/tech-specs ; dossier de presse Ingenium I6 diesel (cdn.uc.assets.prezly.com, 2020) ; media.jlr.com/corporate/news/2020/07 ; fiche de secours ANCAP. Estimés sur photos : côtés admission/échappement, hauteur du démarreur 48 V, échangeur eau-air.
+- `rr_planche`, `rr_volant`, `rr_console`, `rr_sieges`, `rr_portes`, `rr_divers` : habitacle L460 à conduite à gauche, cuir fauve, dessus ébène, filets de bois, ciel clair ; écran flottant, combiné numérique gradué 260 km/h et 5000 tr/min.
+- `RR_FUSMAT` (clé `fusmat`) : matières fusionnées, 22 matières et 55 objets. `portg` passe en objet intérieur.
+Mesures (hors export final) : Standard 51 876 triangles (39 636 avant), soit 1 876 dans la tolérance de 2 000 : habitacle, coque et moteur sont les pièces visibles par les vitres. xHigh 132 609 (84 354 avant). WHEELCLASH 0.
+Tests : `etancheite_web.js` graine 4242, 40 000 rayons, neuf/capot/gros/nu/épave, q=1 et q=3 : 0,00 ‰.
+Non fait : habitacle cockpit `hab_rr`, pilote et mains, autres graines et états, autres bancs, images.
+
+## 29 décembre 2026 — Duchesse (rr) · Vue cockpit propre et export
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de d00c09ab. Portée : web et Godot, véhicule `rr` seul.
+Avant : poste de conduite commun de la famille en vue cockpit.
+- `tools/blender/habitacle_ck.py`, `FICHES['rr']` (jante du modèle, sélecteur court sur la console) ; sorties `assets/vehicles/cockpit/hab_rr.glb`, `docs/veh/hab_rr.glb.gz` (8 718 triangles).
+- `scripts/data/vehicle_types.gd` (`"hab": true`) et `docs/index.html` (`hab:1`).
+- `blend_cars.py` : `rr_volant` (bande ébène, branches et étrier reculés des mains), sélecteur et commodos ; `rr_coque.cadre` borné à l'arête du toit (la feuillure haute traversait le haut du pare-brise) et plus étroit le long du montant avant.
+- Paquets `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `xq/rr.glb`, `vehicles_meta.gd` (seule l'entrée `rr` change).
+Tests : `pilote_web.js`, `mains_web.js`, `miroirs_web.js`, `mains.gd` (écart web 0,28 mm), `miroirs.gd`, `cockpit_fit.gd` (pare-brise 0,3 %), `cockpit_match.gd 1 rr` : OK. `etancheite_web.js` graine 4242, 40 000 rayons : q1 et q3 à 0,00 ‰ (gros q3 : 0,05 ‰ dedans).
+Non fait : autres graines à 160 000 rayons, enfoncement, autres bancs, poids et temps d'image, images.
+
+## 29 décembre 2026 — Duchesse (rr) · Retouches après les bancs
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 64f95257. Portée : web et Godot, véhicule `rr` seul.
+`tools/blender/blend_cars.py`, avant → après :
+- `rr_sieges` : la tablette cache-bagages ne tenait à rien ; posée de flanc à flanc. Socle de banquette abaissé (il se confondait avec le plancher).
+- `rr_divers` : tige du rétroviseur reliée au pavillon, coque du rétroviseur à section médiane (VIDE : 2 et 4 morceaux → 0).
+- `rr_portes` : la garniture suit la tôle réelle (rayon sur la caisse) ; `rr_doublure` : doublure de porte reculée vers la tôle, elle passait devant la garniture.
+- `rr_planche` : cadrans décollés de la dalle ; `rr_moteur` : boîtier décalé d'un cylindre confondu.
+- `portg` redevient fixe sur la porte (intérieur, il était repoussé sous la tôle et ouvrait un jour en haut des vitres).
+- Paquets web et glb de `rr` réexportés.
+Tests : `enfoncement_web.js` et `enfoncement.tscn`, `crush_box.gd`, `roof_crush.gd`, `echappement.gd`, `lots.tscn`, `chassis_web.js`, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, VIDE Standard et xHigh : OK (avant ces dernières retouches, sauf VIDE, rejoué après celles du rétroviseur). Moteur sous le capot : 9,6 cm de garde. Surfaces confondues restantes : liseré de calandre et jonc arrière (déjà sur `main`), dessous de banquette (caché).
+Non fait : étanchéité complète (trois graines, q1 et q3) en cours ; bancs à rejouer sur le paquet final ; poids et temps d'image ; fiches du menu ; images finales.
+
+## 29 décembre 2026 — Duchesse (rr) · Mains du pilote, ciel, mesures
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de bfa6c8e3. Portée : web et Godot, véhicule `rr` seul.
+- `rr_pilote` : les bras finissent sur la jante (ils s'arrêtaient à 2,5 cm). `rr_doublure` : ciel reculé de 4 mm (affleurement avec le retour noir des portes). `hab_rr` reconstruit (combiné, rétroviseur).
+Tests sur le paquet de bfa6c8e3 : `etancheite_web.js` 160 000 rayons, q1 et q3, graines 4242, 1111, 7777, 13 états, 0 écart ; `mains`, `miroirs`, `pilote` (web et Godot), `cockpit_fit`, `cockpit_match 1 rr`, `enfoncement` (web et Godot), `crush_box` (pas de régression face à main), `roof_crush`, `echappement`, `lots`, `chassis_web`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`, VIDE Standard et xHigh : OK.
+Mesures (xHigh, huit `rr`, arène City, 1280×720, SwiftShader sur 4 cœurs sans GPU, deux passes alternées) : temps d'image moyen 4 017 ms avant, 4 007 ms après ; triangles dessinés 1,01 → 1,38 million. Chargement du paquet : 12,5 → 19,5 ms (xHigh), 10 → 10 ms (Standard).
+Triangles Standard : 39 636 → 51 906, soit 1 906 dans la tolérance de 2 000 (coque, moteur et habitacle visibles par les vitres et ouvrants arrachés). xHigh : 84 354 → 132 539 environ.
+Non fait : étanchéité à rejouer après le ciel ; fiches du menu ; images finales.
+
+## 29 décembre 2026 — Duchesse (rr) · Envers des cadres de vitre en xHigh
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de b11568af. Portée : web et Godot, `rr` seul, xHigh.
+- `rr_habitacle` : en xHigh, une feuille d'envers facette par facette des cadres de vitre, tournée vers l'habitacle (1 480 triangles). La passe complète de b11568af avait un écart (hayon, q3, graine 7777 : 0,06 ‰ pour 0,05) : un jour sous le pavillon, à la vitre arrière.
+Tests : séquence neuf, capot, hayon rejouée en q3 graine 7777 : 0,05 ‰, OK. xHigh 134 085 triangles, WHEELCLASH 0. Standard inchangé.
+Non fait : passe complète à rejouer.
+
+## 29 décembre 2026 — Duchesse (rr) · Cadres de vitre, les deux qualités
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 4c801f71. Portée : web et Godot, `rr` seul.
+- La passe complète de 4c801f71 donnait un écart en Standard (voiture neuve, graine 7777 : 0,07 ‰ pour 0,05), non répétable d'un lancement à l'autre (0,03 à 0,07) alors que le paquet n'avait pas changé : des rayons sortaient au ras du joint entre cadre et vitre.
+- `rr_habitacle` : l'ancienne copie d'envers réduite des cadres est remplacée par une feuille facette par facette, tournée vers l'habitacle et débordant de 1,5 mm (Standard au-dessus de 1,22 m, xHigh au-dessus de 1,185 m).
+- Pour rester sous 52 000 triangles en Standard : jante du volant à 17 pas au lieu de 20, ciel et envers de porte réduits plus fort (angle 25° et 30°).
+Tests : voiture neuve, graine 7777, q1, six lancements : 0,04 ‰. Standard 51 864 triangles (1 864 sur la tolérance de 2 000), xHigh 133 105, WHEELCLASH 0.
+Non fait : passe complète d'étanchéité en cours ; autres bancs à rejouer sur ce paquet.
+
+## 29 décembre 2026 — Duchesse (rr) · Intérieur fixé à la caisse
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 6ef33b76. Portée : web et Godot, `rr` seul.
+- Vu au rendu final : au choc latéral, la porte arrière arrachée emportait la planche, les sièges et la tablette (pièces intérieures larges de 2,4 m), `supBuild` les rattachant par contact.
+- Fiche `rr` de `blend_cars.py` : `tient` déclare `dash`, `seat`, `stw`, `stcol`, `drv`, `helm`, `visor`, `arm`, `leg` en `('int','int','')`, comme la référence `g1`.
+Tests : sonde web après le choc latéral : largeur de la porte arrière arrachée 2,41 → 0,57 m, plus aucune pièce intérieure emportée. Triangles inchangés (51 864 / 133 105), WHEELCLASH 0.
+Non fait : bancs à rejouer ; images à refaire.
+
+## 29 décembre 2026 — Duchesse (rr) · Guide du véhicule
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de b253bbff. `guides/rr.md` créé : état, chiffres, sources du moteur, blocs du modèle. Aucun code modifié.
+
+## 29 décembre 2026 — Duchesse (rr) · Le bandeau arrière part avec le hayon
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de c6c5de2e. Portée : web et Godot, `rr` seul.
+- Vu au rendu final : hayon arraché, le bandeau noir et « RANCE ROVER » restaient en travers de l'ouverture. La laque était d'une seule pièce jusqu'aux ailes, et la tôle noire dessous n'est jamais découpée avec le hayon (`supCalc`, masque `ab`, code commun).
+- `rr_fendre` (nouveau) : la laque est coupée au joint du hayon (2 mm à 0,719 m de l'axe) ; `rr_habitacle` : la tôle noire cachée sous la laque, entre les deux joints, passe en peinture.
+Tests : capture web du hayon arraché : bandeau et lettres partis. Standard 51 888 triangles, xHigh 133 157, WHEELCLASH 0.
+Non fait : étanchéité et bancs à rejouer ; images à refaire.
+
+## 29 décembre 2026 — Duchesse (rr) · Combiné sous la jante
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 5d90cf38. Portée : web et Godot, `rr` seul.
+- Vu au rendu final : en vue cockpit, la jante cachait le haut des deux cadrans.
+- `rr_planche` : combiné et casquette descendus de 3,3 cm. `hab_rr` reconstruit, paquets réexportés.
+Tests : capture cockpit (cadrans, graduations et aiguilles visibles) ; sur le paquet 5d90cf38 : étanchéité 6 passes 0 écart, VIDE 0, enfoncement (web, Godot), châssis, lots, crush_box, paquets : OK ; après ce changement : mains, miroirs, pilote (web, Godot), cockpit_fit, cockpit_match : voir l'entrée suivante si écart.
+
+## 30 décembre 2026 — Duchesse (rr) · Plus rien ne dépasse la voiture fermée (relecture indépendante)
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 3c33a09c. Portée : web et Godot, `rr` seul.
+- Vu par la relecture indépendante et les fiches du menu : garnitures au pied des montants de pare-brise, ciel aux bouts du becquet, logements d'optiques sous les phares, ancrage au montant milieu, seuil et garniture de porte arrière dans le passage de roue ; la voiture fermée n'était plus celle d'avant. Passage de roue arrière peint carrosserie dans le coffre. Aucun banc ne le voyait.
+- `rr_sous_tole` (nouveau, `rr_habitacle`) : sommets ramenés 6 mm sous la tôle (xHigh : 3 946). `rr_coque` : logements d'optiques derrière le verre (`K.nez`), seuil borné à l'arche, passage de roue arrière garni en noir. `rr_portes` : garniture arrière arrêtée au bord de l'arche.
+- Fiches du menu (Web et Godot) régénérées ; `guides/rr.md` et `vehicule-de-reference.md` complétés.
+Tests sur les paquets de ce commit : étanchéité web q1 et q3, graines 4242, 1111, 7777 : 0 écart (max 0,05 ‰) ; VIDE 0 ; enfoncement (web, Godot), châssis, mains, miroirs, pilote (web, Godot), cockpit_fit, cockpit_match, crush_box, roof_crush, échappement, lots, paquets, MUR : OK ; WHEELCLASH 0. Standard 51 888 triangles, xHigh 133 157, 55 objets, 22 matières. Comparaison par rayons avant/après : ne dépassent plus que les passages de roue, le dessous et le fond de coffre, fermés là où la voiture d'avant était ouverte.
+Non fait : écarts de fidélité mineurs listés dans `guides/rr.md`.
+
 ## 29 décembre 2026 — Titan (mk) · Habitacle étanche, V6 2,7 l, intérieur et vue cockpit propres
 
 Claude Code · `claude/jolly-pasteur-pb8ms0` · base `0fca0d9e` · Web et Godot · suite des entrées `mk` du 22 décembre
@@ -8606,6 +8701,12 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `b4f0868c` · suite d
 - **Rejoué après la seconde fusion de `main` (`fb0fea5c`, Le Bricoleur et Rocheuse), 30 décembre 2026.** `essai_web.js` Stade et Parking q3, version allégée de `u2`, `jp`, `pk` en image, `lots_web.js` `u2,jp` q3 téléphone : OK. Puis Le Facteur (`3de3a2c2`) : mêmes contrôles sur `u1`, essai au Stade q3, OK. PR 308.
 - **Non vérifié.** Aucune durée sur un vrai téléphone ; le mode multijoueur à 6 voitures n'a pas été joué.
 - **Suite.** Relancer l'essai sur l'iPhone 16, Stade et Parking : la ligne « Tenue » doit rester à 30. Ensuite : fumée et feu, ombres du décor fixes, herbe et décor visibles seulement, textures compressées, puis Godot.
+
+## 30 décembre 2026 — Duchesse (rr) · Ciel sous l'aileron
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, après fusion de `main`. Portée : web et Godot, `rr` seul.
+- `rr_doublure` : la garniture sous l'aileron descend de 8 à 10 mm ; en Standard elle se confondait avec le dessous du becquet (58 cm²).
+Tests : surfaces confondues (restent celles de la calandre et du jonc arrière, déjà sur `main`, et des points de 19 cm²), étanchéité web 6 passes 0 écart, VIDE 0, paquets OK, WHEELCLASH 0.
+Non rejoué après la fusion de `main` : bancs Godot.
 
 ## 30 décembre 2026 — Ressorts : la mesure de voûte compte la coque
 
