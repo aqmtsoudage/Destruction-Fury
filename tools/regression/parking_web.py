@@ -25,7 +25,9 @@ CAMS = {'ensemble': [-96, 26, 70, 20, 0, -6], 'portail': [30, 3, 6, 100, 4, -2],
         'est_large': [-24, 30, 12, 136, 0, 0], 'est_pres': [88, 7, -20, 128, 7, 8],
         # côtés nord et sud (depuis la piste, puis en hauteur)
         'nord': [6, 4.2, 6, -8, 7, -100], 'sud': [-6, 4.2, -6, 8, 7, 100],
-        'nord_large': [0, 34, 40, 0, 0, -100], 'sud_large': [0, 34, -40, 0, 0, 100]}
+        'nord_large': [0, 34, 40, 0, 0, -100], 'sud_large': [0, 34, -40, 0, 0, 100],
+        # côté ouest (depuis la piste, puis en hauteur)
+        'ouest': [-34, 4.2, -4, -120, 8, 2], 'ouest_large': [24, 30, -12, -136, 0, 0]}
 
 
 class H(http.server.SimpleHTTPRequestHandler):

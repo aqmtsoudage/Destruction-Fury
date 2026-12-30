@@ -4,7 +4,7 @@ Banc jumeau de tools/regression/casse_nuit.gd (mêmes vues, 960 x 540, graine fi
 Prérequis (outil de test, pas une dépendance du jeu) : Chromium headless de Playwright, et three.js r128 dans
 FURY_CHECK_DIR (défaut /tmp/furycheck/three.min.js, par exemple `npm pack three@0.128.0`).
 Usage : python3 tools/regression/casse_nuit_web.py <qualité 0-3> <nuit 0|1> <préfixe> <vues> [n_images]
-Vues (séparées par des virgules) : poursuite, entree, atelier, large, seq (séquence de 24 images en course).
+Vues (séparées par des virgules) : poursuite, entree, atelier, large, haut, vers_est, vers_ouest, seq (séquence de 24 images en course).
 Sorties : <préfixe>_<vue>.png, <préfixe>_seq_NN.png, et sur la sortie standard TEMPS_IMAGE_MS (rendu logiciel
 SwiftShader : valeurs relatives seulement).
 """
@@ -15,7 +15,9 @@ root = pathlib.Path(os.environ.get('FURY_DOCS', pathlib.Path.cwd() / 'docs'))   
 tmp = pathlib.Path(os.environ.get('FURY_CHECK_DIR', '/tmp/furycheck'))
 q = int(sys.argv[1]); night = sys.argv[2] == '1'; prefix = sys.argv[3]; views = sys.argv[4].split(',')
 n_time = int(sys.argv[5]) if len(sys.argv) > 5 else 0
-CAMS = {'entree': [54, 3.2, -9, 78, 2.6, 1], 'atelier': [60, 3, -3, 80, 2, 3], 'large': [-58, 6, 22, 60, 3.5, -2]}
+CAMS = {'entree': [54, 3.2, -9, 78, 2.6, 1], 'atelier': [60, 3, -3, 80, 2, 3], 'large': [-58, 6, 22, 60, 3.5, -2],
+        # Silhouettes de la zone industrielle au-dessus des tribunes.
+        'haut': [-60, 30, 40, 120, 0, -40], 'vers_est': [-62, 4, 0, 200, 12, 0], 'vers_ouest': [62, 4, 0, -200, 12, 0]}
 
 
 class H(http.server.SimpleHTTPRequestHandler):

@@ -9496,3 +9496,15 @@ Claude Code · `claude/sleepy-volta-5msl8e` · base `8a4cf88` · aucun code modi
 
 - **Tests** (SwiftShader, High). Avant/après en 1920 × 1080, jour et nuit, vues `jeu_est`, `est`, `nord`, `sud`, `nord_large`, `sud_large` : aucune erreur de page hors polices bloquées.
 - **Temps d'image** (960 × 540, jour, poursuite, 8 voitures, 60 images). Ancienne version, trois passages : 1262, 1168 et 1407 ms. Nouvelle, deux passages en alternance : 1457 et 1396 ms. L'ancienne varie de 20 % contre elle-même : le seuil de +3 % n'est ni tenu ni dépassé de façon établie.
+
+## 30 décembre 2026 — Parking · Zone industrielle : côté ouest, portage Godot, silhouettes à la Casse auto
+
+Claude Code · `claude/sleepy-volta-5msl8e` · base `0df2c80` (main fusionné, `log.md` seul en conflit) · web et Godot · accord du propriétaire après l'essai
+
+- **Avant.** Zone industrielle sur trois côtés, web seul ; Godot avec ses hangars ; rien à la Casse auto.
+- **[tools/gen_zone_indus.py](tools/gen_zone_indus.py)** — `zone_ouest` (secteur « O » : usine en brique, tour de criblage et convoyeur, sphère, cuves, portique roulant, bobines, halle voûtée, silos, réfrigérant lointain) ; nouvelles pièces `vault_hall`, `sphere`, `gantry`, `coil`, `cooling_tower`. `zone_loin` et `etirer` : seules les pièces hautes (cheminées, silos, tours, pylônes) à 190-245 m, hauteurs × 1,5 pour dépasser le toit des tribunes, dans `docs/maps/zone_indus_loin.bin`. Sorties Godot en plus : `assets/textures/zone_indus_*.webp`, `assets/arenas/zone_indus*_data.gd`.
+- **[docs/index.html](docs/index.html)** — `zindus(bin,u,y,nsp)` (chargement sorti du bloc `if(A6)`), appelé par le Parking et par la Casse auto (High et xHigh) ; à la Casse auto, brume limitée à 55 %. Hangars et cheminée construits seulement si la zone ne l'est pas.
+- **[scripts/arena/zone_indus.gd](scripts/arena/zone_indus.gd)** (nouveau, `ZoneIndus.build`), **shaders/zone_indus.gdshader**, **zone_indus_loin.gdshader**, **inc/zone_indus.gdshaderinc** ; **parking_zone.gd** (`_build_zone`, `_build_red_light`, `set_night`) ; **casse_night.gd** (`_ready`).
+- **Bancs** — Vues `ouest*` (`parking_web.py`), vues de la zone dans `parking.gd`, vues `haut`, `vers_est`, `vers_ouest` dans `casse_nuit.gd` et `casse_nuit_web.py`.
+- **Tests faits** (rendu logiciel). Générateur : `check` sans chevauchement ; 73 386 triangles en 6 dessins (Parking), 6 168 en 2 dessins (Casse auto). Syntaxe de la page. Web High : Parking ouest et vues larges de jour et de nuit, Casse auto, sans erreur de page hors polices bloquées. Godot 4.7.1 Compatibility, High : import sans erreur à la seconde passe, Parking jour et nuit et Casse auto sans erreur de script ni de shader.
+- **Pas vérifié.** Low identique au pixel près, Standard, xHigh, téléphone, textures « Simples », coût par image, rendu Mobile de Godot ; aucun test sur iPhone, Mac M1 ni GPU réel.

@@ -13,6 +13,8 @@ Sorties :
     docs/tex/zone_indus_n.webp   relief (x, y vers le bas de l'image) et rugosité (bleu) ; à partir de High
     docs/tex/zone_indus_e.webp   lumières de nuit (2048 ; _e1k : 1024)
     docs/maps/zone_indus.bin     géométrie par secteur, ombres du jour et lumière des lampes cuites par sommet
+    assets/textures/zone_indus_*.webp et assets/arenas/zone_indus_data.gd : les mêmes, pour Godot
+    docs/maps/zone_indus_loin.bin et assets/arenas/zone_indus_loin_data.gd : silhouettes hautes pour la Casse auto
     --plan : la zone vue de dessus
 
 Format de zone_indus.bin (petit-boutiste, tableaux alignés sur 4 octets) : « ZIN1 », u8 nombre de secteurs ;
@@ -26,8 +28,10 @@ Familles : usine, silos et cuves, rack de tuyaux, quais de chargement, énergie,
 Aucune marque : enseignes inventées. Dépendances : numpy, Pillow.
 """
 import argparse
+import base64
 import contextlib
 import math
+import shutil
 import struct
 from pathlib import Path
 
@@ -700,6 +704,10 @@ def write_atlas():
     emi.save(out / "zone_indus_e.webp", quality=84, method=6)
     emi.resize((1024, 1024), Image.LANCZOS).save(out / "zone_indus_e1k.webp", quality=84, method=6)
     nrm.save(out / "zone_indus_n.webp", quality=90, method=6)
+    # Godot : les mêmes fichiers, à l'octet près
+    gd = ROOT / "assets" / "textures"
+    for n in ("c", "c1k", "e", "e1k", "n"):
+        shutil.copyfile(out / f"zone_indus_{n}.webp", gd / f"zone_indus_{n}.webp")
 
 
 # ----------------------------------------------------------------------------------------- géométrie
@@ -1488,15 +1496,15 @@ def mast(x, z, h=10.0, toward=(-1, 0), color=SODIUM, power=1.5):
 
 
 # ------------------------------------------------------------------- famille 7 : détails de cour
-def slabs(x0, x1, z0, z1, seed=2, road=None):
-    """Cour en dalles de 6 m (traces, huile, flaques) ; road : demi-largeur d'une route dans l'axe z = 0."""
+def slabs(x0, x1, z0, z1, seed=2, road=None, zr=0.0):
+    """Cour en dalles de 6 m (traces, huile, flaques) ; road : demi-largeur d'une route le long de x, centrée sur z = zr."""
     rg = np.random.default_rng(seed)
     nx, nz = max(1, round((x1 - x0) / 6)), max(1, round((z1 - z0) / 6))
     wx, wz = (x1 - x0) / nx, (z1 - z0) / nz
     for i in range(nx):
         for j in range(nz):
             x, z = x0 + i * wx, z0 + j * wz
-            if road and abs(z + wz / 2) < road:
+            if road and abs(z + wz / 2 - zr) < road:
                 continue
             r = rg.random()
             name = "yard3" if r < .10 else "yard2" if r < .34 else "yard"
@@ -1507,7 +1515,7 @@ def slabs(x0, x1, z0, z1, seed=2, road=None):
     if road:
         for i in range(int(math.ceil((x1 - x0) / 7))):
             x, e = x0 + i * 7, min(x1, x0 + i * 7 + 7)
-            quad((x, .035, road), (e, .035, road), (e, .035, -road), (x, .035, -road), "road", (0, 0, (e - x) / 7, 1), nu=2, nv=4)
+            quad((x, .035, zr + road), (e, .035, zr + road), (e, .035, zr - road), (x, .035, zr - road), "road", (0, 0, (e - x) / 7, 1), nu=2, nv=4)
 
 
 def skip(x, z, tint):
@@ -1546,6 +1554,98 @@ def barrels(x, z, n=4):
         for j in range(n - i):
             xx = x + j * .75 + i * .37
             tube((xx, i * .92, z), (xx, i * .92 + .9, z), .34, name="pgrn" if (i + j) % 3 else "pyel", seg=8, caps=True, rows=1)
+
+
+# ------------------------------------------------------------- pièces repères (côté ouest)
+def vault_hall(x0, x1, z0, z1, h, rise, mur, haut, big_door=None, low=(), off=2.0, label="halle voûtée", text=None):
+    """Halle à toit en berceau (famille 1) : le pignon arrondi regarde la piste."""
+    block(x0, x1, z0, z1, h, mur, haut, roof=None, off=off, label=label)
+    note(1, text, x0, x1, z0, z1)
+    zm, hw, n = (z0 + z1) / 2, (z1 - z0) / 2, 10
+    arc = [(zm - math.cos(math.pi * i / n) * hw, h + math.sin(math.pi * i / n) * rise) for i in range(n + 1)]
+    for (za, ya), (zb, yb) in zip(arc, arc[1:]):
+        for s, e, s0, s1 in splits(x1 - x0, 8, 0, 7):
+            quad((x0 + s, ya, za), (x0 + e, ya, za), (x0 + e, yb, zb), (x0 + s, yb, zb), "roof", (s0, 0, s1, 1))
+    u0, v0, uw, vh = rect(haut)
+    uv = lambda z, y: (u0 + uw * ((z - z0) / (z1 - z0)), v0 + vh * (1 - (y - h) / rise * .8))
+    for x, side in ((x0, -1), (x1, 1)):
+        for (za, ya), (zb, yb) in zip(arc, arc[1:]):
+            triangle([(x, h, zm), (x, ya, za), (x, yb, zb)], (side, 0, 0), [uv(zm, h), uv(za, ya), uv(zb, yb)])
+    for (za, ya), (zb, yb) in zip(arc, arc[1:]):
+        beam((x0 - .08, ya, za), (x0 - .08, yb, zb), .22, .22, "dark")
+    if big_door is not None:
+        door(x0, big_door, 6.0, 5.2, "door_open")
+        lamp((x0 - .7, 5.45, big_door), SODIUM, 1.6, 16, (-.5, -1, 0))
+    for k, z in enumerate(low):
+        window(x0, z, 2.2, "win1" if k % 2 else "win2")
+    for f in (.3, .7):
+        extractor(x0 + (x1 - x0) * f, h + rise - .15, zm, .6, 1.2)
+    occ(x0, x1, h, h + rise * .6, z0, z1)
+
+
+def sphere(x, z, r=6.0, y=8.2, text=None):
+    """Sphère de stockage sur pieds (famille 2), échelle, garde-corps au sommet."""
+    n = 8
+    for i in range(n):
+        a, b = -math.pi / 2 + math.pi * i / n, -math.pi / 2 + math.pi * (i + 1) / n
+        tube((x, y + r * math.sin(a), z), (x, y + r * math.sin(b), z), max(.05, r * math.cos(a)), max(.05, r * math.cos(b)),
+             name="tank", seg=16, rows=1, tint=(.93, .94, .92))
+    for k in range(8):
+        a = 2 * math.pi * (k + .5) / 8
+        px, pz = x + math.cos(a) * r * .97, z + math.sin(a) * r * .97
+        beam((px, 0, pz), (px, y, pz), .34, .34, "steel")
+        cube(px - .4, px + .4, 0, .3, pz - .4, pz + .4, "concrete")
+    tube((x, y - .2, z), (x, y + .15, z), r + .12, name="steel", seg=16, rows=1)
+    ladder(x - r - .12, z, .3, y + r * .5)
+    rail_round(x, z, 1.5, y + r - .2, 8)
+    tube((x, .6, z + 1.2), (x, y - r + .2, z + 1.2), .22, name="alu", seg=8)
+    pipeline([(x, .6, z + 1.2), (x, .6, z + r + 1.5)], .22, "alu", seg=6)
+    occ(x - r * .75, x + r * .75, y - r * .6, y + r * .8, z - r * .75, z + r * .75)
+    foot("sphère", x - r, x + r, z - r, z + r)
+    note(2, text, x - r, x + r, z - r, z + r, True)
+
+
+def gantry(x0, x1, zc, z0, z1, h=11.0, text=None):
+    """Portique roulant jaune (famille 4) : deux pieds en A sur rails le long de z, poutre à h, chariot et crochet."""
+    for x in (x0, x1):
+        for dx in (-.35, .35):
+            beam((x + dx, .03, z0), (x + dx, .03, z1), .09, .12, "black")
+        for dz in (-2.6, 2.6):
+            beam((x, .5, zc + dz), (x, h, zc + dz * .25), .45, .45, "pyel")
+            cube(x - .5, x + .5, .06, .75, zc + dz - .7, zc + dz + .7, "black")
+        beam((x, 3.6, zc - 2.0), (x, 3.6, zc + 2.0), .2, .2, "pyel")
+    for dz in (-.6, .6):
+        beam((x0 - 1.6, h, zc + dz), (x1 + 1.6, h, zc + dz), .45, .9, "pyel")
+    rail([(x0 - 1.4, zc + .9), (x1 + 1.4, zc + .9)], h + .45)
+    tx = x0 + (x1 - x0) * .62
+    cube(tx - 1.0, tx + 1.0, h + .45, h + 1.35, zc - 1.0, zc + 1.0, "steel")
+    for dz in (-.25, .25):
+        beam((tx, h - .4, zc + dz), (tx, h - 4.6, zc + dz), .05, .05, "black")
+    cube(tx - .35, tx + .35, h - 5.2, h - 4.6, zc - .4, zc + .4, "pyel", tint=(1.1, .8, .5))
+    cube(x0 - .7, x0 + .7, h - 2.6, h - 1.0, zc - 2.0, zc - .8, "white", tint=(.85, .8, .6), bottom=True)
+    quad((x0 - .72, h - 2.2, zc - 1.85), (x0 - .72, h - 2.2, zc - .95), (x0 - .72, h - 1.3, zc - .95), (x0 - .72, h - 1.3, zc - 1.85), "glass")
+    lamp((x0 + 1.0, h - .7, zc), COLD, 1.6, 20, (.2, -1, 0))
+    note(4, text, x0 - 1.6, x1 + 1.6, zc - 2.6, zc + 2.6)
+
+
+def coil(x, z, r=.95, w=1.5):
+    """Bobine de tôle couchée (axe x)."""
+    tube((x - w / 2, r, z), (x + w / 2, r, z), r, name="alu", seg=12, caps=True, rows=1, tint=(.8, .82, .86))
+    tube((x - w / 2 - .02, r, z), (x + w / 2 + .02, r, z), r * .36, name="black", seg=8, caps=True, rows=1)
+    for dz in (-r * .7, r * .7):
+        cube(x - w / 2, x + w / 2, 0, .22, z + dz - .14, z + dz + .14, "wood")
+
+
+def cooling_tower(x, z, h=34.0, r=14.0, text=None):
+    """Tour de réfrigération lointaine : le repère de l'ouest."""
+    prof = ((0, r), (.22, .83 * r), (.45, .69 * r), (.68, .62 * r), (.84, .63 * r), (1, .68 * r))
+    for (a, ra), (b, rb) in zip(prof, prof[1:]):
+        tube((x, a * h, z), (x, b * h, z), ra, rb, name="conc", seg=20, rows=1, tint=FAR)
+    tube((x, h - .5, z), (x, h + .2, z), .68 * r + .25, name="steel", seg=20, rows=1, tint=(.8, .84, .92))
+    cube(x - .68 * r - .3, x - .68 * r + .3, h + .2, h + .8, z - .3, z + .3, "red")
+    occ(x - r * .7, x + r * .7, 0, h, z - r * .7, z + r * .7)
+    foot("réfrigérant", x - r, x + r, z - r, z + r)
+    note(2, text, x - r, x + r, z - r, z + r, True)
 
 
 # ------------------------------------------------------------------- silhouettes lointaines
@@ -1802,6 +1902,137 @@ def zone_sud():
         pylon(84.0, 24.0, 30.0)
 
 
+def zone_ouest():
+    """Côté ouest, derrière l'accès de l'ambulance : repère local x = éloignement (depuis x = -99), z = opposé du z du monde."""
+    with at(2, -99.0, 0.0):
+        sector("O")
+        slabs(.4, 96.0, -116.0, 116.0, 31, road=5.0, zr=11.0)
+        # sud-ouest : usine à sheds en brique, tour de criblage et son convoyeur
+        hall(24, 46, -52, -18, 8.5, "brick", "up_a", n=3, rise=3.0, big_door=-35.0,
+             low=(-49.0, -44.5, -26.0, -21.5), ducts=(-41.0,), off=2.5, label="usine ouest", text="1 usine à sheds")
+        high_bay(52, 62, -40, -28, 21.0, "clad_b", "up_b", roof_rise=2.4, windows=((3.0, 16.0, "win2"), (7.0, 9.0, "win1"), (3.0, 3.0, "win1")),
+                 label="tour de criblage", text="1 tour\n23 m")
+        gallery((30.0, 3.4, -68.0), (56.0, 19.4, -40.4))
+        tube((30.0, 1.2, -68.0), (30.0, 4.2, -68.0), .8, 2.4, name="tank", seg=10, rows=1)
+        for dx, dz in ((-1.7, -1.7), (1.7, -1.7), (-1.7, 1.7), (1.7, 1.7)):
+            beam((30.0 + dx, 0, -68.0 + dz), (30.0 + dx, 4.0, -68.0 + dz), .2, .2, "steel")
+        # sphère et réservoirs horizontaux
+        sphere(19.0, -86.0, 6.0, 8.2, text="2 sphère")
+        bullet(5.0, -95.0, -81.0)
+        bullet(5.0, -77.0, -66.0)
+        bund(1.8, 8.4, -97.0, -64.0)
+        stack(40.0, -86.0, 19.0, .8, text=None)
+        block(12, 28, -113, -101, 5.2, "clad_c", "up_c", off=1.0, label="remise ouest")
+        note(1, None, 12, 28, -113, -101)
+        door(12, -107.0, 4.0, 3.8, "door")
+        skip(5.0, -104.0, (2.4, 1.1, .5))
+        skip(5.0, -109.5, (.8, 1.4, 2.0))
+        pallets(9.0, -100.0, 9)
+        pallets(9.2, -98.6, 5)
+        reel(34.0, -108.0, 1.2, 1.1)
+        reel(37.0, -106.0, .95, .9, False)
+        # poste électrique et ligne vers l'ouest
+        substation(10.0, -14.8, text="5 transfo")
+        pylon(78.0, -9.0, 32.0, text="5 pylône")
+        pylon(150.0, 4.0, 32.0)
+        for dz in (-3.6, 0.0, 3.6):
+            y = 31.0 if dz == 0 else 27.0
+            cable((78.0, y, -9.0 + dz), (150.0, y, 4.0 + dz), 3.0, .12)
+            cable((78.0, y, -9.0 + dz), (19.2, 7.2, -8.1 + dz * .38), 2.2, .1)
+        # nord-ouest : parc à bobines sous portique, halle voûtée, remorques, silos
+        gantry(9.0, 31.0, 38.0, 21.0, 59.0, 11.0, text="4 portique")
+        for x, z in ((13.0, 24.5), (15.6, 24.5), (13.0, 28.2), (18.6, 26.3), (24.0, 24.5), (26.6, 24.5), (25.3, 28.4), (17.0, 33.0), (25.0, 44.0)):
+            coil(x, z)
+        foot("bobines", 12.0, 27.6, 23.4, 29.6)
+        for x, z, lv, body, tint in ((13, 47, 2, "cont_b", (1.1, 1.05, .8)), (13, 50.2, 1, "cont_r", WHITE), (21, 50.6, 2, "cont_r", (.8, .85, 1.1)),
+                                     (13, 53.6, 1, "cont_b", WHITE)):
+            for k in range(lv):
+                container(x, z, k, body if k % 2 == 0 else ("cont_b" if body == "cont_r" else "cont_r"), tint)
+        vault_hall(44, 66, 22, 52, 6.6, 5.2, "clad_c", "up_c", big_door=37.0, low=(25.0, 29.5, 43.0, 47.5), off=4.0, text="1 halle voûtée")
+        for z in (64.0, 68.4, 72.8):
+            trailer(28.0, z, "cont_r" if z > 70 else "white", (1.1, 1.1, 1.1) if z > 70 else WHITE)
+        offices(40, 49, 62, 77, 5.8, label="bureaux ouest", text="1 bureaux")
+        for k, (x, z, top) in enumerate(((17.0, 87.0, 16.0), (23.0, 87.0, 16.0), (17.0, 93.0, 19.5), (23.0, 93.0, 13.5))):
+            silo(x, z, top, 2.4, k + 2, text="2 silos" if k == 1 else None)
+        foot("silos ouest", 14.4, 25.6, 84.4, 95.6)
+        walkway((17.0, 87.0), (23.0, 87.0), 17.0)
+        ladder(14.5, 87.0, 2.4, 17.4)
+        gallery((40.0, 2.6, 102.0), (23.0, 17.4, 92.0))
+        cube(39.0, 43.0, 0, 2.4, 100.0, 105.0, "steel", shade=True)
+        barrels(5.0, 80.0)
+        pallets(8.0, 99.0, 11)
+        pallets(9.6, 99.2, 6)
+        skip(5.0, 108.0, (1.0, 1.7, 1.0))
+        for args in ((3.0, -58.0, 10.0, (1, .3), SODIUM, 1.5), (3.0, 3.0, 9.0, (1, -.4), SODIUM, 1.4), (4.0, 20.0, 9.0, (1, .4), COLD, 1.4),
+                     (36.0, 3.5, 11.0, (-.2, 1), SODIUM, 1.7), (36.0, -6.0, 9.0, (-.3, -1), COLD, 1.2), (4.0, 78.0, 10.0, (1, -.2), SODIUM, 1.5),
+                     (37.0, 57.0, 10.0, (-1, -.2), SODIUM, 1.4), (3.0, -92.0, 9.0, (1, .2), COLD, 1.4), (34.0, -60.0, 11.0, (-1, .2), SODIUM, 1.3)):
+            mast(*args)
+        note(7, "7 cour", 4, 11, 96, 110)
+        # silhouettes, avec des trouées
+        far_hall(76, 98, -76, -48, 13, "clad_c", "up_c", label="loin ouest 1")
+        far_hall(106, 132, 24, 56, 17, "clad_a", "up_a", "lamp_c", label="loin ouest 2")
+        far_hall(82, 102, 74, 106, 11, "clad_b", "up_b", label="loin ouest 3")
+        cooling_tower(132.0, -36.0, 34.0, 14.0, text="tour 34 m")
+        chimney(124.0, 86.0, 31.0, 1.7, 1.2, (), "cheminée ouest", "cheminée 31 m")
+
+
+# --------------------------------------------------------------- silhouettes pour une autre arène (Casse auto)
+def zone_loin():
+    """Casse auto, au crépuscule : seulement les pièces qui dépassent des terrasses (cheminées, silos, tours, pylônes),
+    posées au sol à 190-245 m du centre, au-delà des maisons des alentours. Repère de chaque quart : x = éloignement, z = côté."""
+    def fenetres(x, z0, y, n, pas=2.6):
+        for k in range(n):
+            z = z0 + k * pas
+            quad((x, y, z), (x, y, z + 1.3), (x, y + .8, z + 1.3), (x, y + .8, z), "lamp_w")
+
+    def feu(x, y, z):
+        cube(x - .45, x + .45, y, y + .8, z - .45, z + .45, "red")
+
+    with at(0):
+        sector("E")
+        chimney(208.0, -54.0, 44.0, 2.2, 1.5, (), "cheminée loin est")
+        feu(208.0, 44.2, -54.0)
+        for k, (z, top) in enumerate(((-28.0, 24.0), (-20.4, 27.0), (-12.8, 22.0))):
+            silo(220.0, z, top, 3.4, k)
+        walkway((220.0, -28.0), (220.0, -12.8), 28.2)
+        fenetres(216.4, -27.0, 26.4, 6)
+        high_bay(216, 230, 34, 46, 25.0, "clad_b", "up_b", roof_rise=2.4, windows=((3.0, 20.0, "win2"), (7.0, 14.0, "win1")), label="tour loin est")
+    with at(1):
+        sector("E")
+        water_tower(200.0, 24.0)
+        chimney(212.0, -58.0, 36.0, 2.0, 1.3, (), "cheminée loin nord")
+        feu(212.0, 36.2, -58.0)
+    with at(2):
+        sector("O")
+        cooling_tower(228.0, -34.0, 36.0, 15.0)
+        chimney(206.0, 36.0, 31.0, 1.8, 1.2, (), "cheminée loin ouest")
+        feu(206.0, 31.2, 36.0)
+        gasholder(222.0, 88.0, 14.0)
+    with at(3):
+        sector("O")
+        for x, z in ((192.0, -74.0), (204.0, 6.0), (218.0, 86.0)):
+            pylon(x, z, 34.0)
+        for (xa, za), (xb, zb) in (((192.0, -74.0), (204.0, 6.0)), ((204.0, 6.0), (218.0, 86.0))):
+            for dz in (-3.6, 0.0, 3.6):
+                y = 33.0 if dz == 0 else 29.0
+                cable((xa, y, za + dz), (xb, y, zb + dz), 2.6, .16)
+        stack(210.0, 44.0, 28.0, 1.0)
+        for k, (z, top) in enumerate(((-36.0, 21.0), (-28.6, 18.0))):
+            silo(224.0, z, top, 3.2, k + 2)
+        fenetres(220.6, -35.0, 14.0, 4)
+    etirer(1.5)
+
+
+def etirer(k):
+    """Hauteurs multipliées par k : le toit des tribunes de la Casse auto culmine vers 17 m, seules des pièces de 35 à
+    65 m le dépassent à ces distances."""
+    for m in MESHES.values():
+        m.P = [V(p[0], p[1] * k, p[2]) for p in m.P]
+        nn = [V(n[0], n[1] / k, n[2]) for n in m.N]
+        m.N = [n / max(np.linalg.norm(n), 1e-9) for n in nn]
+    OCC[:] = [(x0, x1, y0 * k, y1 * k, z0, z1) for x0, x1, y0, y1, z0, z1 in OCC]
+
+
 # ------------------------------------------------------------------------------------------- cuisson
 def ray_blocked(P, D, tmax, boxes):
     """Vrai pour chaque point P dont le rayon D (unitaire, un par point) rencontre une boîte avant tmax."""
@@ -1875,7 +2106,7 @@ def pad4(a):
     return np.concatenate([a, np.zeros((len(a), 1))], 1)
 
 
-def write_bin(sectors):
+def write_bin(sectors, nom="zone_indus"):
     out = bytearray(b"ZIN1") + struct.pack("<B", len(sectors))
 
     def put(b):
@@ -1895,14 +2126,19 @@ def write_bin(sectors):
         put(np.round(col * 255).astype(np.uint8).tobytes())
         put(np.round(pad4(glow * 255)).astype(np.uint8).tobytes())
         put(np.asarray(I, "<u2" if ib == 2 else "<u4").tobytes())
-    p = ROOT / "docs" / "maps" / "zone_indus.bin"
+    p = ROOT / "docs" / "maps" / f"{nom}.bin"
     p.write_bytes(out)
+    # Godot : même contenu en base64 dans un script (les .bin ne sont pas exportés par défaut).
+    (ROOT / "assets" / "arenas" / f"{nom}_data.gd").write_text(
+        "# Généré par tools/gen_zone_indus.py : ne pas modifier à la main.\nextends RefCounted\n\n"
+        f"## Même contenu que docs/maps/{nom}.bin (format décrit dans le script).\n"
+        f'const B64 := "{base64.b64encode(bytes(out)).decode("ascii")}"\n', encoding="utf-8")
     return len(out)
 
 
 def plan(path):
     """La zone vue de dessus, une couleur par famille."""
-    S, X0, Z0 = 5.0, -180.0, -215.0
+    S, X0, Z0 = 5.0, -285.0, -215.0
     W, H = int((285 - X0) * S), int((215 - Z0) * S)
     im = Image.new("RGB", (W, H), (34, 36, 40))
     d = ImageDraw.Draw(im)
@@ -1919,6 +2155,8 @@ def plan(path):
     R(-102, 98.6, 70, 118, (66, 63, 58))
     R(98.6, 200.6, -96, 96, (66, 63, 58))
     R(98.6, 200.6, -6, 6, (45, 45, 48))
+    R(-195, -99.4, -116, 116, (66, 63, 58))
+    R(-195, -99.4, -16, -6, (45, 45, 48))
     R(-98, 98, -69.2, 69.2, (52, 54, 58))
     R(-71, 71, -46, 46, (84, 84, 88), (230, 90, 60))
     say(0, 0, "PISTE (inchangée)")
@@ -1941,10 +2179,28 @@ def plan(path):
     d.text((20, 14), "Parking : zone industrielle vue de dessus (nord en haut, est à droite)", font=big, fill=(255, 255, 255))
     d.text((20, 58), "1 usine · 2 silos et cuves · 3 rack · 4 quais · 5 énergie · 6 toitures (sur chaque bâtiment) · 7 cour · points jaunes : lampes · vert : portail",
            font=f, fill=(210, 210, 215))
-    d.text(P(-135, 0), "ouest :\nhangars\nactuels", font=f, fill=(170, 170, 175), anchor="mm", align="center")
+    say(-108, -11, "accès")
     d.line([P(-170, 195), P(-120, 195)], fill=(255, 255, 255), width=4)
     say(-145, 202, "50 m")
     im.save(path)
+
+
+def cuire():
+    """Cuit les secteurs construits (ombres, occlusion, lampes) et dit leur taille."""
+    check()
+    out = []
+    for sid in sorted(MESHES):
+        m = MESHES[sid]
+        P, Nn = np.array(m.P), np.array(m.N)
+        vis, ao, glow = bake(P, Nn)
+        out.append((sid, (P, Nn, np.array(m.UV), np.array(m.T), vis, ao, glow, m.I)))
+        name = next(k for k, v in SEC.items() if v == sid)
+        print(f"{name} : {len(P)} sommets, {len(m.I) // 3} triangles")
+    return out
+
+
+def bilan(nom, sectors, size):
+    print(f"TOTAL {nom} : {sum(len(m.I) for m in MESHES.values()) // 3} triangles, {len(sectors)} dessins, {len(LAMPS)} lampes, {nom}.bin {size / 1024:.0f} Kio")
 
 
 def main():
@@ -1957,19 +2213,17 @@ def main():
     zone_est()
     zone_nord()
     zone_sud()
-    check()
-    sectors = []
-    for sid in sorted(MESHES):
-        m = MESHES[sid]
-        P, Nn = np.array(m.P), np.array(m.N)
-        vis, ao, glow = bake(P, Nn)
-        sectors.append((sid, (P, Nn, np.array(m.UV), np.array(m.T), vis, ao, glow, m.I)))
-        name = next(k for k, v in SEC.items() if v == sid)
-        print(f"{name} : {len(P)} sommets, {len(m.I) // 3} triangles")
+    zone_ouest()
+    sectors = cuire()
     size = write_bin(sectors)
     if a.plan:
         plan(a.plan)
-    print(f"TOTAL : {sum(len(m.I) for m in MESHES.values()) // 3} triangles, {len(sectors)} dessins, {len(LAMPS)} lampes, zone_indus.bin {size / 1024:.0f} Kio")
+    bilan("zone_indus", sectors, size)
+    for liste in (MESHES, OCC, FOOT, LAMPS, PLAN):
+        liste.clear()
+    zone_loin()
+    sectors = cuire()
+    bilan("zone_indus_loin", sectors, write_bin(sectors, "zone_indus_loin"))
 
 
 if __name__ == "__main__":
