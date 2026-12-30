@@ -5,8 +5,8 @@
 29 décembre 2026. Eau de la mer, de la rivière et de la mare ; sable à mottes, grains et vraies ornières ; pneus toujours enfoncés d'au moins 10 cm dans le sable. Le 30 décembre, sable, vrais creux et eau étendus aux téléphones en High et xHigh. Neige : données gardées dans `reference/neige-wobble-fx/`, rien d'appliqué. Règles : guides/agents/arenes.md ; mesures et essais dans log.md.
 
 - Ouvert : essai sur iPhone (High et xHigh, Pacific Fury et Dôme), Mac Intel et cartes graphiques réels ; en Low et sur téléphone en Standard, le pneu enfoncé reste coupé droit par le sol.
-- Git : branche poussée, pas de PR ; en ouvrir une seulement si le propriétaire le demande.
-- Prochaine action : avis du propriétaire ; neige à reprendre depuis `reference/neige-wobble-fx/README.md` s'il le demande.
+- Git : PR et fusion dans `main` demandées par le propriétaire le 30 décembre 2026.
+- Prochaine action : essai du propriétaire sur iPhone ; la neige d'Alaska est en cours sur les PR 300 et 304, données utiles dans `reference/neige-wobble-fx/README.md`.
 
 # Effe-560 (tw) : coque étanche, moteur, intérieur et vue cockpit · feat/tw-etancheite-moteur-interieur
 
