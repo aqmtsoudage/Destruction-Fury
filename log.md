@@ -9170,5 +9170,14 @@ Claude Code · `claude/optimistic-newton-yzyqfl` · base `2300acd`
 - **Matières modifiées à l'extérieur** (fusions) : diffuseur, joncs de fente, feux de côté, fonds de phares, garnitures noires et logos prennent la matière voisine.
 - **Après.** Standard 51 895 triangles (tolérance utilisée pour ne pas simplifier la calandre), 55 objets, 25 matières ; xHigh 159 687, 55, 25. Au-delà de 150 000 : habitacle (23 260), moteur (15 878), coque (4 234). DFV gzip 533 621 → 567 070 et 1 187 543 → 1 536 887 octets ; `hab_mv.glb.gz` 303 180 octets.
 - **Tests** (rendu logiciel). `WHEELCLASH mv 0` Standard et xHigh. `etancheite_web.js` q1 et q3, graines 4242 et 1111 : OK. `veh_mur.py --check` : OK. `enfoncement_web.js` et `enfoncement.tscn` q0 et q3, `mains_web.js` et `mains.gd`, `miroirs_web.js` (délai porté à 240 s, machine chargée) et `miroirs.gd`, `pilote_web.js` et `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd` q0 et q3, `roof_crush.gd`, `lots.gd`, `echappement_web.js` et `.gd`, `test_web_vehicle_packages.js`, `test_dfv_packages.py` : OK. Surfaces confondues ajoutées : 67 cm².
-- **Limites.** Graine 7777, images et temps d'image : à faire. Aucun appareil réel. `drive`, masse et cylindres inchangés.
-- **Prochaine action.** Finir la graine 7777, rendu final et mesure du coût.
+- **Limites.** Aucun appareil réel. `drive`, masse et cylindres inchangés.
+
+## 30 décembre 2026 — Tribu (mv) · La carrosserie fermée ne change plus
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `df3fd153` · Web et Godot · suite de l'entrée « Tribu (mv) · Coque étanche, V8 5,0 l, habitacle S650 et vue cockpit »
+
+- **Avant.** Les images finales et la mesure des pièces ajoutées visibles de dehors ont montré la face porte-radiateur devant les phares, le tablier d'aile 5 cm dans le passage de roue avant, la doublure du coffre devant les feux, et le dos peint de la cloison visible coffre ouvert.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mv_derriere` subdivise puis rabat `coque`, `volet` et `capot` derrière la première surface d'origine (optiques, fond d'arche) ; `mv_demibloc` (tablier d'aile) et `mv_volet` reçoivent des rangées intermédiaires ; `mv_coffre` garnit le dos de la cloison. Standard : surpiqûres déjà absentes, puis boutons de porte, pédales, levier, porte-gobelets et moteur moins découpés pour rester à 52 000.
+- **Après.** Devant les optiques en xHigh : 66 cm² au pire angle (plusieurs centaines avant). Standard 52 000 triangles (GLB, limite tolérance comprise), 55 objets, 25 matières ; xHigh 161 415, 55, 25. Surfaces confondues : 517 et 881 cm², entre faces de même matière. `WHEELCLASH mv 0`, `veh_mur.py --check` OK.
+- **Tests** (rendu logiciel, `main` intégré). `etancheite_web.js` q1 et q3 × graines 4242, 1111, 7777 : six OK, 0,01 ‰ au pire. `mains_web`/`mains.gd`, `miroirs_web`/`miroirs.gd`, `pilote_web`/`pilote.gd`, `cockpit_fit`, `cockpit_match`, `enfoncement_web` et `enfoncement.tscn` q0 et q3, `crush_box` q0 et q3, `roof_crush`, `lots`, `echappement` web et gd, paquets web et DFV : OK.
+- **Limites.** La garniture du dos de cloison a été ajoutée après cette série : étanchéité à relancer.
