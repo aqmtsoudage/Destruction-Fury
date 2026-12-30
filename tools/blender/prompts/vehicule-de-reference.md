@@ -358,6 +358,9 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 | `mx` | Sans capot, l'objet `moteur` reste sans `tab` (il serait masqué) et `engar` donne le bloc rigide | moteur sous cabine |
 | `mx` | `mx_tour_de_porte` : avec des portières `lat`, le jeu ne découpe que la peinture ; les faces noires du tour de vitre (`btrim`) restaient en l'air porte arrachée. Matière « nom.portg » : elles partent avec la porte | tout véhicule à `lat` dont la tôle porte des faces non peintes dans le contour de porte |
 | `mx` | Combiné : un fond incliné ou une casquette basse cache les cadrans sans qu'aucun banc ne le voie ; contrôler par un rayon de l'œil vers le haut de chaque cadran | toute vue cockpit modelée |
+| `rr` (Duchesse) | `rr_sous_tole` : après la pose de la coque, du moteur et de l'intérieur, tout sommet qui a la tôle entre l'axe de la caisse et lui revient 6 mm dessous (bas de caisse : tir de côté) | pièces posées sur un profil calculé, qui ressortent au pied des montants, au becquet ou sous les optiques |
+| `rr` | Aucun banc ne voit une pièce interne qui dépasse : comparer, rayon par rayon et de tout autour, la première face vue avant et après sur les `.glb`, et regarder les fiches du menu | toute coque ou tout intérieur ajouté |
+| `rr` | `rr_fendre` : laque d'un seul tenant coupée au joint du hayon, et tôle noire cachée dessous repeinte (le jeu ne découpe que la peinture) | bandeau laqué qui reste en travers du coffre, hayon parti |
 
 ### Contrôles nouveaux
 
@@ -386,6 +389,18 @@ Venues de l'Effe-560 (`tw`), camion à capot et cabine courte :
 - **Facettes enfouies** (`tw_enfouies`) : n'enlever une facette que si ses coins et le milieu de ses bords sont couverts comme son centre. Avec le centre seul, un cerclage posé sur un panneau garde des dents.
 - **Garniture vue de dos** : porte arrachée, on voit l'envers de la garniture de montant. Sans seconde face, elle disparaît et la poignée flotte.
 - **Plaques en série** (faisceau de radiateur) : au moins 25 mm devant le fond, sinon le choc les fait passer au travers.
+
+Venues de l'Éclaireur (`tg`), SUV à sept places :
+
+- **Pieds de rétroviseur dans l'habitacle** (`tgi_caches`) : ils entraient de 4 à 10 cm (0,47 ‰ au banc). Pousser les sommets vers la peau ne suffit pas dans les baies de vitre : couper le pied au plan de la porte (`bisect_plane`).
+- **Habillage sous la tôle finie** (`tgi_caches`) : sièges, planche, garnitures et doublure du hayon qui passent devant la carrosserie sont rentrés par BVH, au minimum du voisinage.
+- **Lampes réunies par bloc** (`tgi_feux`) : un objet par groupe de lampes ; deux objets gagnés quand le moteur et la coque font dépasser 55.
+- **Commodo derrière la jante** : à 82 mm sous le moyeu, sinon le gant le traverse roues droites (`mains_web.js`, contact « levier »).
+- **Après `habitacle_ck.py`, réimporter** (`godot --headless --import`) : sinon `mains.gd` mesure l'ancien `hab_<id>.glb` et signale un écart avec le web.
+- **Face intérieure des joints** (`tgi_envers`) : copie retournée 2 mm derrière, débordant de 5 mm, pour qu'un regard en biais ne passe pas entre les deux. Débord gardé seulement là où une face le recouvre (`couvert`), sinon la silhouette grossit.
+- **Dos de la garniture noire en Godot** (`tgi_envers_vus`) : Godot ne dessine de dos que la peinture et les vitres ; des rayons tirés des places désignent les faces à doubler. Écarter de l'arbre le sol et `body_ref`, non exportés, qui masquent ces faces.
+- **Puits du combiné** (`tgi_planche`) : planche et bandeau reculés derrière la dalle côté conducteur, sinon ils cachent les instruments en vue cockpit.
+- **Coût d'une coque en Standard** : `tient` et `intv` font passer peinture et garniture noire en double face (`docs/index.html`, code commun) ; à mesurer avant et après, machine au repos.
 
 ## 10. Contrôles
 

@@ -59,7 +59,7 @@ Paramètres : « Compteur » sur Oui, puis « Essai de performance : Lancer », 
 
 1. voitures neuves ;
 2. « Tenue » : 45 s de mêlée abîmée avec un choc toutes les deux secondes et les réglages du joueur (limite d'images, résolution automatique), une valeur toutes les 5 s. C'est le chiffre à comparer à l'objectif de 30 ;
-3. coûts : un élément retiré à la fois, sans limite d'images et à résolution fixe, chaque mesure encadrée de deux références. Le gain s'affiche « ? » quand elles s'écartent de plus de 15 % ;
+3. coûts : un élément retiré à la fois, sans limite d'images et à résolution fixe, retiré puis remis quatre fois de suite (0,6 s à chaque fois) : un téléphone qui ralentit ralentit les deux côtés. Le gain s'affiche « ? » quand les quatre passages ne s'accordent pas ;
 4. repos de 12 s, écran vide, puis la référence une dernière fois. Si elle remonte, le téléphone avait ralenti sa puce ; si elle reste basse, la cause est dans le jeu.
 
 Les gains ne s'additionnent pas. Comparer deux versions sur le même appareil, débranché, même arène et même préréglage.
@@ -72,3 +72,20 @@ Relevé du 29 décembre 2026, iPhone 16, 8 voitures, 393 × 852 points : 44 imag
 - Version de loin des voitures : `lotQem` (fusion d'arêtes, écart de forme borné par `LOTC` : 3, 9, 24 et 60 mm) au lieu de `lotLod` (cases). Niveau choisi par `Lot.lvl` : écart toléré à l'écran `LOTPX`, selon « Voitures au loin ». La voiture suivie s'arrête à 3 mm. Une voiture passe d'environ 60 000 à 35 000, 20 000, puis 10 000 triangles. Habillage modelé posé sur la tôle (une peau de quelques millimètres, comme sur `u8`) : donner son épaisseur en mètres dans la fiche web (`pose:.003`), sinon la tôle perce l'habillage au loin.
 - Ne pas revenir aux cases pour les voitures proches : à moins de 12 m elles déchiraient bandes, numéros et logos, invisible à une résolution de 1 mais net à 2. Comparer toujours à la résolution 2.
 - `adapt` : si 30 images/s ne tiennent pas à la résolution la plus basse, `phK` passe à 1 (niveaux plus légers) puis 2 (moitié moins d'herbe), et revient à 0 au match suivant.
+- Herbe : zones de 12 m au lieu de 60 (`TZ`). Une zone entamée passe en entier par la carte graphique, touffes derrière la caméra comprises : 16 600 touffes calculées par image au Stade, 4 700 après, même pelouse.
+- Suspensions sous la caisse dessinées jusqu'à 20 m (`CORR`), 8 000 à 11 000 sommets par voiture.
+
+Relevé du 30 décembre 2026, même téléphone, 6 voitures, après ces règles (avant les bosses cuites) : tenue 30, 30, 19 puis 13 à 14 au Stade ; 30, 27, 25 puis 13 à 14 au Parking. Même scène, 14 images/s après effort et 39 à 42 après 12 s de repos : **le téléphone ralentit sa puce au bout de 10 à 15 s d'effort**, ce n'est pas une fuite. Il faut donc une marge nette au départ, pas 30 tout juste. Au Stade, sur 57 ms : 29 pour les 5 autres voitures, 8 pour les matières du sol, 7 en divisant les points par deux, 3,5 pour les ombres. Le frein était le calcul des sommets, pas le nombre de points.
+
+### Bosses cuites (web, tous appareils)
+
+Le creux d'un sommet (`chDisp`, trois fois avec la normale) ne dépend que de l'état de dégâts, qui ne change qu'au choc (`chApply`, compteur `chV`). Il était pourtant recalculé à chaque image pour chaque sommet de chaque voiture. `Lot.cuire` le calcule une fois, un point par sommet, dans une texture entière par voiture (`RGBA32UI`, 1 024 de large, deux moitiés : l'une affichée, l'autre en calcul), et les lots le relisent par `gl_VertexID` (`cuit`).
+
+- Un point : creux 3 × 24 bits à ± 2 m, pièce retirée, usure et pli, normale 2 × 16 bits. La valeur 0x80008000 veut dire « normale du modèle inchangée » : ne pas la remplacer par un test sur le creux ni normaliser avant de comparer, certains modèles ont des normales nulles (`jp`) qui doivent le rester.
+- Une voiture entière par image (`CUQ`), la voiture suivie d'abord. En plusieurs images, un habillage touché perce la caisse restée à l'ancienne forme.
+- `CUK` : contrôle au chargement (écriture, relecture par un sommet, comparaison). S'il échoue, le lot calcule lui-même (`CU_0`), même image. `?bosses=0` force ce repli.
+- Mémoire graphique perdue (page en arrière-plan) : tout est recuit au retour (`webglcontextrestored`).
+- Débris au sol et pièces encore hors lot calculent toujours en direct. Toute nouvelle formule de creux s'écrit dans `CH_GLSL` : cuisson, repli et pièces seules la partagent. Un nouveau genre de pièce s'ajoute dans `CU_B`, `CU_R` et `cuGe`.
+- Banc qui ne dessine pas entre les chocs : `LOTK.cuq = 1e9` avant de comparer deux images.
+
+Mesuré en rendu logiciel, sommets seuls (vue de 4 × 4 points), mêlée abîmée, xHigh téléphone, Stade : voitures 175 → 40 ms (22 en gris uni), image principale 230 → 85, herbe comprise ; ombres inchangées (66 à 78).

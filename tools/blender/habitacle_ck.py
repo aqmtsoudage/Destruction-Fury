@@ -74,6 +74,9 @@ FICHES = {
                     'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
     'rd': dict(volant=((.455, .400, 1.275), 64., .186), bras='x4', levier=((.490, .088, 1.066), (.479, .088, 1.172)), miroir=((.560, 0., 1.688), .16), noir=2.2, ciel=(1.60, 3.),
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'alu': 'ck_plastic', 'chrome': 'ck_chrome', 'ecran': 'ck_mark', 'ciel': 'ck_fabric', 'suit': 'ck_red'}),
+    # Titan : sélecteur à poignée de la console, volant à trois branches à la jante du kit
+    'mk': dict(volant=((.385, .388, 1.205), 66., .188), bras='x4', levier=((.440, .040, .880), (.400, .040, .985)), miroir=((.560, 0., 1.690), .13), glace='mirg', noir=2.2, ciel=(1.62, 3.),
+               mat={'seatm': 'ck_vinyl', 'dashm': 'ck_plastic', 'mkcuir': 'ck_leather', 'chrome': 'ck_alu', 'mkecran': 'ck_mark', 'helmet': 'ck_mark', 'ciel': 'ck_fabric', 'mirg': 'ck_mirror', 'suit': 'ck_red'}),
     # boîte à touches, sans levier : la pièce « levier » est la touche D de la console (moins de 2 mm de course)
     'sp': dict(volant=((.050, .375, .740), 68., .172), bras='car', levier=((.150, .034, .5215), (.150, .034, .5765)), miroir=((.140, 0., 1.085), .14), noir=2.2, ciel=(1.09, 3.),
                mat={'spcuir': 'ck_vinyl', 'sptissu': 'ck_fabric', 'alumsp': 'ck_alu', 'chrome': 'ck_mirror', 'pianosp': 'ck_plastic', 'spbleu': 'ck_stitch', 'spblanc': 'ck_mark',
@@ -84,6 +87,10 @@ FICHES = {
     'cp': dict(volant=((.315, .360, .830), 65., .176), bras='x4', levier=((.3842, 0., .5260), (.3470, 0., .6893)), miroir=((.372, 0., 1.176), .13), noir=2.2, ciel=(1.10, 1.6), meplat=(.1514, .0225, -40),
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'optnoir': 'ck_plastic', 'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'joncal': 'ck_alu', 'plate': 'ck_mark',
                     'cp_ciel': 'ck_fabric', 'tlrefl': 'ck_red', 'suit': 'ck_red'}),
+    # Éclaireur : sélecteur de boîte au volant, à droite (colonne=1 : le commodo bascule avec la main)
+    'tg': dict(volant=((.500, .385, .935), 67., .1850), bras='car', levier=((0.575, 0.345, 0.903), (0.5741, 0.197, 0.925)), colonne=1, miroir=((.470, 0., 1.455), .12), noir=2.2, ciel=(1.40, 3.), curseur=1,
+               mat={'dashm': 'ck_vinyl', 'cuirtg': 'ck_leather', 'tg_tissu': 'ck_fabric', 'tg_ciel': 'ck_fabric', 'tg_vinyle': 'ck_plastic', 'noirlaq': 'ck_plastic', 'chrome': 'ck_chrome',
+                    'plate': 'ck_mark', 'suit': 'ck_red'}),
     # fourgon au volant presque horizontal (36° sur l'horizontale) : les lois de bras du jeu ne le suivent pas si bas, le volant de la vue cockpit est donc redressé comme celui des 4x4
     'u3': dict(volant=((1.505, .435, 1.260), 36., .195), bras='x4', levier=((1.450, .040, .606), (1.330, .075, 1.010)), miroir=((1.545, 0., 1.752), .16), noir=2.2, ciel=(1.62, 1.6),
                mat={'u3skai': 'ck_vinyl', 'u3noir': 'ck_plastic', 'u3tissu': 'ck_fabric', 'u3ciel': 'ck_fabric', 'plate': 'ck_mark', 'chrome': 'ck_chrome', 'u3rouge': 'ck_red'}),
@@ -114,6 +121,10 @@ FICHES = {
     'tw': dict(volant=((1.150, .451, 1.745), 62., .205), bras='truck', roue='truck', levier=((1.247, .406, 1.693), (1.200, .194, 1.770)), colonne=1, miroir=((1.085, 0., 2.165), .15), noir=2.2, ciel=(2.20, 2.4),
                mat={'dashm': 'ck_vinyl', 'grisc': 'ck_vinyl', 'seatm': 'ck_vinyl', 'twtissu': 'ck_fabric', 'twtapis': 'ck_plastic', 'twargent': 'ck_alu', 'chromtw': 'ck_chrome', 'plate': 'ck_mark',
                     'twbrillant': 'ck_plastic', 'twecran': 'ck_mark', 'twaiguille': 'ck_needle', 'twrouge': 'ck_red', 'twjaune': 'ck_mark', 'twmiroir': 'ck_mirror', 'trim': 'ck_plastic', 'dark': 'ck_plastic', 'suit': 'ck_red'}),
+    # Duchesse : jante claire à bande extérieure du modèle gardée (clé jante) ; sélecteur court sur la console
+    'rr': dict(volant=((.450, .430, 1.100), 68., .180), bras='x4', levier=((.452, .030, .750), (.452, .030, .852)), miroir=((.365, 0., 1.640), .14), noir=2.2, rug={'rr_ecran': .9}, ciel=(1.60, 2.5), jante=1,
+               mat={'rr_cuir': 'ck_leather', 'rr_ebene': 'ck_vinyl', 'rr_bois': 'ck_plastic', 'rr_ciel': 'ck_fabric', 'rr_ecran': 'ck_plastic', 'pianob': 'ck_plastic',
+                    'chromes': 'ck_chrome', 'plate': 'ck_mark', 'tail': 'ck_red', 'suit': 'ck_red'}),
 }
 
 
