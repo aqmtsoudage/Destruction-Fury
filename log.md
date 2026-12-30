@@ -8212,3 +8212,11 @@ Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de b11568af. P
 - `rr_habitacle` : en xHigh, une feuille d'envers facette par facette des cadres de vitre, tournée vers l'habitacle (1 480 triangles). La passe complète de b11568af avait un écart (hayon, q3, graine 7777 : 0,06 ‰ pour 0,05) : un jour sous le pavillon, à la vitre arrière.
 Tests : séquence neuf, capot, hayon rejouée en q3 graine 7777 : 0,05 ‰, OK. xHigh 134 085 triangles, WHEELCLASH 0. Standard inchangé.
 Non fait : passe complète à rejouer.
+
+## 29 décembre 2026 — Duchesse (rr) · Cadres de vitre, les deux qualités
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 4c801f71. Portée : web et Godot, `rr` seul.
+- La passe complète de 4c801f71 donnait un écart en Standard (voiture neuve, graine 7777 : 0,07 ‰ pour 0,05), non répétable d'un lancement à l'autre (0,03 à 0,07) alors que le paquet n'avait pas changé : des rayons sortaient au ras du joint entre cadre et vitre.
+- `rr_habitacle` : l'ancienne copie d'envers réduite des cadres est remplacée par une feuille facette par facette, tournée vers l'habitacle et débordant de 1,5 mm (Standard au-dessus de 1,22 m, xHigh au-dessus de 1,185 m).
+- Pour rester sous 52 000 triangles en Standard : jante du volant à 17 pas au lieu de 20, ciel et envers de porte réduits plus fort (angle 25° et 30°).
+Tests : voiture neuve, graine 7777, q1, six lancements : 0,04 ‰. Standard 51 864 triangles (1 864 sur la tolérance de 2 000), xHigh 133 105, WHEELCLASH 0.
+Non fait : passe complète d'étanchéité en cours ; autres bancs à rejouer sur ce paquet.

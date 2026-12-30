@@ -15439,8 +15439,8 @@ def rr_doublure(S,m,X):
     def dans_porte(c):return abs(c.y)>.55 and c.z<1.79 and (rr_dans(RR_PAV_POLY,c.x,c.z) or rr_dans(RR_PAR_POLY,c.x,c.z))
     def gate(c,n):return c.x<RR_GATE[0] and abs(c.y)<float(np.interp(c.z,[p[0] for p in RR_GATE[1:]],[p[1] for p in RR_GATE[1:]]))
     haut=lambda c,n,mi:mi!=1 and c.z>1.185 and c.x<1.17 and c.x>-2.36 and not(mi==0 and c.x>1.0)
-    rr_copie(S,'coque',q['CI'],lambda c,n,mi:haut(c,n,mi) and not dans_porte(c) and not gate(c,n),.022,.0001,(2.,22.))
-    rr_copie(S,'porte',q['NO'],lambda c,n,mi:haut(c,n,mi) and dans_porte(c),.014,.0001,(2.,16.))
+    rr_copie(S,'coque',q['CI'],lambda c,n,mi:haut(c,n,mi) and not dans_porte(c) and not gate(c,n),.022,.0001,(2.,25.))
+    rr_copie(S,'porte',q['NO'],lambda c,n,mi:haut(c,n,mi) and dans_porte(c),.014,.0001,(2.,30.))
     bas=lambda c,n,mi:mi!=1 and .255<c.z<=1.232 and abs(c.y)>.62 and -2.36<c.x<1.0 and not rr_arche(c.x)>c.z+.02 and not gate(c,n)      # flancs sous la ceinture : derrière les garnitures
     rr_copie(S,'coque',q['NO'],lambda c,n,mi:bas(c,n,mi) and not dans_porte(c),.055,.012,(3.,18.))
     rr_copie(S,'porte',q['NO'],lambda c,n,mi:bas(c,n,mi) and dans_porte(c),.034,.010,(3.,8.))
@@ -15617,7 +15617,7 @@ def rr_volant(S,m,X):
     """volant L460 : jante gainée de cuir clair à bande extérieure ébène, moyeu rectangulaire sans emblème, deux branches à pavés noirs, étrier chromé en bas ; colonne et deux commodos"""
     I=rr_int_mats();EB,CU,PN,CH,BL=[I[k] for k in('EB','CU','PN','CH','BL')];N='stw';n=lambda a,b:b if X else a
     c=np.array((RR_VOL[0],RR_VOL[1],RR_VOL[2]));t=math.radians(68.);up=np.array((math.cos(t),0,math.sin(t)));nr=np.array((-math.sin(t),0,math.cos(t)));lc=lambda a,b,h:tuple(c+np.array((0.,a,0.))+up*b+nr*h);R0=.180
-    k=n(6,14);q_=n(20,56);R=[[lc((R0+.0165*math.cos(w))*math.cos(q),(R0+.0165*math.cos(w))*math.sin(q),.0165*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)] for q in np.linspace(0,math.tau,q_+1)];crisp(loft_rings(N,R,CU,False),70)
+    k=n(6,14);q_=n(17,56);R=[[lc((R0+.0165*math.cos(w))*math.cos(q),(R0+.0165*math.cos(w))*math.sin(q),.0165*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)] for q in np.linspace(0,math.tau,q_+1)];crisp(loft_rings(N,R,CU,False),70)
     crisp(loft_rings(N,[[lc((R0+.0185+.0045*math.cos(w))*math.cos(q),(R0+.0185+.0045*math.cos(w))*math.sin(q),.0045*math.sin(w)) for w in np.linspace(0,math.tau,n(3,8),endpoint=False)] for q in np.linspace(0,math.tau,q_+1)],EB,False),70)
     H=[tuple(p) for p in ml_fil([(-.072,-.058,.030),(.072,-.058,.030),(.078,.052,.022),(-.078,.052,.022)],n(1.2,.4))]
     g1_relief(N,CU,[H],lc,-.030,.020,n(.006,.009))
@@ -15748,15 +15748,19 @@ def rr_habitacle(S,m):
     X=XQX and XQS>0;mm_(m);S['rrK']=RrPeau(S['body'])
     rr_coque(S,m,X);rr_doublure(S,m,X);rr_capot_dessous(S,m,X);rr_moteur(S,m,X);rr_baie(S,m,X);rr_porte_tags(S)
     pg=next((i for i,x in enumerate(S['body'].data.materials) if x.name.endswith('.portg')),None)      # envers des tours de vitre : une feuille à 1,5 mm sous le cadre noir, sans quoi un jour reste au ras du verre
-    if pg is not None:rr_copie(S,'porte',rr_mats()['NO'],lambda c,n,mi:mi==pg and c.z>1.185,.0016,.0016,(2.,16.))
-    if pg is not None and XQX:      # xHigh : envers facette par facette, tourné vers l'habitacle (la copie ci-dessus laisse un jour où le cadre a deux sens)
+    if pg is not None:      # facette par facette : chaque face du cadre qui tourne le dos à l'habitacle a son envers (une copie réduite laissait un jour)
         me=S['body'].data;V=[];F=[]
         for f in me.polygons:
-            if f.material_index!=pg or f.center.z<=1.185:continue
-            q=[me.vertices[i].co.copy() for i in f.vertices];d=Vector((0.,-f.center.y,1.2-f.center.z)).normalized()
-            if f.normal.dot(d)<0:q.reverse()
-            F.append(tuple(range(len(V),len(V)+len(q))));V+=[v+d*.0016 for v in q]
-        mesh_from('porte',np.array(V),F,[rr_mats()['NO']],[0]*len(F),False);print('envers des cadres',sum(len(f)-2 for f in F))
+            if f.material_index!=pg or f.center.z<=(1.185 if XQX else 1.22):continue      # Standard : rien sous 1,22, plafond de triangles
+            d=Vector((0.,-f.center.y,1.2-f.center.z)).normalized()
+            if f.normal.dot(d)>=0:continue
+            q=[me.vertices[i].co+d*.0016+(me.vertices[i].co-f.center).normalized()*.0015 for i in f.vertices][::-1];F.append(tuple(range(len(V),len(V)+len(q))));V+=q      # déborde de 1,5 mm : des rayons filaient au ras du joint
+        o=mesh_from('porte',np.array(V),F,[rr_mats()['NO']],[0]*len(F),False)
+        if not XQX:      # Standard : facettes presque planes réunies, bords gardés
+            bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=1e-5)
+            bmesh.ops.dissolve_limit(bm,angle_limit=math.radians(8.),verts=[v for v in bm.verts if all(len(e.link_faces)==2 for e in v.link_edges)],edges=[e for e in bm.edges if len(e.link_faces)==2]);bmesh.ops.triangulate(bm,faces=bm.faces[:])
+            bm.to_mesh(o.data);bm.free()
+        print('envers des cadres',sum(len(f.vertices)-2 for f in o.data.polygons))
     X=XQX and XQS>0
     for f in(rr_planche,rr_volant,rr_console,rr_sieges,rr_portes,rr_divers):f(S,m,X)
     rr_pilote(S,m)
