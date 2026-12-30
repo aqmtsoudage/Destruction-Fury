@@ -202,6 +202,9 @@ func dirty() -> void:
 
 ## Place chaque coin : à chaque image, seulement de près. still : dernière fois avant le sommeil de l'épave (Car._sleep).
 func update(still := false) -> void:
+	if car.wreck and car.wreck.shown():
+		visible = false                    # épave allégée (CarWreck)
+		return
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() and not still else null
 	var near := cam == null or cam.global_position.distance_squared_to(global_position) < pow(24.0 if Quality.level() == 0 else FAR, 2.0)
 	visible = near
@@ -369,10 +372,13 @@ class Geo:
 
 
 ## Dessous de tôle (haut du passage de roue) au-dessus de chaque point (x, z) : hauteur, ou 0 si rien.
+## Compte la garniture noire déformable et les tôles fixes peintes (coque sous la voûte).
 static func _arch_top(car_: Car, q: Array[Vector2], y0: float) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(q.size())
-	for mi: MeshInstance3D in car_.model.find_children("def__btrim__*", "MeshInstance3D", true, false):
+	var sheets := car_.model.find_children("def__btrim__*", "MeshInstance3D", true, false)
+	sheets.append_array(car_.model.find_children("static__*__paint__*", "MeshInstance3D", true, false))
+	for mi: MeshInstance3D in sheets:
 		var arr := mi.mesh.surface_get_arrays(0)
 		var P: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var I: PackedInt32Array = arr[Mesh.ARRAY_INDEX]

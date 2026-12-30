@@ -104,6 +104,7 @@ func _ready() -> void:
 	var near := _leaf_mat(leaves, shade, NEAR[_ql], false)
 	_water = _mat(preload("res://shaders/bois_eau.gdshader"), shade)
 	_water.set_shader_parameter("lq", _ql == 0)
+	Tribune.eau(_water)
 	_falls = _mat(preload("res://shaders/bois_chute.gdshader"), shade)
 	_build(mats, near)
 	_build_canopy(shade)
