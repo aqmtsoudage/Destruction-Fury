@@ -2538,17 +2538,115 @@ if(A11)BOD.tick=dt=>{if(!dt)return;const S=BOD.s,U=BOD.U,run=['play','count','sp
  S.casT-=dt;{const dx=BO.FL[0]-cx,dz=BO.FL[1]-cz,l=Math.hypot(dx,dz),f=_v1.set(0,0,-1).applyQuaternion(camera.quaternion),see=(f.x*dx+f.z*dz)/l>.8&&l<150&&cz>20&&cx>-60;S.see=see?(S.see||0)+dt:0;if(S.see>.5&&S.casT<=0){S.casT=55;S.cas=1;boSnd('falls')}S.cas=Math.max(0,S.cas-dt*.11);U.uFv.value+=(smooth(0,.6,S.cas)-U.uFv.value)*(1-Math.exp(-dt*1.4))}
  boAmb(dt,gl)};
 /*>BOISD*/
+const AKPOWDER=`
+// Neige projetée sur les côtés. Estimation du volume déplacé dans un voisinage
+// de 64 cm. Le bourrelet s'efface en même temps que le sillon dont il provient.
+vec4 snow_banks(vec2 p) {
+	vec2 e = vec2(0.32, 0.0);
+	return vec4(rut(p + e), rut(p - e), rut(p + e.yx), rut(p - e.yx));
+}
+// Recherche du premier relief au-dessus du sol. Sous le plan, la parallaxe
+// habituelle continue de lire le profil en U, largeur de pneu comprise.
+vec2 snow_edge(vec2 p, vec2 ray, float detail, out float rim) {
+	rim = 0.0;
+	vec4 banks = snow_banks(p);
+	if (dot(banks, vec4(1.0)) < 0.001) return p;
+	float lump = vn2(p * 4.6 + 37.0);
+	float crumb = vn2(p * 13.0 + 51.0);
+	float clump = max(0.0, 0.14 + 0.74 * lump + 0.37 * (crumb - 0.5)) * detail;
+	vec2 inward = vec2(banks.x - banks.y, banks.z - banks.w);
+	float amount = length(inward);
+	float taper = smoothstep(0.0, 0.095 + 0.035 * (1.0 - lump), amount);
+	inward /= max(0.009, amount);
+	vec2 base = p + inward * ((lump - 0.5) * 0.11 + (crumb - 0.5) * 0.055) * detail * taper;
+	// Un seul voisin par couche dans la direction du sillon.
+	vec2 toward = inward * (0.22 + 0.17 * lump);
+	float top = 0.125;
+	float gap = top;
+	for (int i = 1; i <= 5; i++) {
+		float h = 0.025 * float(5 - i);
+		vec2 q = base - ray * h;
+		float d = rut(q);
+		float supply = max(0.0, rut(q + toward) - d);
+		float delta = h - min(0.12, supply * clump * taper) * (1.0 - smoothstep(0.0, 0.058, d));
+		if (delta <= 0.0) {
+			rim = mix(top, h, gap / max(gap - delta, 0.00001));
+			break;
+		}
+		top = h;
+		gap = delta;
+	}
+	return base - ray * rim;
+}
+// Pente du bourrelet en coordonnées du sol, bornée à la silhouette.
+vec2 snow_slope(vec2 dx, vec2 dy, float h) {
+	float det = dx.x * dy.y - dx.y * dy.x;
+	vec2 g = (vec2(dy.y, -dy.x) * dFdx(h) + vec2(-dx.y, dx.x) * dFdy(h)) * sign(det);
+	return g / max(max(abs(det), 0.0000001), length(g) * 0.85);
+}
+// Diffusion approchée. Les parois cachent le bas du ciel. La lumière
+// traversant une lèvre de poudre ressort plus froide du côté opposé.
+vec3 snow_light(vec3 up, vec3 eye, vec3 moon, float dusk, float depth, float rim, float wall, float shade) {
+	vec3 key = mix(moon, normalize(vec3(-0.8, 0.22, -0.6)), dusk);
+	float hollow = smoothstep(0.0, 0.14, depth);
+	float visibility = clamp(1.0 - 0.46 * hollow - 0.19 * wall - 0.36 * shade, 0.09, 1.0);
+	vec3 sky = vec3(visibility) / (vec3(1.0) - vec3(0.49, 0.67, 0.86) * (1.0 - visibility));
+	float light = dot(up, key);
+	float wrap = smoothstep(-0.45, 0.68, light);
+	float forward = pow(max(0.0, dot(-eye, key)), 4.0);
+	float thin = smoothstep(0.0, 0.064, rim);
+	vec3 cold = vec3(0.62, 0.76, 1.04);
+	vec3 warm = mix(vec3(1.1, 1.16, 1.28), vec3(1.66, 1.32, 1.01), dusk);
+	vec3 direct = mix(cold, warm, wrap * visibility);
+	return sky * (direct * (0.94 + 0.28 * forward) + thin * (0.11 + 0.52 * wrap + 0.36 * forward) * warm);
+}
+// Microfacettes immobiles. Le reflet change avec le demi-vecteur lumière/œil.
+// La taille projetée limite les scintillements au loin.
+float snow_flash(vec2 p, vec3 eye, vec3 key, float px) {
+	vec2 g = p * 17.0;
+	vec2 cell = floor(g);
+	float h = akCrystalHash(cell);
+	if (h < 0.25) return 0.0;
+	vec2 rnd = vec2(akCrystalHash(cell + 3.1), akCrystalHash(cell + 8.7)) - 0.5;
+	vec2 f = fract(g) - 0.5 - rnd * 0.5;
+	float width = clamp(px * 15.0, 0.085, 0.25);
+	float dot_k = max(0.0, 1.0 - dot(f, f) / (width * width));
+	vec3 facet = normalize(vec3(rnd.x, 0.54, rnd.y));
+	float angle = max(0.0, dot(facet, normalize(eye + key)));
+	return dot_k * smoothstep(0.921, 0.997, angle) * (1.0 - smoothstep(0.017, 0.045, px));
+}
+// Neige vierge ondulée à deux échelles. Les mottes sont plus franches
+// au contact des roues et disparaissent sous le pixel.
+vec3 snow_powder(vec2 p, float px, float wall, float rim, float depth) {
+	float k = 1.0 - smoothstep(0.0, 0.075, depth);
+	vec3 m = vn2d(p * vec2(0.71, 1.13) + 60.0);
+	vec3 b = vn2d(p * vec2(2.4, 3.8) + m.x * 0.55);
+	vec2 slope = m.yz * vec2(0.094, 0.15) + b.yz * vec2(0.048, 0.076);
+	float fine = 1.0 - smoothstep(0.017, 0.05, px);
+	if (fine > 0.0) {
+		float rough = clamp(0.64 * wall + 10.0 * rim, 0.0, 1.0);
+		slope += vn2d(p * 14.0 + 2.0).yz * (0.051 + rough * 0.48) * fine;
+	}
+	float dust = 0.0;
+	if (px < 0.023) {
+		dust = (akCrystalHash(floor(p * 68.0)) - 0.5) * (1.0 - smoothstep(0.008, 0.023, px));
+	}
+	return vec3(slope * k * (1.0 - smoothstep(0.08, 0.28, px)), dust);
+}
+`;
 function akGround(sh){const W2=renderer.capabilities.isWebGL2,TG=(t)=>W2?`textureGrad(${t},dUv,gdx,gdy)`:`texture2D(${t},dUv)`;Object.assign(sh.uniforms,AKU,{tDep:{value:dTex},tDlo:{value:dLo},uGO:{value:new THREE.Vector2(OX,OZ)},uGS:{value:new THREE.Vector2(CW,CH)},uRS:{value:W2?[0,6,10,16][QL]:0},uCr:{value:QL>1&&!MOB?1:0},uKey:AKU.uMoon},SABU());
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.,gFoot=0.;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\nfloat akCrystalHash(vec2 cell){vec3 q=fract(cell.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n'+AKN+AUR+AKUN+'\n'+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+SABF+(MACT?'#define GMAC\n'+SABM:''):''))
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.,gFoot=0.,gRim=0.,gShade=0.;vec2 gSlope;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\nfloat akCrystalHash(vec2 cell){vec3 q=fract(cell.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n'+AKN+AUR+AKUN+AKPOWDER+'\n'+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+SABF+(MACT?'#define GMAC\n'+SABM:''):''))
   .replace('#include <bumpmap_pars_fragment>',THREE.ShaderChunk.bumpmap_pars_fragment.replace(/bumpMap, vUv/g,'bumpMap, dUv'))
   .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 /* dug tracks: untouched snow (coarse map at 0) reads no depth; else short parallax (Standard and above), then the slope of the hollow */
 {vec2 p0=vWP.xz,ddx=dFdx(p0),ddy=dFdy(p0);gdx=vec2(ddx.x/uGS.x,-ddx.y/uGS.y);gdy=vec2(ddy.x/uGS.x,-ddy.y/uGS.y);dP=p0;gFoot=max(length(ddx),length(ddy))*58.;
-if(texture2D(tDlo,(p0+uGO)/uGS).r>0.){gRd=rut(dP);vec3 cv=vWP-cameraPosition;float dc=length(cv);
-if(uRS>.5&&gRd>.002&&dc<26.){vec3 v=cv/dc;vec2 off=v.xz/max(-v.y,.07)*(1.-smoothstep(18.,26.,dc))*smoothstep(.8,.96,normalize(vWN).y);float dl=.16/uRS,l=0.,pl=0.,pd=gRd,dd=gRd;for(int i=0;i<20;i++){if(float(i)>=uRS)break;l+=dl;dd=rut(p0+off*l);if(l>=dd)break;pl=l;pd=dd;}float a=pd-pl,b=l-dd;dP=p0+off*mix(pl,l,clamp(a/max(a+b,.00001),0.,1.));gRd=rut(dP);}
+if(texture2D(tDlo,(p0+uGO)/uGS).r>0.){vec3 cv=vWP-cameraPosition;float dc=length(cv);
+if(uCr>.5&&uRS>.5&&dc<19.){vec2 ray=cv.xz/max(-cv.y,.34*dc)*smoothstep(.8,.96,vWN.y);dP=snow_edge(dP,ray,1.-smoothstep(10.,19.,dc),gRim);}
+vec2 start=dP;gRd=rut(dP);
+if(gRim<=0.&&uRS>.5&&gRd>.002&&dc<26.){vec3 v=cv/dc;vec2 off=v.xz/max(-v.y,.07)*(1.-smoothstep(18.,26.,dc))*smoothstep(.8,.96,normalize(vWN).y);float dl=.16/uRS,l=0.,pl=0.,pd=gRd,dd=gRd;for(int i=0;i<20;i++){if(float(i)>=uRS)break;l+=dl;dd=rut(start+off*l);if(l>=dd)break;pl=l;pd=dd;}float a=pd-pl,b=l-dd;dP=start+off*mix(pl,l,clamp(a/max(a+b,.00001),0.,1.));gRd=rut(dP);}
 gRg=vec2(rut(dP+vec2(.1875,0.))-rut(dP-vec2(.1875,0.)),rut(dP+vec2(0.,.1875))-rut(dP-vec2(0.,.1875)))/.375;}
-dUv=vec2((dP.x+uGO.x)/uGS.x,1.-(dP.y+uGO.y)/uGS.y);}`)
+gSlope=snow_slope(ddx,ddy,gRim);dUv=vec2((dP.x+uGO.x)/uGS.x,1.-(dP.y+uGO.y)/uGS.y);}`)
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 tn=gRg*(uRS>.5?1.5:2.2)-gCg;'+(PBR.A?'tn+=gSn;':'')+'normal=normalize(normal+(viewMatrix*vec4(tn.x,0.,tn.y,0.)).xyz);}')
   .replace('#include <map_fragment>',`vec4 texelColor=${TG('map')};texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;
 {vec3 c=diffuseColor.rgb;vec4 rt=${TG('roughnessMap')};vec2 p=dP;float fk=0.;if(uFresh>0.)fk=smoothstep(0.,1.,uFresh*1.6-.6*vn2(p*.07+5.));float ice=rt.g*(1.-.72*fk),steep=1.-normalize(vWN).y,rock=smoothstep(.42,.62,steep+(vn2(p*.9+vWP.y*.7)-.5)*.22);ice*=1.-rock;
@@ -2562,13 +2660,23 @@ if(ks>.01){vec4 sb=sable(p,ks,wx,wy);gSn=sb.xy*.85;grain=g2=clamp(.5+sb.z*1.1,0.
 #endif
 {g2=vn2(p*21.+5.);grain=vn2(p*6.3)*.55+g2*.45;c*=mix(1.,.88+.24*grain,near*(1.-ice)*.8);}`+(MOB&&PBR.A?''/* macro.webp gives it */:'c*=mix(1.,.93+.14*vn2(p*1.1+9.),1.-ice);')+`
 /* wind crust (High and above, computers): long drifts and sharp ridges lying along the west wind; the slope goes to the normal, so the Moon and the twilight each light their own side. Each octave fades before it passes under the pixel; fresh snow and the tracks smooth it */
-float crk=0.;if(uCr>.5){float ck=(1.-ice)*(1.-rock)*(1.-.7*fk)*(1.-smoothstep(0.,.015,gRd));if(ck>.01){/* in patches, and the ridges wander */ck*=.35+.65*smoothstep(.3,.7,vn2(p*.045+21.));vec3 wv=vn2d(p*.05+13.);vec2 q=vec2(p.x+.17*p.y,p.y-.17*p.x+(wv.x-.5)*3.);float fz=max(abs(wx.y-.17*wx.x),abs(wy.y-.17*wy.x)),ka=ck*(1.-smoothstep(.1,.28,fz*.8)),kn=1.-smoothstep(.1,.28,fz*2.7),kb=ck*kn;
+float crk=0.;if(uCr>.5){float ck=smoothstep(10.,19.,dist)*(1.-ice)*(1.-rock)*(1.-.7*fk)*(1.-smoothstep(0.,.015,gRd));if(ck>.01){/* in patches, and the ridges wander */ck*=.35+.65*smoothstep(.3,.7,vn2(p*.045+21.));vec3 wv=vn2d(p*.05+13.);vec2 q=vec2(p.x+.17*p.y,p.y-.17*p.x+(wv.x-.5)*3.);float fz=max(abs(wx.y-.17*wx.x),abs(wy.y-.17*wy.x)),ka=ck*(1.-smoothstep(.1,.28,fz*.8)),kn=1.-smoothstep(.1,.28,fz*2.7),kb=ck*kn;
 if(ka>.004){vec3 a=vn2d(q*vec2(.19,.8)+3.);float ra=1.-abs(2.*a.x-1.),sa=a.x>.5?-2.:2.,h=ra*ra*ka;vec2 g=a.yz*vec2(.19,.8)*sa*2.*ra*ka*.15;
 if(kb>.004){vec3 b=vn2d(q*vec2(.47,2.7)+7.);float rb=1.-abs(2.*b.x-1.);h=h*mix(1.,.65,kn)+rb*.35*kb;g+=b.yz*vec2(.47,2.7)*(b.x>.5?-2.:2.)*kb*.04;}
 gCg=vec2(g.x-.17*g.y,.17*g.x+g.y)+g.y*wv.yz*.15;crk=h;c*=1.+(h-.3*ka)*.12;}}}
 c*=mix(vec3(1.),vec3(.5,.62,.9),rt.b*.85*(1.-.55*fk));c=mix(c,vec3(.77,.81,.89),fk*.62);
 /* a slight cool tint for snow; ice and rock keep their own colours */
 c*=mix(vec3(1.),vec3(.97,1.,1.06),(1.-ice)*(1.-rock)*.55);
+/* The broad slope carries the light independently of the snow scan. */
+gShade=rt.b;
+float snowMask=(1.-ice)*(1.-rock);
+if(uCr>.5&&snowMask>.01){
+ float edge=smoothstep(.04,.4,length(gRg)),dusk=smoothstep(.12,.26,uSkLo.x);
+ vec3 slopes=snow_powder(vWP.xz,gFoot/58.,edge,gRim,gRd);gCg=gCg*.32+(slopes.xy+gSlope)*snowMask;
+ vec2 tilt=gRg*1.6-gCg;vec3 up=normalize(vWN+vec3(tilt.x,0.,tilt.y));
+ c=mix(c,vec3(.94,.96,1.),.42*dusk*snowMask*(1.-rt.b));
+ c*=mix(vec3(1.),snow_light(up,normalize(cameraPosition-vWP),normalize(uMoon),dusk,gRd,gRim,edge,rt.b)*(1.+.21*slopes.z),snowMask);
+}
 /* track: packed snow at the bottom (denser, bluish), banks in the shade of the sky */
 c*=mix(vec3(1.),vec3(.72,.81,.96),smoothstep(0.,.02,gRd)*(.5+.5*smoothstep(.02,.1,gRd)));c*=1.-.32*smoothstep(.04,.4,length(gRg));
 if(rock>.001){float st=vn2(vec2(vWP.y*1.3+vn2(p*.11)*3.,dot(p,vec2(.06,.035))));vec3 rk=mix(vec3(.29,.275,.314),vec3(.408,.376,.392),st)*(.82+.26*vn2(p*.8+vWP.y*.6));rk=mix(rk,vec3(.3,.47,.62),(1.-smoothstep(-15.,-4.,vWP.y))*(.35+.5*vn2(vec2(dot(p,vec2(.7,.4)),vWP.y*.12))));c=mix(c,akSL(rk)/.32,rock);}
@@ -2578,6 +2686,11 @@ gCd=akLS(c);diffuseColor.rgb=c*.32;gIce=ice;gRock=rock;gGrain=grain;gRf=mix(rt.r
 {vec3 nw=inverseTransformDirection(normal,viewMatrix),vw=normalize(cameraPosition-vWP),md=normalize(uMoon),rw=reflect(-vw,nw),em=vec3(0.);vec2 p=dP;float fr=pow(1.-clamp(dot(nw,vw),0.,1.),4.),dist=length(vViewPosition),lb=max(dot(rw,md),0.);
 if(gIce>.02){vec3 sk=mix(uSkLo,uSkHi,smoothstep(0.,.6,rw.y));if(uQ>.5&&uAk>0.)sk+=akAur(normalize(vec3(rw.x,abs(rw.y)+.02,rw.z)),uT)*uAk*.8;em+=(sk*(.05+.75*fr)+vec3(.055,.065,.13)+uMoonC*(pow(lb,380.)*1.1+pow(lb,40.)*.1))*gIce;}
 float sn=(1.-gIce)*(1.-gRock);em+=uMoonC*pow(lb,14.)*.08*sn*(.5+gGrain);
+if(uCr>.5&&sn>.05&&gFoot<2.61){
+ float dusk=smoothstep(.12,.26,uSkLo.x);vec3 key=mix(md,normalize(vec3(-.8,.22,-.6)),dusk);
+ float flash=snow_flash(vWP.xz,vw,key,gFoot/58.);
+ em+=mix(uMoonC,vec3(1.,.92,.79),dusk)*flash*2.4*sn*(1.-.85*smoothstep(0.,.09,gRd))*(1.-gShade);
+}
 if(uQ>.5&&sn>.05&&dist<34.&&gFoot<1.5){vec2 pg=vWP.xz,cell=floor(pg*58.);if(akCrystalHash(cell)>.93){vec3 fn=normalize(vec3(akCrystalHash(cell+3.1)-.5,.45,akCrystalHash(cell+8.7)-.5));em+=uMoonC*pow(max(dot(reflect(-vw,fn),md),0.),64.)*2.4*sn*(1.-smoothstep(.75,1.5,gFoot))*(1.-smoothstep(16.,34.,dist))*step(.5,max(dot(nw,md),0.)+.5);}}
 if(uPoolK>0.){float pl=0.;for(int i=0;i<6;i++){float t=1.-smoothstep(0.,uPools[i].z,length(p-uPools[i].xy));pl+=t*t*uPools[i].w;}em+=gCd*vec3(.97,.98,1.)*min(pl,1.25)*.3*uPoolK;}
 totalEmissiveRadiance+=akUn(min(em,vec3(.95)));}`)}
