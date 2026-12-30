@@ -16639,6 +16639,11 @@ def gt_doublures(S,m,X):
         w=yl(x)-.016;e=(.006,.022,.022,.022,.010)
         R.append([(x,y,T(x,y,d,.60,.90)) for y,d in zip((0.,min(.22,w*.4),min(.42,w*.75),w-.04,w),(.022 if -2.2<x<-1.68 else .007,.022 if -2.2<x<-1.68 else .007,.022 if -2.2<x<-1.68 else .007,.018 if -2.2<x<-1.68 else .007,.007))])
     g1_lame('volet',R,PA,(-1.9,0.,-1.),lisse=True,ang=30)
+    for x0 in(-2.07,-1.96):      # platines boulonnées de l'aileron, sous la peau : par elles il suit le couvercle
+        for sd in(1,-1):
+            P=[(x0+u*.03,sd*.42+v*.03) for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]
+            V=[(x,y,T(x,y,d,.80,1.20)) for d in(.012,.004) for x,y in P];o=mesh_from('spoiler',V,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],[PA],None,False)
+            g1_sens(o,lambda p,q,c=Vector((x0,sd*.42,T(x0,sd*.42,.008,.80,1.20))):q.dot(p-c))
     yh=lambda x:float(np.interp(x,[p[0] for p in GT_CAPOT],[p[1] for p in GT_CAPOT]))
     xc=lambda y:float(np.interp(y,[p[1] for p in GT_HCR],[p[0] for p in GT_HCR]))+.016
     xn=lambda y:float(np.interp(y,[0.,.22,.44,.53,.60],[2.150,2.135,2.110,2.02,1.90]))
@@ -16806,8 +16811,8 @@ def gt_planche(S,m,X):
     # casquette du combiné : voûte au-dessus des cadrans
     yc=.370;a=np.linspace(0,math.pi,n(6,17))
     R=[[(x,yc+w*math.cos(t),zb+h*math.sin(t)**.55) for t in a] for x,w,h,zb in((.560,.175,.070,.940),(.505,.182,.098,.932),(.450,.185,.112,.917),(.436,.178,.104,.917))]
-    R.append([(.443,yc+.166*math.cos(t),.920+.090*math.sin(t)**.55) for t in a]);o=loft_rings(N,R,NO,False);g1_sens(o,lambda p,q:q.dot(p-Vector((p.x,yc,.942))));crisp(o,50)
-    o=loft_rings(N,[[(x,yc+.166*math.cos(t),.920+.090*math.sin(t)**.55) for t in a] for x in(.443,.505)],NO,False);g1_sens(o,lambda p,q:q.dot(Vector((p.x,yc,.942))-p));crisp(o,50)
+    R.append([(.443,yc+.166*math.cos(t),.920+.090*math.sin(t)**.55) for t in a]);o=gt_loft(N,NO,R,False,False);g1_sens(o,lambda p,q:q.dot(p-Vector((p.x,yc,.942))));crisp(o,50)      # voûte ouverte : pas de plancher en travers des cadrans
+    o=gt_loft(N,NO,[[(x,yc+.166*math.cos(t),.920+.090*math.sin(t)**.55) for t in a] for x in(.443,.505)],False,False);g1_sens(o,lambda p,q:q.dot(Vector((p.x,yc,.942))-p));crisp(o,50)
     gt_peau(N,CB,[[(.498,y,z) for y in(yc-.175,yc,yc+.175)] for z in(.862,.952,1.018)],(-3.,yc,1.3),False)      # fond du combiné
     gt_peau(N,NO,[[(.502,y,z) for y in(yc-.175,yc,yc+.175)] for z in(.862,.952,1.018)],(3.,yc,1.3),False)      # son dos, vu par le pare-brise
     # cadrans : compte-tours central (0 à 8, zone rouge dès 7), compteur à gauche (0 à 340 km/h), eau et essence à droite
