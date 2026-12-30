@@ -1,11 +1,13 @@
 // Une promenade dans les bois : rivière. UV : m en travers, m le long du courant ; COLOR : r profondeur (1,2 m), g remous (rapides,
 // blocs, pied de la cascade), b vitesse, a bord de l'eau. Reflet du ciel et de la muraille d'arbres, sans tampon ni sonde.
+// Dès Standard (eau) : rides, filets de lumière sur le fond, éclats du soleil et écume de inc/eau.gdshaderinc.
 // Mêmes formules que boWater (rivière) dans docs/index.html.
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_back, depth_draw_never, shadows_disabled, world_vertex_coords;
 #include "res://shaders/inc/untonemap.gdshaderinc"
 #include "res://shaders/inc/sky_pano.gdshaderinc"
 #include "res://shaders/inc/bois.gdshaderinc"
+#include "res://shaders/inc/eau.gdshaderinc"
 
 uniform bool lq = false;
 
@@ -40,7 +42,12 @@ void fragment() {
 	vec3 a = mix(vn2d(q0 * 1.15), vn2d(q1 * 1.15), w);
 	vec2 sl = a.yz * 0.05;
 	float fn = a.x;
-	float fr = lq ? 0.0 : 1.0 - smoothstep(25.0, 95.0, dc);
+	vec2 ri = vec2(0.0);
+	if (eau) {
+		ri = mix(eau_rides(q0 * 1.7, b_t * 0.5), eau_rides(q1 * 1.7, b_t * 0.5), w);
+		sl += ri * 0.085;
+	}
+	float fr = lq || eau ? 0.0 : 1.0 - smoothstep(25.0, 95.0, dc);
 	if (fr > 0.0) {
 		vec3 b = mix(vn2d(q0 * 3.9 + 3.0), vn2d(q1 * 3.9 + 9.0), w);
 		sl += b.yz * 0.075 * fr;
@@ -53,13 +60,37 @@ void fragment() {
 	float fz = 0.03 + 0.97 * pow(1.0 - clamp(dot(-v, n), 0.0, 1.0), 5.0), sun = 1.0 - bo_ombre(v_w);
 	vec3 li = b_am * 0.32 + b_su * 0.3 * sun;
 	vec3 body = mix(vec3(0.10, 0.105, 0.045), vec3(0.018, 0.075, 0.06), smoothstep(0.08, 0.75, dep)) * li;
+	if (eau) {
+		// L'eau prend d'abord le rouge, puis le fond se perd dans son vert.
+		body = mix(vec3(0.105, 0.12, 0.06), vec3(0.010, 0.055, 0.048), 1.0 - exp(-dep * 3.4)) * li;
+	}
 	vec3 c = mix(body, bo_ciel(rd), min(fz * 1.15, 0.85));
-	float r = max(dot(rd, b_sd), 0.0), gl = lq ? pow(r, 70.0) * 0.7 : pow(r, 240.0) * 3.0 + pow(r, 30.0) * 0.12;
+	float fp = eau ? max(length(dFdx(v_w.xz)), length(dFdy(v_w.xz))) : 0.0;
+	float r = max(dot(rd, b_sd), 0.0), gl = eau ? eau_soleil(v_w.xz + vec2(b_t * 0.02), v, n, b_sd, b_t, fp) * (1.0 - smoothstep(0.35, 0.95, b_cl)) : lq ? pow(r, 70.0) * 0.7 : pow(r, 240.0) * 3.0 + pow(r, 30.0) * 0.12;
 	c += b_su * gl * sun * (1.0 - b_cl * 0.85);
 	// Écume : rapides et blocs, et un filet au bord.
 	float fo = smoothstep(0.74 - 0.22 * COLOR.g, 0.96 - 0.16 * COLOR.g, fn + COLOR.g * 0.1) * smoothstep(0.05, 0.4, COLOR.g) + smoothstep(0.09, 0.0, dep) * smoothstep(0.35, 0.7, fn) * 0.5;
 	fo = clamp(fo * (0.35 + 0.9 * fn), 0.0, 1.0);
+	if (eau) {
+		// Bulles portées par le courant.
+		float ec = max(smoothstep(0.04, 0.6, COLOR.g) * (0.42 + 0.62 * fn), (1.0 - smoothstep(0.0, 0.11, dep)) * (0.35 + 0.4 * fn));
+		fo = 0.0;
+		if (ec > 0.05) {
+			vec2 e = mix(eau_ecume(q0 * 1.5, ec), eau_ecume(q1 * 1.5, ec), w);
+			fo = e.x;
+			fn = 0.35 + 0.7 * e.y;
+		}
+	}
 	c = mix(c, vec3(0.44, 0.5, 0.49) * (0.45 + 0.75 * fn) * (li * 1.4 + b_am * 0.1), fo * 0.85);
+	float al = clamp(COLOR.a * (smoothstep(0.0, 0.05, dep) * (0.34 + 0.62 * smoothstep(0.03, 0.7, dep)) + fz * 0.5 + fo * 0.6), 0.0, 1.0);
+	if (eau) {
+		// Lumière que les rides rassemblent sur les pierres, là où le soleil passe entre les arbres.
+		float k = smoothstep(0.02, 0.25, dep) * exp(-dep * 2.1) * (1.0 - smoothstep(0.05, 0.3, fp)) * (1.0 - fo) * (1.0 - fz) * (1.0 - b_cl * 0.85);
+		if (k > 0.01) {
+			vec3 rf = refract(v, n, 0.752);
+			c += vec3(0.15, 0.20, 0.13) * b_su * eau_filet(v_w.xz + rf.xz / max(-rf.y, 0.35) * dep - b_sd.xz / max(b_sd.y, 0.2) * dep + ri * 0.12, b_t * 1.4) * (k * (0.12 + 0.88 * sun) * COLOR.a / max(al, 0.2));
+		}
+	}
 	ALBEDO = df_out(c);
-	ALPHA = clamp(COLOR.a * (smoothstep(0.0, 0.05, dep) * (0.34 + 0.62 * smoothstep(0.03, 0.7, dep)) + fz * 0.5 + fo * 0.6), 0.0, 1.0);
+	ALPHA = al;
 }

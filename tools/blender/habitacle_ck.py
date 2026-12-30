@@ -45,6 +45,9 @@ FICHES = {
     'x3': dict(volant=((.345, .443, 1.000), 66., .1850), bras='car', levier=((.335, .045, .752), (.312, .050, .945)), miroir=((.560, 0., 1.472), .14), noir=2.2, ciel=(1.36, 3.),
                mat={'x3_vinyle': 'ck_vinyl', 'x3_jante': 'ck_leather', 'cuirx3': 'ck_leather', 'noirlaq': 'ck_plastic', 'x3_alu': 'ck_plastic', 'chrome': 'ck_chrome', 'chromex3': 'ck_chrome',
                     'plate': 'ck_mark', 'x3_ecran': 'ck_plastic', 'suit': 'ck_red'}, curseur=1),
+    'u2': dict(volant=((.50, .38, 1.06), 62., .19), bras='x4', levier=((.590, .022, .612), (.497, .025, .832)), miroir=((.465, 0., 1.495), .13), noir=2.2, ciel=(1.55, 3.), jante=1,
+               mat={'dashm': 'ck_vinyl', 'u2_gris': 'ck_plastic', 'seatm': 'ck_fabric', 'u2noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
+                    'suit': 'ck_red', 'u2_cadran': 'ck_plastic', 'dark': 'ck_plastic'}),
     'u5': dict(volant=((1.330, .470, 1.420), 56., .182), bras='fourgon', levier=((1.402, .052, 1.052), (1.350, .056, 1.205)), miroir=((1.480, 0., 2.030), .16), noir=2.2, ciel=(2.10, 3.),
                mat={'dashm': 'ck_vinyl', 'u5_clair': 'ck_plastic', 'u5_noir': 'ck_plastic', 'u5_sol': 'ck_vinyl', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'seatm': 'ck_fabric', 'u5_tissu': 'ck_fabric', 'suit': 'ck_red'}),
@@ -61,6 +64,8 @@ FICHES = {
     'd1': dict(volant=((.289, .335, .838), 65., .178), bras='x4', levier=((.150, 0., .424), (.112, 0., .650)), miroir=((.262, 0., 1.168), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'d1vinyl': 'ck_vinyl', 'd1cuir': 'ck_vinyl', 'd1plast': 'ck_plastic', 'd1moq': 'ck_fabric', 'd1cloth': 'ck_fabric', 'd1quilt': 'ck_fabric', 'chrome': 'ck_chrome',
                     'd1jaune': 'ck_mark', 'suit': 'ck_red'}),
+    'jp': dict(volant=((.200, .370, 1.190), 68., .185), bras='x4', levier=((.180, 0., .860), (.125, 0., 1.045)), miroir=((.216, 0., 1.660), .11), noir=2.2, ciel=(1.45, 3.),
+               mat={'dashm': 'ck_vinyl', 'seatm': 'ck_fabric', 'dark': 'ck_plastic', 'gunm': 'ck_plastic', 'red': 'ck_red', 'ltx': 'ck_mark', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'suit': 'ck_red'}),
     'ji': dict(volant=((.185, .335, 1.095), 64., .180), bras='x4', levier=((.205, 0., .628), (.128, 0., .905)), miroir=((.375, 0., 1.520), .13), noir=2.2, ciel=(1.45, 3.),
                mat={'dashm': 'ck_vinyl', 'dark': 'ck_plastic', 'seatm': 'ck_fabric', 'tissuji': 'ck_fabric', 'ji_ciel': 'ck_fabric', 'ji_bronze': 'ck_plastic', 'ji_ecran': 'ck_plastic', 'ji_vert': 'ck_mark', 'ji_orange': 'ck_mark', 'ji_cadran': 'ck_plastic', 'chrome': 'ck_chrome',
                     'plate': 'ck_mark', 'suit': 'ck_red'}),
@@ -69,6 +74,9 @@ FICHES = {
                     'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
     'rd': dict(volant=((.455, .400, 1.275), 64., .186), bras='x4', levier=((.490, .088, 1.066), (.479, .088, 1.172)), miroir=((.560, 0., 1.688), .16), noir=2.2, ciel=(1.60, 3.),
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'alu': 'ck_plastic', 'chrome': 'ck_chrome', 'ecran': 'ck_mark', 'ciel': 'ck_fabric', 'suit': 'ck_red'}),
+    # Titan : sélecteur à poignée de la console, volant à trois branches à la jante du kit
+    'mk': dict(volant=((.385, .388, 1.205), 66., .188), bras='x4', levier=((.440, .040, .880), (.400, .040, .985)), miroir=((.560, 0., 1.690), .13), glace='mirg', noir=2.2, ciel=(1.62, 3.),
+               mat={'seatm': 'ck_vinyl', 'dashm': 'ck_plastic', 'mkcuir': 'ck_leather', 'chrome': 'ck_alu', 'mkecran': 'ck_mark', 'helmet': 'ck_mark', 'ciel': 'ck_fabric', 'mirg': 'ck_mirror', 'suit': 'ck_red'}),
     # boîte à touches, sans levier : la pièce « levier » est la touche D de la console (moins de 2 mm de course)
     'sp': dict(volant=((.050, .375, .740), 68., .172), bras='car', levier=((.150, .034, .5215), (.150, .034, .5765)), miroir=((.140, 0., 1.085), .14), noir=2.2, ciel=(1.09, 3.),
                mat={'spcuir': 'ck_vinyl', 'sptissu': 'ck_fabric', 'alumsp': 'ck_alu', 'chrome': 'ck_mirror', 'pianosp': 'ck_plastic', 'spbleu': 'ck_stitch', 'spblanc': 'ck_mark',
@@ -79,6 +87,10 @@ FICHES = {
     'cp': dict(volant=((.315, .360, .830), 65., .176), bras='x4', levier=((.3842, 0., .5260), (.3470, 0., .6893)), miroir=((.372, 0., 1.176), .13), noir=2.2, ciel=(1.10, 1.6), meplat=(.1514, .0225, -40),
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'optnoir': 'ck_plastic', 'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'joncal': 'ck_alu', 'plate': 'ck_mark',
                     'cp_ciel': 'ck_fabric', 'tlrefl': 'ck_red', 'suit': 'ck_red'}),
+    # Éclaireur : sélecteur de boîte au volant, à droite (colonne=1 : le commodo bascule avec la main)
+    'tg': dict(volant=((.500, .385, .935), 67., .1850), bras='car', levier=((0.575, 0.345, 0.903), (0.5741, 0.197, 0.925)), colonne=1, miroir=((.470, 0., 1.455), .12), noir=2.2, ciel=(1.40, 3.), curseur=1,
+               mat={'dashm': 'ck_vinyl', 'cuirtg': 'ck_leather', 'tg_tissu': 'ck_fabric', 'tg_ciel': 'ck_fabric', 'tg_vinyle': 'ck_plastic', 'noirlaq': 'ck_plastic', 'chrome': 'ck_chrome',
+                    'plate': 'ck_mark', 'suit': 'ck_red'}),
     # fourgon au volant presque horizontal (36° sur l'horizontale) : les lois de bras du jeu ne le suivent pas si bas, le volant de la vue cockpit est donc redressé comme celui des 4x4
     'u3': dict(volant=((1.505, .435, 1.260), 36., .195), bras='x4', levier=((1.450, .040, .606), (1.330, .075, 1.010)), miroir=((1.545, 0., 1.752), .16), noir=2.2, ciel=(1.62, 1.6),
                mat={'u3skai': 'ck_vinyl', 'u3noir': 'ck_plastic', 'u3tissu': 'ck_fabric', 'u3ciel': 'ck_fabric', 'plate': 'ck_mark', 'chrome': 'ck_chrome', 'u3rouge': 'ck_red'}),
@@ -89,6 +101,9 @@ FICHES = {
     # porteur à cabine avancée : volant presque à plat (36°), redressé comme celui du fourgon ; sélecteur à droite du siège, la main s'y pose sans le déplacer
     'mx': dict(volant=((3.430, .500, 2.135), 36., .222), bras='x4', levier=((3.22, .18, 1.76), (3.22, .18, 1.86)), miroir=((3.690, .020, 2.245), .09), glace='ecran', noir=2.2, ciel=(2.95, 2.5), auto=1,
                mat={'dashm': 'ck_vinyl', 'noirp': 'ck_plastic', 'garni': 'ck_fabric', 'seatm': 'ck_leather', 'alubr': 'ck_alu', 'ecran': 'ck_mark', 'plate': 'ck_mark', 'ceint': 'ck_red'}),
+    # G 63 : volant AMG à méplat, sélecteur au volant (pas de levier au plancher), double écran
+    'ml': dict(volant=((.345, .365, 1.300), 64., .180), bras='x4', levier=((.428, .325, 1.254), (.433, .158, 1.205)), miroir=((.462, 0., 1.780), .12), glace='ml_ecran', noir=1.5, ciel=(1.75, 1.3), rug={'seatm': .8}, meplat=(.140, .0225, -40), auto=1,
+               mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'satin': 'ck_alu', 'ml_rouge': 'ck_red', 'ml_ecran': 'ck_mark', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
     'x4': dict(volant=((.180, .355, 1.275), 65., .176), bras='x4', levier=((.145, -.015, .930), (.100, -.015, 1.100)), miroir=((.450, 0., 1.690), .13), noir=2.2, ciel=(1.66, 1.),
                mat={'dashm': 'ck_vinyl', 'tissux4': 'ck_vinyl', 'silver': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'ciel': 'ck_fabric', 'bois': 'ck_plastic', 'suit': 'ck_red'}),
     # Bouseux : volant à quatre branches dont la jante du modèle est gardée (grise, pas de jante du kit), levier de boîte au plancher
@@ -99,6 +114,9 @@ FICHES = {
                miroir=((1.090, 0., 1.748), .15), noir=2.2, ciel=(1.62, 3.),
                mat={'rmnoir': 'ck_vinyl', 'rmcuir': 'ck_leather', 'rmtapis': 'ck_fabric', 'rmchamp': 'ck_plastic', 'dark': 'ck_plastic', 'dark.hl': 'ck_plastic', 'chromeb': 'ck_chrome',
                     'plate': 'ck_mark', 'rmecran': 'ck_mark', 'rmfil': 'ck_fabric', 'rmglace': 'ck_mirror', 'suit': 'ck_red'}),
+    # Le Facteur : fourgonnette, volant à branches basses, levier à soufflet sur la console ; compteur et température vivants
+    'u1': dict(volant=((.700, .360, .972), 66., .190), bras='x4', levier=((.615, 0., .590), (.570, 0., .790)), miroir=((.490, 0., 1.440), .13), noir=2.2, ciel=(1.50, 2.4),
+               mat={'u1_vinyle': 'ck_vinyl', 'u1_tissu': 'ck_fabric', 'u1_ciel': 'ck_fabric', 'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'dark': 'ck_plastic', 'suit': 'ck_red'}),
     # porteur américain : levier de boîte au volant (colonne=1)
     'tw': dict(volant=((1.150, .451, 1.745), 62., .205), bras='truck', roue='truck', levier=((1.247, .406, 1.693), (1.200, .194, 1.770)), colonne=1, miroir=((1.085, 0., 2.165), .15), noir=2.2, ciel=(2.20, 2.4),
                mat={'dashm': 'ck_vinyl', 'grisc': 'ck_vinyl', 'seatm': 'ck_vinyl', 'twtissu': 'ck_fabric', 'twtapis': 'ck_plastic', 'twargent': 'ck_alu', 'chromtw': 'ck_chrome', 'plate': 'ck_mark',
@@ -106,6 +124,10 @@ FICHES = {
     # Dragon : sélecteur court à grille de la boîte à double embrayage, combiné à trois cadrans sous casquette
     'gt': dict(volant=((.215, .370, .835), 66., .1830), bras='x4', levier=((.205, -.004, .570), (.172, -.004, .722)), miroir=((.206,0.,1.212),.12), glace='framegt', noir=2.2, ciel=(1.17,1.6),
                mat={'gt_noir': 'ck_vinyl', 'gt_carb': 'ck_plastic', 'framegt': 'ck_alu', 'tlring': 'ck_red', 'gt_ecran': 'ck_plastic', 'plate': 'ck_mark', 'suit': 'ck_red'}),
+    # Duchesse : jante claire à bande extérieure du modèle gardée (clé jante) ; sélecteur court sur la console
+    'rr': dict(volant=((.450, .430, 1.100), 68., .180), bras='x4', levier=((.452, .030, .750), (.452, .030, .852)), miroir=((.365, 0., 1.640), .14), noir=2.2, rug={'rr_ecran': .9}, ciel=(1.60, 2.5), jante=1,
+               mat={'rr_cuir': 'ck_leather', 'rr_ebene': 'ck_vinyl', 'rr_bois': 'ck_plastic', 'rr_ciel': 'ck_fabric', 'rr_ecran': 'ck_plastic', 'pianob': 'ck_plastic',
+                    'chromes': 'ck_chrome', 'plate': 'ck_mark', 'tail': 'ck_red', 'suit': 'ck_red'}),
 }
 
 

@@ -176,6 +176,7 @@ func _build_pond() -> void:
 			st.add_vertex(Vector3(cos(a) * float(e[0]), 0.0, sin(a) * float(e[0])))
 	_pond = ShaderMaterial.new()
 	_pond.shader = preload("res://shaders/pond.gdshader")
+	Tribune.eau(_pond, false)
 	var mi := MeshInstance3D.new()
 	mi.name = "Mare"
 	mi.mesh = st.commit()

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Snow · A breakdown by wobsobby</title>
+  <meta name="theme-color" content="#0a1a2e">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+  <main>
+    <canvas tabindex="0" aria-label="A snowy clearing in low sun. Drag across the snow to draw in it, click to leave footprints, throw the ball, or drag the sun across the sky. Arrow keys look around. Space drops the ball."></canvas>
+    <div id="status" role="status">Letting it snow</div>
+    <div id="interface">
+      <header>
+        <div aria-live="polite" aria-atomic="true">
+          <div class="heading">
+            <svg id="mark" aria-hidden="true" viewBox="0 0 24 24"></svg>
+            <h1></h1>
+          </div>
+          <p id="description"></p>
+        </div>
+        <div class="actions">
+          <button type="button" id="play">
+            <svg aria-hidden="true" viewBox="0 0 20 20"><path id="play-icon" d="M5 2.8Q5 1 7 2L18 9Q19 10 18 11L7 18Q5 19 5 17Z"/></svg>
+            <span>Play breakdown</span>
+          </button>
+          <button type="button" id="fresh">Fresh snow</button>
+        </div>
+      </header>
+      <aside aria-label="Snow layers">
+        <div id="panel-head">
+          <button type="button" id="expand" aria-expanded="false" aria-controls="layers">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+            Layers
+            <svg id="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <button type="button" id="all">Hide all</button>
+        </div>
+        <div id="layers" inert>
+          <div>
+            <div id="rows"></div>
+            <div id="weather" role="group" aria-labelledby="weather-name">
+              <h2 id="weather-name">Weather</h2>
+              <label><span>Sun</span><input type="range" id="sun" min="1.5" max="38" step=".1"></label>
+              <label><span>Wind</span><input type="range" id="wind" min="0" max="9" step=".05"></label>
+              <label><span>Snowfall</span><input type="range" id="snowfall" min="0" max="1" step=".01"></label>
+            </div>
+          </div>
+        </div>
+      </aside>
+      <div id="lights" role="group" aria-label="Light"></div>
+      <footer>
+        <a href="https://x.com/wobsobby" target="_blank" rel="noopener noreferrer" aria-label="wobsobby on X">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.5 22H2.4l8.2-9.4L2.8 2h6.5l4.4 6.7L18.9 2ZM17.8 20h1.7L8.4 4H6.6l11.2 16Z"/></svg>
+          <span>wobsobby</span>
+        </a>
+        <nav aria-label="Camera views"></nav>
+        <a href="https://github.com/dxu/wobble-fx/tree/main/snow" target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-3 18"/></svg>
+          <span>Source</span>
+        </a>
+      </footer>
+    </div>
+  </main>
+  <script type="module">
+    // A small local server can drop a file when many are asked for at once, so start over a
+    // few times before giving up.
+    const tries = history.state?.tries ?? 0;
+    try {
+      if (!document.styleSheets[0]?.cssRules.length) throw new Error('style.css did not load');
+      await import('./main.mjs');
+      history.replaceState(null, '');
+    } catch (error) {
+      console.error(error);
+      const again = tries < 4 && document.createElement('canvas').getContext('webgl2');
+      history.replaceState(again ? {tries: tries + 1} : null, '');
+      if (again) location.reload();
+      else {
+        const status = document.querySelector('#status');
+        status.textContent = 'This demo needs WebGL 2 and a local or hosted web server. Please check your browser and reload.';
+        status.classList.add('failed');
+      }
+    }
+  </script>
+</body>
+</html>

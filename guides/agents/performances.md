@@ -6,7 +6,7 @@ Lire lorsqu'une tâche touche le rendu, la mémoire, les performances ou les pr�
 
 - Préréglages `Quality.PRESETS` (`scripts/core/quality.gd`) repris du web (`QP` / `QS`) : Low, Standard, High, xHigh, PC. Matériaux : HQ à partir de High, XQ (modèles `xq/`, `docs/veh/xq/<id>.dfv.gz`) en xHigh.
 - Low doit rester fluide sur une puce graphique intégrée : chaque nouvel effet se règle ou se coupe selon la qualité. Mesure les images par seconde avant et après sur un changement lourd.
-- Web sur téléphone (`MOB` dans `docs/index.html`) : mémoire limitée, Safari iOS ferme la page au-delà (« Un problème récurrent est survenu »). Pas de modèles xHigh sur mobile, libère la mémoire entre les matchs.
+- Web sur téléphone (`MOB` dans `docs/index.html`) : mémoire limitée, Safari iOS ferme la page au-delà (« Un problème récurrent est survenu »). Pas de modèles xHigh sur mobile (`vehTry` prend `std`), libère la mémoire entre les matchs. En xHigh : « xHigh sur téléphone (web) », plus bas.
 - Web, ombre du soleil : deux cadres côte à côte dans une seule carte (`sun.shadow`, `SHF`, `sunShadow` dans `docs/index.html`). three r128 n'écarte jamais les `InstancedMesh` hors champ : pour un grand nombre d'exemplaires, découpe en zones avec leur propre `boundingSphere` et `frustumCulled=true` (comme l'herbe). Leurs ombres sont triées par l'accesseur `castShadow`.
 - Poids des modèles : limites de triangles, de matières et d'objets par véhicule dans [Véhicules](vehicules.md). Coût d'un modèle porté au budget plein, mesuré sur `g1` (27 décembre 2026, 22 361 → 49 875 triangles en Standard, web, rendu logiciel, huit exemplaires dans le champ) : + 26 % en Low et Standard, + 4 % en xHigh, au niveau de `hc`, du même budget, et 7 à 13 % au-dessus de `aq` ; Godot, un seul exemplaire : dans le bruit. S'y ajoutent l'habitacle visible dès Standard (`intv`), la coque étanche et le moteur : 6 à 7 dessins de plus par voiture, 729 000 triangles à l'écran pour huit au lieu de 320 000 ; part de chacun non mesurée. Mesure : `HUIT=<id>` avec `realisme_web.js`, à la moyenne, avant et après en alternance. Pas encore relevé sur un vrai téléphone.
 - Web, voitures en lots (`Lot`, `lotUpd` dans `docs/index.html`) : les pièces d'une voiture sont recopiées dans un maillage par famille de rendu. Les pièces d'origine restent la référence (dégâts, habitacle, physique) sur la couche 1, que la caméra ne dessine pas. Une pièce abîmée, cachée ou arrachée sort de son lot et se dessine seule ; le lot est refait par tranches de 1,5 ms quand la voiture se calme. De loin, le lot passe sur une version allégée calculée au chargement.
@@ -55,4 +55,50 @@ Lire lorsqu'une tâche touche le rendu, la mémoire, les performances ou les pr�
 
 ### Mesurer sur le téléphone (web)
 
-Paramètres : « Compteur » sur Oui, puis « Essai de performance : Lancer », en bas des réglages. `docs/essai.js`, chargé à ce moment seulement, monte toujours la même mêlée dans l'arène choisie (8 voitures, 3 épaves en feu) et mesure la durée d'une image en retirant un élément à la fois : fumée et feu, ombres, voitures, herbe, public, décor, matières du sol, finition, finesse de l'image. Colonne « gain ms » : temps gagné sur une image quand l'élément n'est pas dessiné ; les gains ne s'additionnent pas. La référence est reprise quatre fois : si elle baisse, le téléphone chauffe. Comparer deux versions sur le même appareil, débranché, même arène et même préréglage. Au-dessus de 60 images/s, l'écran limite et les gains ne se lisent plus.
+Paramètres : « Compteur » sur Oui, puis « Essai de performance : Lancer », en bas des réglages. `docs/essai.js`, chargé à ce moment seulement, monte toujours la même mêlée dans l'arène choisie (3 épaves en feu ; 6 voitures en xHigh sur téléphone, 8 ailleurs), en un peu plus de deux minutes :
+
+1. voitures neuves ;
+2. « Tenue » : 45 s de mêlée abîmée avec un choc toutes les deux secondes et les réglages du joueur (limite d'images, résolution automatique), une valeur toutes les 5 s. C'est le chiffre à comparer à l'objectif de 30 ;
+3. coûts : un élément retiré à la fois, sans limite d'images et à résolution fixe, retiré puis remis quatre fois de suite (0,6 s à chaque fois) : un téléphone qui ralentit ralentit les deux côtés. Le gain s'affiche « ? » quand les quatre passages ne s'accordent pas ;
+4. repos de 12 s, écran vide, puis la référence une dernière fois. Si elle remonte, le téléphone avait ralenti sa puce ; si elle reste basse, la cause est dans le jeu.
+
+Deux lignes séparent les causes : « Voitures sans leurs triangles » garde tous les ordres et ne dessine qu'un triangle par dessin (l'écart avec « Sans les autres voitures » est le prix des ordres) ; « Avec les ordres répétés » coupe `GLF`, un gain négatif est donc ce que le filtre fait gagner.
+
+Les gains ne s'additionnent pas. Comparer deux versions sur le même appareil, débranché, même arène et même préréglage.
+
+### xHigh sur téléphone (web)
+
+Relevé du 29 décembre 2026, iPhone 16, 8 voitures, 393 × 852 points : 44 images/s voitures neuves au Stade, 35 au début de la mêlée, 10 après 12 à 18 s ; 22 sans les 7 autres voitures, 10 à 12 en retirant ombres, public, décor, herbe ou la moitié des points. L'image comptait plus de triangles que de points. Règles qui en découlent, sur téléphone seulement :
+
+- 6 voitures au plus en xHigh (`CARM`), « Images par s » sur Max vaut 30 (`fpL`, affiché « Auto (30) ») : une image régulière plutôt que des pointes que la puce ne tient pas.
+- Version de loin des voitures : `lotQem` (fusion d'arêtes, écart de forme borné par `LOTC` : 3, 9, 24 et 60 mm) au lieu de `lotLod` (cases). Niveau choisi par `Lot.lvl` : écart toléré à l'écran `LOTPX`, selon « Voitures au loin ». La voiture suivie s'arrête à 3 mm. Une voiture passe d'environ 60 000 à 35 000, 20 000, puis 10 000 triangles. Habillage modelé posé sur la tôle (une peau de quelques millimètres, comme sur `u8`) : donner son épaisseur en mètres dans la fiche web (`pose:.003`), sinon la tôle perce l'habillage au loin.
+- Ne pas revenir aux cases pour les voitures proches : à moins de 12 m elles déchiraient bandes, numéros et logos, invisible à une résolution de 1 mais net à 2. Comparer toujours à la résolution 2.
+- `adapt` : si 30 images/s ne tiennent pas à la résolution la plus basse, `phK` passe à 1 (niveaux plus légers) puis 2 (moitié moins d'herbe), et revient à 0 au match suivant.
+- Herbe : zones de 12 m au lieu de 60 (`TZ`). Une zone entamée passe en entier par la carte graphique, touffes derrière la caméra comprises : 16 600 touffes calculées par image au Stade, 4 700 après, même pelouse.
+- Suspensions sous la caisse dessinées jusqu'à 20 m (`CORR`), 8 000 à 11 000 sommets par voiture.
+
+Relevé du 30 décembre 2026, même téléphone, 6 voitures, après ces règles (avant les bosses cuites) : tenue 30, 30, 19 puis 13 à 14 au Stade ; 30, 27, 25 puis 13 à 14 au Parking. Même scène, 14 images/s après effort et 39 à 42 après 12 s de repos : **le téléphone ralentit sa puce au bout de 10 à 15 s d'effort**, ce n'est pas une fuite. Il faut donc une marge nette au départ, pas 30 tout juste. Au Stade, sur 57 ms : 29 pour les 5 autres voitures, 8 pour les matières du sol, 7 en divisant les points par deux, 3,5 pour les ombres. Le frein était le calcul des sommets, pas le nombre de points.
+
+### Bosses cuites (web, tous appareils)
+
+Le creux d'un sommet (`chDisp`, trois fois avec la normale) ne dépend que de l'état de dégâts, qui ne change qu'au choc (`chApply`, compteur `chV`). Il était pourtant recalculé à chaque image pour chaque sommet de chaque voiture. `Lot.cuire` le calcule une fois, un point par sommet, dans une texture entière par voiture (`RGBA32UI`, 1 024 de large, deux moitiés : l'une affichée, l'autre en calcul), et les lots le relisent par `gl_VertexID` (`cuit`).
+
+- Un point : creux 3 × 24 bits à ± 2 m, pièce retirée, usure et pli, normale 2 × 16 bits. La valeur 0x80008000 veut dire « normale du modèle inchangée » : ne pas la remplacer par un test sur le creux ni normaliser avant de comparer, certains modèles ont des normales nulles (`jp`) qui doivent le rester.
+- Une voiture entière par image (`CUQ`), la voiture suivie d'abord. En plusieurs images, un habillage touché perce la caisse restée à l'ancienne forme.
+- `CUK` : contrôle au chargement (écriture, relecture par un sommet, comparaison). S'il échoue, le lot calcule lui-même (`CU_0`), même image. `?bosses=0` force ce repli.
+- Mémoire graphique perdue (page en arrière-plan) : tout est recuit au retour (`webglcontextrestored`).
+- Débris au sol et pièces encore hors lot calculent toujours en direct. Toute nouvelle formule de creux s'écrit dans `CH_GLSL` : cuisson, repli et pièces seules la partagent. Un nouveau genre de pièce s'ajoute dans `CU_B`, `CU_R` et `cuGe`.
+- Banc qui ne dessine pas entre les chocs : `LOTK.cuq = 1e9` avant de comparer deux images.
+
+Mesuré en rendu logiciel, sommets seuls (vue de 4 × 4 points), mêlée abîmée, xHigh téléphone, Stade : voitures 175 → 40 ms (22 en gris uni), image principale 230 → 85, herbe comprise ; ombres inchangées (66 à 78).
+
+### Ordres à la carte graphique et lectures d'images (web)
+
+Relevé du 30 décembre 2026, 12 h 44, iPhone 16, 6 voitures, après les bosses cuites : tenue 27, 28, 25 puis 21 au Stade ; 30, 27, 20, 25, 28, 27, 27, 19, 16 au Parking (13 à 14 avant). Voitures neuves et voitures abîmées se valent après repos (44 et 41) : les dégâts ne coûtent presque plus rien, le téléphone ralentit toujours sa puce à chaud. Au Stade, sur 41 ms : 17 pour les 5 autres voitures, dont 3 seulement pour leurs matières, 8 pour le sol, 6 pour le décor. Hypothèse : sous Safari, chaque ordre WebGL coûte cher. Elle reste à confirmer par la ligne « Avec les ordres répétés » de l'essai.
+
+- `GLF` (avant et après la création de `renderer`) : un ordre qui redonne à la carte graphique la valeur qu'elle a déjà n'est pas envoyé (image active, tampons et attributs de sommets par VAO, tableaux de réglages). Un ordre WebGL ajouté en direct sur le contexte, sans passer par three, doit utiliser les mêmes fonctions de `gl`, jamais une copie prise avant `GLF`. Perte de la mémoire graphique : `GLF.raz()` oublie tout.
+- `uPak` : les petits réglages `u…` d'une matière de voiture partent en un seul tableau `uPK`. Il s'appelle en dernier dans `onBeforeCompile`, une fois tous les textes ajoutés. Un réglage nouveau n'a rien de spécial à faire s'il s'appelle `u` suivi d'une majuscule ou d'un chiffre et n'est pas un tableau.
+- Nombre d'ordres par image, mêlée abîmée, xHigh téléphone : environ 3 900 → 1 750 au Stade, 3 400 → 1 720 au Parking.
+- Netteté au loin (`afSet`) : sur téléphone, 2 lectures au plus pour le sol et le décor, au lieu de 8. En rendu logiciel, un quart à un tiers du calcul de l'image en moins ; écart moyen 0,2 sur 255 au plus, vérifié aussi à hauteur de pare-brise. Les images demandées à 16 (livrée, autocollants, pneus) y restent : elles ne coûtent rien de mesurable et le dessus d'un pare-chocs vu à plat changeait de teinte.
+- Une forme découpée en anneaux pour porter des bandes de couleur ne garde que les anneaux qui bordent un changement (cônes : 1 128 → 336 triangles).
+- Pièces au sol sur téléphone : ombre dans la carte proche seulement (27 m).

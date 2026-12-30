@@ -10,8 +10,8 @@ Jouable sur Web et Godot de Low à PC. Capot, portes, ailes, pare-chocs, aileron
 
 | Qualité | Triangles (avant) | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 51 918 (57 283) | 55 (47) | 24 (30) | 512 041 (479 706) | 2 450 476 (2 263 656) | 0 |
-| xHigh | 154 357 (162 587) | 55 (47) | 24 (30) | 1 348 621 (1 201 614) | 5 759 684 (5 455 356) | 0 |
+| Standard | 51 872 (57 283) | 55 (47) | 24 (30) | 511 869 (479 706) | 2 448 836 (2 263 656) | 0 |
+| xHigh | 154 436 (162 587) | 55 (47) | 24 (30) | 1 348 544 (1 201 614) | 5 761 672 (5 455 356) | 0 |
 
 Standard : 1 918 triangles pris sur la tolérance de 2 000, pour ne pas alléger la coque et le moteur, visibles capot et portes arrachés, ni recouper moins finement les garnitures ramenées sous la tôle.
 
