@@ -9093,3 +9093,24 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Mesure** sur les paquets livrés (200 000 rayons, peinture et doublures à moins de 6 mm exclues), Standard / xHigh, entre parenthèses `main` en Standard. Faces vues de dos : dehors 4,135 / 4,258 ‰ (14,143), habitacle 6,415 / 6,447 ‰ (242,419), sans capot 5,575 / 5,616 ‰ (658,325), sans hayon 0,980 / 1,200 ‰ (432,896), dessous 1,656 / 1,871 ‰ (1,700). Surfaces confondues de matières différentes : 8 / 0 cm² (808) ; de même matière : 1 646 / 1 711 cm² (173).
 - **Objectif « aucune » non atteint.** En Standard, les faces de dos sont surtout des pièces noires près du pavillon et de la ceinture (hauteur 1,0 à 1,2 m : `gt_noir`, `bumpblk`, `btrim`).
 - Moteur : 0 sommet au-dessus du capot fermé (garde 1,7 / 0,1 mm).
+
+## 30 décembre 2026 — Tribu (mv) · Coque étanche, V8 5,0 l, habitacle S650 et vue cockpit (Web et Godot)
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `2300acd`
+
+- **Demande du propriétaire.** Aucun trou entre l'habitacle et l'extérieur, le moteur du vrai véhicule à sa place, son intérieur propre, limite xHigh portée à 200 000 triangles.
+- **Avant.** Ni coque ni moteur ni habitacle propres : pièces communes (`din`, `archL`, `archR`, `trunkin`), moteur et poste de conduite communs. Standard 50 213 triangles, 57 objets, 31 matières ; xHigh 123 653, 57, 31.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `MV-BEGIN` / `MV-END` et fiche `mv` :
+  - `MvChamp`, `mv_cloisons`, `mv_demibloc`, `mv_cadres`, `mv_coffre`, `mv_volet`, `mv_porte` : coque étanche et ouvrants (clés `tient`, `mur`, `tab`, `capot`, `lid`, `lat`, `hcb`, `hcr`). Envers des liserés noirs des vitres. `mv_rentre` rabat sous la tôle, `mv_decale` écarte les faces confondues.
+  - `mv_moteur`, `mv_dessus` : V8 5,0 l en long, boîte manuelle, radiateur, batterie, liquide de frein, barre entre tours.
+  - `mv_garnitures`, `mv_sieges`, `mv_planche`, `mv_volant`, `mv_console`, `mv_divers`, `mv_pilote`, `mv_habitacle`, `mv_caches` : intérieur, vu par les vitres dès Standard (`intv=1`). Pièces communes retirées.
+  - `fusmat` : matières voisines jointes, pour 25 matières et 55 objets.
+  - Standard : nid d'abeille sans parois latérales, joints des feux, échappement, rétroviseurs et passages de roue moins découpés. Contours inchangés.
+  - `mv_sides` : passages de roue, `[2]*(n+2)` au lieu de `2` ; l'export de `mv` plantait dans `RvKit.carve` sur `main`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `mv`, sorties `hab_mv.glb` et `.glb.gz`. **[docs/index.html](docs/index.html)**, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune valeur d'équilibre changée.
+- **[guides/mv.md](guides/mv.md)** (nouveau) : sources, structure, budget.
+- **Matières modifiées à l'extérieur** (fusions) : diffuseur, joncs de fente, feux de côté, fonds de phares, garnitures noires et logos prennent la matière voisine.
+- **Après.** Standard 51 895 triangles (tolérance utilisée pour ne pas simplifier la calandre), 55 objets, 25 matières ; xHigh 159 687, 55, 25. Au-delà de 150 000 : habitacle (23 260), moteur (15 878), coque (4 234). DFV gzip 533 621 → 567 070 et 1 187 543 → 1 536 887 octets ; `hab_mv.glb.gz` 303 180 octets.
+- **Tests** (rendu logiciel). `WHEELCLASH mv 0` Standard et xHigh. `etancheite_web.js` q1 et q3, graines 4242 et 1111 : OK. `veh_mur.py --check` : OK. `enfoncement_web.js` et `enfoncement.tscn` q0 et q3, `mains_web.js` et `mains.gd`, `miroirs_web.js` (délai porté à 240 s, machine chargée) et `miroirs.gd`, `pilote_web.js` et `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd` q0 et q3, `roof_crush.gd`, `lots.gd`, `echappement_web.js` et `.gd`, `test_web_vehicle_packages.js`, `test_dfv_packages.py` : OK. Surfaces confondues ajoutées : 67 cm².
+- **Limites.** Graine 7777, images et temps d'image : à faire. Aucun appareil réel. `drive`, masse et cylindres inchangés.
+- **Prochaine action.** Finir la graine 7777, rendu final et mesure du coût.

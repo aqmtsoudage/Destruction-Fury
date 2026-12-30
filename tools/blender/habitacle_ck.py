@@ -105,6 +105,10 @@ FICHES = {
     # porteur à cabine avancée : volant presque à plat (36°), redressé comme celui du fourgon ; sélecteur à droite du siège, la main s'y pose sans le déplacer
     'mx': dict(volant=((3.430, .500, 2.135), 36., .222), bras='x4', levier=((3.22, .18, 1.76), (3.22, .18, 1.86)), miroir=((3.690, .020, 2.245), .09), glace='ecran', noir=2.2, ciel=(2.95, 2.5), auto=1,
                mat={'dashm': 'ck_vinyl', 'noirp': 'ck_plastic', 'garni': 'ck_fabric', 'seatm': 'ck_leather', 'alubr': 'ck_alu', 'ecran': 'ck_mark', 'plate': 'ck_mark', 'ceint': 'ck_red'}),
+    # Tribu (mv) : volant à méplat (jante du kit au même méplat), boîte manuelle, dalle unique (deux cadrans à aiguilles vivantes)
+    'mv': dict(volant=((.215, .385, .865), 67., .1810), bras='x4', levier=((.285, 0., .578), (.252, 0., .737)), miroir=((.170, 0., 1.240), .13), noir=2.2, ciel=(1.17, 3.), meplat=(.1537, .0225, -40),
+               mat={'mv_vinyle': 'ck_vinyl', 'mv_cuir': 'ck_leather', 'mv_carbone': 'ck_plastic', 'mv_alu': 'ck_alu', 'noirlaq': 'ck_plastic', 'mv_ecran': 'ck_plastic', 'plate': 'ck_mark',
+                    'mv_fil': 'ck_mark', 'drlyel': 'ck_mark', 'chrome': 'ck_chrome', 'suit': 'ck_red', 'helmet': 'ck_plastic'}),
     # G 63 : volant AMG à méplat, sélecteur au volant (pas de levier au plancher), double écran
     'ml': dict(volant=((.345, .365, 1.300), 64., .180), bras='x4', levier=((.428, .325, 1.254), (.433, .158, 1.205)), miroir=((.462, 0., 1.780), .12), glace='ml_ecran', noir=1.5, ciel=(1.75, 1.3), rug={'seatm': .8}, meplat=(.140, .0225, -40), auto=1,
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'satin': 'ck_alu', 'ml_rouge': 'ck_red', 'ml_ecran': 'ck_mark', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
