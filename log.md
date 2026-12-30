@@ -8816,3 +8816,16 @@ Claude Code · `claude/brave-cannon-iyui89` · départ `b9007638` · Web seuleme
 - **Vérifié.** Images anciennes identiques à l'octet près après exécution du script. Captures High avant/après au Stade (ligne droite et virage, caméra de jeu, près, 20 m) : 0 erreur. Captures de départ des arènes 0, 1, 2, 3, 5, 6, 7, 8, 11, 12 : 0 erreur.
 - **Pas vérifié.** Low au pixel près sur scène figée ; Standard, xHigh, PC, `?mob=1`, textures « Simples » ; coût ancien/nouveau ; Godot ; aucun iPhone ni Mac. Pacific Fury : pas de capture de départ (chargement du banc dépassé deux fois).
 - **Prochaine action.** Accord du propriétaire sur les captures du Stade et sur la liste des arènes, puis Clairière et arènes retenues.
+
+## 30 décembre 2026 — Barrières · Béton et bois usés : Clairière, Dôme, Casse auto, Parking, puis Godot
+
+Claude Code · `claude/brave-cannon-iyui89` · départ `f2c42374` (fusion de `main` `2dedb1a`) · Web et Godot · suite de l'entrée « Béton usé au Stade », après l'accord du propriétaire
+
+- **[tools/gen_barriere.py](tools/gen_barriere.py)** — `barriere_bois_u_{a,n}.webp` (2048 × 512) : `fentes`, `chocs`, `bouts`, `aretes`, `madriers` (coulures et rouille sous les boulons, pneus, peinture, terre). Images béton et images du Low inchangées à l'octet près.
+- **[docs/index.html](docs/index.html)** — bloc des murets : dès Standard, aussi la Clairière, le Dôme, la Casse auto et le Parking ; ces trois-là reprennent le béton du Stade, teinté par couleur de bloc (`TN`). Low : code d'avant.
+- **Godot** — [scripts/arena/arena.gd](scripts/arena/arena.gd) `_build_wall`, `_usure_bloc`, `_tirage`, `_block` (miroir, rangée), `_wall_material(usure)` : mêmes règles, mêmes tirages ; [shaders/muret.gdshader](shaders/muret.gdshader) : commentaire seul.
+- **[tools/regression/realisme.gd](tools/regression/realisme.gd)** — `SPOT` et `SEUL`, comme le banc web.
+- **Non traités.** Skatepark et City (« à trancher », pas d'accord précis), Volcan, Champ de maïs, Pacific Fury, bois, Alaska.
+- **Poids des images** (couleur + relief). Béton usé 171 058 + 425 996 o ; bois usé 117 652 + 182 258 o. Stade et Clairière : le Low garde les anciennes (261 054 et 88 850 o). Dôme, Casse auto, Parking : aucune image avant ; + 171 058 o en Standard, + 597 054 o en High et xHigh ; rien en Low.
+- **Vérifié.** Web, muret seul en Low sur scène figée, ombres coupées : 0 pixel différent de `main` aux cinq arènes (et au Stade avec `?mob=1`), témoin compris. Web Standard (Stade, Dôme), xHigh (Stade, Clairière), PC (Stade, Casse auto), téléphone High (Stade, Clairière, Parking), xHigh et Standard (Stade), textures « Simples » (Stade, Dôme) : 0 erreur, sauf trois avertissements `toNonIndexed` au Parking, présents aussi sur `main`. Godot 4.7 Compatibility (llvmpipe) High, cinq arènes avant/après : 0 erreur de script ou de shader, mêmes appels de dessin, mémoire de texture + 4 à 8 Mo. Godot Low : murets identiques ; seuls écarts, le public animé et un bruit de 1/255 présent aussi entre deux lancements de l'ancienne version.
+- **Pas vérifié.** Coût ancien/nouveau (mesure en cours) ; Godot Mobile et Forward+ (pas de Vulkan ici) ; aucun iPhone ni Mac.

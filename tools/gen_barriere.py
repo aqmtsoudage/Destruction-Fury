@@ -1,6 +1,7 @@
 """Muret de piste du Stade et du Stade XL (blocs de béton peints, écaillés, frottés) et de la Clairière (madriers).
 Quatre blocs de 2 m x 1 m côte à côte (256 pixels par mètre), lus par docs/index.html et scripts/arena (une case par bloc).
-Usage : python3 tools/gen_barriere.py    Sorties : docs/tex/ et assets/textures/ barriere_{beton,bois}_{a,n}.webp (2048 x 256)"""
+Usage : python3 tools/gen_barriere.py    Sorties : docs/tex/ et assets/textures/ barriere_{beton,bois}_{a,n}.webp (2048 x 256, Low)
+et barriere_{beton,bois}_u_{a,n}.webp (2048 x 512, usés, à partir de Standard)"""
 import math, random
 from pathlib import Path
 import numpy as np
@@ -246,3 +247,100 @@ def row(heavy):
 
 ca, ha = row(False); cb, hb = row(True)
 save(np.concatenate([ca, cb[::-1]]), np.concatenate([ha, hb[::-1]]), 'beton_u', 1.0)
+
+
+# ---------- usure des madriers : barriere_bois_u_{a,n}.webp, même disposition que le béton ----------
+R = random.Random(47); NR = np.random.default_rng(47)
+
+
+def fentes(n, heavy):
+    """Fentes dans le fil : partent d'un bout de madrier ou du milieu, s'affinent et se ramifient."""
+    def f(d):
+        for b in range(4):
+            for _ in range(n):
+                y = H * (1 - (R.randrange(3) + R.uniform(.2, .8)) / 3); bout = R.random() < .6; gauche = R.random() < .5
+                x = b * B + ((R.uniform(4, 14) if gauche else B - R.uniform(4, 14)) if bout else R.uniform(.25, .75) * B); s = (1 if gauche else -1) if bout else R.choice((-1, 1))
+                l = R.uniform(60, 330 if heavy else 200); w0 = R.uniform(3.5, 8 if heavy else 5); pts = [(x, y)]
+                for q in range(1, 14): pts.append((x + s * l * q / 13, pts[-1][1] + R.uniform(-2.2, 2.2)))
+                d.polygon([(px, py - w0 / 2 * (1 - q / 13)) for q, (px, py) in enumerate(pts)] + [(px, py + w0 / 2 * (1 - q / 13)) for q, (px, py) in enumerate(pts)][::-1], fill=255)
+                if R.random() < .6: px, py = pts[R.randint(2, 8)]; d.line([(px, py), (px + s * R.uniform(20, 70), py + R.uniform(-10, 10))], fill=210, width=1)
+    return warp(draw(f, .5), 3, 4, 60, 60)
+
+
+def chocs(n, heavy):
+    """Coups : fibres écrasées et arrachées le long du fil, bois clair à vif, échardes."""
+    def f(d):
+        for b in range(4):
+            for _ in range(n):
+                x = b * B + R.uniform(.14, .86) * B; y = H * (1 - R.uniform(.28, .76)); rx = R.uniform(30, 85 if heavy else 44); ry = R.uniform(7, 23 if heavy else 13)
+                blob(d, x, y, rx * .65, ry, 18, .45)
+                for _ in range(R.randint(6, 13)):
+                    s = R.choice((-1, 1)); y0 = y + R.uniform(-ry, ry); x0 = x + s * rx * R.uniform(.15, .55); l = rx * R.uniform(.35, 1.3); th = R.uniform(2, 7)
+                    d.polygon([(x0, y0 - th / 2), (x0 + s * l, y0 + R.uniform(-3, 3)), (x0, y0 + th / 2)], fill=R.randint(200, 255))
+    return warp(draw(f, .5), 5, 5, 40, 60)
+
+
+def bouts(p, heavy):
+    """Bouts de madriers éclatés au droit des poteaux : morceau parti, dents de bois."""
+    def f(d):
+        for b in range(4):
+            for side in (0, 1):
+                for pl in range(3):
+                    if R.random() > p: continue
+                    xj = b * B + side * B; s = -1 if side else 1; ys = H * (1 - (pl + 1) / 3) + H / 3 * R.uniform(.02, .4); ye = ys + H / 3 * R.uniform(.35, .62); n = R.randint(5, 9)
+                    d.polygon([(xj - s * 4, ys)] + [(xj + s * R.uniform(14, 75 if heavy else 40) * (1 if q % 2 else .35), ys + (ye - ys) * q / n) for q in range(n + 1)] + [(xj - s * 4, ye)], fill=255)
+    return warp(draw(f, .5), 3, 3, 50, 70)
+
+
+def aretes(n, heavy):
+    """Arêtes des madriers ébréchées."""
+    def f(d):
+        for b in range(4):
+            for _ in range(n):
+                x = b * B + R.uniform(.02, .98) * B; y = H * (1 - R.randint(0, 3) / 3); rx = R.uniform(8, 46 if heavy else 26); blob(d, x, y, rx, rx * R.uniform(.12, .32), 12, .5)
+    return warp(draw(f, .5), 7, 5, 40, 50)
+
+
+def madriers(heavy):
+    pl = np.floor(V * 3); v = (V * 3) % 1; fil = noise(1.5, 90, 4, .7); vein = noise(5, 200, 3, .7); n1, n2, n3, n4 = noise(2, 4), noise(12, 24), noise(60, 120, 3), noise(28, 56, 3)
+    idp = (pl + 3 * (X // B)).astype(int); t = NR.uniform(0, 1, 16)[idp]
+    w = mix(col(0x8a6f52), col(0x5b4431), t) * (.6 + .8 * fil)[..., None] * (.85 + .3 * vein)[..., None]
+    gris = ss(.45, .7, noise(2, 12)) * .65; w = mix(w, col(0x8b857b) * (.6 + .8 * fil)[..., None], gris)
+    nd = np.zeros((H, W), np.float32)
+    for _ in range(22): x0, y0, r = R.uniform(0, W), R.uniform(0, H), R.uniform(3, 8); d_ = np.hypot((X - x0) / 1.7, Y - y0) / r; nd = np.maximum(nd, np.exp(-d_ * d_) + .35 * np.exp(-(d_ - 2) ** 2 * 3))
+    w *= (1 - .6 * nd)[..., None]; fen = ss(.035, .0, np.minimum(v, 1 - v))
+    bou = np.zeros((H, W), np.float32)
+    for b in range(4):
+        for x0 in (.14, 1.86):
+            for y0 in (1 / 6, .5, 5 / 6): bou = np.maximum(bou, ss(.024, .017, np.hypot(U - x0, V - y0)) * (X // B == b))
+    hgt = fil * 5 - nd * 1.5
+    # pluie : coulures sombres sous la tête et rouille sous les boulons
+    wet = drips(ss(.9, .995, V) * ss(.4, .72, noise(9, 2, 3)), 170); w = mix(w, w * col(0x6f6a62) * 1.3, wet * .62)
+    rouille = drips(ss(.3, .8, bou), 70, .7); w = mix(w, w * col(0x9a5a30) * 1.1, np.clip(rouille * (1 - bou) * .9, 0, 1))
+    w = mix(w, np.array([.09, .07, .06], np.float32) * (.6 + .8 * n3)[..., None], bou)
+    # fentes, coups, bouts et arêtes
+    fe = np.clip(fentes(4 if heavy else 2, heavy) * 1.3, 0, 1)
+    ch = chocs(3 if heavy else 1, heavy)
+    if not heavy: ch *= ((X // B).astype(int) % 2 == 0) * 1.0
+    bo = bouts(.55 if heavy else .2, heavy); ar = aretes(14 if heavy else 7, heavy)
+    neuf = np.clip(np.maximum(np.maximum(ch, bo), ar), 0, 1)
+    fresh = mix(col(0xc09a68), col(0x8d6a42), ss(.3, .7, n2)) * (.45 + 1.1 * fil)[..., None] * (.8 + .4 * vein)[..., None]
+    w = mix(w, fresh, neuf)
+    # fond des bouts éclatés : ombre entre les dents
+    trou = ss(.55, .9, bo) * ss(.42, .62, noise(12, 30, 3)); w *= (1 - .85 * trou)[..., None]
+    lip = np.clip(neuf - shift(neuf, 0, 5), 0, 1); low = np.clip(neuf - shift(neuf, 0, -3), 0, 1); rim = np.clip(shift(neuf, 0, 3) - neuf, 0, 1)
+    w *= (1 - .65 * lip)[..., None]; w = mix(w, w * 1.45, low * .7); w = mix(w, col(0xb99a72), rim * .25)
+    w *= (1 - .88 * fe)[..., None]; w = mix(w, col(0xb89668), np.clip(shift(fe, 0, 3) - fe, 0, 1) * .55)
+    hgt += -ch * 4.5 - bo * 6 - ar * 2 - fe * 7 + neuf * (fil - .5) * 6 + bou * 5
+    # éraflures, peinture de carrosserie, gomme des pneus
+    sc = scratches(4 if heavy else 2, .26, .82) * (.35 + .9 * ss(.3, .65, noise(11, 50, 3, .7))); w = mix(w, col(0xb59a76) * (.75 + .5 * n3)[..., None], np.clip(sc, 0, 1) * .7); hgt -= sc * 1.4
+    tc, ta = paint_marks(3 if heavy else 2, .34, .76); w = mix(w, tc * (.75 + .5 * n3)[..., None], ta * .74 * (1 - neuf * .6))
+    ty = tyres(2 if heavy else 1, 1, .34 if heavy else .36, .72 if heavy else .62, heavy) * (1 - .4 * neuf)
+    w = mix(w, np.array([.009, .0087, .0085], np.float32), np.clip(ty * (1.05 if heavy else 1.0), 0, .95))
+    md = mud(1300 if heavy else 900); w = mix(w, mix(col(0x6e5539), col(0x46331f), ss(.35, .7, n2)) * (.65 + .7 * n3)[..., None], md * .93); hgt += md * (n4 * 1.2)
+    j = ss(.012, .03, e); w *= (1 - .82 * fen)[..., None] * (.3 + .7 * j)[..., None] * (.6 + .4 * ss(0, .12, V))[..., None]
+    return w, hgt + j * 8 - fen * 9
+
+
+ca, ha = madriers(False); cb, hb = madriers(True)
+save(np.concatenate([ca, cb[::-1]]), np.concatenate([ha, hb[::-1]]), 'bois_u', .9)

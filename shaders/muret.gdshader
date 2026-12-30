@@ -1,4 +1,5 @@
 // Muret du Stade, du Stade XL (blocs de béton peints, écaillés) et de la Clairière (madriers) : tools/gen_barriere.py.
+// Dès Standard, images usées, aussi au Dôme, à la Casse auto et au Parking.
 // COLOR : teinte du bloc (0,5 : neutre).
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
