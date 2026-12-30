@@ -16,7 +16,7 @@ window.dfEssai=async function(k=1){
  const say=t=>{ui.querySelector('.hd span').textContent=t};let stop=false,lock=null;ui.querySelector('.hd button').onclick=()=>{stop=true};
  try{if(navigator.wakeLock)lock=await navigator.wakeLock.request('screen')}catch(e){}
  /* image par image : entretien de la scène, puis relevé. ESS(t) est appelé au début de la boucle du jeu, ESS() à la fin */
- let S=[],hide=[],M=null,t0=0,dr=0,tr=0,sa=0,ha=0,hits=0,vide=false,gris=false,wait=[],last=0;
+ let S=[],hide=[],M=null,t0=0,dr=0,tr=0,sa=0,ha=0,hits=0,vide=false,vides=false,un1=false,wait=[],last=0;
  const P=()=>D.player,ENT=t=>{const dt=Math.min(.1,(t-last)/1000||0);last=t;if(!S.length)return;D.state='play';
   for(const s of S){const c=s.c;c.x=s.x;c.z=s.z;c.h=s.h;c.vx=c.vz=c.w=0;c.lastHitT=D.simT;if(s.w)c.deadT=D.simT-10;else if(s.d)c.hp=s.p?56:30;if(s.f&&s.d)c.efT=D.simT+9}
   if(!S[0].d)return;
@@ -33,7 +33,7 @@ window.dfEssai=async function(k=1){
   let s=4242;Math.random=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const A=B.ids(),NV=Math.min(8,B.max),IDS=['g1','cz','jp','tg','mx','u1','o2','tr'].filter(i=>A.includes(i)).slice(0,NV);for(const i of A)if(IDS.length<NV&&!IDS.includes(i))IDS.push(i);B.go(IDS[0],IDS.length-1,IDS);await B.startGame();if(D.state!=='count')throw Error('la partie ne démarre pas');
   const MES={ar:0,fp:1,res:100,dl:5};Object.assign(QS,MES);B.cam.mode=0;Object.assign(D.WX,{kind:'clear',c:0,r:0,f:0,wet:0,next:1e9});document.getElementById('hud').hidden=document.getElementById('ctrl').hidden=true;
-  R.info.update=function(n,m,i){u0.call(this,n,m,i);dr++;if(m===4)tr+=i*n/3};
+  R.info.update=function(n,m,i){u0.call(this,n,m,i);dr++;if(m===4)tr+=i*(un1?Math.min(n,3):n)/3};
   R.render=function(a,b){if(vide&&a===scene)return R.clear();return a===scene&&hide.length?hors(hide,()=>r0.call(R,a,b)):r0.call(R,a,b)};
   B.dpr=1;B.setPR();
   /* place : devant la caméra, dans l'endroit le plus dégagé près du centre ; [x, z devant le joueur, cap, épave, moteur en feu] */
@@ -43,12 +43,14 @@ window.dfEssai=async function(k=1){
   const C=600*k,L=[],ref=[],go=async(n,a,b,cal)=>{say(`Essai ${++N} sur ${NB} : ${n}`);if(a)a();const r=await mes(2400*k,cal||C);if(b)b();r.n=n;return r};let N=0;
   const cr=S.map(s=>s.c.root),lot=new Set(B.QO.filter(o=>o.k==='gr'||o.k==='cr').map(o=>o.m)),psy=Object.values(D.PSY).map(p=>p.o),fixe=scene.children.filter(o=>!o.isLight&&!cr.includes(o)&&!lot.has(o)&&!psy.includes(o)&&o!==B.ground&&o!==D.sky&&!o.isCamera&&!B.DBP.some(p=>p.me===o)),
    qv=(c,v)=>()=>{QS[c]=v;B.qCounts()},cache=(l)=>()=>{hide=l},rien=()=>{hide=[]};
-  /* voitures en gris uni : mêmes triangles, ni matières, ni lumière, ni tôle froissée à calculer ; voitures au plus léger : le dernier cran de détail pour toutes */
-  const rb=R.renderBufferDirect,mg=new THREE.MeshBasicMaterial({color:0x8a8f96}),crs=new Set(cr),dc=new Map(),aCar=o=>{let v=dc.get(o);if(v===undefined){let a=o;while(a&&!crs.has(a))a=a.parent;dc.set(o,v=!!a)}return v};
-  R.renderBufferDirect=function(c,sc,g,m,o,gr){return rb.call(this,c,sc,g,gris&&sc&&sc.isScene&&!m.transparent&&aCar(o)?mg:m,o,gr)};remet.push(()=>{R.renderBufferDirect=rb;mg.dispose()});
-  const l0=[...B.LOTS][0],LP=l0&&l0.constructor.prototype,lv0=LP&&LP.lvl;if(LP)remet.push(()=>{LP.lvl=lv0});
-  const n=cr.length,V=[['Sans fumée ni feu',cache(psy),rien],['Sans aucune ombre',()=>{R.shadowMap.autoUpdate=false},()=>{R.shadowMap.autoUpdate=true}],[`Sans les ${n-1} autres voitures`,cache(cr.slice(1)),rien],['Voitures en gris uni',()=>{gris=true},()=>{gris=false}],['Voitures au plus léger',()=>{LP.lvl=()=>B.crans},()=>{LP.lvl=lv0}],
-   ['Sans herbe',qv('gr',0),qv('gr',q0.gr)],['Sans décor ni tribunes',cache(fixe),rien],['Sol uni, sans matières',cache([B.ground]),rien],['Image 2 fois moins fine',()=>{B.dpr=.7071;B.setPR()},()=>{B.dpr=1;B.setPR()}]];if(q0.fi)V.push(['Sans la finition',()=>{QS.fi=0;B.PFX.off()},()=>{QS.fi=q0.fi}]);if(QS.gr<1||!B.QO.some(o=>o.k==='gr'))V.splice(V.findIndex(v=>v&&v[0]==='Sans herbe'),1);
+  /* voitures sans leurs triangles : mêmes ordres envoyés à la carte graphique, un seul triangle par dessin, ombres comprises ; l'écart avec « sans les autres voitures » est le prix des ordres.
+     Avec les ordres répétés : le filtre GLF d'index.html coupé, donc un gain négatif = ce qu'il fait gagner */
+  const rb=R.renderBufferDirect,gl=R.getContext(),dE=gl.drawElements,dI=gl.drawElementsInstanced,dA=gl.drawArrays,crs=new Set(cr),dc=new Map(),aCar=o=>{let v=dc.get(o);if(v===undefined){let a=o;while(a&&!crs.has(a))a=a.parent;dc.set(o,v=!!a)}return v};
+  R.renderBufferDirect=function(c,sc,g,m,o,gr){un1=vides&&aCar(o);const r=rb.call(this,c,sc,g,m,o,gr);un1=false;return r};
+  gl.drawElements=(m,c,t,o)=>dE.call(gl,m,un1?Math.min(c,3):c,t,o);gl.drawElementsInstanced=(m,c,t,o,n)=>dI.call(gl,m,un1?Math.min(c,3):c,t,o,n);gl.drawArrays=(m,o,c)=>dA.call(gl,m,o,un1?Math.min(c,3):c);
+  remet.push(()=>{R.renderBufferDirect=rb;delete gl.drawElements;delete gl.drawElementsInstanced;delete gl.drawArrays;B.GLF.on=true});
+  const n=cr.length,V=[['Sans fumée ni feu',cache(psy),rien],['Sans aucune ombre',()=>{R.shadowMap.autoUpdate=false},()=>{R.shadowMap.autoUpdate=true}],[`Sans les ${n-1} autres voitures`,cache(cr.slice(1)),rien],['Voitures sans leurs triangles',()=>{vides=true},()=>{vides=false}],['Avec les ordres répétés',()=>{B.GLF.on=false},()=>{B.GLF.on=true}],
+   ['Sans herbe',qv('gr',0),qv('gr',q0.gr)],['Sans décor ni tribunes',cache(fixe),rien],['Sans le sol',cache([B.ground]),rien],['Image 2 fois moins fine',()=>{B.dpr=.7071;B.setPR()},()=>{B.dpr=1;B.setPR()}]];if(q0.fi)V.push(['Sans la finition',()=>{QS.fi=0;B.PFX.off()},()=>{QS.fi=q0.fi}]);if(QS.gr<1||!B.QO.some(o=>o.k==='gr'))V.splice(V.findIndex(v=>v&&v[0]==='Sans herbe'),1);
   const NB=V.length+12,neuf=await go('voitures neuves',0,0,2500*k);
   /* la casse : même graine, mêmes chocs */
   s=99;for(const o of S)for(let i=0;i<6;i++){if(o.c.alive)o.c.hp=100;hit(o.c,o.q?120000:60000,5)}for(const o of S){o.d=1;if(o.q&&o.c.alive){o.w=1;o.c.hp=0;o.c.die()}else o.c.hp=30}say('Essai : la mêlée s\'installe…');await pause(3500*k,1);
