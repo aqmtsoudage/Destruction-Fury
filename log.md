@@ -8821,6 +8821,128 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0d9fcf77` · Web seu
 - **Rejoué après fusion de `main` (`2dedb1a8`, Duchesse).** Sans conflit. `essai_web.js` Stade et Parking q3, `lots_web.js` `rr,g1,mk` q3 téléphone : OK, 0 écart.
 - **Reprise.** Relancer l'essai sur l'iPhone 16, Stade et Parking. Si « Avec les ordres répétés » montre un gain nettement négatif, continuer à réduire les ordres (décor, 285 dessins par image) ; sinon revenir aux triangles, puis fumée, ombres du décor calculées une fois, textures compressées. Portage Godot à l'étape 5.
 
+## 30 décembre 2026 — Bunker (ml) · Habitacle étanche, V8 M177, intérieur et vue cockpit propres
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base [0fca0d9e](https://github.com/aqmtsoudage/Destruction-Fury/commit/0fca0d9e) (`main`) · Web et Godot, `ml` seul · suite de la reproduction du G 63 (PR 46)
+
+- **Demande du propriétaire.** Aucun trou entre habitacle et extérieur, neuf ou très abîmé ; le vrai moteur à sa place ; un intérieur propre au véhicule (vitres, porte arrachée, vue cockpit) ; 200 000 triangles en xHigh.
+- **Avant.** Pas de coque : `etancheite_web.js` en écart sur 13 états sur 13, six lancements (voiture neuve depuis l'habitacle : 871 à 876 ‰ en Standard, 21 à 22 ‰ en xHigh). Moteur commun du jeu. Intérieur de 188 triangles en Standard, 9 812 en xHigh. Pas de vue cockpit propre.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `ML` seul :
+  - `ml_coque`, `ml_volets`, `ml_capot`, `ml_fl`, `ml_to`, `ml_fa`, `ml_arche`, `ml_bride`, `ml_capar`, constantes `ML_*` (nouveaux) : coque étanche (double tablier, plancher et tunnel, seuils, passages de roue, coffre, façade et radiateur, feuillures), doublures des ouvrants percées de leurs vitres, joint sous la tôle autour des vitres tourné des deux côtés (la tôle écrasée n'ouvre pas de fente), dessous du capot.
+  - `ml_moteur` (nouveau) : V8 4,0 l biturbo M177 en long, turbos dans le V, échangeurs air-eau, filtres, façade et courroie, boîte, descentes, batterie, servofrein, bocaux, durites et faisceaux. Les conduits qui vont vers la façade sont rangés dans la coque (ils s'écrasent avec elle et n'avancent pas la boîte rigide).
+  - `ml_planche`, `ml_console`, `ml_volant`, `ml_sieges`, `ml_sangle`, `ml_porte_garniture`, `ml_garnitures`, `ml_pilote` et leurs outils (`ml_habitacle` réécrit) : double écran à deux cadrans (aiguilles vivantes), aérateurs ronds, volant à méplat, sélecteur au volant, sièges, ceintures, portes, ciel, coffre.
+  - `ml_allege`, `ML_TOL`, `ml_caches` (nouveaux) : allègement du Standard.
+  - Fiche `ml` : `interieur`, `capot`, `hcb`, `gate`, `gaten`, `lat`, `tab`, `tient`, `aonu`, `hidao`, `aopart`, `aok`, `aolis`, `intv`, `hidfix`, `checkw_extra`, `fusmat`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `ml` (volant, levier, miroir, méplat, matières).
+- **[docs/index.html](docs/index.html)** `TYPES.ml`, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Effet en jeu.** Le hayon devient une pièce qui s'arrache (`trunk`).
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`, bloc `ml` de `vehicles_meta.gd`.
+- **Triangles.** Standard 48 611 → 50 057 (57 au-delà de 50 000, dans la tolérance : le joint sous la tôle autour des vitres) ; xHigh 137 930 → 185 648, dont moteur 17 908, coque et ouvrants 30 784, intérieur et pilote 23 638. Objets 54 → 55 (Standard), 55 → 55 ; matières 20 → 22.
+- **Sources.** Moteur : communiqué MBUSA PR-2019 (M177 4,0 l, turbos dans le V, échangeurs air-eau, boîte 9 rapports), Wikipedia « Mercedes-Benz M176/M177/M178 engine » ; photos Commons d'un M177 (Alexander Migl CC BY-SA 4.0, Thilo Parg CC BY-SA 3.0). Intérieur : photos de presse Auto Express d'un G 63 noir et rouge. Aucune photo dans le dépôt. Estimés : place des organes annexes et des échangeurs, banquette arrière et coffre (pas de photo).
+- **Contrôles passés.** `etancheite_web.js` q=1, tirages 4242, 1111 et 7777 : 0 écart ; q=3 en cours. `enfoncement_web.js` et `enfoncement.tscn` (bloc à 100 %, recul 0 cm) ; `mains_web`, `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box` (Low et xHigh), `roof_crush`, `echappement` (Web et Godot), `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `WHEELCLASH` 0 ; `VIDE` 0 morceau en Low et xHigh.
+- **Passation — Prochaine action.** Finir q=3, mesurer le coût à huit voitures, rendus finaux et relecture indépendante.
+
+## 30 décembre 2026 — Bunker (ml) · Faces à l'envers et surfaces confondues
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `eee84531` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Avant.** Mesure sur les .glb (250 000 rayons, et triangles de matières différentes à moins de 0,4 mm, même sens) : faces vues de dos depuis l'œil et à travers les anneaux des vitres ; roue de secours à l'envers (~430 rayons, déjà sur `main`) ; 493 / 1 465 triangles confondus (Standard / xHigh), dont 327 / 1 121 déjà sur `main` (retours peints des boucliers contre le noir des passages de roue).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `ML` seul :
+  - `ml_volets` : deux anneaux de mêmes contours sous la tôle autour des vitres ; doublures des portes et du hayon reculées avec un jour de 2,5 mm.
+  - `ml_sangle` : deux faces dos à dos écartées suivant leur normale.
+  - `ml_porte_garniture`, `ml_planche`, garnitures : grilles de haut-parleur, garnitures de coffre et extrémités de la planche dégagées des pièces voisines.
+  - `ml_x` : roue de secours (`lathe` fermé) remise à l'endroit ; bande de la housse (`fin`) non allégée en Standard ; sabot avant et fond de plaque arrière décalés de 1 à 1,3 mm.
+  - `ml_jour` (nouveau) : le noir des passages de roue avance de 1,2 à 2,2 mm devant le retour peint des boucliers. Silhouette inchangée.
+  - `ml_allege` : les pièces marquées `fin` ne sont pas allégées.
+- **Effet.** Faces vues de dos : depuis dehors 29 / 30 rayons (429 / 432 sur `main`), depuis l'œil 111 / 115 dont 9 / 10 francs (le reste : liserés de bord). Triangles confondus : 31 / 38 (327 / 1 121 sur `main`), restes isolés sur les joints de porte, les sorties d'échappement, les marchepieds et les rétroviseurs.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`, vignettes du menu (`docs/fiches/ml*.webp`, `assets/ui/fiches/ml*.res`).
+- **Triangles.** Standard 50 057 → 49 906 ; xHigh 185 648 → 185 542.
+- **Contrôles passés.** `etancheite_web.js` q=1, tirages 4242, 1111 et 7777 : 0 écart ; `enfoncement_web.js`, `enfoncement.tscn`, `pilote`, `mains`, `miroirs` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box` (Low et xHigh), `roof_crush`, `echappement` (Web et Godot), `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `WHEELCLASH` 0, `VIDE` 0 morceau (Web et Godot, Low et xHigh).
+- **Passation — Prochaine action.** Finir q=3, mesurer le coût à huit voitures, rendus finaux et relecture indépendante.
+
+## 30 décembre 2026 — Bunker (ml) · Joint intérieur sous les vitres
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `eb82bf27` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Avant.** `etancheite_web.js` q=3, tirage 1111, voiture neuve : 0,06 ‰ depuis l'habitacle (0,05 admis) ; des rayons rasants passaient entre l'anneau intérieur et la tôle, au bord des vitres.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `ml_volets` : l'anneau tourné vers l'intérieur déborde de 7 mm de plus sur l'ouverture. **[guides/ml.md](guides/ml.md)** créé.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`.
+- **Triangles.** Standard 49 906 → 49 913 ; xHigh 185 542 → 185 670.
+- **Contrôles passés sur ce modèle.** q=3 tirage 1111, voiture neuve : 0,00 ‰ ; `etancheite_web.js` q=1 tirage 4242 ; `enfoncement` (Web et Godot), `pilote`, `mains`, `miroirs` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `echappement`, `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `WHEELCLASH` 0, `VIDE` 0.
+- **Non vérifié.** Les cinq autres lancements d'étanchéité sont en cours.
+
+## 30 décembre 2026 — Bunker (ml) · Matières de l'habitacle
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `abdc0f62` · Web et Godot, `ml` seul
+
+- **Avant.** Sur le rendu final, le plancher du coffre, les pare-soleil et la planche ressortaient gris clair (plastique `dashm` à rugosité 0,55 : reflet du ciel) ; dos des sièges entièrement rouges en xHigh.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `ml_mats`, rugosité de `dashm` 0,92 pour `ml` ; `ml_sieges`, dos des coussins noirs en xHigh ; `ml_garnitures`, pare-soleil en `dashm`, lentilles du plafonnier en `ml_ecran`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)**, fiche `ml` : `noir` 2,2 → 1,5, `ciel` 3 → 1,3, `rug` des sièges 0,8. **[guides/ml.md](guides/ml.md)** : poids et mention de l'emblème `ml_star`, demandé par le propriétaire.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`, `vehicles_meta.gd` (rugosité).
+- **Triangles, matières, objets** : inchangés (49 913 et 185 670 ; 22 ; 55).
+- **Vérifié** : rendus web du coffre, de la porte et du poste ; chocs arrière Godot Low et xHigh. Bancs relancés après ce commit : résultats dans l'entrée suivante.
+
+## 30 décembre 2026 — Bunker (ml) · Corrections de la relecture
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `e689f57a` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Avant.** Relecteur qui n'avait pas fait le travail : peinture de caisse visible dans l'habitacle (plancher, plancher incliné, relevé de banquette, coffre, passages de roue) ; chiffres du compteur superposés de 120 à 220 ; poignée passager rouge ; dessus de planche gris ; assises arrière rouges vues du coffre ; devant du moteur sans cache central et tablier bleu ; en Standard, carrosserie rapportée allégée.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `ML` seul :
+  - `ml_coque` : moquette `dashm` à 6 mm devant la tôle du plancher, du plancher incliné, du relevé, du coffre et des passages de roue (la peinture reste dessous pour l'étanchéité).
+  - `ml_garnitures` : anciens tapis retirés ; flancs du coffre et pieds de hayon descendus jusqu'au plancher ou au dessus de l'arche.
+  - `ml_planche` : dessus de planche en `dashm`, poignée passager sombre, compteur gradué tous les 40 km/h (échelle 0 à 330 inchangée).
+  - `ml_sieges` : bout des coussins noir comme leur dos (xHigh).
+  - `ml_moteur` : avant du cache central, habillage noir du tablier côté moteur.
+  - `ml_allege` : rétroviseurs, tour de calandre, feux arrière et marchepieds ne sont plus allégés ; `ML_TOL` moteur 5,5 mm, sièges 3,5 mm.
+- **Triangles.** Standard 49 913 → 51 916 : **tolérance de 2 000 utilisée** (52 000 au plus) pour ne pas dégrader des pièces extérieures visibles. xHigh 185 670 → 186 344. 55 objets, 22 matières.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`.
+- **Contrôlé avant ce commit.** `WHEELCLASH` 0 ; silhouettes de la voiture fermée (côté, face, dessus) identiques à `0fca0d9e` à 8 mm près, 17 pixels de 4 mm en écart à 4 mm en Standard, aucun en xHigh ; faces vues de dos, 250 000 rayons : dehors 31 / 33, depuis l'œil 71 / 72 (Standard / xHigh) ; triangles confondus 30 / 38 ; vues web du coffre, de la porte, du poste et du moteur.
+- **Non corrigé.** La roue de secours, portée par le hayon (clé `tient`, méthode de `ji`), se froisse avec lui et ne tombe plus seule : une pièce libre resterait en l'air hayon parti. La rendre rigide demanderait le code commun (rigidité `aRig` réservée à la peinture). En Low, une porte arrachée n'a pas de garniture (habitacle de genre `int`, comme `g1`).
+- **Passation — Prochaine action.** Relancer tous les bancs sur ce modèle et noter leurs résultats.
+
+## 30 décembre 2026 — Bunker (ml) · Contrôles finaux après la relecture
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `c6a14cb0` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Fichiers.** `docs/fiches/ml.webp`, `ml_v.webp`, `assets/ui/fiches/ml.res`, `ml_v.res` (`fiches.py`, `gen_fiches.gd -- ml`) ; `guides/ml.md` : chiffres, coût, limites. Aucun code modifié.
+- **Étanchéité.** `etancheite_web.js` q=1 et q=3, tirages 4242, 1111 et 7777 : 0 écart sur les six.
+- **Bancs réussis.** `enfoncement_web.js` et `enfoncement.tscn` (bloc 100 %, recul 0, écart 13 et 9 cm) ; `pilote`, `mains`, `miroirs` (Web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` (q=0 et 3), `roof_crush` ; `lots` (Web q=0 et 3, Godot q=1 et 3) ; `echappement` (Web et Godot) ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `VIDE` 0 morceau (Web et Godot, q=0 et 3) ; `WHEELCLASH` 0.
+- **Coût** (huit `ml`, arène 6, web 960 × 540, SwiftShader, Xeon quatre cœurs 2,10 GHz, médianes, en alternance avec `0fca0d9e`). xHigh 3 295 → 3 345 ms (+1,5 %). Standard 1 063 → 1 220 ms (**+14,7 %, au-delà des 10 % admis**). Chargement : xHigh 39,7 → 40,7 s, Standard 6,9 → 7,0 s. Sans toute la coque (5 700 triangles) l'image Standard ne gagne que 1,6 % : la cause est la double face de toute la carrosserie dans `docs/index.html` (`Car`, `if(TR||V.tient)`), code commun non modifié.
+- **Vues refaites** sur ce modèle : coffre, porte, poste, moteur, passage de roue, gros choc (web, q=3). Les séries de six chocs datent d'avant les retouches de la relecture.
+- **Non vérifié.** Étanchéité en Low ; puce graphique, Mac et téléphone réels.
+
+## 30 décembre 2026 — Bunker (ml) · La roue de secours tombe de nouveau seule
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `775038a8` · Web et Godot, `ml` seul · demande du propriétaire : « La roue de secours doit tomber seule »
+
+- **Avant.** Depuis l'habitacle étanche, la roue était rattachée au hayon par la clé `tient` (`static volet`) : elle le suivait, se froissait avec lui et ne tombait plus seule.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `ml` seul :
+  - fiche `ml` : `spare` et `sparec` retirés de `tient` (pièce détachable `spare`, seuil 40 inchangé ; le support `carrier` reste au hayon) ; `fusmat` : `('spare','rubber')` → `dark`, `('int','ml_ecran')` → `seatm`, pour rester à 55 objets.
+  - `ml_caches` : bord arrière gauche du pneu reculé à x = -2,182 (sommets à y > 0,50, après l'allègement). Le jeu ne rattache une pièce rigide au hayon que par contact : 259 sommets sur 1 570 le touchent (moins du quart requis), et le repli était bloqué par 3 points à moins de 5 cm de la tôle fixe.
+- **Essais écartés.** Chanfrein sur tout le tour : profil de la silhouette rogné. Recul avant l'allègement : Standard à 52 070 triangles, au-delà du plafond.
+- **Sorties** : paquets web et `.glb` de `ml`, `vehicles_meta.gd` (pièce `spare`).
+- **Vérifié** (essai de travail non commité, q=1 et q=3). Web : la roue suit le hayon ouvert (0,43 m) et arraché ; elle tombe seule après 2 chocs arrière forts ou 4 faibles, hayon en place. Godot : elle suit le hayon arraché et tombe seule au premier choc arrière. 55 objets, 21 matières, 51 916 / 186 344 triangles ; `WHEELCLASH` 0 ; silhouettes identiques à l'état précédent ; faces vues de dos 31 / 33 et 71 / 72, confondues 30 / 38, inchangées.
+- **[guides/ml.md](guides/ml.md)** : chiffres et rattachement de la roue.
+- **Passation — Prochaine action.** Relancer les bancs et l'étanchéité sur ce modèle et noter leurs résultats.
+
+## 30 décembre 2026 — Bunker (ml) · Bancs après la roue détachable et la fusion de main
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `a69fbf0e` (avec `origin/main`, PR 309 à 316) · Web et Godot, `ml` seul · suite de « La roue de secours tombe de nouveau seule »
+
+- **Fichiers.** `guides/ml.md` : tableau d'étanchéité. Aucun code modifié.
+- **Étanchéité.** `etancheite_web.js` q=1 et q=3, tirages 4242, 1111 et 7777 : 0 écart sur les six.
+- **Bancs réussis.** `enfoncement_web.js` et `enfoncement.tscn` ; `pilote`, `mains`, `miroirs` (Web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` (q=0 et 3), `roof_crush` ; `lots` (Web q=0 et 3, Godot q=1 et 3) ; `echappement` (Web et Godot) ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `VIDE` 0 morceau (Web et Godot, q=0 et 3).
+- **Roue de secours**, sur l'arbre fusionné (Web et Godot, q=1 et 3) : mêmes résultats que dans l'entrée précédente.
+- **Non vérifié.** Étanchéité en Low ; coût par image non remesuré depuis cette retouche ; puce graphique, Mac et téléphone réels.
+
+## 30 décembre 2026 — Bunker (ml) · Contrôles après la fusion de la PR 317
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `14175b56` · Web, `ml` seul · suite de l'entrée précédente
+
+- Aucun code modifié. La PR 317 change `docs/index.html` : bancs web relancés.
+- **Réussis.** `etancheite_web.js` q=1 et q=3, tirage 4242 : 0 écart ; `pilote_web`, `mains_web`, `miroirs_web`, `lots_web` (q=0 et 3), `enfoncement_web`, `test_web_vehicle_packages.js`, `VIDE` (q=0 et 3) ; roue de secours (q=1 et 3) : suit le hayon, tombe seule.
+- **Non relancés.** Les deux autres tirages d'étanchéité et les bancs Godot, non touchés par la PR 317.
+
 ## 29 décembre 2026 — Pionnier (dt) · Coque étanche, moteur, intérieur et vue cockpit : premier état
 
 Claude Code · `claude/busy-shannon-ps3vud` · base `ec10ae5` · Web et Godot · suite de la reprise des faces avant et arrière (PR 186)
