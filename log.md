@@ -8156,3 +8156,35 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
 
+
+## 30 décembre 2026 — Panthère (cy) · Habitacle étanche, V8 biturbo, intérieur et vue cockpit propres
+
+Claude Code · `claude/youthful-thompson-u0s9e9` · base [0fca0d9](https://github.com/aqmtsoudage/Destruction-Fury/commit/0fca0d9e) (`main`) · Web et Godot, `cy` seul · suite de la refonte de `cy` (Cayenne Turbo GT Coupé, PR 154)
+
+- **Demande du propriétaire.** Aucun trou entre habitacle et extérieur, neuf ou très abîmé ; le vrai moteur à sa place ; un intérieur propre au véhicule (vitres, porte arrachée, vue cockpit) ; limite xHigh à 200 000 triangles.
+- **Avant.** Pas de coque (`etancheite_web.js` : 13 états sur 13 en échec ; voiture neuve, depuis l'habitacle : 669 ‰ en Standard, 31 ‰ en xHigh), moteur commun du jeu, intérieur de 1 052 triangles (1 980 en xHigh), vitres latérales sur un panneau noir plein, 64 objets et 26 matières (limites 55 et 25).
+
+  | | Avant | Après | Limite |
+  |---|---:|---:|---:|
+  | Triangles Standard | 40 152 | 46 037 | 50 000 (tolérance 2 000) |
+  | Triangles xHigh | 84 424 | 108 293 | 200 000 (150 000 visés) |
+  | Objets | 64 | 54 / 55 | 55 |
+  | Matières | 26 | 24 | 25 |
+  | Intérieur Standard / xHigh | 1 052 / 1 980 | 5 172 / 16 989 | |
+  | Moteur Standard / xHigh | 0 | 2 679 / 9 194 | 400 au moins |
+  | Paquet web Standard / xHigh (octets) | 345 591 / 658 908 | 437 491 / 921 392 | |
+  | .glb Standard / xHigh (octets) | 1 693 360 / 3 182 308 | 2 154 492 / 4 208 704 | |
+
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY` seul :
+  - `CyPeau`, `cy_lat`, `cy_retrait`, `cy_coque`, `cy_cadres`, `cy_trous`, `cy_arche`, `cy_baie`, `cy_capot`, `cy_volet`, constantes `CY_*` (nouveaux) : coque étanche, ouvrants découpés sur leurs joints, cadres, doublures, vraies baies.
+  - `cy_ceinture` (nouveau) : bandeau vitré latéral percé sous les glaces, doublé à l'intérieur ; le panneau plein bouchait la vue vers l'habitacle.
+  - `cy_moteur` (nouveau) : V8 4,0 l biturbo à 90°, turbos dans le V, boîte automatique, radiateurs air-eau, accessoires, cache bicolore à plaque lisse, batterie de secours, réservoirs, faisceaux.
+  - `cy_habitacle` (`cy_ciel`, `cy_planche`, `cy_volant`, `cy_console`, `cy_sieges`, `cy_portes`, `cy_divers`, `cy_pilote`, `cy_teintes`) : intérieur complet d'après les photos.
+  - `cy_x` : découpes des vitres latérales ; dessous des deux becquets remontés sous la surface visible (ils dépassaient de la tôle dans l'habitacle), formes visibles inchangées.
+  - Fiche `cy` : `glassx`, `intv`, `capot`, `hcb`, `hcr`, `gate`, `gaten`, `lat`, `tient`, `fixe`, `tab`, `hidfix`, `aonu`, `hidao`, `aopart`, `aok`, `aolis`, `fusmat`, `interieur`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `cy` (volant, levier à bascule, miroir, matières).
+- **[docs/index.html](docs/index.html)** `TYPES.cy`, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Sorties** : paquets web et .glb de `cy`, `hab_cy`, bloc `cy` de `vehicles_meta.gd` (les 57 autres identiques).
+- **Sources.** Moteur : [communiqué Porsche Turbo GT](https://newsroom.porsche.com/en/2021/products/porsche-cayenne-turbo-gt-24947.html), [Wikipedia Porsche Cayenne](https://en.wikipedia.org/wiki/Porsche_Cayenne), [ngmapp EA825](https://ngmapp.com/pages/tuning-guides/ea-825), [turbochargersdirect](https://turbochargersdirect.com/turbo-blog/every-porsche-turbocharger-in-one-place/). Intérieur : photos presse de ce même communiqué (non commitées). **Estimés** : place des radiateurs, boîtes à air, vase d'expansion, batterie 12 V, dessous de la planche, coffre.
+- **Tests réussis.** `enfoncement_web.js` et `enfoncement.tscn` (bloc à 100 %, recul 6 cm, écart 8 cm web et 2 cm Godot) ; `mains`, `miroirs`, `pilote` (Web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` Low et xHigh ; `roof_crush` ; `lots.tscn` ; `echappement.gd` ; `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; WHEELCLASH 0.
+- **Non vérifié à ce commit.** Étanchéité sur les trois tirages de la version figée, `lots_web.js`, `echappement_web.js`, coût d'image, rendu final, relecture indépendante, puce graphique et téléphone réels, export Web de Godot.
