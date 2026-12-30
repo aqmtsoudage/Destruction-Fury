@@ -707,6 +707,8 @@ const SOLE={2:[0,'Coucher de soleil'],3:[0,'Aucune, arène couverte'],5:[1,'Nuit
 const CN=A5;/* Casse auto : nuit au crépuscule, après la pluie (voir le bloc `if(CN)` des tribunes) */
 if(MOB&&QS.tx>2)QS.tx=2;
 const PCX=QS.tx>3/* préréglage PC : sol peint à 24 px/m, ciels, façades et usure en 4096, relief des sols plus fin ; pris au chargement */;
+/* téléphone : 6 voitures au plus en xHigh, et « Max » y vaut 30 images/s (image régulière, appareil moins poussé). phK : paliers pris par adapt() quand 30 ne tient pas à la plus petite résolution (1 : voitures plus légères, 2 : moitié moins d'herbe), remis à 0 à chaque partie */
+const PHX=MOB&&XQ,CARM=PHX?6:MAXC,fpL=()=>PHX&&QS.fp===2?0:QS.fp;let phK=0;
 const qk=k=>QS[k]/100,QO=[];
 function qReg(m,k,far){if(!m)return;QO.push({m,k,n:m.count,far})}
 
@@ -4191,7 +4193,7 @@ const TYPES={
  u6:{name:'Le Déménageur',cat:'car',desc:'Fourgon tôlé de 2009 · porte coulissante, traction avant',shape:'wagon',mass:2000,L:5.413,W:2.05,H:0.96,cabH:1.244,ride:0.32,wr:0.341,ww:0.215,rk:0.5587,rim:'u6',wb:3.45,cgF:0.49029,drive:'fwd',idle:750,red:4000,gears:[3.67,2.2,1.47,1.1,0.87,0.733],fin:4.867,cyl:4,irr:0.4,diesel:1,wf:.6,ch:130,rp:3600,nm:320,rt:1800,lag:.3,vm:145,grip:0.98,mudGrip:0.88,armor:1.16,steer:0.68,cd:0.72,hcg:1.02,col:0xefe7d2},
  u1:{name:'Le Facteur',cat:'car',desc:'Fourgonnette tôlée diesel de 2000 · portes arrière battantes',shape:'wagon',mass:1060,L:4.035,W:1.672,H:.8,cabH:.815,ride:.22,wr:.2933,ww:.165,rk:.6495,rim:'u1',col:0xf7c516,xo:1,hab:1,wb:2.605,cgF:.5,drive:'fwd',idle:850,red:4800,gears:[3.73,2.05,1.32,.97,.8],fin:4.6,cyl:4,irr:.42,diesel:1,wf:.6,ch:64,rp:4500,nm:120,rt:2250,vm:145,grip:1.04,mudGrip:.92,armor:1.14,steer:.92,cd:.55,hcg:.74},
  u7:{name:'L\'Américain',cat:'car',desc:'Fourgon américain de 1985 · V8 à couple, propulsion',shape:'wagon',mass:1730,L:5.136,W:2.019,H:1.022,cabH:0.63,ride:0.35,wr:0.3593,ww:0.215,rk:0.6,rim:'u7',wb:3.175,cgF:0.429,drive:'rwd',idle:600,red:4400,gears:[2.52,1.52,1],fin:3.73,cyl:8,irr:0.5,wf:.55,ch:168,rp:4000,nm:332,rt:2000,vm:161,grip:0.95,mudGrip:0.84,armor:1.18,steer:0.62,cd:0.72,hcg:0.81,col:0xe6dfc9,band:[0.93,1.163,0x5e1322]},
- u8:{name:'Le Furieux',cat:'car',desc:'Fourgon de course de 1994 · V8 central, conduite à droite',shape:'wagon',mass:890,L:4.6,W:1.88,H:.87,cabH:.7,ride:.1,wr:.31,ww:.29,rk:.575,rim:'u8',col:0xeceef0,xo:1,rhd:1,wb:2.79,ub:.2,cgF:.4928,drive:'rwd',idle:1800,red:13000,gears:[2.67,1.9,1.45,1.18,1],fin:5.86,cyl:8,irr:.12,eng:'c',wf:.42,ch:650,rp:13000,nm:353,rt:11000,vm:320,grip:1.1,mudGrip:.45,armor:1.1,steer:.74,cd:.55,hcg:.6},
+ u8:{name:'Le Furieux',cat:'car',desc:'Fourgon de course de 1994 · V8 central, conduite à droite',shape:'wagon',mass:890,L:4.6,W:1.88,H:.87,cabH:.7,ride:.1,wr:.31,ww:.29,rk:.575,rim:'u8',col:0xeceef0,xo:1,pose:.003,rhd:1,wb:2.79,ub:.2,cgF:.4928,drive:'rwd',idle:1800,red:13000,gears:[2.67,1.9,1.45,1.18,1],fin:5.86,cyl:8,irr:.12,eng:'c',wf:.42,ch:650,rp:13000,nm:353,rt:11000,vm:320,grip:1.1,mudGrip:.45,armor:1.1,steer:.74,cd:.55,hcg:.6},
  u3:{name:'Le Combi',cat:'car',desc:'Fourgon tôlé de 1988 · moteur arrière à plat',shape:'wagon',mass:1395,L:4.57,W:1.845,H:.964,cabH:.659,ride:.335,wr:.325,ww:.185,rk:.585,rim:'u3',hab:1,xo:1,wb:2.46,cgF:.5397,drive:'rwd',idle:850,red:5400,gears:[4.11,2.33,1.48,1.02,.82],fin:4.57,cyl:4,irr:.26,eng:'r',wf:.45,ch:112,rp:4800,nm:174,rt:2800,vm:150,grip:.98,mudGrip:.94,armor:1.12,steer:.74,cd:.85,hcg:.82,col:0xd5c09a},
  u4:{name:'Le Chantier',cat:'car',desc:'Fourgon tôlé de 2005 · portes battantes, coulissante à droite',shape:'wagon',mass:1677,L:4.782,W:1.904,H:.94,cabH:.79,ride:.21,wr:.33,ww:.195,rk:.655,rim:'u4',col:0xe8ebeb,xo:1,wb:3.098,cgF:.4971,drive:'fwd',idle:800,red:4500,gears:[3.9,2.4,1.6,1.2,1,.86],fin:4.2,cyl:4,irr:.38,diesel:1,wf:.6,ch:100,rp:3500,nm:240,rt:2000,lag:.25,vm:155,grip:1,mudGrip:.92,armor:1.14,steer:.72,cd:.72,hcg:.79},
  gt:{name:'Dragon',cat:'car',col:0xcb5f1c,desc:'Coupé intégral biturbo · feux ronds, grande gueule en V',shape:'coupe',mass:1752,L:4.71,W:1.895,H:0.805,cabH:0.4,ride:0.17,wr:0.352,ww:0.28,rk:0.774,rim:'gt',wb:2.78,cgF:0.502,drive:'awd',idle:800,red:7000,gears:[3.8,2.3,1.6,1.25,1,.8],fin:3.7,cyl:6,irr:.15,tf:.4,wf:.53,ch:570,rp:6800,nm:637,rt:3300,lag:.25,vm:315,grip:1.14,mudGrip:.8,armor:1.22,steer:.76,cd:.26,hcg:0.6}
@@ -4667,7 +4669,7 @@ const PFX=(()=>{const g=renderer.getContext(),z=new THREE.Vector2(),S=new THREE.
   q.material=mB;renderer.setRenderTarget(A);renderer.render(S,C);for(let i=1;i<3;i++){q.material=mX;uX.t.value=A.texture;uX.p.value.set(i/W,0);renderer.setRenderTarget(B);renderer.render(S,C);q.material=mY;uY.t.value=B.texture;uY.p.value.set(0,i/H);renderer.setRenderTarget(A);renderer.render(S,C)}
   renderer.setRenderTarget(null);q.material=mC;uC.k.value.w=(n=(n+1)%64)*17.;renderer.render(S,C);renderer.shadowMap.autoUpdate=sa};r.off=()=>{if(t){t.dispose();A.dispose();B.dispose();t=A=B=null}};return r})();
 function setPR(){renderer.setPixelRatio(Math.max(.5,Math.min(Math.max(DPRMAX,window.devicePixelRatio||1),dpr*qk('res'))*(lodFar?1-.3*lodK():1)));resize();camera.fov=0}
-function qCounts(){const k=lodK();for(const o of QO){let f=typeof o.k==='function'?o.k():qk(o.k);if(lodFar&&o.far)f*=o.far(k);o.m.count=Math.max(0,Math.min(o.n,Math.round(o.n*f)));if(!o.m.count){o.hid=1;o.m.visible=false}else if(o.hid){o.hid=0;o.m.visible=true}}}
+function qCounts(){const k=lodK();for(const o of QO){let f=typeof o.k==='function'?o.k():qk(o.k);if(lodFar&&o.far)f*=o.far(k);if(phK>1&&o.k==='gr')f*=.5;o.m.count=Math.max(0,Math.min(o.n,Math.round(o.n*f)));if(!o.m.count){o.hid=1;o.m.visible=false}else if(o.hid){o.hid=0;o.m.visible=true}}}
 function lodUpd(){const far=cam.mode===2&&!!focusCar&&['play','count','spect','dead','end','pause'].includes(state);if(far===lodFar)return;lodFar=far;qCounts();setPR()}
 function applyQS(){for(const c of cars)c.wake();if(!QS.fi)PFX.off();const n=[0,512,1024,2048,3072,4096][QS.sh];if(!n!==!sun.castShadow){sun.castShadow=!!n;for(const o of scene.children)o.traverse(c=>{const m=c.material;if(m)for(const x of Array.isArray(m)?m:[m])x.needsUpdate=true})}
  const sd=QS.sd>0,two=n>=2048&&sd,sn=two||!sd?n/2:n;sun.shadow.radius=1.6+(two?8:sd?0:16);if(n&&(sun.shadow.mapSize.x!==sn||sun.shadow.two!==two)){sun.shadow.mapSize.set(sn,sn*SHF.kh);sun.shadow.set2(two);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
@@ -4708,7 +4710,7 @@ const RIMX={};function rimMat(T){if(!T.rim)return MAT.rim;let m=RIMX[T.rim];if(!
 const wheelGeo={},frac=x=>x-Math.floor(x),_up=new THREE.Vector3(0,1,0);
 /* Détail distant du pneu : mêmes sommets/UV/normales, 16 secteurs au lieu de 32/64.
    L'erreur projetée de silhouette est bornée, avec hystérésis pour éviter le va-et-vient. */
-function wheelLod(c,ca){const g=wheelGeo[c.T.id];if(!g||!g.far)return;const d=Math.max(.1,ca.position.distanceTo(c.root.position)-Math.hypot(c.L*.5,c.W*.5)),err=c.T.wr*(1-Math.cos(Math.PI/16))*renderer.domElement.height/(2*d*Math.tan(ca.fov*Math.PI/360)),far=err<(c.wheelFar?.30:.20);if(far===!!c.wheelFar)return;c.wheelFar=far;for(const w of c.wheels)if(!w.lost&&w.tm.parent===w.spn){w.tm.geometry=far?g.far:g.t;if(g.rd&&!c.fury)w.spn.children[1].geometry=far?g.r:g.rd}}
+function wheelLod(c,ca){const g=wheelGeo[c.T.id];if(!g||!g.far)return;const d=Math.max(.1,ca.position.distanceTo(c.root.position)-Math.hypot(c.L*.5,c.W*.5)),err=c.T.wr*(1-Math.cos(Math.PI/16))*renderer.domElement.height/(2*d*Math.tan(ca.fov*Math.PI/360)),far=err<(c.wheelFar?.30:.20)*(MOB?2.5:1);if(far===!!c.wheelFar)return;c.wheelFar=far;for(const w of c.wheels)if(!w.lost&&w.tm.parent===w.spn){w.tm.geometry=far?g.far:g.t;if(g.rd&&!c.fury)w.spn.children[1].geometry=far?g.r:g.rd}}
 /* superellipsoid: rounds a subdivided box into a smooth body panel */
 const SQ=(u,v,t,ex,ey,ez)=>{const au=Math.abs(u),av=Math.abs(v),at=Math.abs(t);let lo=.3,hi=1;for(let i=0;i<20;i++){const k=(lo+hi)/2;if(Math.pow(k*au,ex)+Math.pow(k*av,ey)+Math.pow(k*at,ez)>1)hi=k;else lo=k}return(lo+hi)/2};
 function dupGroups(a){const m=new Map();for(let i=0,n=a.length/3;i<n;i++){const k=Math.round(a[i*3]*2e3)+'_'+Math.round(a[i*3+1]*2e3)+'_'+Math.round(a[i*3+2]*2e3),l=m.get(k);if(l)l.push(i);else m.set(k,[i])}const o=[];for(const l of m.values())if(l.length>1)o.push(l);return o}
@@ -5761,7 +5763,7 @@ function lotLiv(sh){livCompile.call(this,sh);sh.vertexShader=LOT_V(A9?lotU(sh.ve
 const LOTG=new THREE.Matrix3(),LOTI=new THREE.Matrix4(),LOTQ=new THREE.Matrix4(),lotTex=['envMap','map','emissiveMap','normalMap','roughnessMap','metalnessMap'];
 /* version de loin : mêmes sommets, moins de triangles. Les sommets d'une même case (LOTC, en mètres), de même orientation, teinte et ombre de joint sont ramenés sur un seul d'entre eux,
    les triangles écrasés disparaissent : bosses, couleurs et pièces perdues suivent, puisque les sommets ne changent pas. Calculée par tranches, gardée par géométrie */
-const LOTC=[.03,.07],LODW=new WeakMap();
+const LOTC=MOB?[.003,.009,.024,.06]:[.03,.07],LOTL=[.14,.24,.42,.8],LOTPX=[.6,.32,0]/* téléphone : écart de forme toléré, en points d'écran × 0,6 (réglage « Voitures au loin ») ; un triangle plus petit qu'un point y coûte autant qu'un gros */,LODW=new WeakMap();
 function*lotLod(g,s){const pa=g.attributes.position,ix=g.index,v=pa.version*1e4+(ix?ix.version:0),sk=s.toFixed(2);let e=LODW.get(g);if(!e||e.v!==v||e.ix!==ix)LODW.set(g,e={v,ix,L:{}});if(e.L[sk])return e.L[sk];
  const P=pa.array,N=g.attributes.normal.array,n=pa.count,I=ix?ix.array:null,t=ix?ix.count:n,R=[],oc=g.attributes.aOcc,cl=g.attributes.color,K=new Uint8Array(n);
  for(let i=0;i<n;i++){let k=oc?oc.array[i]>>6:0;if(cl){const a=cl.array,j=i*cl.itemSize,f=cl.normalized?1/255:1;k+=4*(Math.min(3,a[j]*f*4|0)*16+Math.min(3,a[j+1]*f*4|0)*4+Math.min(3,a[j+2]*f*4|0))}K[i]=k}yield;
@@ -5770,6 +5772,40 @@ function*lotLod(g,s){const pa=g.attributes.position,ix=g.index,v=pa.version*1e4+
    let r=M.get(k);if(r===undefined){M.set(k,r=rep.length);rep.push(i);bd.push(d)}else if(d<bd[r]){bd[r]=d;rep[r]=i}id[i]=r;if((i&2047)===2047)yield}
   else for(let i=0;i<n;i++){id[i]=i;rep.push(i)}
   const O=new Uint32Array(t);let o=0;for(let i=0;i<t;i+=3){const a=id[I?I[i]:i],b=id[I?I[i+1]:i+1],c=id[I?I[i+2]:i+2];if(a!==b&&b!==c&&a!==c){O[o++]=rep[a];O[o++]=rep[b];O[o++]=rep[c]}if(i%6144===6141)yield}R.push(O.slice(0,o))}
+ return e.L[sk]=R}
+/* téléphone : version de loin par fusion d'arêtes, écart de forme borné (LOTC, en mètres). Chaque point garde la somme des plans de ses triangles, plus un plan debout le long des bords et des limites de couleur ;
+   l'arête la moins coûteuse est repliée sur l'un de ses deux bouts, sommets d'origine gardés. Refusé si un triangle se retourne, si la teinte ou l'arête vive n'a pas de sommet équivalent au bout, ou si un côté dépasse
+   LOTL (mètres) : la tôle garde assez de points pour se bosseler. pose (fiche, mètres) : épaisseur d'un habillage posé sur la tôle, écart à ne pas dépasser, sinon la tôle le perce. Même emploi et même mémoire que lotLod */
+function*lotQem(g,s,pose){const pa=g.attributes.position,ix=g.index,v=pa.version*1e4+(ix?ix.version:0),sk='q'+s.toFixed(2);let e=LODW.get(g);if(!e||e.v!==v||e.ix!==ix)LODW.set(g,e={v,ix,L:{}});if(e.L[sk])return e.L[sk];
+ const P=pa.array,N=g.attributes.normal.array,n=pa.count,I=ix?ix.array:null,t0=ix?ix.count:n,R=[],oc=g.attributes.aOcc,cl=g.attributes.color,K=new Uint8Array(n),id=new Uint32Array(n),nx=new Int32Array(n).fill(-1),M=new Map(),q=2e3*s,nk=g.attributes.normal.normalized?N instanceof Int8Array?1/127:1/32767:1;let T=new Uint32Array(t0),t=0,np=0;
+ for(let i=0;i<n;i++){let k=oc?oc.array[i]>>6:0;if(cl){const a=cl.array,j=i*cl.itemSize,f=cl.normalized?1/255:1;k+=4*(Math.min(3,a[j]*f*4|0)*16+Math.min(3,a[j+1]*f*4|0)*4+Math.min(3,a[j+2]*f*4|0))}K[i]=k}
+ const hd=[];for(let i=0,j=0;i<n;i++,j+=3){const k=((Math.round(P[j]*q)+65536)*131072+Math.round(P[j+1]*q)+65536)*131072+Math.round(P[j+2]*q)+65536;let r=M.get(k);if(r===undefined){M.set(k,r=np++);hd.push(i)}else{nx[i]=nx[hd[r]];nx[hd[r]]=i}id[i]=r;if((i&4095)===4095)yield}
+ for(let i=0;i<t0;i+=3){const a=I?I[i]:i,b=I?I[i+1]:i+1,c=I?I[i+2]:i+2;if(id[a]!==id[b]&&id[b]!==id[c]&&id[a]!==id[c]){T[t++]=a;T[t++]=b;T[t++]=c}}
+ if(t<108){for(const _ of LOTC)R.push(T.slice(0,t));return e.L[sk]=R}yield;
+ const X=new Float64Array(np*3),Q=new Float64Array(np*11);for(let i=0;i<np;i++)for(let k=0;k<3;k++)X[i*3+k]=P[hd[i]*3+k]*s;
+ const add=(i,a,b,c,d,w)=>{i*=11;Q[i]+=w*a*a;Q[i+1]+=w*a*b;Q[i+2]+=w*a*c;Q[i+3]+=w*a*d;Q[i+4]+=w*b*b;Q[i+5]+=w*b*c;Q[i+6]+=w*b*d;Q[i+7]+=w*c*c;Q[i+8]+=w*c*d;Q[i+9]+=w*d*d;Q[i+10]+=w};
+ const E=new Map(),nT=new Float32Array(t);for(let i=0;i<t;i+=3){const a=id[T[i]]*3,b=id[T[i+1]]*3,c=id[T[i+2]]*3,ux=X[b]-X[a],uy=X[b+1]-X[a+1],uz=X[b+2]-X[a+2],vx=X[c]-X[a],vy=X[c+1]-X[a+1],vz=X[c+2]-X[a+2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z)||1e-12;x/=l;y/=l;z/=l;nT[i]=x;nT[i+1]=y;nT[i+2]=z;
+  const d=-(x*X[a]+y*X[a+1]+z*X[a+2]);add(a/3,x,y,z,d,l);add(b/3,x,y,z,d,l);add(c/3,x,y,z,d,l);
+  for(let k=0;k<3;k++){const A=T[i+k],B=T[i+(k+1)%3],o=id[B]*np+id[A],m=E.get(o);if(m!==undefined&&K[T[m]]===K[B])E.delete(o);else{if(m!==undefined)E.set(o,-1-m);E.set(id[A]*np+id[B],i+k)}}if((i&6143)===6141)yield}
+ /* bords et limites de couleur : un plan debout sur l'arête, dix fois plus lourd */
+ for(let m of E.values()){if(m<0)m=-1-m;const i=m-m%3,a=id[T[m]]*3,b=id[T[i+(m+1)%3]]*3,x=X[b]-X[a],y=X[b+1]-X[a+1],z=X[b+2]-X[a+2],U=nT[i],V=nT[i+1],W=nT[i+2];let u=y*W-z*V,v=z*U-x*W,w=x*V-y*U;const l=Math.hypot(u,v,w)||1e-12;u/=l;v/=l;w/=l;const d=-(u*X[a]+v*X[a+1]+w*X[a+2]);add(a/3,u,v,w,d,10*l*l);add(b/3,u,v,w,d,10*l*l)}
+ E.clear();M.clear();yield;
+ const er=(i,j)=>{i*=11;j*=3;const x=X[j],y=X[j+1],z=X[j+2];return Math.abs(Q[i]*x*x+Q[i+4]*y*y+Q[i+7]*z*z+Q[i+9]+2*(Q[i+1]*x*y+Q[i+2]*x*z+Q[i+5]*y*z+Q[i+3]*x+Q[i+6]*y+Q[i+8]*z))/(Q[i+10]||1)},of=new Uint32Array(np+1),tl=new Uint32Array(t),tk=new Uint8Array(np),ce=new Uint8Array(t),mp=new Int32Array(64),mb=new Int32Array(64);
+ /* sommet équivalent au bout : même teinte, normale la plus proche */
+ const eq=(a,j)=>{let b=-1,d=.35;for(let i=hd[j];i>=0;i=nx[i])if(K[i]===K[a]){const k=(N[i*3]*N[a*3]+N[i*3+1]*N[a*3+1]+N[i*3+2]*N[a*3+2])*nk*nk;if(k>d){d=k;b=i}}return b};
+ for(let L=0;L<LOTC.length;L++){const h2=Math.min(LOTC[L],pose||1)**2,lm=LOTL[L]*LOTL[L];
+  for(let ps=0;ps<14;ps++){of.fill(0);for(let i=0;i<t;i++)of[id[T[i]]+1]++;for(let i=0;i<np;i++)of[i+1]+=of[i];const cu=of.slice(0,np);for(let i=0;i<t;i++)tl[cu[id[T[i]]]++]=i;
+   /* rang de chaque arête par coût : 32 paliers suffisent, les moins chères d'abord */
+   const ct=new Uint32Array(34);for(let i=0;i<t;i++){const j=i%3===2?i-2:i+1,c=er(id[T[i]],id[T[j]]),k=c<h2?1+(Math.sqrt(c/h2)*31|0):0;ce[i]=k;ct[k+1]++}ct[1]=0;for(let k=1;k<33;k++)ct[k+1]+=ct[k];const od=new Uint32Array(ct[33]);for(let i=0;i<t;i++)if(ce[i])od[ct[ce[i]]++]=i;yield;
+   tk.fill(0);let dn=0;for(let o=0;o<od.length;o++){if((o&4095)===4095)yield;const i=od[o],a=id[T[i]],b=id[T[i%3===2?i-2:i+1]];if(a===b||tk[a]||tk[b])continue;let ok=true,m=0;
+    for(let f=of[a];ok&&f<of[a+1];f++){const c=tl[f],i0=c-c%3,A=T[c],c1=T[i0+(c+1)%3],c2=T[i0+(c+2)%3],p1=id[c1],p2=id[c2];if(id[A]!==a||p1===p2||p1===a||p2===a)continue;if(p1===b||p2===b)continue;
+     let k=0;while(k<m&&mp[k]!==A)k++;if(k===m){const z=eq(A,b);if(z<0||m>63){ok=false;break}mp[m]=A;mb[m++]=z}
+     const B=b*3,C=p1*3,D=p2*3,ux=X[C]-X[B],uy=X[C+1]-X[B+1],uz=X[C+2]-X[B+2],vx=X[D]-X[B],vy=X[D+1]-X[B+1],vz=X[D+2]-X[B+2];if(ux*ux+uy*uy+uz*uz>lm||vx*vx+vy*vy+vz*vz>lm){ok=false;break}
+     const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,l=Math.hypot(x,y,z);if(l<1e-10||x*nT[i0]+y*nT[i0+1]+z*nT[i0+2]<.5*l)ok=false}
+    if(!ok)continue;for(let f=of[a];f<of[a+1];f++){const c=tl[f];if(id[T[c]]!==a)continue;let k=0;while(k<m&&mp[k]!==T[c])k++;T[c]=k<m?mb[k]:hd[b]}
+    for(let k=0;k<11;k++)Q[b*11+k]+=Q[a*11+k];tk[a]=tk[b]=1;dn++}
+   let w=0;for(let i=0;i<t;i+=3){const a=id[T[i]],b=id[T[i+1]],c=id[T[i+2]];if(a!==b&&b!==c&&a!==c){if(w!==i)for(let k=0;k<3;k++){T[w+k]=T[i+k];nT[w+k]=nT[i+k]}w+=3}}t=w;yield;if(dn*60<t)break}
+  R.push(T.slice(0,t))}
  return e.L[sk]=R}
 class Lot{
  constructor(c){this.c=c;this.on=false;this.S=[];this.G=[];this.P=new Float32Array(LOTN*12);this.C=new Float32Array(LOTM*12);this.F=new Float32Array(LOTN*2);this.nd=[];this.nr=[];this.mt=[];this.tQ=this.tD=0;this.dirt=false;this.wh=null;this.B=[];this.far=false;this.lv=0;LOTS.add(this)}
@@ -5790,7 +5826,7 @@ class Lot{
     let M=up&&!id?m.matrix.clone():null,RS=null,rk='';if(M&&ge===3){const t=new THREE.Vector3().setFromMatrixPosition(M),z=m.quaternion,x=m.scale;if(z.w!==1||x.x!==1||x.y!==1||x.z!==1){RS=M.clone().setPosition(0,0,0);rk=RS.elements.map(e=>Math.round(e*1e4)).join();t.applyMatrix4(LOTQ.copy(RS).invert())}M=new THREE.Matrix4().setPosition(t)}
     const a=node(up?m.parent:m,RS,rk+m.castShadow);if(a<0)continue;/* ombre déjà active pour une partie du groupe : deux repères */const b=liv?0:mat(q);if(b<0)continue;LOTQ.multiplyMatrices(LOTI.copy(c.root.matrixWorld).invert(),m.matrixWorld);if(LOTQ.determinant()<=0)continue;
     const n=g.attributes.position.count,dr=g.drawRange,t=g.index?g.index.count:n;if(dr.start||dr.count<t)continue;R.push({m,g,q,ix:g.index,v:this.ver(g),cl:m.userData.csW?0:1,rs:m.receiveShadow,a,b,ck,ge,M,L:up?this.loc(m):null,v0:nv,i0:ni,n,t,lo:null,s:LOTQ.getMaxScaleOnAxis(),i:[[ni,t]]});nv+=n;ni+=t}
-   if(R.length<2)continue;const lr=[[0,ni]];if(far){for(const r of R)r.lo=yield*lotLod(r.g,r.s);for(let k=0;k<LOTC.length;k++){const i0=ni;for(const r of R){const t=r.lo[k].length;r.i.push([ni,t]);ni+=t}lr.push([i0,ni-i0])}}
+   if(R.length<2)continue;const lr=[[0,ni]];if(far){for(const r of R)r.lo=yield*(MOB?lotQem:lotLod)(r.g,r.s,this.c.T.pose);for(let k=0;k<LOTC.length;k++){const i0=ni;for(const r of R){const t=r.lo[k].length;r.i.push([ni,t]);ni+=t}lr.push([i0,ni-i0])}}
    const uv=!liv&&lotTex.some(t=>t!=='envMap'&&R[0].q[t]),A={position:[3,Float32Array],normal:[3,Int16Array,1],opos:[3,Float32Array],aL:[4,Uint8Array]};if(uv)A.uv=[2,Float32Array];A.color=liv?[3,Float32Array]:[3,Uint16Array,1];if(liv)Object.assign(A,{aD:[1,Float32Array],aOcc:[1,Uint8Array,1],aRig:[1,Uint8Array]});else if(R.some(r=>r.g.attributes.aMur))A.aMur=[1,Float32Array];
    for(const a in A)A[a].push(new A[a][1](nv*A[a][0]));const D=a=>A[a][A[a].length-1],I=new(nv>65535?Uint32Array:Uint16Array)(ni),pos=D('position'),nor=D('normal'),op=D('opos'),al=D('aL');yield;
    for(const r of R){const at=r.g.attributes,n=r.n,o=r.v0,p=at.position.array,N=at.normal.array,ns=at.normal.normalized?1:32767,s=at.opos,oc=at.aOcc,sm=at.aSm,occ=/occ/.test(r.ck)&&oc,ge=r.ge;
@@ -5803,9 +5839,9 @@ class Lot{
    const g=new THREE.BufferGeometry();for(const a in A){const b=new THREE.BufferAttribute(D(a),A[a][0],A[a][2]===1);b.onUpload(function(){this.array=null});/* gardés par la carte graphique seule */g.setAttribute(a,b)}g.setIndex(new THREE.BufferAttribute(I,1));g.index.setUsage(THREE.DynamicDrawUsage);
    g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,c.T.ride+c.T.H*.5,0),Math.hypot(c.L,c.W)*.5+1);g.boundingBox=new THREE.Box3(new THREE.Vector3(-c.W*.5,0,-c.L*.5),new THREE.Vector3(c.W*.5,c.T.ride+c.T.H+c.T.cabH,c.L*.5));const q0=R[0].q,m=liv?this.livM(q0):this.stdM(q0),me=new THREE.Mesh(g,m);me.receiveShadow=liv?R[0].rs:true;me.userData.lot=1;me.customDepthMaterial=this.depM();G.push({me,q:q0,liv,lr,du:lr.map(()=>null)});for(const r of R){r.G=G[G.length-1];S.push(r)}yield}
   /* caisse et autres grosses pièces seules : une doublure allégée, qui partage leurs sommets, les remplace de loin */
-  if(far){const u=new Set(S.map(r=>r.m));for(const m of O){const g=m.geometry,q=m.material,t=(g.index||g.attributes.position).count;if(u.has(m)||W.includes(m)||t<3000||!q||Array.isArray(q)||q.transparent||m.isInstancedMesh||m.renderOrder||m.userData.corn||!g.attributes.normal||g.drawRange.start||g.drawRange.count<t)continue;
-   const L=yield*lotLod(g,m.matrixWorld.getMaxScaleOnAxis());if(L[0].length>t*.8)continue;const pg=new THREE.BufferGeometry(),n=L[0].length,I=new(g.attributes.position.count>65535?Uint32Array:Uint16Array)(n+L[1].length);I.set(L[0]);I.set(L[1],n);for(const a in g.attributes)pg.setAttribute(a,g.attributes[a]);pg.setIndex(new THREE.BufferAttribute(I,1));
-   if(!g.boundingSphere)g.computeBoundingSphere();pg.boundingSphere=g.boundingSphere;const pm=new THREE.Mesh(pg,q);pm.matrixAutoUpdate=false;pm.userData.lot=1;pm.visible=false;B.push({m,g,ix:g.index,v:g.index?g.index.version:0,pm,lr:[[0,n],[n,L[1].length]]});yield}}
+  if(far){const u=new Set(S.map(r=>r.m));for(const m of O){const g=m.geometry,q=m.material,t=(g.index||g.attributes.position).count;if(u.has(m)||W.includes(m)||t<(MOB?1200:3000)||!q||Array.isArray(q)||q.transparent||m.isInstancedMesh||m.renderOrder||m.userData.corn||!g.attributes.normal||g.drawRange.start||g.drawRange.count<t)continue;
+   const L=yield*(MOB?lotQem:lotLod)(g,m.matrixWorld.getMaxScaleOnAxis(),this.c.T.pose);if(L[MOB?LOTC.length-1:0].length>t*.8)continue;const pg=new THREE.BufferGeometry(),lr=[];let n=0;for(const x of L){lr.push([n,x.length]);n+=x.length}const I=new(g.attributes.position.count>65535?Uint32Array:Uint16Array)(n);L.forEach((x,k)=>I.set(x,lr[k][0]));for(const a in g.attributes)pg.setAttribute(a,g.attributes[a]);pg.setIndex(new THREE.BufferAttribute(I,1));
+   if(!g.boundingSphere)g.computeBoundingSphere();pg.boundingSphere=g.boundingSphere;const pm=new THREE.Mesh(pg,q);pm.matrixAutoUpdate=false;pm.userData.lot=1;pm.visible=false;B.push({m,g,ix:g.index,v:g.index?g.index.version:0,pm,lr});yield}}
   return{S,G,nd,nr,mt,W,B,far:!!far}}
  loc(o){const p=o.position,q=o.quaternion,s=o.scale;return[o.parent,p.x,p.y,p.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z]}
  same(o,L){const p=o.position,q=o.quaternion,s=o.scale;return o.parent===L[0]&&p.x===L[1]&&p.y===L[2]&&p.z===L[3]&&q.x===L[4]&&q.y===L[5]&&q.z===L[6]&&q.w===L[7]&&s.x===L[8]&&s.y===L[9]&&s.z===L[10]}
@@ -5823,7 +5859,7 @@ class Lot{
   const w=k=>{const n='i'+k;if(!wg[n]){const g=wg[n]=new THREE.BufferGeometry(),b=wg[k];for(const a in b.attributes)g.setAttribute(a,b.attributes[a]);g.setIndex(b.index);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,T.ride,0),Math.hypot(T.L,T.W)*.5+1);g.userData.keep=true}return wg[n]};
   const im=new THREE.InstancedMesh(w('t'),W[0].material,W.length);w('far');im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.castShadow=true;im.receiveShadow=W[0].receiveShadow;im.userData.lot=1;return{im,W:W.slice()}}
  put(d){this.drop();Object.assign(this,{S:d.S,G:d.G,nd:d.nd,nr:d.nr,mt:d.mt,B:d.B,far:d.far,lv:0});for(const b of this.B)this.c.root.add(b.pm);this.wh=this.mkWh(d.W);/* matrices déjà calculées pour cette image : le lot prend la sienne tout de suite */const R=this.c.root;for(const g of this.G){R.add(g.me);g.me.updateMatrixWorld(true)}if(this.wh){R.add(this.wh.im);this.wh.im.updateMatrixWorld(true)}this.show(true)}
- now(){if(!LOTK.on)return this;const J=this.make();let r;do r=J.next();while(!r.done);this.put(r.value);return this}
+ now(){if(!LOTK.on)return this;const J=this.make(MOB)/* téléphone : crans légers prêts dès le départ, au lieu d'une voiture après l'autre pendant la partie */;let r;do r=J.next();while(!r.done);this.put(r.value);return this}
  show(v){this.on=v;const k=v?2:1;for(const s of this.S)s.m.layers.mask=k;for(const g of this.G)g.me.visible=v;if(this.wh){this.wh.im.visible=v;for(const m of this.wh.W)m.layers.mask=k}if(!v)for(const b of this.B){b.m.layers.mask=1;b.pm.visible=false}}
  drop(){this.show(false);for(const g of this.G){this.c.root.remove(g.me);g.me.geometry.dispose();g.me.material.dispose();if(g.me.customDepthMaterial)g.me.customDepthMaterial.dispose()}if(this.wh){this.c.root.remove(this.wh.im);this.wh.im.dispose()}for(const b of this.B)this.noB(b);this.S=[];this.G=[];this.B=[];this.wh=null}
  noB(b){b.m.layers.mask=1;this.c.root.remove(b.pm);b.pm.geometry.attributes={};/* sommets partagés avec l'original : ne pas les effacer */b.pm.geometry.dispose()}
@@ -5836,7 +5872,7 @@ class Lot{
   let k=0;for(const b of this.B){const m=b.m,p=b.pm;if(m.geometry!==b.g||b.g.index!==b.ix||b.ix&&b.ix.version!==b.v||m.material.transparent){this.noB(b);this.far=false;this.tQ=simT;continue}this.B[k++]=b;let ok=l>0;for(let o=m;ok&&o!==this.c.root;o=o.parent)if(!o||!o.visible){ok=false;break}
    m.layers.mask=ok?2:1;p.visible=ok;if(ok){p.material=m.material;p.castShadow=m.castShadow;p.receiveShadow=m.receiveShadow;p.matrixWorld.copy(m.matrixWorld);p.geometry.setDrawRange(b.lr[l-1][0],b.lr[l-1][1])}}this.B.length=k}
  /* cran de détail pour cette caméra */
- lvl(ca){const s=[1.1,.5,0][QS.vt],c=this.c,e=ca.matrixWorld.elements,r=c.root.matrixWorld.elements,d=Math.max(.5,Math.hypot(e[12]-r[12],e[13]-r[13],e[14]-r[14])-c.L*.5),px=.6*renderer.domElement.height/(2*d*Math.tan(ca.fov*Math.PI/360));let l=this.lv;while(l<LOTC.length&&LOTC[l]*px<s)l++;while(l&&LOTC[l-1]*px>s*1.24)l--;return l}
+ lvl(ca){const c=this.c,fo=MOB&&c.isFocus,s=MOB?LOTPX[QS.vt&&phK?QS.vt-1:QS.vt]:[1.1,.5,0][QS.vt],top=fo?1:LOTC.length/* la voiture suivie s'arrête au premier niveau (3 mm) : plaque et joints de vitre sont sous les yeux */,e=ca.matrixWorld.elements,r=c.root.matrixWorld.elements,d=Math.max(.5,Math.hypot(e[12]-r[12],e[13]-r[13],e[14]-r[14])-c.L*.5),px=.6*(MOB?innerHeight*1.2:renderer.domElement.height)/(2*d*Math.tan(ca.fov*Math.PI/360));let l=Math.min(this.lv,top);while(l<top&&LOTC[l]*px<s)l++;while(l&&LOTC[l-1]*px>s*1.24)l--;return l}
  upd(ca){const c=this.c,R=c.root;if(!R.parent)return;if(c.slp>2&&this.wf===!!c.wheelFar&&(!this.far||!ca||!ca.isPerspectiveCamera||this.lvl(ca)===this.lv))return;this.wf=!!c.wheelFar;const v=!(c.ck&&c.ck.on);if(v!==this.on)this.show(v);if(!v)return;
   let k=0;const S=this.S;for(let i=0;i<S.length;i++){const s=S[i],m=s.m;let ok=m.material===s.q&&m.geometry===s.g&&s.g.index===s.ix&&this.ver(s.g)===s.v,o=m;for(;ok&&o!==R;o=o.parent)if(!o||!o.visible){ok=false;break}if(ok&&s.L&&!this.same(m,s.L)){ok=false;LOTV.add(m)}
    if(ok)S[k++]=s;else this.out(s)}S.length=k;
@@ -5850,7 +5886,7 @@ class Lot{
 }
 /* appelé par le rendu, matrices à jour : pièces changées, positions et matières ; puis, au plus une voiture à la fois, lots à refaire */
 function lotUpd(_r,_s,ca){if(!LOTK.on)return;for(const l of LOTS)l.upd(ca);const J=LOTK.job;
- if(J){const t0=performance.now();let r;do r=J.g.next();while(!r.done&&performance.now()-t0<1.5);if(r.done){LOTK.job=null;J.l.put(r.value);J.l.upd(ca)}return}
+ if(J){const t0=performance.now();let r;do r=J.g.next();while(!r.done&&performance.now()-t0<(PHX?3:1.5));if(r.done){LOTK.job=null;J.l.put(r.value);J.l.upd(ca)}return}
  for(const l of LOTS){if(!l.dirt&&l.far||!l.on||!l.c.root.parent||simT>=l.tQ&&simT-l.tQ<1.5&&(!l.dirt||simT-l.tD<3))continue;l.dirt=false;const cs=l.cs;l.cs=0;if(l.far&&!cs){const{F}=l.pick();let a=0;for(const L of F.values())if(L.length>1)for(const m of L)if(m.layers.mask===1)a++;if(a<4)continue}LOTK.job={l,g:l.make(true)};return}}
 scene.onBeforeRender=(r,s,c)=>{ltFill(c);if(c.userData.mir)return;/* miroir du cockpit : lots et touffes de la vue principale */tuftOrd(c);bmUpd();lotUpd(r,s,c)};renderer.domElement.addEventListener('webglcontextrestored',()=>{LOTK.job=null;for(const l of LOTS)l.now()});
 
@@ -6357,8 +6393,8 @@ function startOk(x,z){if(clr(x,z)<4.5||A8&&(mzCorn(x,z)<2.5||mzPond(x,z)<3||Math
 function startDir(x,z){const a=Math.atan2(-x,-z)+rnd(-.5,.5);for(let k=0;k<16;k++){const h=a+(k%2?1:-1)*Math.ceil(k/2)*Math.PI/8,sx=Math.sin(h),sz=Math.cos(h);let ok=true;for(let d=-8;ok&&d<=16;d+=2)ok=clr(x+sx*d,z+sz*d)>1.8&&!(A8&&d<9&&mzCorn(x+sx*d,z+sz*d)<.5);if(ok)return wrapA(h)}return null}
 function starts(n){const P=[];let D=22;for(let t=0;P.length<n&&t<6000;t++){if(t%150===149)D=Math.max(9,D*.93);const x=rnd(-AX,AX),z=rnd(-AZ,AZ);if(P.some(p=>Math.hypot(p[0]-x,p[1]-z)<D)||!startOk(x,z))continue;const h=startDir(x,z);if(h!==null)P.push([r2(x),r2(z),r2(h)])}
  return P.length<n?Array.from({length:n},(_,i)=>gridSp(i,n)):P}
-function newMatch(attract){clearMatch();if(A12){voPit(-1);voBomb(-1)}resetProps();simT=0;matchT=0;winner=null;endT=0;attractT=0;specIdx=0;
- const fury=mode==='fury',pool=gridIds(!VEH||!Object.keys(VEH).length?0:attract?(XL?12:7):nOpp+1),/* pas de modèle : arène vide */n=pool.length;
+function newMatch(attract){clearMatch();if(phK){phK=phB=0;qCounts()}if(A12){voPit(-1);voBomb(-1)}resetProps();simT=0;matchT=0;winner=null;endT=0;attractT=0;specIdx=0;
+ const fury=mode==='fury',pool=gridIds(!VEH||!Object.keys(VEH).length?0:attract?Math.min(CARM,XL?12:7):nOpp+1),/* pas de modèle : arène vide */n=pool.length;
  const names=shuffle((fury?FNAMES:NAMES).slice()),cols=shuffle((fury?FCOLS:mode==='nawak'?NCOLS:CLS).slice()),SP=starts(n);
  for(let i=0;i<n;i++){const[x,z,h]=SP[i],isP=!attract&&i===0;
   const liv=isP?playerLiv():mkLiv(fury,cols[i%cols.length]);
@@ -6642,7 +6678,7 @@ let qsSync=()=>{};Object.defineProperty(QS,'fc',{get:()=>$('fpsB').hidden?0:1,se
   ['mat','Matériaux ↻',0,3,1,nm('Low','Standard','High','xHigh'),'Réalisme de la peinture, du sol et des lumières.'],
   ['res','Résolution',40,RMX,5,pc,RMX>100?'Netteté de l\'image, jusqu\'à la finesse de l\'écran.':'Netteté générale de l\'image.'],
   ['ar','Résolution auto',0,1,1,on,'Baisse la résolution quand le jeu ralentit, puis la remonte.'],
-  ['fp','Images par s',0,2,1,nm('30','60','Max'),'Nombre maximal d\'images affichées chaque seconde.'],
+  ['fp','Images par s',0,2,1,nm('30','60',PHX?'Auto (30)':'Max'),'Nombre maximal d\'images affichées chaque seconde.'],
   ['al','Lissage ↻',0,MOB?2:3,1,nm('Non','FXAA','MSAA 4×','MSAA +'),'Supprime l\'effet d\'escalier sur les bords.'],
   ['tx','Textures',0,MOB?2:4,1,nm('Simples','1K','2K','4K','PC'),MOB?'Finesse du sol, des pneus et des murs vus de près.':'Finesse du sol, des pneus et des murs vus de près. PC : tout au plus fin, ↻ et carte graphique récente.'],
   ['af','Sol au loin',0,3,1,nm('1×','4×','8×','16×'),'Garde le sol net jusqu\'à l\'horizon.'],
@@ -6677,9 +6713,9 @@ let qsSync=()=>{};Object.defineProperty(QS,'fc',{get:()=>$('fpsB').hidden?0:1,se
  $('qsApply').onclick=go;
  $('qual').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(QS,QP[+b.dataset.q]);if(MOB&&QS.tx>2)QS.tx=2;save();sync();if(need())return go();applyQS();qEnv()})}
 function setDiff(d){if(!DIFFS[d])d='medium';DIFF=d;store.set('diff',d)}setDiff(store.get('diff','medium'));
-const setOpp=v=>{nOpp=clamp(v,3,clamp(admIds().length,3,MAXC-1));   /* never more opponents than models allowed in the arena */
- $('opN').textContent=nOpp;store.set('opp',nOpp)};setOpp(nOpp);
-$('opM').onclick=()=>setOpp(nOpp-1);$('opP').onclick=()=>setOpp(nOpp+1);
+const setOpp=(v,k)=>{nOpp=clamp(v,3,clamp(admIds().length,3,CARM-1));   /* never more opponents than models allowed in the arena */
+ $('opN').textContent=nOpp;if(k||!PHX)store.set('opp',nOpp)/* plafond du téléphone : le choix enregistré reste celui des autres qualités */};setOpp(nOpp);
+$('opM').onclick=()=>setOpp(nOpp-1,1);$('opP').onclick=()=>setOpp(nOpp+1,1);
 /* ---------- multiplayer: every device with this page open shares one room (presence only, so any viewer can play) ---------- */
 const NET={room:null,me:null,on:false,game:null,host:false,hostPeer:null,peers:[],seq:0,ev:[],seen:{},rs:{},sendT:0,ready:false,lastTs:0,bots:clamp(store.get('mpbots',4),0,XL?19:7),err:''};
 (async()=>{try{if(window.claude&&window.claude.use){const r=await window.claude.use('room');if(r){NET.room=r;r.onPeers(ch=>{NET.peers=ch.peers;for(const p of ch.peers)if(p.sameTab)NET.me=p.peer;netPeers(ch)},e=>{NET.room=null;NET.err=e&&e.code||'';mpRender()})}}}catch(e){}mpRender()})();
@@ -6704,7 +6740,7 @@ function mpRender(){const st=$('mpSt'),L=$('mpList');if(!st)return;$('mbN').text
 $('mpPick').onclick=()=>{pickVeh($('mpPick').dataset.pick);mpPresence();mpRender()};
 $('mpReady').onclick=()=>{NET.ready=!NET.ready;mpPresence();mpRender()};
 $('mbM').onclick=()=>{NET.bots=Math.max(0,NET.bots-1);store.set('mpbots',NET.bots);mpRender()};$('mbP').onclick=()=>{NET.bots=Math.min(MAXC>12?19:7,NET.bots+1);store.set('mpbots',NET.bots);mpRender()};
-$('mpGo').onclick=()=>{if(!NET.room||!NET.me||!arenaOk(ARN,pType))return;if(!arOK(pType)||mpBad().length){mpRender();return}const others=mpPlayers().filter(p=>!p.sameTab&&p.presence.ar===ARN&&!p.presence.gid&&arenaOk(ARN,p.presence.ty)).map(p=>p.peer).sort().slice(0,XL?19:7),pl=[NET.me].concat(others),nb=Math.max(0,Math.min(NET.bots,(XL?20:8)-pl.length)),fury=mode==='fury',cols=shuffle((fury?FCOLS:mode==='nawak'?NCOLS:CLS).slice()),names=shuffle((fury?FNAMES:NAMES).slice()),ids=admIds();   /* bots: only models the arena allows */
+$('mpGo').onclick=()=>{if(!NET.room||!NET.me||!arenaOk(ARN,pType))return;if(!arOK(pType)||mpBad().length){mpRender();return}const others=mpPlayers().filter(p=>!p.sameTab&&p.presence.ar===ARN&&!p.presence.gid&&arenaOk(ARN,p.presence.ty)).map(p=>p.peer).sort().slice(0,XL?19:7),pl=[NET.me].concat(others),nb=Math.max(0,Math.min(NET.bots,Math.min(CARM,XL?20:8)-pl.length)),fury=mode==='fury',cols=shuffle((fury?FCOLS:mode==='nawak'?NCOLS:CLS).slice()),names=shuffle((fury?FNAMES:NAMES).slice()),ids=admIds();   /* bots: only models the arena allows */
  const g={id:Math.random().toString(36).slice(2,9),md:mode,ar:ARN,pl,bt:Array.from({length:nb},(_,j)=>({t:pick(ids),c:cols[j%cols.length],n:names[j%names.length]})),sp:starts(pl.length+nb),ts:Date.now()};NET.room.presence({g}).catch(()=>{});netStartGame(g,NET.me)};
 function netStartGame(g,hp){NET.game=g;NET.host=hp===NET.me;NET.hostPeer=hp;NET.lastTs=g.ts;NET.ev=[];NET.seen={};NET.rs={};NET.seq=0;if(g.md!==mode)setMode(g.md);if(NET.room)NET.room.presence({gid:g.id}).catch(()=>{});startGame(g)}
 function netEnd(){if(!NET.game)return;NET.game=null;NET.ready=false;if(NET.room)NET.room.presence({c:null,b:null,ev:null,gid:null,g:null,rd:0}).catch(()=>{});for(const c of cars)c.remote=false}
@@ -7552,7 +7588,7 @@ const FLOOR=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshB
 if(FLOOR){FLOOR.castShadow=true;FLOOR.frustumCulled=false;FLOOR.count=0;FLOOR.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(FLOOR)}
 function floorUpd(){let n=0;for(const c of cars){if(n>=24)break;if(!c.root.visible)continue;const T=c.T,y0=Math.min(.35,T.ride*.8),y1=T.flY||Math.max(.65,T.ride+.3);c.tilt.updateWorldMatrix(true,false);FLOOR.setMatrixAt(n++,FLM.makeScale(T.W*.88,y1-y0,T.L*.92).setPosition(0,(y0+y1)/2,0).premultiply(c.tilt.matrixWorld))}FLOOR.count=n;FLOOR.instanceMatrix.needsUpdate=true}
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);if(ESB.ESS)ESB.ESS(now);/* « Images par seconde » : 30, 60 ou sans limite */if(QS.fp<2&&now-last<(QS.fp?16.7:33.3)-4)return;let dt=(now-last)/1000;last=now;if(!(dt>0))dt=0;if(dt>.1)dt=.1;
+function loop(now){requestAnimationFrame(loop);/* « Images par seconde » : 30, 60 ou sans limite */{const f=fpL();if(f<2&&now-last<(f?16.7:33.3)-4)return}if(ESB.ESS)ESB.ESS(now);let dt=(now-last)/1000;last=now;if(!(dt>0))dt=0;if(dt>.1)dt=.1;
  const run=state!=='pause'&&state!=='load';
  if(run){if(state==='count'){count-=dt;const n=Math.ceil(count);if(n!==lastCount&&n>=1&&n<=3){lastCount=n;big(String(n));beep(440)}if(count<=0){state='play';for(const c of cars){c.hold=false;c.lastHitT=simT}big('GO !');horn()}}
   acc+=dt;let n=0;while(acc>=H&&n<10){for(const c of cars){if(c.remote)continue;c.qx=c.x;c.qy=c.y;c.qz=c.z;c.qh=c.h}phys(H);acc-=H;n++}if(n>=10)acc=0;for(const c of cars)if(c.cold&&!c.sunk&&!c.sk)c.doze(dt)}
@@ -7576,7 +7612,7 @@ function headUpd(){const f=focusCar;if(!f||!f.alive||!f.lights.some(l=>l.front&&
 /* résolution automatique, sur la durée médiane d'image par tranche de 0,75 s (un à-coup isolé ne compte pas). Deux tranches lentes : elle baisse d'un cran, puis
    d'un cran par tranche. Arrivée au plus bas sans gain (30 images/s imposées par le mode économie d'énergie, processeur à la traîne) : baisser ne sert à rien,
    elle revient où elle était ; adC garde cette durée, qui devient la référence. Un cran trop lourd est retenté après 20 s, puis 40, 80 et 160 s au plus. */
-let adL=[],adA=0,adT=0,adOk=0,adBad=0,adC=0,adS=null,adP=0,adUp=-99,adX=0,adW=20,adH=0;
+let phB=0,adL=[],adA=0,adT=0,adOk=0,adBad=0,adC=0,adS=null,adP=0,adUp=-99,adX=0,adW=20,adH=0;
 /* compteur caché (cinq appuis sur le titre « Paramètres ») : images par seconde, résolution de l'image 3D, dessins et triangles d'une image, ombres comprises */
 /* il compte dans renderer.info.update et laisse autoReset en place : three r128 ne renvoie les sommets modifiés (feu, fumée, boue, tôle) qu'une fois par remise à zéro.
    Coupé, ils n'avançaient plus que deux fois par seconde */
@@ -7584,11 +7620,11 @@ let fpN=0,fpT=0,fpD=0,fpG=0,fpTap=[];const INFU=renderer.info.update;function fp
 function fpsTick(dt){const e=$('fpsB');if(e.hidden)return;fpN++;fpT+=dt;if(fpT<.5)return;const c=renderer.domElement;e.textContent=`${Math.round(fpN/fpT)} img/s · ${c.width}×${c.height} · ${Math.round(fpD/fpN)} dessins · ${Math.round(fpG/fpN/1e3)} k triangles`;fpN=fpT=fpD=fpG=0}
 $('setT').onclick=()=>{const t=performance.now();fpTap=fpTap.filter(q=>t-q<3000);fpTap.push(t);if(fpTap.length>=5){fpTap.length=0;fpsSet($('fpsB').hidden);qsSync()}};if(store.get('fps',false))fpsSet(true);
 /* essai de performance (essai.js, chargé à la demande) : ce qu'il lit et pilote. ESS n'existe que pendant l'essai : appelé au début de l'image avec l'heure, à la fin sans rien */
-const ESB={ESS:null,QS,QO,DBP,LOTS,LOTK,PFX,cam,ground,debris,qCounts,setPR,startOk,startGame,nom:ARNAMES[ARN],get dpr(){return dpr},set dpr(v){dpr=v},ids:()=>admIds().filter(id=>arOK(id)&&arenaOk(ARN,id)),go(t,n,l){this.o=[pType,nOpp];pType=t;nOpp=n;nextPool=l},back(){if(this.o)[pType,nOpp]=this.o;nextPool=null;cam.mode=store.get('cam',0);toGarage();goSc('set')}};
+const ESB={ESS:null,QS,QO,DBP,LOTS,LOTK,PFX,cam,ground,debris,qCounts,setPR,startOk,startGame,nom:ARNAMES[ARN],get dpr(){return dpr},set dpr(v){dpr=v},get phK(){return phK},set phK(v){phK=v;phB=0},max:CARM,crans:LOTC.length,fpL,ids:()=>admIds().filter(id=>arOK(id)&&arenaOk(ARN,id)),go(t,n,l){this.o=[pType,nOpp];pType=t;nOpp=n;nextPool=l},back(){if(this.o)[pType,nOpp]=this.o;nextPool=null;cam.mode=store.get('cam',0);toGarage();goSc('set')}};
 $('essB').onclick=async()=>{if(matchLoading||$('essB').disabled)return;$('essB').disabled=true;try{if(!window.dfEssai)await new Promise((ok,no)=>{const c=document.createElement('script');c.src='essai.js?'+Date.now();c.onload=ok;c.onerror=()=>no(Error('essai.js'));document.head.appendChild(c)});await window.dfEssai()}catch(e){console.error(e);$('essB').textContent='Indisponible'}$('essB').disabled=false};
 function adapt(dt){fpsTick(dt);if(!QS.ar||!['play','count','spect'].includes(state)||!(dt>0)){adL.length=adA=adBad=0;return}adL.push(dt);adA+=dt;adT+=dt;if(adA<.75)return;
- const m=adL.sort((a,b)=>a-b)[adL.length>>1];adL.length=0;adA=0;if(adC&&m<adC*.85)adC=0;if(adT>=adX)dprCeil=DPRMAX;
- const fc=QS.fp?0:1/30,slow=m>Math.max(.022,adC*1.15,fc*1.3),ok=m<Math.max(.0175,adC*1.06,fc*1.05);
+ const f3=!fpL(),L=adL.sort((a,b)=>a-b);let m=L[L.length>>1];if(MOB&&f3&&L.length>4){let s=0;for(let i=0;i<L.length-1;i++)s+=L[i];m=s/(L.length-1)/* limité à 30, le milieu reste à 33 ms même si une image sur trois manque : la moyenne le voit */}adL.length=0;adA=0;if(adC&&m<adC*.85)adC=0;if(adT>=adX)dprCeil=DPRMAX;
+ const fc=f3?1/30:0,slow=m>Math.max(.022,adC*1.15,fc*(MOB?1.1:1.3)),ok=m<Math.max(.0175,adC*1.06,fc*1.05);if(MOB&&(dpr<=1||adC)/* résolution au plus bas, ou sans effet */&&m>.0367&&phK<2){if(++phB>2){phB=0;phK++;qCounts()}}else phB=0;
  if(slow&&dpr>1){adOk=0;if(!adS){if(++adBad<2||adT<adH)return;adS={d:dpr,m};adW=adT-adUp<8?Math.min(160,adW*2):20;dprCeil=dpr-.01;adX=adT+adW}adP=m;dpr=Math.max(1,dpr-.25);setPR();return}
  if(slow&&adS){if(m>adS.m*.9){adC=m;dpr=adS.d;dprCeil=DPRMAX;adH=adT+30;setPR()}else if(m>adP*.93)adC=m}
  adS=null;adBad=0;if(!ok){adOk=0;return}
