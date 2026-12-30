@@ -67,7 +67,18 @@ Vue cockpit : `hab_ml.glb`, 356 Ko sur le Web ; chargée seulement pour le véhi
 
 ## Coût
 
-Non mesuré à ce jour.
+Huit `ml` dans le champ, arène 6, web, 960 × 540, rendu logiciel SwiftShader, Intel Xeon quatre cœurs à 2,10 GHz, avant (`0fca0d9e`) et après en alternance (`realisme_web.js`, `HUIT=ml`). xHigh : médiane de trois séries de 12 images ; Standard : médiane de cinq séries de 40 images.
+
+| Mesure | Avant | Après | Écart |
+|---|---:|---:|---:|
+| Image xHigh, médiane | 3 287 ms | 3 352 ms | +2,0 % |
+| Image Standard, médiane | 1 066 ms | 1 210 ms | +13,6 % |
+| Chargement jusqu'à la partie, xHigh | 40,1 s | 43,0 s | +7 % |
+| Chargement jusqu'à la partie, Standard | 7,0 s | 7,0 s | 0 % |
+| Triangles dessinés, xHigh | 1 433 324 | 1 714 668 | +20 % |
+| Triangles dessinés, Standard | 577 683 | 631 187 | +9 % |
+
+Standard : l'habitacle vu par les vitres (`intv`) coûte 1,3 %. Le reste vient du code commun (`docs/index.html`, `Car` : `if(TR||V.tient)this.paint.side=THREE.DoubleSide`) : dès qu'un véhicule a une coque, toute la carrosserie est dessinée en double face ; sans cela, 1 067 ms. Correction proposée, non faite : un matériau double face pour les seuls nœuds de la coque.
 
 ## Limites
 
