@@ -28283,6 +28283,7 @@ def hullfix_u2(body,S=None):
     ml_shell(S,'bumper',KF,kf,mats);ml_shell(S,'bumpr',KR,kr,mats);return ref
 def u2_x(S,m):
     """Le Bricoleur : pièces posées sur la caisse U2Skin et les boucliers U2Bump, aux contours U2_C ; aucune marque réelle, faux logos dans u2_logos"""
+    if not EXPORT:b=bpy.data.materials['glass'].node_tree.nodes['Principled BSDF'].inputs;b['Alpha'].default_value=.20;b['Base Color'].default_value=(.05,.06,.065,1)      # studio seulement : vitres claires, l'habitacle se voit sur la fiche
     mm_(m);L=S['L'];PA=m['PA'];GL=m['GL'];DK=m['DK'];TR=m['TR'];GB=M('grillebg',(.008,.008,.008),0,.6);BK=M('u2noir',(.030,.031,.034),0,.60);K=S['skin'];kit=S['kit'];G=S['geo'];P=kit.patch;kf=S['kf'];kr=S['kr'];C=U2_C;F_,R_,Y_,Z_=(1,0,0),(-1,0,0),(0,1,0),(0,0,1)
     bs=PA.node_tree.nodes['Principled BSDF'].inputs;bs['Metallic'].default_value=0.;bs['Roughness'].default_value=.24      # teinte unie : pas de paillettes
     for l in list(bs['Normal'].links):PA.node_tree.links.remove(l)
