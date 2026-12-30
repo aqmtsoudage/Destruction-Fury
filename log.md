@@ -9094,18 +9094,15 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Objectif « aucune » non atteint.** En Standard, les faces de dos sont surtout des pièces noires près du pavillon et de la ceinture (hauteur 1,0 à 1,2 m : `gt_noir`, `bumpblk`, `btrim`).
 - Moteur : 0 sommet au-dessus du capot fermé (garde 1,7 / 0,1 mm).
 
-## 30 décembre 2026 — Pelouse dense du Stade, usure au passage, haie du Parking qui s'arrache
+## 30 décembre 2026 — Pelouse dense et usure au passage, Stade seul
 
-Claude Code · `claude/relaxed-thompson-02yc4e` · base `7d7d960` · jeu web seulement
+Claude Code · `claude/relaxed-thompson-02yc4e` · base `7d7d960` puis fusion de `main` (`2300acd`) · jeu web seulement
 
-- **Demandes** — pelouse dense et continue au Stade puis aux Bois, essai au Stade d'abord ; pelouse qui se détériore à chaque passage sur toutes les maps avec de l'herbe ; haie du Parking : asset indépendant, vrai feuillage, aéré, des morceaux qui s'arrachent sans que la haie rapetisse.
-- **Avant** — touffes en bouquets isolés sur un sol taché de brun ; au passage, les touffes se couchaient d'un coup (un seul état) ; haie : deux boîtes unies ou peintes, ramenées à 0,2 m au premier choc.
+- **Demandes** — pelouse dense et continue au Stade, essai d'abord ; pelouse qui se détériore à chaque passage. Le 30 décembre, le propriétaire demande la PR et la fusion pour la partie Stade, puis la Clairière, puis l'herbe et les haies du Parking.
+- **Avant** — touffes en bouquets isolés sur un sol taché de brun ; au passage, les touffes se couchaient d'un coup (un seul état).
 - **`docs/index.html`, pelouse (Stade au-delà de Low, `PEL`)** — tapis de brins sous les touffes (`tex/pelouse.webp`), jamais sur la vraie boue ; moins de brun peint ; touffes plus larges (`tex/touffe_dense.webp`, `tufMk(dense)`), semis en suite R2, couchées selon la pente. 30 000 touffes et 6 triangles par touffe comme avant. Clairière et Parking gardent leurs touffes.
-- **`docs/index.html`, usure** — sol (`USU`) : l'herbe jaunit puis la terre paraît, selon la profondeur des ornières, au-delà de Low, arènes à ornières de stade et des bois ; `tuftZ` : trois paliers (`TUS`, `TUW`, `TUT`, `TUC`) ; îlots du Parking : trois paliers par touffe. `MUD`, `CHURN` et l'adhérence inchangés.
-- **`docs/index.html`, haie (`haieMk`, au-delà de Low)** — asset `maps/haie.glb` lu par `glbRead` : bouquets instanciés sur deux étages, tiges, rameaux au sol. La voiture arrache les bouquets traversés (`choc`), qui volent et retombent couchés (`step`, appelé par `pkIslStep`) ; aucun ne change de taille. Ralentissement de la voiture inchangé (une fois par bloc). Haie et bloc remis à neuf à chaque nouvelle partie (`clearMatch`) : avant, un bloc écrasé le restait. Low garde les blocs.
-- **`tools/gen_haie.py` (nouveau)** — scan LeafSet002 d'ambientCG (CC0) → `docs/maps/haie.glb` (172 ko, texture webp incluse).
+- **`docs/index.html`, usure (Stade au-delà de Low)** — sol (`USU`) : l'herbe jaunit puis la terre paraît selon la profondeur des ornières ; `tuftZ` : trois paliers (`TUS`, `TUW`, `TUT`, `TUC`). Les autres arènes gardent la touffe couchée d'un coup. `MUD`, `CHURN` et l'adhérence inchangés.
 - **`tools/gen_ground.py`** — `gen_tuft_dense`, `gen_tapis` (images calculées) : `touffe` écrit aussi `touffe_dense.webp` et `pelouse.webp` ; `touffe.webp` et `tuft.webp` identiques.
-- **`guides/agents/arenes.md`** — générateur et règles de la haie, pelouse dense, usure.
-- **Tests exécutés** (Chromium, rendu logiciel SwiftShader, pas un test sur iPhone ni Mac M1), xHigh : Stade avant/après à caméras fixes ; Stade, 0, 1, 3 et 10 passages sur la même ligne ; Parking, haie à 0, 1, 2 et 4 passages : 0, 23, 40 puis 45 bouquets arrachés sur 45 ; chargement sans erreur du Stade et du Parking, et de la Clairière avant la haie.
-- **Non vérifié** — Bois depuis les changements ; Low au pixel près ; Standard et téléphone (`?mob=1`) ; textures « Simples » ; coût (temps d'image) ; nombre de textures du sol ; image après la dernière retouche du verrou entre chocs non revue de près.
-- **Reste** — accord du propriétaire sur l'essai du Stade et sur la haie, puis Bois, Godot (pelouse, usure, haie : rien n'est porté), téléphone, mesures, images 3840 × 2160, PR.
+- **`guides/agents/arenes.md`** — pelouse dense et usure.
+- **Haie du Parking** — essayée au commit `a81ba8c` (`tools/gen_haie.py`, `maps/haie.glb`, scan CC0 LeafSet002), retirée de cette PR : elle viendra avec l'herbe du Parking.
+- **Reste** — Clairière, Parking, Bois, Godot (rien n'est porté), essai sur iPhone et Mac M1.
