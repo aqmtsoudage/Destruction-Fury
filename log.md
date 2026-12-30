@@ -8596,3 +8596,13 @@ Claude Code · même branche · base `1c996882` · Web et Godot
 - **Guides.** `guides/ra.md` (chiffres, comportement des ouvrants), `vehicule-de-reference.md` (cinq méthodes apprises).
 - **Tests sur ces fichiers, à ce commit.** `enfoncement_web`, `pilote_web` q1 et q3, `vitres_portes` q1 et q3, `mains_web` q1 et q3 : code 0. `etancheite_web`, miroirs, lots, échappement, `vide`, bancs Godot et paquets : en cours, résultats à consigner. Fiches du menu : refaites ensuite (`docs/fiches/ra*.webp`, `assets/ui/fiches/ra*.res`), planche regardée.
 
+### Suite — fond des garnitures de porte
+
+Claude Code · même branche · base `9585a2b9` · Web et Godot
+
+- **Avant.** Caisson noir à deux parois derrière chaque garniture : sa paroi externe, à 2,4 cm de la tôle et à maillage grossier, se confondait avec la garniture et les joints (environ 1 700 cm²) et se voyait en bandes noires sur la porte pliée (rendu Godot xHigh, choc latéral).
+- **`tools/blender/blend_cars.py`, `rh_garnitures`.** Un seul fond, reculé vers la tôle, vu de l'habitacle ; paroi externe et chants supprimés.
+- **Après.** Standard 51 951 triangles, xHigh 173 026, WHEELCLASH 0.
+- **Tests du commit précédent** (avant ce changement) : `etancheite_web` 0 écart sur les six lancements ; bancs Web et Godot à code 0 sauf `lots_web` (1 écart) ; `veh_mur --check` et tests des paquets OK ; silhouettes face et dessus identiques à la base (IoU ≥ 0,999, profil 0,999).
+- **Sur ce commit.** `etancheite_web` et rendu du choc latéral en cours, résultats à consigner.
+

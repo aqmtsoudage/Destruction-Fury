@@ -19932,11 +19932,11 @@ def rh_garnitures(S,m,X):
         bout=lambda r:[(x,fl(x,z,min(.010,e)),z) for (x,y,z),(_,e,_2) in zip(r,rang(0.))]
         R=[bout(R[0])]+R+[bout(R[-1])];mi=[1,1,1,0,0,0,1,1,1,0,0,0,0]
         g1_lame(N,R,[VI,CU],(vx,0.,1.0),ang=42,mi=mi)
-        a_,b_=lim(.80);U=[a_+(b_-a_)*u for u in n((.06,.28,.50,.72,.94),(.06,.17,.28,.39,.50,.61,.72,.83,.94))];k=len(U);Y=((.560,.100),(.780,.150),(.830,.130),(1.030,.075)),((.575,.024),(.740,.024),(.900,.024),(1.085,.024))      # abscisses serrées : une corde sur toute la porte sortait de la tôle au creux
-        V=[(x,fl(x,z,e),z) for L_ in Y for z,e in L_ for x in U];F=[(o+k*a+b,o+k*a+b+1,o+k*a+b+k+1,o+k*a+b+k) for o in(0,4*k) for a in range(3) for b in range(k-1)]+[(3*k+b,3*k+b+1,7*k+b+1,7*k+b) for b in range(k-1)]
+        a_,b_=lim(.80);U=[a_+(b_-a_)*u for u in n((.06,.28,.50,.72,.94),(.06,.17,.28,.39,.50,.61,.72,.83,.94))];k=len(U);Y=((.560,.082),(.780,.118),(.830,.104),(1.030,.060))      # abscisses serrées : une corde sur toute la porte sortait de la tôle au creux
+        V=[(x,fl(x,z,e),z) for z,e in Y for x in U];F=[(k*a+b,k*a+b+1,k*a+b+k+1,k*a+b+k) for a in range(3) for b in range(k-1)]      # un seul fond : une paroi contre la peau en ressortait, tôle pliée
         for s in(1,-1):
             o_=mesh_from(N,[(x,s*y,z) for x,y,z in V],F,[VI],None,False);o_['porte']='vitav' if N=='porteav' else 'vitar'      # part avec sa porte (rh_caches, après l'allégement) : au contact seul, celui de la porte arrière restait sur place
-            g1_sens(o_,lambda p,q_,s=s:q_.y*s>0 if abs(p.y)>fl(p.x,p.z,.030) else q_.y*s<0)      # caisson caché entre la peau et la garniture
+            g1_sens(o_,lambda p,q_,s=s:q_.y*s<0)      # fond caché derrière la garniture, vu de l'habitacle
         if N=='porteav':
             for s in(1,-1):g1_sens(mesh_from(N,[(x,s*.772,z) for x,z in((.570,1.080),(.730,1.080),(.705,1.145),(.570,1.152))],[(0,1,2,3)],[LQ],None,False),lambda p,q_,s=s:q_.y*s<0)      # cache du pied de rétroviseur (vu de l'habitacle seulement)
         a,b=lim(.95);a,b=(a,b) if vx>0 else (a,b);xx=lambda u:a+(b-a)*u      # u : 0 à l'arrière (porte avant) ou selon le sens de la porte
