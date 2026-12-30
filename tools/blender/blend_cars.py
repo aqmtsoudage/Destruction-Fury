@@ -12561,7 +12561,7 @@ def cy_x(S,m):
     R=[]                                                                    # becquet de hayon : lame fine sur l'arête
     for y in np.linspace(-.712,.712,21*(QM if QM==1 else 2)):
         k=min(1.,(.712-abs(y))/.16);k=k*k*(3-2*k);de=4.798-float(S['K'].Ar(abs(y)));z1=rtop(S,X_(de-.13),y);z2=rtop(S,X_(de-.010),y)
-        R.append([(X_(de-.13),y,z1+.002+.005*k),(X_(de-.12),y,z1+.003+.006*k),(X_(de-.05),y,(z1+z2)/2-.002+.022*k),(X_(de+.004),y,z2-.002+.031*k),(X_(de+.008*k),y,z2-.004+.026*k),(X_(de-.002),y,max(z2-.010,rtop(S,X_(de-.002),y)+.0015+.0065*k)),*[(X_(de-dd),y,rtop(S,X_(de-dd),y)+.0015+.0065*k) for dd in(.018,.040,.065,.098)]])
+        R.append([(X_(de-.13),y,z1+.0033+.005*k),(X_(de-.12),y,z1+.0042+.006*k),(X_(de-.05),y,(z1+z2)/2-.002+.022*k),(X_(de+.004),y,z2-.002+.031*k),(X_(de+.008*k),y,z2-.004+.026*k),(X_(de-.002),y,max(z2-.010,rtop(S,X_(de-.002),y)+.0030+.0065*k)),*[(X_(de-dd),y,rtop(S,X_(de-dd),y)+.0030+.0065*k) for dd in(.018,.040,.065,.098)]])
     loft_rings('spoiler',R,BK)
     BT=[(4.86,0,1.101),(4.82,.36,1.100),(4.756,.590,1.0985),(4.694,.717,1.095),(4.531,.830,1.079),(4.345,.899,1.051)];BB=[(4.87,0,.993),(4.856,.309,.994),(4.822,.491,.996),(4.740,.700,.998),(4.611,.835,.997),(4.488,.882,.995),(4.441,.898,1.000),(4.395,.905,1.020),(4.345,.899,1.049)]
     wpanel(S,'bezel',GB,[(d,y,z+.005) for d,y,z in BT[:-1]]+[(4.335,.901,1.054)],[(d,y,z-.005) for d,y,z in BB[:-1]]+[(4.335,.901,1.046)],proud=.002,n=56)
@@ -12742,7 +12742,7 @@ def cy_baie(S,m,X):
         w=float(bc(x));zt=min(P.z(x,w)-.050,1.040);yo=w+.014
         R.append([(x,yo,P.z(x,yo)-.020),(x,w-.006,zt),(x,min(w-.028,.715),zt-.10),(x,min(w-.040,.668),max(min(cy_arche(x,1.4475)+.022,zt-.14),.336))])
     g1_lame(N,R,PA,(1.6,-2.,.8),lisse=True,ang=38)
-    g1_lame(N,[[(T-.006,y,z) for z in(.336,.55,.75)] for y in(.64,.668)],PA,(3.,0.,.8),lisse=False)      # raccord au tablier
+    g1_lame(N,[[(T-.003,y,z) for z in(.336,.55,.75)] for y in(.64,.668)],PA,(3.,0.,.8),lisse=False)      # raccord au tablier
     # façade, derrière le radiateur et les phares
     g1_lame(N,[[(2.30,y,z) for z in(.336,.50,.66,min(.84,P.z(2.30,y)-.03))] for y in(.40,.52,float(bc(2.30))-.03)],DK,(0.,0.,.8),lisse=False)
     g1_lame(N,[[(P.nez(y,.84)-.012,y,.84),(2.30,y,min(.875,P.z(2.30,y)-.022)),(2.22,y,min(.862,P.z(2.22,y)-.040)),(2.21,y,.80)] for y in(0.,.20,.36,float(bc(2.30))-.02)],PA,(2.1,0.,4.),lisse=False)      # traverse
@@ -12932,6 +12932,7 @@ def cy_ciel(S,m,X):
         for _ in range(14):ym=(a_+b_)/2;a_,b_=(ym,b_) if P.z(x,ym)>zt+.010 else (a_,ym)
         yt=a_;w=min(ww(x),yt-.04);zz=lambda y,e:(x,y,max(zt+.004,P.z(x,y)-e))
         R.append([(x,w-.004,P.z(x,w-.004)-.037),zz((w+yt)/2,.028),zz(yt-.012,.014),(x,yt,zt)])
+    R=[[(x,y-.003,z-.0045) for x,y,z in r] for r in R]      # 3 à 4 mm sous les feuillures : pas de surfaces confondues
     g1_lame('coque',R,[TI],(0.,0.,1.0),lisse=False)
     g1_lame('coque',[[(x,y,z+.003) for x,y,z in r[1:]] for r in R],[TI],(0.,4.,4.),lisse=False)      # son revers, vu du dehors quand la porte est partie
     g1_lame('coque',[[(x,P.y(x,1.128)-.012,1.126),(x,P.y(x,zb)-.022,zb)] for x,zb in((-1.19,1.160),(-1.32,1.185),(-1.44,1.235))],[TI],(-1.,0.,1.1),lisse=False)
@@ -13163,7 +13164,7 @@ def cy_portes(S,m,X):
                 u=u0+(u1-u0)*(.16+.22*i);x=L(.786,u);g1_pave(AL,(x,sd*(P.y(x,.786)-.137),.7885),(.026,.018,.007),0.,.002,0.,N)
             # haut-parleur en bas à l'avant de la porte
             c=(L(.545,.17 if av else .22),.545);r=.085 if av else .065;k=22 if X else 10
-            rv_pose(N,lambda x,z,h:(x,sd*(P.y(x,z)-.090-h),z),[(c[0]+r*math.cos(t),c[1]+r*math.sin(t)) for t in np.linspace(0,math.tau,k,endpoint=False)],[(0.,-.006),(0.,.004),(.009,.005),(.012,.001)],[PL,AL,PL],PB)
+            rv_pose(N,lambda x,z,h:(x,sd*(P.y(x,z)-.094-h),z),[(c[0]+r*math.cos(t),c[1]+r*math.sin(t)) for t in np.linspace(0,math.tau,k,endpoint=False)],[(0.,-.006),(0.,.004),(.009,.005),(.012,.001)],[PL,AL,PL],PB)
             if X:g1_lame(N,[[A(L(z,u),z,d,e) for d,e in((.001,ed(u,.048)),)]+[A(L(z+.003,u),z+.003,.001,ed(u,.048))] for u in np.linspace(.06,.94,12) for z in[1.040]],OR,(-.3,0.,1.3),pair=False,lisse=False)
 def cy_divers(S,m,X):
     """pédales d'aluminium, repose-pied, rétroviseur sans cadre, tapis de sol, pare-pieds"""
@@ -13175,7 +13176,7 @@ def cy_divers(S,m,X):
     c=np.array((.400,0.,1.455));yw=.20;fx=np.array((math.cos(yw),-math.sin(yw),0));ly=np.array((math.sin(yw),math.cos(yw),0));at=lambda u,v,h:tuple(c+ly*u-fx*h+np.array((0,0,1.))*v);q=[(-.115,-.040),(.115,-.040),(.125,-.020),(.118,.042),(-.118,.042),(-.125,-.020)]
     rv_pose(N,at,q,[(.014,-.028),(0.,-.012),(0.,0.),(.002,.002)],[PL,PL,PL],M('chrome',(.9,.9,.92),1.,.08));g1_sens(mesh_from(N,[at(u,v,-.028) for u,v in rv_dedans(q,.014)],[tuple(range(6))],[PL],None,False),lambda p,k:k.x)
     g1_tige(N,PL,[tuple(c+(.016,0,.020)),(.385,0.,P.z(.385,0)-.050),(.36,0.,P.z(.36,0)-.030)],.010,8 if X else 5)
-    for a,b in((.185,.74),(-.74,-.185)):g1_lame('seat',[[(x,y,z) for y in(a,(a+b)/2,b)] for x,z in((.955,.480),(.880,.368),(.750,.366),(.150,.366))],TI,(-.2,0.,1.5),pair=False,lisse=False)
+    for a,b in((.185,.74),(-.74,-.185)):g1_lame('seat',[[(x,y,z) for y in(a,(a+b)/2,b)] for x,z in((.955,.491),(.862,.373),(.750,.371),(.150,.371))],TI,(-.2,0.,1.5),pair=False,lisse=False)
 def cy_pilote(S,m):
     """place du pilote commun (gauche) : ce volume simple donne aux deux jeux la tête, le dos, les mains et les pieds (pilFit, car_pilot.gd)"""
     if not EXPORT and not os.environ.get('JEU'):return

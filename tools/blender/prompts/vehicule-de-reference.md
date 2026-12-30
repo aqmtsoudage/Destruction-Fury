@@ -326,6 +326,9 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `bs` (Bahut) | Clé `rug={matière: rugosité}` de `FICHES` : rugosité imposée au cockpit, le reste du modèle ne change pas | cadrans noirs qui blanchissent sous le soleil |
 | `bs` | Sans pièce `hood`, le jeu n'affiche jamais l'objet `moteur` : moteur modelé en géométrie fixe (`cellule`), vu par la calandre percée et le dessous ouvert | véhicule sans capot ouvrant |
 | `bs` | Base de `levier` placée un peu sous le pied de la tige : le bout incliné d'une tige qui descend sous la base reste dans les pièces fixes et seul le pommeau bouge | levier incliné |
+| `cy` (Panthère) | Vitrage latéral posé sur un bandeau noir plein : bandeau percé 8 mm en retrait des glaces et doublé côté habitacle (`cy_ceinture`) ; sans cela on ne voit pas l'habitacle de dehors | pavillon à bandeau noir continu |
+| `cy` | Dessous d'un becquet tenu 3 mm au-dessus de la tôle : plus bas, il ressort dans l'habitacle ou le coffre (`etancheite_web.js` ne le voit pas, un rayon tiré de l'intérieur oui) | becquet de toit ou de coffre |
+| `cy` | Sélecteur court de boîte automatique : clé `levier` sans `auto`, tige fine et pommeau qui basculent ; fixe et large, la main le traverse (`mains_web.js`, « habitacle » au passage) | sélecteur électronique |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 

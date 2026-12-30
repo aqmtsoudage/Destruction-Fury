@@ -8188,3 +8188,14 @@ Claude Code · `claude/youthful-thompson-u0s9e9` · base [0fca0d9](https://githu
 - **Sources.** Moteur : [communiqué Porsche Turbo GT](https://newsroom.porsche.com/en/2021/products/porsche-cayenne-turbo-gt-24947.html), [Wikipedia Porsche Cayenne](https://en.wikipedia.org/wiki/Porsche_Cayenne), [ngmapp EA825](https://ngmapp.com/pages/tuning-guides/ea-825), [turbochargersdirect](https://turbochargersdirect.com/turbo-blog/every-porsche-turbocharger-in-one-place/). Intérieur : photos presse de ce même communiqué (non commitées). **Estimés** : place des radiateurs, boîtes à air, vase d'expansion, batterie 12 V, dessous de la planche, coffre.
 - **Tests réussis.** `enfoncement_web.js` et `enfoncement.tscn` (bloc à 100 %, recul 6 cm, écart 8 cm web et 2 cm Godot) ; `mains`, `miroirs`, `pilote` (Web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` Low et xHigh ; `roof_crush` ; `lots.tscn` ; `echappement.gd` ; `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; WHEELCLASH 0.
 - **Non vérifié à ce commit.** Étanchéité sur les trois tirages de la version figée, `lots_web.js`, `echappement_web.js`, coût d'image, rendu final, relecture indépendante, puce graphique et téléphone réels, export Web de Godot.
+
+## 30 décembre 2026 — Panthère (cy) · Surfaces confondues écartées
+
+Claude Code · `claude/youthful-thompson-u0s9e9` · base [7fdb011](https://github.com/aqmtsoudage/Destruction-Fury/commit/7fdb0115) · Web et Godot, `cy` seul · suite de l'entrée précédente
+
+- **Avant.** Contrôle par mesure (triangles de matières différentes à moins de 0,4 mm, échantillons tous les 5 mm) : 2 104 cm² en Standard, contre 975 au départ. En cause : bord de pavillon dans le plan des feuillures, tapis dans le plan du plancher, raccord peint dans le plan du tablier, dessous du becquet de coffre dans la tôle, haut-parleurs dans la garniture de porte.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY` : `cy_ciel` (bord de pavillon 3 à 4 mm sous les feuillures), `cy_divers` (tapis au-dessus du plancher), `cy_coque` (raccord au tablier avancé de 3 mm), `cy_x` (dessous des becquets 1,5 mm plus haut), `cy_portes` (haut-parleur sorti de 4 mm).
+- **Après.** 1 129 cm² en Standard, 1 599 cm² en xHigh (1 438 au départ).
+- **Sorties** : paquets web, .glb et `hab_cy` de `cy` régénérés. Triangles inchangés.
+- Apports de `cy` ajoutés à [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md).
+- **Tests sur cette version.** `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match`, `enfoncement_web` (q0), `enfoncement.tscn`, `crush_box` Low et xHigh, `lots.tscn`, `lots_web.js` q0 et q3 (0 écart), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `VIDE` sur la version précédente.
