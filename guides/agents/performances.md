@@ -6,7 +6,7 @@ Lire lorsqu'une tâche touche le rendu, la mémoire, les performances ou les pr�
 
 - Préréglages `Quality.PRESETS` (`scripts/core/quality.gd`) repris du web (`QP` / `QS`) : Low, Standard, High, xHigh, PC. Matériaux : HQ à partir de High, XQ (modèles `xq/`, `docs/veh/xq/<id>.dfv.gz`) en xHigh.
 - Low doit rester fluide sur une puce graphique intégrée : chaque nouvel effet se règle ou se coupe selon la qualité. Mesure les images par seconde avant et après sur un changement lourd.
-- Web sur téléphone (`MOB` dans `docs/index.html`) : mémoire limitée, Safari iOS ferme la page au-delà (« Un problème récurrent est survenu »). Pas de modèles xHigh sur mobile, libère la mémoire entre les matchs.
+- Web sur téléphone (`MOB` dans `docs/index.html`) : mémoire limitée, Safari iOS ferme la page au-delà (« Un problème récurrent est survenu »). Pas de modèles xHigh sur mobile (`vehTry` prend `std`), libère la mémoire entre les matchs. En xHigh : « xHigh sur téléphone (web) », plus bas.
 - Web, ombre du soleil : deux cadres côte à côte dans une seule carte (`sun.shadow`, `SHF`, `sunShadow` dans `docs/index.html`). three r128 n'écarte jamais les `InstancedMesh` hors champ : pour un grand nombre d'exemplaires, découpe en zones avec leur propre `boundingSphere` et `frustumCulled=true` (comme l'herbe). Leurs ombres sont triées par l'accesseur `castShadow`.
 - Poids des modèles : limites de triangles, de matières et d'objets par véhicule dans [Véhicules](vehicules.md). Coût d'un modèle porté au budget plein, mesuré sur `g1` (27 décembre 2026, 22 361 → 49 875 triangles en Standard, web, rendu logiciel, huit exemplaires dans le champ) : + 26 % en Low et Standard, + 4 % en xHigh, au niveau de `hc`, du même budget, et 7 à 13 % au-dessus de `aq` ; Godot, un seul exemplaire : dans le bruit. S'y ajoutent l'habitacle visible dès Standard (`intv`), la coque étanche et le moteur : 6 à 7 dessins de plus par voiture, 729 000 triangles à l'écran pour huit au lieu de 320 000 ; part de chacun non mesurée. Mesure : `HUIT=<id>` avec `realisme_web.js`, à la moyenne, avant et après en alternance. Pas encore relevé sur un vrai téléphone.
 - Web, voitures en lots (`Lot`, `lotUpd` dans `docs/index.html`) : les pièces d'une voiture sont recopiées dans un maillage par famille de rendu. Les pièces d'origine restent la référence (dégâts, habitacle, physique) sur la couche 1, que la caméra ne dessine pas. Une pièce abîmée, cachée ou arrachée sort de son lot et se dessine seule ; le lot est refait par tranches de 1,5 ms quand la voiture se calme. De loin, le lot passe sur une version allégée calculée au chargement.
@@ -55,4 +55,20 @@ Lire lorsqu'une tâche touche le rendu, la mémoire, les performances ou les pr�
 
 ### Mesurer sur le téléphone (web)
 
-Paramètres : « Compteur » sur Oui, puis « Essai de performance : Lancer », en bas des réglages. `docs/essai.js`, chargé à ce moment seulement, monte toujours la même mêlée dans l'arène choisie (8 voitures, 3 épaves en feu) et mesure la durée d'une image en retirant un élément à la fois : fumée et feu, ombres, voitures, herbe, public, décor, matières du sol, finition, finesse de l'image. Colonne « gain ms » : temps gagné sur une image quand l'élément n'est pas dessiné ; les gains ne s'additionnent pas. La référence est reprise quatre fois : si elle baisse, le téléphone chauffe. Comparer deux versions sur le même appareil, débranché, même arène et même préréglage. Au-dessus de 60 images/s, l'écran limite et les gains ne se lisent plus.
+Paramètres : « Compteur » sur Oui, puis « Essai de performance : Lancer », en bas des réglages. `docs/essai.js`, chargé à ce moment seulement, monte toujours la même mêlée dans l'arène choisie (3 épaves en feu ; 6 voitures en xHigh sur téléphone, 8 ailleurs), en un peu plus de deux minutes :
+
+1. voitures neuves ;
+2. « Tenue » : 45 s de mêlée abîmée avec un choc toutes les deux secondes et les réglages du joueur (limite d'images, résolution automatique), une valeur toutes les 5 s. C'est le chiffre à comparer à l'objectif de 30 ;
+3. coûts : un élément retiré à la fois, sans limite d'images et à résolution fixe, chaque mesure encadrée de deux références. Le gain s'affiche « ? » quand elles s'écartent de plus de 15 % ;
+4. repos de 12 s, écran vide, puis la référence une dernière fois. Si elle remonte, le téléphone avait ralenti sa puce ; si elle reste basse, la cause est dans le jeu.
+
+Les gains ne s'additionnent pas. Comparer deux versions sur le même appareil, débranché, même arène et même préréglage.
+
+### xHigh sur téléphone (web)
+
+Relevé du 29 décembre 2026, iPhone 16, 8 voitures, 393 × 852 points : 44 images/s voitures neuves au Stade, 35 au début de la mêlée, 10 après 12 à 18 s ; 22 sans les 7 autres voitures, 10 à 12 en retirant ombres, public, décor, herbe ou la moitié des points. L'image comptait plus de triangles que de points. Règles qui en découlent, sur téléphone seulement :
+
+- 6 voitures au plus en xHigh (`CARM`), « Images par s » sur Max vaut 30 (`fpL`, affiché « Auto (30) ») : une image régulière plutôt que des pointes que la puce ne tient pas.
+- Version de loin des voitures : `lotQem` (fusion d'arêtes, écart de forme borné par `LOTC` : 3, 9, 24 et 60 mm) au lieu de `lotLod` (cases). Niveau choisi par `Lot.lvl` : écart toléré à l'écran `LOTPX`, selon « Voitures au loin ». La voiture suivie s'arrête à 3 mm. Une voiture passe d'environ 60 000 à 35 000, 20 000, puis 10 000 triangles. Habillage modelé posé sur la tôle (une peau de quelques millimètres, comme sur `u8`) : donner son épaisseur en mètres dans la fiche web (`pose:.003`), sinon la tôle perce l'habillage au loin.
+- Ne pas revenir aux cases pour les voitures proches : à moins de 12 m elles déchiraient bandes, numéros et logos, invisible à une résolution de 1 mais net à 2. Comparer toujours à la résolution 2.
+- `adapt` : si 30 images/s ne tiennent pas à la résolution la plus basse, `phK` passe à 1 (niveaux plus légers) puis 2 (moitié moins d'herbe), et revient à 0 au match suivant.
