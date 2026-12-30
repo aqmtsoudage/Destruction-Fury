@@ -10,8 +10,8 @@ Jouable sur Web et Godot de Low à PC. Capot, portes, ailes, pare-chocs, marchep
 
 | Qualité | Triangles (avant) | Objets (avant) | Matières | DFV gzip, octets (avant) | GLB, octets (avant) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 49 377 (35 565) | 55 (67) | 22 | 475 948 (321 903) | 2 671 636 (1 862 344) | 0 |
-| xHigh | 136 453 (78 571) | 55 (67) | 22 | 1 101 554 (617 137) | 5 388 540 (3 183 152) | 0 |
+| Standard | 49 479 (35 565) | 55 (67) | 22 | 477 066 (321 903) | 2 679 172 (1 862 344) | 0 |
+| xHigh | 136 863 (78 571) | 55 (67) | 22 | 1 105 659 (617 137) | 5 419 008 (3 183 152) | 0 |
 
 xHigh reste sous les 150 000 visés : la réserve des 200 000 n'est pas entamée. Vue cockpit : `hab_jp.glb`, chargée seulement pour le véhicule du joueur.
 
@@ -30,7 +30,7 @@ xHigh reste sous les 150 000 visés : la réserve des 200 000 n'est pas entamée
 - `jp_coque`, `jp_peau` : doublure retournée de toutes les faces noires de la caisse (plancher, passages de roue, toit rigide), tablier, tunnel, plancher de coffre, cadres de porte et de hayon, joues et façade du compartiment. Clés `tient`, `tab`, `aonu`, `hidao`.
 - `jp_ouvrants` : contre-porte, contre-hayon, dessous de capot et son isolant. Clés `capot`, `gate`, `gaten`, `lat`, `hcb`, `hcr`.
 - `jp_moteur` : bloc, culasse, cache, cloche de boîte, courroie et poulies, alternateur, compresseur, turbo, collecteurs, admission, filtre, refroidisseur d'air, radiateur, ventilateur, batterie, boîtes à fusibles, faisceaux, durites et vases.
-- `jp_interieur` : planche, combiné à aiguilles, écran central, commandes, volant à trois branches, sélecteur, levier de transfert, frein à main, pédales, baquets, banquette, ceintures, arceau sonore, pare-soleil, rétroviseur, coffre.
+- `jp_interieur` : planche, combiné à aiguilles et chiffres (xHigh), écran central schématique, commandes, volant à trois branches, sélecteur, levier de transfert, frein à main, pédales, baquets, banquette, ceintures, arceau sonore, pare-soleil, rétroviseur, coffre.
 - Vue cockpit : fiche `jp` de `tools/blender/habitacle_ck.py`, clé `hab` dans les deux jeux.
 
 ## Attendus par domaine
@@ -40,11 +40,11 @@ xHigh reste sous les 150 000 visés : la réserve des 200 000 n'est pas entamée
 | Étanchéité | oui | `etancheite_web.js`, 13 états, Standard et xHigh, tirages 4242, 1111 et 7777 ; main : 616 à 627 ‰ depuis l'habitacle, voiture neuve |
 | Moteur | oui | bloc à 100 % après tous les chocs (`enfoncement_web.js`, `enfoncement.tscn`), aucun sommet hors de la tôle fermée ; déformation avant 4/9/17/20 % (main : 4/9/19/22 %) |
 | Intérieur | oui | `pilote`, `mains`, `miroirs` (Web et Godot), `cockpit_fit`, `cockpit_match` réussis |
-| Dégâts | à mesurer | `web_test.js`, `damage_test.tscn` |
+| Dégâts | oui, avec les limites ci-dessous | six chocs rendus en Low et xHigh dans les deux jeux (`web_test.js`, `damage_test.tscn`) ; tous ouvrants arrachés : VIDE 0 morceau |
 
 ## Coût
 
-Huit `jp` dans le champ, arène 0, web, 1280 × 720, rendu logiciel SwiftShader, quatre cœurs, avant et après enchaînés (`realisme_web.js`, `HUIT=jp`, 60 images). Aucune puce graphique réelle.
+Huit `jp` dans le champ, arène 0, web, 1280 × 720, rendu logiciel SwiftShader, quatre cœurs, avant et après enchaînés (`realisme_web.js`, `HUIT=jp`, 60 images). Aucune puce graphique réelle. Mesuré avant les dernières retouches (+410 triangles en xHigh).
 
 | Mesure | Avant | Après | Écart |
 |---|---:|---:|---:|
@@ -58,8 +58,11 @@ Huit `jp` dans le champ, arène 0, web, 1280 × 720, rendu logiciel SwiftShader,
 
 ## Limites
 
-- Aucune photo de l'habitacle ni du compartiment moteur : formes intérieures et implantation du moteur estimées (voir Références).
-- `lots_web.js` en xHigh : 4 points d'écart (44 au plus sur 255, 3 admis) sur une image de 320 × 200, états « léger » seulement ; main : 0. Standard : 0 écart.
-- Faces vues de dos, voiture neuve, xHigh : 25 rayons sur 150 000 depuis dehors (main : 22), aucune par-dessous, 409 sur 100 000 depuis l'œil du pilote (main : 34 685).
+- Aucune photo de l'habitacle ni du compartiment moteur : formes intérieures et implantation du moteur estimées (voir Références). L'écran central est schématique.
+- Carrosserie fermée : silhouette et recouvrements inchangés, mais des matières ont été fusionnées pour tenir sous 55 objets (marchepieds et pare-chocs en `flarem`, feux arrière `red` au lieu de `redd`, lentilles blanches arrière en `ltx`) : l'insert des marchepieds est plus terne.
+- Godot en Low, portière arrachée : liseré en dents de scie le long du montant arrière.
+- Code commun, Low : une portière arrachée reste peinte à sa place (web) ; derrière une vitre cassée, ni habitacle ni pilote.
+- `miroirs_web.js` en xHigh : le délai de 45 s du banc est trop court pour SwiftShader ; réussi avec 240 s.
+- Faces vues de dos, voiture neuve, xHigh : 22 rayons sur 150 000 depuis dehors (main : 22), aucune par-dessous, 470 sur 100 000 depuis l'œil du pilote (main : 34 685).
 - Surfaces de matières différentes à moins de 0,4 mm : 19 couples de triangles (main : 6), surtout à l'intérieur du moteur.
-- Non vérifié : puce graphique, Mac, Windows et téléphone réels ; export Web de Godot.
+- Non vérifié : puce graphique, Mac, Windows et téléphone réels ; export Web de Godot ; référence d'étanchéité xHigh sur main (le banc s'est figé) ; scintillement en mouvement.

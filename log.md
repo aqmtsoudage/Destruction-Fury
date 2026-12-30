@@ -8174,3 +8174,13 @@ Claude Code · `claude/determined-knuth-sstbhf` · base [0fca0d9](https://github
 - **Écart.** `lots_web.js` en xHigh : 4 points (3 admis) sur les états « léger » ; main : 0.
 - **Coût.** Huit `jp`, SwiftShader : image médiane xHigh +1,4 %, Standard +5,6 % ; chargement xHigh inchangé, Standard 7,6 → 8,3 s.
 - **Non vérifié à ce stade.** Images finales (six chocs, planche avant/après) ; `lots.tscn` ; matériel réel.
+
+### Suite : étape 7, images finales et relecture indépendante (30 décembre 2026)
+
+- **Agent / branche / départ.** Claude Code, `claude/determined-knuth-sstbhf`, depuis bcf66738. Web et Godot.
+- **Défauts trouvés sur les images et par le relecteur, corrigés** (`tools/blender/blend_cars.py`, bloc `jp` ; `habitacle_ck.py`, fiche `jp`) : joint de porte rendu convexe (le cadre de vitre restait après arrachement) ; cadran du combiné sorti de derrière sa plaque, chiffres ajoutés en xHigh ; fond des aérateurs ; rétroviseur intérieur placé **devant** le pare-brise, ramené derrière avec sa platine (`miroir` x .338 → .216) ; volant relevé de 6 cm (`JP_VOL`, fiche `volant`), donc l'œil : le capot se voit et la jante ne traverse plus les cuisses ; cadre de porte en retrait de la contre-porte (liseré peint au pied du montant) ; plancher de coque blanchi par le soleil, matière `dashm` rendue mate (rugosité .55 → .92) ; assise épaissie ; bandeau rouge côté conducteur ; faisceau moteur abaissé, fils de bobines raccordés, pattes des bocaux, blocs au bout des conduites de frein.
+- **Sorties.** `jp.glb` (deux qualités), `.dfv.gz`, `hab_jp`, `vehicles_meta.gd` (bloc `jp`), fiches du menu. 49 479 / 136 863 triangles, 55 objets, 22 matières, WHEELCLASH 0.
+- **Réussis sur la géométrie finale.** `etancheite_web.js` q=1 et q=3, tirages 4242, 1111, 7777, 13 états : 0 écart sur les six passes. `mains`, `miroirs`, `pilote`, `enfoncement`, `lots`, `echappement` (Web et Godot) ; `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; VIDE 0 (Web et Godot, Low et xHigh). `lots_web` q=3 : 0 écart (l'écart noté plus haut a disparu).
+- **Réserve.** `miroirs_web.js` q=3 : dépasse le délai de 45 s du banc ; réussi avec 240 s (copie temporaire).
+- **Images.** Six chocs Low et xHigh dans les deux jeux (rendus avant les retouches ci-dessus, seules les vues concernées refaites), planche avant/après, hors dépôt.
+- **Restent.** Dents de scie au montant arrière en Godot Low ; comportements Low du code commun (portière peinte, habitacle vide derrière une vitre cassée) ; matières fusionnées sur la carrosserie fermée ; aucune photo d'habitacle ni de moteur ; matériel réel non essayé.
