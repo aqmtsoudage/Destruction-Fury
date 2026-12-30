@@ -8194,3 +8194,14 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `cf49af26` · Web et Godot 
 - **Sorties** : paquets web, `.glb` et `vehicles_meta.gd` de `mk`. Standard 36 172 triangles, xHigh 163 878.
 - **Contrôles.** `capot` (q=1, tirages 4242 et 7777) et `tonneau` (q=1, tirage 1111) à OK ; `VIDE` 0 morceau (q1, q3) ; aucune face retournée, moteur sous la tôle.
 - **Non vérifié à ce commit.** Six bancs complets (relancés), enfoncement et suite Godot sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Planche de bord reculée du tablier
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `4fbf775c` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Six bancs sur `4fbf775c` : q=1 à OK sur les trois tirages ; en q=3, `epave` à 3,80 ‰ (maximum 3, tirage 7777) et `coin` à 0,11 ‰ (maximum 0,1, tirage 1111).
+- **Cause.** L'avant de la planche de bord passait à 3,5 mm du tablier et le traversait dans une forte épave.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `mk_planche` : face avant de la planche reculée de 27 mm.
+- **Sorties** : paquets web, `.glb` et `hab_mk`.
+- **Contrôles.** `coin` 0,07 ‰ et `epave` 0,60 ‰ (q=3, tirage 7777).
+- **Non vérifié à ce commit.** Six bancs complets sur ces paquets, performances (en cours), suite Godot.

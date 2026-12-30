@@ -11811,7 +11811,7 @@ def mk_planche(S,X):
     """planche à dessus plat : casquette du combiné, écran central entre deux aérateurs verticaux, bandeau argent, poignées aux deux bouts, commandes et interrupteurs"""
     KH,NO,BR,AL,CI,EC,SU,HE=mk_mats();fl=S['mkk']['fl'];N='dash';yd=.388;n=lambda a,b:b if X else a
     w=lambda x:min(fl(x,1.15),fl(x,1.25))-.075
-    pr=[(.992,1.225),(.900,1.248),(.680,1.272),(.615,1.268),(.598,1.200),(.610,1.110),(.650,1.070),(.700,1.000),(.780,.940),(.992,.930)]
+    pr=[(.965,1.225),(.900,1.248),(.680,1.272),(.615,1.268),(.598,1.200),(.610,1.110),(.650,1.070),(.700,1.000),(.780,.940),(.965,.930)]
     crisp(loft_rings(N,[[(x,k*w(min(x,.96)) ,z) for x,z in pr] for k in((-1.,-.66,-.33,0.,.33,.66,1.) if X else (-1.,0.,1.))],NO,True),40)
     # casquette du combiné
     pts=[(.640,y,1.308+.040*math.cos((y-yd)/.19*1.35)**2 if abs(y-yd)<.19 else 1.300) for y in np.linspace(yd-.20,yd+.20,n(7,17))]

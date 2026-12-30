@@ -9,9 +9,9 @@ Jouable sur Web et Godot de Low à xHigh. Extérieur fermé : [journal](../log.m
 | Qualité | Triangles | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
 | Standard, avant | 29 955 | 69 | 31 | 237 037 | 1 413 464 | 0 |
-| Standard | 36 172 | 55 | 24 | 331 367 | 1 946 972 | 0 |
+| Standard | 36 172 | 55 | 24 | 331 383 | 1 946 972 | 0 |
 | xHigh, avant | 133 453 | 69 | 31 | 883 672 | 4 553 232 | 0 |
-| xHigh | 163 878 | 55 | 24 | 1 203 811 | 6 069 256 | 0 |
+| xHigh | 163 878 | 55 | 24 | 1 203 825 | 6 069 256 | 0 |
 
 Vue cockpit : `hab_mk.glb`, 10 487 triangles (206 599 octets en gzip pour le web).
 
