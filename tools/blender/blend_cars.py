@@ -31486,6 +31486,13 @@ def u1_ouvrants(S,m,X):
         F=[(ya,.590),(yb,.590),(yb,.925),(yb-.030,.960),(ya+.030,.960),(ya,.925)]
         g1_lame('vant',[[(fr(sd*(cy+(y-cy)*s_),cz+(z-cz)*s_,e),sd*(cy+(y-cy)*s_),cz+(z-cz)*s_) for y,z in F+F[:1]] for s_,e in((1.0,.040),(.94,.056),(.30,.056))],BP,(0.,sd*cy,cz),False,False)
         box('vant',.012,.110,.050,(fr(sd*(cy+.02),.800,.062),sd*(cy+.02),.800),BP,.004 if X else 0.,seg=1)      # poignée
+    # tôle noire sous l'habillage : rangée dans les vantaux, elle part avec eux (la découpe en jeu ne prend que la tôle peinte)
+    o=bpy.data.objects['body'];ti=next(i for i,t_ in enumerate(o.data.materials) if t_.name.startswith('trim'))
+    bm=bmesh.new();bm.from_mesh(o.data);F=[f for f in bm.faces if f.material_index==ti and(lambda c:c.x<-1.80 and .45<c.z<.69 and abs(c.y)<.67)(f.calc_center_median())]
+    V=[];I=[]
+    for f in F:I.append(list(range(len(V),len(V)+len(f.verts))));V+=[tuple(v.co) for v in f.verts]
+    n_=len(V);V+=[(x+.001,y,z) for x,y,z in V];I+=[[i+n_ for i in f_[::-1]] for f_ in I]      # revers 1 mm devant : noir aussi vu du chargement par la fente des vantaux
+    bmesh.ops.delete(bm,geom=F,context='FACES');bm.to_mesh(o.data);bm.free();mesh_from('vant',np.array(V),I,[BP],None,False)      # matière de l'habillage : pas d'objet de plus
     # doublure de capot : cadre et deux nervures, au ras de la tôle
     w=pchip(U1_CAPOT);xs=(1.125,1.18,1.30,1.45,1.60,1.72,1.77,1.81)
     g1_lame('capot',[[(x,v*(float(w(x))-.065),ft(x,v*(float(w(x))-.065),e)) for v,e in((0.,.012),(.40,.012),(.50,.028),(.66,.028),(.76,.012),(.88,.014),(.93,.028),(1.0,.008))] for x in xs],PA,(1.4,0.,.2),True,False)

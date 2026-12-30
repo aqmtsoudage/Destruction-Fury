@@ -8127,3 +8127,12 @@ Claude Code · `claude/admiring-gauss-7bctoe` · départ `e31cd898` · Web et Go
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `u1_coque` : bande noire du pied de pare-brise remontée de 11 mm dans son plan ; copies à l'auvent et au bas des pieds (sous 1,07 m) jamais décalées vers le haut.
 - **Exports** — `u1` seul : paquets, `.glb`, `hab_u1.glb`.
 - **Vérifié à ce commit** (rayons dans Blender) : aucune des deux copies vue avant la tôle depuis le dehors (40 rayons de dessus passent par le pare-brise, au pied du montant) ; au pied du pare-brise, vu de l'œil, plus de dos peint (il reste 2 mm de capot vu par la vitre et 6 mm au bas du montant gauche) ; surfaces confondues 0, `WHEELCLASH` 0. Essai annulé : décalage vers l'œil (surfaces confondues 9 en Standard, 5 en xHigh). Suite des bancs à relancer.
+
+## 29 décembre 2026 — Le Facteur (u1) · Bas des vantaux arrière
+
+Claude Code · `claude/admiring-gauss-7bctoe` · départ `5f6f4381` · Web et Godot
+
+- **Avant.** Image finale vantaux retirés : la tôle noire sous l'habillage (zone `trim` de la carrosserie, y ±0,66, z 0,47 à 0,67) restait en travers de l'ouverture ; la découpe en jeu des vantaux (`pan`) ne prend que la tôle peinte.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `u1_ouvrants` : ces faces passent de `body` à `vant` (matière de l'habillage, aucun objet de plus), avec un revers 1 mm devant.
+- **Exports** — `u1` seul : paquets, `.glb`, `vehicles_meta.gd` (entrée `u1`). Standard 51 989 triangles, xHigh 181 484, 55 objets, 20 matières.
+- **Vérifié à ce commit.** Arrière fermé, rayons sous cinq angles : mêmes surfaces vues qu'avant ; `WHEELCLASH` 0, surfaces confondues 0, faces vues par l'envers 31 (Standard) et 27 (xHigh). Suite des bancs à relancer.
