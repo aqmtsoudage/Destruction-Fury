@@ -68,7 +68,7 @@ const jeu = arn => new Function('META', 'ARN', `
  const wx=META[id].wx;this.wl=[{x:wx,z:this.a},{x:-wx,z:this.a},{x:wx,z:-this.b},{x:-wx,z:-this.b}];
  const ht=T.ride*.5+T.H+T.cabH;this.Ir=this.m*(T.W*T.W+ht*ht)/12*1.25;this.Ip=this.m*(T.L*T.L+ht*ht)/12*1.1}
  bentPull(){return 0} land(){} bodyHit(){} w2(){return[0,0,0]}
- ${method(' step(dt){if(this.slp)')}
+ ${method(' step(dt){if(this.fin')}
  ${method(' vert(dt,ftx,ftz')}}
  return{Car,TYPES,DRV,MUD,CHURN,RUT,DEP:typeof DEP==='undefined'?null:DEP,cars,stamp,dig,rutAt,rutLine,mudAt,tick:()=>{simT+=H}};`)(META, arn);
 

@@ -195,9 +195,15 @@ var _nt_ok := false
 ## Épave éteinte (cool), endormie (_sleep), secondes au repos.
 var cold := false
 var asleep := false
+## Téléphone (Quality.mobile) : épave éteinte et au repos, endormie pour de bon (c.fin du jeu web). Obstacle fixe : aucun choc ne
+## la déplace, ne l'abîme ni ne la réveille. Seuls la libèrent le sol qui s'ouvre (glace, lave, vague) et son propre ordinateur (réseau).
+var figee := false
+var wreck: CarWreck                # sa version légère (car_wreck.gd), sur téléphone
 var _rest := 0.0
+var _still := 0.0                    # temps passé immobile, tôle agitée ou non (REST_MAX)
 const REST_V := 0.12        # m/s et rad/s : au-dessous, l'épave est au repos
 const REST_T := 1.0         # s de repos avant le sommeil
+const REST_MAX := 5.0       # s immobile : elle dort même si un frottement contre une voisine agite encore sa tôle
 const FELL_T := 5.0         # s entre la chute dans le gouffre, ou sous la glace, et le sommeil ; FELLS du jeu web
 var _nt_t := 0.0
 var _nt_pos := Vector3.ZERO
@@ -653,6 +659,8 @@ func set_interior_visible(v: bool) -> void:
 		model.add_child(cockpit)
 	if cockpit:
 		cockpit.set_shown(v)
+	if wreck:
+		wreck.swap(not v)
 	if not fury_frame.is_empty() and is_instance_valid(fury_frame[0]):
 		(fury_frame[0] as MeshInstance3D).mesh = fury_frame[2 if v and cockpit else 1]
 
@@ -1241,7 +1249,8 @@ func _doze(dt: float) -> bool:
 	var v := linear_velocity.length() + angular_velocity.length()
 	var down := fell_t >= 0.0      # au fond du gouffre : endormie dès qu'elle ne roule plus vraiment, 2 s plus tard au pire
 	var late := down and sim_t - fell_t > FELL_T + 2.0
-	var busy := (cockpit != null and cockpit.visible) or (lot != null and not lot.settled() and not late)
+	_still = _still + dt if v < REST_V else 0.0
+	var busy := (cockpit != null and cockpit.visible) or (lot != null and not lot.settled() and not late and _still < REST_MAX)
 	_rest = _rest + dt if (late or v < (2.0 if down else REST_V)) and not busy else 0.0
 	if _rest < (0.01 if down else REST_T):
 		return false
@@ -1255,7 +1264,9 @@ func _sleep(on: bool) -> void:
 	if asleep == on:
 		return
 	_rest = 0.0
+	_still = 0.0
 	if on:
+		figee = Quality.mobile() and fell_t < 0.0 and not drowned
 		contacts.clear()
 		if corners:
 			corners.update(true)
@@ -1274,7 +1285,16 @@ func _sleep(on: bool) -> void:
 			n.set_process(not on and n != self)
 	can_sleep = on
 	sleeping = on
-	freeze = on and (fell_t >= 0.0 or drowned)     # au fond du gouffre ou du lac : figée, pour ne pas glisser
+	freeze = figee or on and (fell_t >= 0.0 or drowned)     # au fond du gouffre ou du lac : figée, pour ne pas glisser
+
+
+## Rend sa liberté à une épave figée pour de bon : le sol s'ouvre sous elle, ou son ordinateur la déplace.
+func unfix() -> void:
+	if figee:
+		figee = false
+		linear_velocity = Vector3.ZERO       # un souffle reçu entre-temps ne compte pas
+		angular_velocity = Vector3.ZERO
+	_sleep(false)
 
 
 ## Le moteur physique rendort une épave qu'une voiture touchait sans la déplacer : plus de contact à traiter.
@@ -1445,6 +1465,8 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 	if shield_t > 0.0:
 		shield_f = 1.0             # bouclier : le choc ne laisse ni dégât ni creux
 		return
+	if figee:
+		return
 	_sleep(false)
 	var zone := zone_at(p)
 	var zf: float = ZONE_K[zone]
@@ -1571,7 +1593,7 @@ func land(v: float) -> void:
 
 ## Pneu : 1 crevé (à plat), 2 arraché (sur la jante).
 func tire(k: int, lv: int) -> void:
-	if lost[k] or lv <= tf[k]:
+	if figee or lost[k] or lv <= tf[k]:
 		return
 	_sleep(false)
 	var was: int = tf[k]
@@ -1604,6 +1626,8 @@ func tire(k: int, lv: int) -> void:
 ## Roue arrachée. n = direction du choc (repère du véhicule, vers l'intérieur) et dv = variation de
 ## vitesse de la voiture (m/s) : la roue part dans cette direction, plus ou moins vite.
 func lose_wheel(k: int, n := Vector3.ZERO, dv := 0.0) -> void:
+	if figee:
+		return
 	_sleep(false)
 	lost[k] = true
 	if k < _hubs.size():
@@ -1629,6 +1653,7 @@ func die(dq := false) -> void:
 	# Épave : les vitres éclatent, puis elle brûle et noircit (car_damage.gd).
 	if damage:
 		damage.on_die()
+	CarWreck.start(self)
 	if _label:
 		_label.modulate = Color(0.6, 0.6, 0.6)
 		_label.text = driver_name + " (HS)"
@@ -1654,7 +1679,7 @@ func thin_step(dt: float) -> bool:
 func drown() -> void:
 	if drowned:
 		return
-	_sleep(false)              # une épave endormie sur la glace coule aussi
+	unfix()                    # une épave endormie sur la glace coule aussi
 	drowned = true
 	thin = 1.0
 	_dr_t = sim_t
@@ -1752,7 +1777,7 @@ func net_receive(s: PackedFloat32Array) -> void:
 	_nt_t = Time.get_ticks_msec() / 1000.0
 	_nt_ok = true
 	if asleep and not drowned and (pos.distance_to(global_position) > 0.05 or _nt_lv.length() + _nt_av.length() > REST_V):
-		_sleep(false)
+		unfix()
 	rpm = s[21]
 	engine_load = s[22]
 	delta = clampf(s[23], -1.0, 1.0)
