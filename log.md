@@ -9482,3 +9482,11 @@ Agent : Claude Code. Branche `claude/focused-hamilton-36wqir`, main fusionné à
 Agent : Claude Code. Branche `claude/focused-hamilton-36wqir`, main fusionné à `9d7929e` (Marmotte, `ra`). Fusion de la PR demandée par le propriétaire.
 - Seul `log.md` était en conflit, les deux journaux sont gardés ; aucun code retouché à la main.
 - Vérifié : syntaxe de `docs/index.html`. Pas de nouvelle prise en jeu : main ne change ici que le véhicule `ra`.
+
+## 30 décembre 2026 — Le Chantier (u4) · Bandes d'ombre dans le chargement (rendu final)
+
+- **Agent** Claude Code, **branche** `claude/sleepy-ramanujan-2tq2ym`, **base** `44d04c39`. Web et Godot.
+- **Avant.** Au rendu final, bandes en diagonale sur la tôle peinte du chargement et des battants : occlusion par sommet étalée sur de longues facettes.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc u4** — `aomax` à 0,30 pour `('coque','paint')` et `('vantail','paint')`. Aucun triangle en plus (51 878 / 165 731), WHEELCLASH 0.
+- **Effet.** Aplats propres dans le chargement. Paquets et `.glb` de `u4` réexportés.
+
