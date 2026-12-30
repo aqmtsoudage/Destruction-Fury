@@ -8235,3 +8235,14 @@ Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `e689f57a` · Web et Godo
 - **Contrôlé avant ce commit.** `WHEELCLASH` 0 ; silhouettes de la voiture fermée (côté, face, dessus) identiques à `0fca0d9e` à 8 mm près, 17 pixels de 4 mm en écart à 4 mm en Standard, aucun en xHigh ; faces vues de dos, 250 000 rayons : dehors 31 / 33, depuis l'œil 71 / 72 (Standard / xHigh) ; triangles confondus 30 / 38 ; vues web du coffre, de la porte, du poste et du moteur.
 - **Non corrigé.** La roue de secours, portée par le hayon (clé `tient`, méthode de `ji`), se froisse avec lui et ne tombe plus seule : une pièce libre resterait en l'air hayon parti. La rendre rigide demanderait le code commun (rigidité `aRig` réservée à la peinture). En Low, une porte arrachée n'a pas de garniture (habitacle de genre `int`, comme `g1`).
 - **Passation — Prochaine action.** Relancer tous les bancs sur ce modèle et noter leurs résultats.
+
+## 30 décembre 2026 — Bunker (ml) · Contrôles finaux après la relecture
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `c6a14cb0` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Fichiers.** `docs/fiches/ml.webp`, `ml_v.webp`, `assets/ui/fiches/ml.res`, `ml_v.res` (`fiches.py`, `gen_fiches.gd -- ml`) ; `guides/ml.md` : chiffres, coût, limites. Aucun code modifié.
+- **Étanchéité.** `etancheite_web.js` q=1 et q=3, tirages 4242, 1111 et 7777 : 0 écart sur les six.
+- **Bancs réussis.** `enfoncement_web.js` et `enfoncement.tscn` (bloc 100 %, recul 0, écart 13 et 9 cm) ; `pilote`, `mains`, `miroirs` (Web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` (q=0 et 3), `roof_crush` ; `lots` (Web q=0 et 3, Godot q=1 et 3) ; `echappement` (Web et Godot) ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `VIDE` 0 morceau (Web et Godot, q=0 et 3) ; `WHEELCLASH` 0.
+- **Coût** (huit `ml`, arène 6, web 960 × 540, SwiftShader, Xeon quatre cœurs 2,10 GHz, médianes, en alternance avec `0fca0d9e`). xHigh 3 295 → 3 345 ms (+1,5 %). Standard 1 063 → 1 220 ms (**+14,7 %, au-delà des 10 % admis**). Chargement : xHigh 39,7 → 40,7 s, Standard 6,9 → 7,0 s. Sans toute la coque (5 700 triangles) l'image Standard ne gagne que 1,6 % : la cause est la double face de toute la carrosserie dans `docs/index.html` (`Car`, `if(TR||V.tient)`), code commun non modifié.
+- **Vues refaites** sur ce modèle : coffre, porte, poste, moteur, passage de roue, gros choc (web, q=3). Les séries de six chocs datent d'avant les retouches de la relecture.
+- **Non vérifié.** Étanchéité en Low ; puce graphique, Mac et téléphone réels.

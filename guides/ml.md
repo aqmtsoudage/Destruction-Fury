@@ -10,12 +10,14 @@ Jouable sur Web et Godot de Low à PC. Capot, portes, ailes, pare-chocs, marchep
 
 | Qualité | Triangles (avant) | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 49 913 (48 611) | 55 (54) | 22 (20) | 484 278 (426 434) | 2 375 948 (2 091 252) | 0 |
-| xHigh | 185 670 (137 930) | 55 (55) | 22 (20) | 1 580 906 (1 127 771) | 7 080 724 (4 846 356) | 0 |
+| Standard | 51 916 (48 611) | 55 (54) | 22 (20) | 499 867 (426 434) | 2 459 268 (2 091 252) | 0 |
+| xHigh | 186 344 (137 930) | 55 (55) | 22 (20) | 1 584 841 (1 127 771) | 7 105 180 (4 846 356) | 0 |
 
-xHigh, 35 670 triangles au-delà des 150 000 visés : moteur 17 908, coque et ouvrants 30 806, intérieur et pilote 23 638 (9 812 avant).
+Standard : 1 916 triangles pris sur la tolérance de 2 000, pour garder entiers les rétroviseurs, le tour de calandre, les feux arrière et les marchepieds.
 
-Vue cockpit : `hab_ml.glb`, 355 Ko sur le Web ; chargée seulement pour le véhicule du joueur.
+xHigh, 36 344 triangles au-delà des 150 000 visés : moteur 18 136, coque et ouvrants 31 390, intérieur et pilote 23 500 (9 812 avant).
+
+Vue cockpit : `hab_ml.glb`, 353 Ko sur le Web ; chargée seulement pour le véhicule du joueur.
 
 ## Références
 
@@ -51,16 +53,16 @@ Vue cockpit : `hab_ml.glb`, 355 Ko sur le Web ; chargée seulement pour le véhi
 
 | État | Standard | xHigh | Maximum admis |
 |---|---:|---:|---:|
-| Neuve | 0,01 / 0 / 0 | 0,01 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Neuve | 0,01 / 0,03 / 0 | 0,01 / 0,01 / 0 | 0,05 / 0,05 / 0 |
 | Capot parti | 0,01 / 0,01 / 0 | 0,03 / 0,01 / 0 | 0,05 / 0,05 / 0 |
 | Hayon parti | 0,01 / 0,01 / 0 | 0,01 / 0,01 / 0 | 0,05 / 0,05 / 0 |
-| Portes parties | 0,03 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Portes parties | 0,01 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
 | Ailes parties | 0,01 / 0 / 0 | 0 / 0,04 / 0 | 0,05 / 0,05 / 0 |
-| Tout retiré | 0,01 / 0 / 0 | 0,01 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Tout retiré | 0,01 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
 | Choc avant | 0 / 0,01 / 0 | 0,01 / 0,04 / 0 | 0,2 / 0,1 / 0,1 |
 | Choc arrière | 0,01 / 0,01 / 0 | 0,03 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
 | Choc latéral | 0,01 / 0,04 / 0 | 0,01 / 0,01 / 0 | 0,5 / 3 / 3 |
-| Choc en coin | 0,01 / 0,05 / 0 | 0 / 0,01 / 0 | 0,3 / 0,1 / 0,1 |
+| Choc en coin | 0,01 / 0,09 / 0 | 0 / 0,01 / 0 | 0,3 / 0,1 / 0,1 |
 | Tonneau | 0,03 / 0,03 / 0 | 0,04 / 0 / 0 | 0,2 / 0,2 / 0,5 |
 | Gros choc | 0,01 / 0 / 0 | 0 / 0,01 / 0 | 0,2 / 0,1 / 0,1 |
 | Épave | 0,07 / 0,05 / 0 | 0,05 / 0 / 0 | 1,5 / 3 / 3,5 |
@@ -71,17 +73,20 @@ Huit `ml` dans le champ, arène 6, web, 960 × 540, rendu logiciel SwiftShader, 
 
 | Mesure | Avant | Après | Écart |
 |---|---:|---:|---:|
-| Image xHigh, médiane | 3 287 ms | 3 352 ms | +2,0 % |
-| Image Standard, médiane | 1 066 ms | 1 210 ms | +13,6 % |
-| Chargement jusqu'à la partie, xHigh | 40,1 s | 43,0 s | +7 % |
-| Chargement jusqu'à la partie, Standard | 7,0 s | 7,0 s | 0 % |
-| Triangles dessinés, xHigh | 1 433 324 | 1 714 668 | +20 % |
-| Triangles dessinés, Standard | 577 683 | 631 187 | +9 % |
+| Image xHigh, médiane | 3 295 ms | 3 345 ms | +1,5 % |
+| Image Standard, médiane | 1 063 ms | 1 220 ms | **+14,7 %** |
+| Chargement jusqu'à la partie, xHigh | 39,7 s | 40,7 s | +3 % |
+| Chargement jusqu'à la partie, Standard | 6,9 s | 7,0 s | +1 % |
+| Triangles dessinés, xHigh | 1 433 324 | 1 718 236 | +20 % |
+| Triangles dessinés, Standard | 577 683 | 645 839 | +12 % |
 
-Standard : l'habitacle vu par les vitres (`intv`) coûte 1,3 %. Le reste vient du code commun (`docs/index.html`, `Car` : `if(TR||V.tient)this.paint.side=THREE.DoubleSide`) : dès qu'un véhicule a une coque, toute la carrosserie est dessinée en double face ; sans cela, 1 067 ms. Correction proposée, non faite : un matériau double face pour les seuls nœuds de la coque.
+**Standard au-delà des 10 % admis.** Alléger les faces cachées ne suffit pas : sans toute la coque (5 700 triangles), l'image ne gagne que 1,6 % ; sans `intv`, 1,3 %. La cause est le code commun (`docs/index.html`, `Car` : `if(TR||V.tient)this.paint.side=THREE.DoubleSide`) : dès qu'un véhicule a une coque, toute la carrosserie est dessinée en double face ; sans cela, 1 067 ms. Correction proposée, non faite : un matériau double face pour les seuls nœuds de la coque.
 
 ## Limites
 
-- Faces vues de dos, hors vitres : depuis dehors 31 rayons sur 197 000 (432 avant), depuis l'œil 73 sur 224 000, dont 10 francs.
-- 31 triangles confondus en Standard et 38 en xHigh (327 et 1 121 avant), isolés : joints de porte, sorties d'échappement, marchepieds, rétroviseurs.
-- Non vérifié : puce graphique, Mac et téléphone réels.
+- Faces vues de dos, hors vitres, sur 250 000 rayons (Standard / xHigh) : depuis dehors 31 / 33 (432 avant), depuis l'œil 71 / 72.
+- Triangles confondus : 30 / 38 (327 et 1 121 avant), isolés : boucliers, sorties d'échappement, joints de porte, marchepieds, rétroviseurs.
+- Silhouette de la voiture fermée identique à `0fca0d9e` à 8 mm près. En Standard, les autres pièces rapportées (poignées, joncs, échappements, écussons) sont allégées.
+- La roue de secours suit le hayon et se froisse avec lui ; elle ne tombe plus seule. La garder rigide demanderait le code commun (rigidité `aRig` réservée à la peinture).
+- En Low, une porte arrachée n'a pas de garniture (habitacle de genre `int`, comme `g1`).
+- Non vérifié : étanchéité en Low ; puce graphique, Mac et téléphone réels.
