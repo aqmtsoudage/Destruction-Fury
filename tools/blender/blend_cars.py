@@ -16987,10 +16987,11 @@ def dt_capar():
     """capot découpé en jeu : contour (x, demi-largeur) convexe du pare-brise au nez et bord arrière creux [x, |y|]"""
     return [[.830,.757],[1.100,.738],[1.620,.692],[1.885,.655],[1.940,.640],[2.000,.560],[2.090,.420]],[[x,y] for y,x in DT_XR]
 DT_P3=[(-.990,1.474),(-1.123,1.215),(-1.156,1.143),(-1.171,1.062),(-1.185,1.007),(-1.195,.896),(-1.190,.840),(-1.172,.745),(-1.050,.632),(-.930,.520),(-.800,.400)]
-DT_LAT=[['door',.560]+[v for p in((-.135,.350),(-.800,.350),(-.800,.400),(-1.172,.745),(-1.195,.896),(-1.185,1.007),(-1.123,1.215),(-.990,1.480),(-.700,1.500),(-.400,1.515),(-.258,1.515),(-.207,1.307),(-.167,1.129),(-.164,.951),(-.166,.586)) for v in p],
+DT_LAT=[['door',.560]+[v for p in((-.135,.350),(-.800,.350),(-1.172,.745),(-1.195,.896),(-1.185,1.007),(-1.123,1.215),(-.990,1.480),(-.700,1.500),(-.400,1.515),(-.258,1.515),(-.207,1.307),(-.167,1.129),(-.164,.951)) for v in p],
  ['door',.560]+[v for p in((.884,.350),(.884,.700),(.881,.985),(.864,1.048),(.830,1.095),(.785,1.125),(.570,1.285),(.350,1.425),(.140,1.495),(.020,1.508),(-.258,1.515),(-.135,.350)) for v in p],
- ['fender',[.830,.757,1.100,.738,1.620,.692,1.940,.640,2.100,.420]]+[v for p in((.884,.350),(1.760,.350),(1.760,.800),(1.870,.900),(2.040,.950),(2.030,1.010),(1.600,1.100),(1.100,1.170),(.884,1.130)) for v in p]]      # porte arrière, porte avant (le reste du flanc), aile (ce que la porte et le capot laissent)
-DT_GATE=(-1.450,(.645,.592),(.695,.612),(.870,.610),(.930,.606),(.970,.657),(1.020,.655),(1.060,.606),(1.120,.603),(1.190,.599),(1.300,.578),(1.400,.558),(1.500,.515),(1.530,.425))      # hayon : x limite, puis (hauteur, demi-largeur) sur le joint
+ ['fender',[.830,.757,1.100,.738,1.620,.692,1.940,.640,2.100,.420]]+[v for p in((.884,.350),(1.500,.350),(2.040,.950),(2.030,1.010),(1.600,1.100),(1.100,1.170),(.884,1.130)) for v in p]]      # porte arrière, porte avant (le reste du flanc), aile (ce que la porte et le capot laissent)
+DT_GATE=(-1.515,(.645,.592),(.930,.606),(1.120,.603),(1.190,.599),(1.300,.578),(1.400,.558),(1.500,.515),(1.530,.425))      # hayon : x limite (joint du pavillon), puis (hauteur, demi-largeur)
+# le jeu découpe par demi-plans : chaque contour (DT_LAT, DT_GATE) doit rester convexe, sinon l'ouvrant ne part qu'en partie
 def dt_mats():
     """matières de l'habitacle et de la coque (finition Journey : gris, denim et noir)"""
     return dict(VI=M('dashm',(.022,.022,.024),0,.55),SE=M('seatm',(.050,.048,.046),0,.85),DE=M('dt_denim',(.060,.078,.108),0,.92),AL=M('refl2',(.46,.48,.51),.7,.20,coat=1.),
@@ -17100,11 +17101,77 @@ def dt_feux():
     for L_ in G.values():
         bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o in L_];bpy.context.view_layer.objects.active=L_[0]
         if len(L_)>1:bpy.ops.object.join()
+def dt_battants():
+    """noirs de la caisse compris dans le contour d'un ouvrant (entourage des vitres, ceinture, bas de porte, cadre de lunette) : matière « nom.clé », ils partent avec lui (clés vitav et volet de tient)"""
+    P=[np.array(q[2:]).reshape(-1,2) for q in DT_LAT if q[0]=='door'];h,w=np.array(DT_GATE[1:]).T;pente=np.diff(w)/np.diff(h)
+    def dedans(c,A):
+        d=np.roll(A,-1,0)-A;g=np.sign((A[:,0]*np.roll(A[:,1],-1)-np.roll(A[:,0],-1)*A[:,1]).sum())
+        return (g*(d[:,0]*(c.z-A[:,1])-d[:,1]*(c.x-A[:,0]))/np.hypot(d[:,0],d[:,1])).min()>0
+    def qui(c):
+        if abs(c.y)>.56 and any(dedans(c,A) for A in P):return 'vitav'
+        if c.x<=DT_GATE[0] and h[0]<=c.z<=h[-1] and abs(c.y)<=(w[:-1]+pente*(c.z-h[:-1])).min():return 'volet'
+    for o in[o for o in bpy.context.scene.objects if o.name.split('.')[0]=='body']:
+        noms=[sl.material.name.split('.')[0] for sl in o.material_slots];copie={};b=bmesh.new();b.from_mesh(o.data);pris=[]
+        dt_couper(b,noms,P,h,w)
+        for f in b.faces:
+            i=f.material_index
+            if noms[i] in('paint','glass','box'):continue
+            k=qui(f.calc_center_median())
+            if not k:continue
+            if k not in copie:      # « trim » : en jeu, la même matière que les noirs de la caisse
+                m=o.material_slots[i].material.copy();m.name='trim.'+k;o.data.materials.append(m);copie[k]=len(o.data.materials)-1
+            f.material_index=copie[k];pris.append((f,k))
+        # dos : la caisse dessine ses noirs des deux côtés, les pièces d'un ouvrant d'une seule face ; les faces vues de l'intérieur sont doublées
+        dg=bpy.context.evaluated_depsgraph_get();b.normal_update()
+        def cache(p,k):
+            d=Vector((1,0,0)) if k=='volet' else Vector((0,-1 if p.y>0 else 1,0));t,_,n,i,ob,_=bpy.context.scene.ray_cast(dg,p+d*.001,d,distance=.15)
+            if not t:return False
+            if ob.name.split('.')[0]=='body':return noms[ob.data.polygons[i].material_index]=='paint'      # tôle peinte : dessinée des deux côtés
+            m=ob.material_slots[ob.data.polygons[i].material_index].material if ob.material_slots and i<len(ob.data.polygons) else None
+            return n.dot(d)>0 and not(m and m.name.split('.')[0]=='glass')
+        def vu(f,k):      # à hauteur de vitres : toujours (vus de biais entre tôle et garniture) ; plus bas, seulement vers le passage de roue arrière et au hayon
+            c=f.calc_center_median();return c.z>.95 or c.x<-.75 and not all(cache(v.co.lerp(c,.2),k) for v in f.verts)
+        seul=[f for f,k in pris if vu(f,k)]
+        print('DT dos',len(seul),'sur',len(pris),{k:sum(q==k for _,q in pris) for k in('vitav','volet')},flush=True)
+        if seul:
+            d=bmesh.ops.duplicate(b,geom=seul)['geom'];F=[g for g in d if isinstance(g,bmesh.types.BMFace)];b.normal_update()
+            for v,n in[(v,v.normal.copy()) for v in d if isinstance(v,bmesh.types.BMVert)]:v.co-=n*.0008
+            bord={}
+            for e in{e for f in F for e in f.edges if len(e.link_faces)==1}:      # le dos déborde de 3 mm : aucun liseré de revers en biais
+                f=e.link_faces[0];a_,b_=e.verts;t=(b_.co-a_.co).normalized();o_=t.cross(f.normal).normalized()
+                if o_.dot(a_.co-f.calc_center_median())<0:o_.negate()
+                for v in e.verts:bord[v]=bord.get(v,Vector())+o_
+            for v,o_ in bord.items():
+                if o_.length>.3:v.co+=o_.normalized()*.003
+            bmesh.ops.reverse_faces(b,faces=F)
+        b.to_mesh(o.data);b.free()
+def dt_couper(b,noms,P,h,w):
+    """le jeu donne chaque triangle entier à un ouvrant : un noir à cheval sur un bord dessine des dents de scie. Coupés sur le segment de joint quand ils débordent
+    (2 cm entre les deux portes, 3 cm ailleurs), puis les noirs avant et arrière sont décollés au joint : un morceau par porte"""
+    noir=lambda f:noms[f.material_index] not in('paint','glass','box')
+    def coupe(a,c,axe,jeu,ok):
+        u=c-a;L=u.length;u.normalize();n=u.cross(axe).normalized();d=lambda v:(v.co-a).dot(n)
+        F=[f for f in b.faces if noir(f) and (lambda q:-.02<(q-a).dot(u)<L+.02 and ok(q))(f.calc_center_median()) and min(map(d,f.verts))<-jeu and max(map(d,f.verts))>jeu]
+        if F:bmesh.ops.bisect_plane(b,geom=list({g for f in F for g in[f,*f.edges,*f.verts]}),plane_co=a,plane_no=n,dist=.0005)
+    J=[Vector((x,0,z)) for x,z in[P[0][0],*P[0][:8:-1]]]      # joint entre portes : bord avant de la porte arrière, de bas en haut
+    Y,X=Vector((0,1,0)),Vector((1,0,0));flanc=lambda q:abs(q.y)>.56
+    for a,c in zip(J,J[1:]):coupe(a,c,Y,.02,flanc)
+    xj=lambda z:float(np.interp(z,[q.z for q in J],[q.x for q in J]))
+    for A in P:
+        for a,c in zip(A,np.roll(A,-1,0)):
+            if not all(abs(q[0]-xj(q[1]))<.01 for q in(a,c)):coupe(Vector((a[0],0,a[1])),Vector((c[0],0,c[1])),Y,.03,flanc)
+    for i in range(len(h)-1):
+        for s in(1,-1):coupe(Vector((0,s*w[i],h[i])),Vector((0,s*w[i+1],h[i+1])),X,.03,lambda q:q.x<DT_GATE[0]+.05)
+    devant={f for f in b.faces if noir(f) and (lambda q:flanc(q) and J[0].z-.02<q.z<J[-1].z+.02 and q.x>xj(q.z))(f.calc_center_median())}
+    bord={tuple(v.co) for f in devant for v in f.verts if any(noir(g) and g not in devant for g in v.link_faces)}
+    for v in{v for g in bmesh.ops.split(b,geom=list(devant))['geom'] if isinstance(g,bmesh.types.BMFace) for v in g.verts}:
+        if tuple(v.co) in bord:v.co.x+=.0012      # le jeu soude au millimètre : 1,7 mm en jeu
 def dt_caches(S):
     """garnitures de porte, demi-blocs et coffre sont modelés : ni intérieur de porte, ni structure d'aile, ni bac communs en plus"""
     g1_caches(S)
     for o in[o for o in bpy.data.objects if o.name.startswith('trunkin')]:bpy.data.objects.remove(o,do_unlink=True)
     for k in[k for k in S['hidp'] if k.startswith('trunkin')]:del S['hidp'][k]
+    dt_battants()
 def dt_moteur(S,m,X):
     """1,2 l trois cylindres turbo à essence (HR12DDV, hybridation 48 V) en travers, boîte manuelle 6 à gauche, renvoi 4x4 ; d'après l'écorché officiel du modèle et les fiches du motoriste. Cotes, côté du turbo, échangeur et cheminement
     des durites estimés. Aucun logo. L'objet « moteur » porte aussi le compartiment technique : refroidissement, batterie, freinage, bocaux, faisceaux"""
@@ -17210,7 +17277,7 @@ def dt_volet(S,m,X):
     C=q(ht_sym([(0.,1.470),(.400,1.462),(.500,1.448),(.545,1.400),(.565,1.330),(.585,1.230),(.590,1.100),(.600,.980),(.585,.900),(.580,.700),(.550,.668),(0.,.668)]));g1_envers(kit.patch('volet',VI,C,(-1,0,0),-.041,.16,skirt=-.0365,hole=q(ht_sym(DT_C['lun'])),pair=False))
     T=x3_dessus(K);g1_lame('volet',[[(x,y*w,T(x,y*w)-e) for y in(0.,.18,.34,.48)] for x,e,w in((-1.530,.034,.96),(-1.620,.031,.99),(-1.720,.030,1.),(-1.780,.029,1.))],VI,(-1.5,0.,.9))      # retour sous le haut du hayon
 def dt_portes(S,m,X):
-    """garnitures des quatre portes : bandeau haut, médaillon, accoudoir, panneau bas, bac, poignée, commandes, haut-parleur ; dos fermé contre la tôle"""
+    """garnitures des quatre portes : bandeau haut, médaillon, accoudoir, panneau bas, bac, poignée, commandes, haut-parleur ; pas de dos plat derrière : la tôle enfoncée le laissait passer (comme hc_ouvre)"""
     K=S['skin'];q=dt_mats();VI,AL=q['VI'],q['AL'];TR=m['TR'];fl=dt_flancs(K);n=lambda a,b:b if X else a;N='porte'
     belt=lambda x:float(np.interp(x,(-1.30,-.97,-.67,-.05,.56,.80),(1.160,1.126,1.093,1.070,1.046,1.056)))
     p1=lambda z:float(np.interp(z,[.356,.70,.985,1.012,1.048,1.095],[.884,.884,.881,.878,.864,.830]));p2=lambda z:float(np.interp(z,[.356,.47,.59,.80,.95,1.04,1.13],[-.138,-.155,-.167,-.169,-.164,-.163,-.168]))
@@ -17228,7 +17295,6 @@ def dt_portes(S,m,X):
             R.append(r)
         g1_lame(N,R,[VI,TR],(vx,0.,1.0),ang=42,mi=mi)
         xx=lambda u,z=.80:f0(z)+(f1(z)-f0(z))*u
-        g1_lame(N,[[(xx(u,z),fl(xx(u,z),z,.032 if z<.7 else .024),z) for z in(.478,.52,.56,.60,.80,.95)]+[(xx(u,1.03),fl(xx(u,1.03),belt(xx(u,1.03))-.024,.024),belt(xx(u,1.03))-.024)] for u in(.02,.35,.65,.98)],VI,(vx,3.,.9),lisse=False)      # dos contre la peau de porte
         if vx>0:g1_lame(N,[[(x,fl(x,z,.045),z) for z in(1.045,(1.045+zh)/2,zh)] for x,zh in((.440,1.080),(.500,1.160),(.580,1.215),(.700,1.205))],TR,(vx,0.,1.0),ang=30)      # cache intérieur du pied de rétroviseur, au coin de la vitre
         for s in(1,-1):
             def bloc(mt,x,z,a,b,e0,e1):      # pavé posé sur la garniture : (x, z), demi-côtés, profondeurs sous la tôle
@@ -17248,11 +17314,11 @@ def dt_sieges(S,m,X):
     dos=((0,.90),(.16,1.),(.45,.95),(.62,.90),(.76,1.),(.90,.92),(1,.62));jou=((0,.5),(.2,1.2),(.5,1.),(.66,.55),(.82,.9),(1,.25));ua=n((0,.10,.45,.80,1.),(0,.03,.08,.18,.32,.50,.66,.80,.90,.96,1.));ub=n((0,.10,.45,.75,.92,1.),(0,.03,.08,.18,.32,.45,.60,.72,.84,.93,.97,1.))
     cl=None if X else [-1,-.90,-.66,-.47,0.,.47,.66,.90,1]      # colonnes des coussins à joues en Standard
     def pique(O,l,n_,e,pts,y):      # surpiqûre claire : fil posé sur les bords du panneau central (xHigh)
-        for sd in(1,-1) if X else():g1_tige('seat',BL,[pt(O,l,u,n_,e,y+sd*v) for u,v in pts],.0022,n(3,5))
+        for sd in(1,-1) if X else():g1_tige('seat',BL,[pt(O,l,u,n_,e,sd*v) for u,v in pts],.0022,n(3,5))
     for s in(1,-1):
         y=s*.385;l1,n1=ass(6);O=(-.300,y,.540);coussin(O,l1,n1,.480,.500,.092,.046,1,((0,.92),(.35,1.),(1,1.)),(.07,.07),((0,.6),(.4,1.),(1,.8)),TR,centre=DE,us=ua,cols=cl);pique(O,l1,n1,.096,[(.05,.128),(.25,.135),(.43,.130)],y)
         up,av=ax(16);O=(-.332,y,.600);coussin(O,up,av,.625,.480,.100,.058,1,dos,(.05,.07),jou,TR,centre=DE,us=ub,cols=cl);pique(O,up,av,.104,[(.05,.122),(.26,.128),(.45,.118),(.54,.110)],y)
-        if X:g1_sens(mesh_from('seat',[pt(O,up,u,av,.1045,y+v) for u,v in((.425,-.105),(.425,.105),(.545,.075),(.545,-.075))],[(0,1,2,3)],[TR],None,False),lambda p,q_:q_.x>0)      # empiècement d'épaules
+        if X:g1_sens(mesh_from('seat',[pt(O,up,u,av,.1045,v) for u,v in((.425,-.105),(.425,.105),(.545,.075),(.545,-.075))],[(0,1,2,3)],[TR],None,False),lambda p,q_:q_.x>0)      # empiècement d'épaules
         h,f=ax(8);O=(-.512,y,1.235);coussin(O,h,f,.165,.270,.092,0,0,((0,.92),(.35,1.),(.80,.97),(1,.78)),(.20,.26),mat=TR,us=n((0,.4,1.),None))
         for d in(-.055,.055):rod('seat',(-.494,y+d,1.190),(-.498,y+d,1.265),.0075,AL,n(5,10))
         box('seat',.40,.44,.14,(-.055,y,.470),TR,.02 if X else 0.,seg=1);[box('seat',.50,.032,.030,(-.040,y+d,.385),TR,.0,seg=1) for d in(-.19,.19)]      # embase et glissières
@@ -17264,7 +17330,7 @@ def dt_sieges(S,m,X):
     if X:
         for y0 in(-.395,0.,.395):g1_sens(mesh_from('seat',[pt(O,l2,u,n2,.0975,y0+v) for u,v in((.07,-.11),(.07,.11),(.41,.11),(.41,-.11))],[(0,1,2,3)],[DE],None,False),lambda p,q_:q_.z>0)
     u2,a2=ax(20);O=(-1.130,0,.650)
-    for y0,w in((-.250,.740),(.385,.470)):coussin((O[0],y0,O[2]),u2,a2,.575,w,.092,cotes=(.55,) if X else (),bout=(.05,.08),bord=.035,mat=TR)
+    for y0,w in((-.270,.780),(.405,.510)):coussin((O[0],y0,O[2]),u2,a2,.575,w,.092,cotes=(.55,) if X else (),bout=(.05,.08),bord=.035,mat=TR)
     for y0,w in((-.415,.23),(0.,.23),(.415,.23)):g1_sens(mesh_from('seat',[pt((O[0],y0,O[2]),u2,u,a2,.0935,v) for u,v in((.05,-w/2),(.05,w/2),(.45,w/2),(.45,-w/2))],[(0,1,2,3)],[DE],None,False),lambda p,q_:q_.x>0)
     h2,f2=ax(10)
     for y in(-.415,0.,.415):
@@ -17409,10 +17475,11 @@ def dt_malle(S,m,X):
     """coffre : flancs garnis au-dessus des passages de roue, plancher en moquette, cache-bagages"""
     K=S['skin'];q=dt_mats();VI,AL=q['VI'],q['AL'];TR=m['TR'];N='seat';n=lambda a,b:b if X else a;fl=dt_flancs(K);fz=lambda x:float(np.interp(-x,(.96,1.00,1.30,1.37,2.07),(DT_ZF,.545,.575,.675,.695)))
     hb=lambda x:float(np.interp(-x,(1.30,1.41,1.70,1.95),(1.150,1.230,1.165,1.180)));R=[]
-    for x,y in((-1.300,.660),(-1.400,.600),(-1.500,.565),(-1.700,.560),(-1.860,.565),(-1.960,.569),(-2.030,.593)):
+    ex=lambda z:float(np.interp(z,[.69,.70,.86,.93,1.00,1.07,1.14,1.21,1.25],[-1.965,-1.955,-1.948,-1.942,-1.926,-1.917,-1.847,-1.775,-1.750]))+.006      # bord intérieur du cadre peint du hayon : la garniture s'arrête devant lui, sans le traverser
+    for x,y in((-1.300,.660),(-1.400,.600),(-1.500,.565),(-1.700,.560),(-1.860,.565),(-1.960,.569)):
         zb=max(fz(x),dt_arr(x)-.030)-.010 if dt_arr(x) else fz(x)-.004;zh=hb(x)
-        R.append([(x,min(fl(x,zh,.027),.84),zh),(x,min(fl(x,zh-.022,.060),.78),zh-.022),(x,max(y,min(y+.08,fl(x,1.060,.10))),1.055),(x,y+.012,1.010),(x,y,max(.86,zb+.02)),(x,y,zb)])
-    g1_lame(N,[[(-1.270,min(fl(-1.270,z,.014),.84),z) for x,y,z in R[0]]]+R,VI,(-1.75,0.,1.1),ang=44)
+        R.append([(max(x,ex(c)),b,c) for a,b,c in((x,min(fl(x,zh,.027),.84),zh),(x,min(fl(x,zh-.022,.060),.78),zh-.022),(x,max(y,min(y+.08,fl(x,1.060,.10))),1.055),(x,y+.012,1.010),(x,y,max(.86,zb+.02)),(x,y,zb))])
+    g1_lame(N,[[(-1.270,min(fl(-1.270,z,.014),.84),z) for x,y,z in R[0]]]+R,TR,(-1.75,0.,1.1),ang=44)
     g1_lame(N,[[(x,y,fz(x)+.006) for y in(0.,.30,.558)] for x in(-1.390,-1.70,-1.960)],TR,(-1.8,0.,3.),lisse=False)
     for v,d in((3.,.0),(-1.,-.004)):g1_lame(N,[[(x,y,1.085+d-.012*((-1.45-x)/.50)) for y in(0.,.30,.560)] for x in(-1.420,-1.66,-1.905)],TR,(-1.7,0.,v),lisse=False)      # cache-bagages
     g1_tuyau(TR,[(-1.425,y,1.080) for y in(-.565,-.28,0.,.28,.565)],.022,n(6,12),n(2,4),nom=N)
