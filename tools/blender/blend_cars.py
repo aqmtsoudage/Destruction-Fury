@@ -11506,7 +11506,7 @@ MK_JP=[(.846,.580),(.846,1.262),(.520,1.722),(-.210,1.722),(-.210,.580)]      # 
 MK_JR=[(-.210,.580),(-.210,1.722),(-1.125,1.722),(-1.125,1.120),(-.920,.580)]      # joint de la porte arrière
 MK_HAY=[(0.,.800),(.660,.800),(.660,1.300),(.590,1.720),(.520,1.785),(0.,1.785)]      # joint de la porte de coffre (|y|, z)
 MK_LAT=[['door',.52]+[v for p in MK_JP for v in p],['door',.52]+[v for p in MK_JR for v in p],
-    ['fender',.52,.846,.580,2.100,.580,2.340,.770,2.340,1.200,.846,1.300]]
+    ['fender',.52,.846,.580,2.100,.580,2.340,.770,2.340,1.200,1.060,1.280,.846,1.160]]
 def mk_k(S):
     """tôle de la caisse : fl(x,z) demi-largeur, ht(x,y) dessus, ar(y,z) face arrière"""
     from mathutils.bvhtree import BVHTree
@@ -11582,7 +11582,7 @@ def mk_coque(S,X):
     g1_lame(N,tab(MK_XT,.0015),PA,(3.,0.,.8),lisse=False);g1_lame(N,tab(MK_XT-.010,.004),NO,(-1.,0.,.8),lisse=False)
     g1_lame(N,[[(x,y,ht(x,y)-e) for y in(0.,.20,.40,.596,.665)] for x,e in((MK_XT-.012,.0035),(1.040,.0050))],PA,(1.0,0.,3.),lisse=False)      # rebord sous l'auvent : ferme la fente capot ôté
     # pieds : avant (auvent à la porte), milieu, arrière ; feuillure de bas de caisse
-    for x0,x1,z1 in((.840,MK_XT-.004,1.285),):g1_lame(N,[[(x,fl(x,max(z,.85))-.040,z) for x in(x1,(x0+x1)/2,x0)] for z in(.520,.700,.900,1.100,z1)],PA,(.9,3.,1.),lisse=False)
+    for x0,x1,z1 in((.770,MK_XT-.004,1.285),):g1_lame(N,[[(x,fl(x,max(z,.85))-(.040 if z<1.0 else .012),z) for x in(x1,(x0+x1)/2,x0)] for z in(.520,.700,.900,1.100,1.200,z1)],PA,(.9,3.,1.),lisse=False)
     for x0,x1 in((-.165,-.255),(-1.085,-1.170)):
         g1_lame(N,[[(x,fl(x,z)-.040,z) for x in(x0,x1)] for z in(.540,.800,1.000,MK_ZS,1.450,1.720)],PA,(x0,3.,1.),lisse=False)
         g1_lame(N,[[(x,fl(x,z)-e,z) for x,e in((x0+.012,.040),(x0+.002,.075),(x1-.002,.075),(x1-.012,.040))] for z in(.540,.800,1.000,MK_ZS,1.450,1.715)],NO,((x0+x1)/2,0.,1.1),ang=50)

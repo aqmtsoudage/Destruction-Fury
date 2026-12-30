@@ -8171,3 +8171,15 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `0fca0d9e` · Web et Godot 
 - **Surfaces confondues** : 0,34 m² en Standard et 0,30 m² en xHigh, contre 0,30 m² sur l'ancien paquet xHigh ; les paires restantes viennent de pièces extérieures antérieures.
 - **Estimé.** Banquette et garnitures des portes arrière (aucune photo de l'intérieur quatre portes), cotes des accessoires moteur, cheminement des durites d'air.
 - **Non vérifié à ce commit.** Six bancs d'étanchéité complets (en cours), performances à huit exemplaires, rendus de chocs, `lots`, `pilote_web` après le déplacement de la tête, fiches du menu, puce graphique et appareils réels.
+
+## 30 décembre 2026 — Titan (mk) · Coin d'auvent quand les ailes sont arrachées
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `2024da4f` · Web et Godot · corrige l'entrée `mk` précédente
+
+- **Avant.** Les six bancs `etancheite_web.js` complets échouaient sur `ailes` (0,89 à 1,91 ‰ « dehors », maximum 0,05) et, sur cinq ou six tirages, sur `nu` : la planche de bord se voyait du dehors au pied du pare-brise.
+- **Cause.** La découpe des ailes (`MK_LAT`) montait jusqu'au pied de pare-brise et emportait la tôle du coin d'auvent ; le pied avant de la coque s'arrêtait devant le bord de la porte et rentrait trop au-dessus de la ceinture.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `MK_LAT`, la ligne haute des ailes redescend devant le pied de pare-brise ; `mk_coque`, pied avant prolongé de 7 cm vers l'arrière et rapproché de la tôle au-dessus de 1 m.
+- **Effet attendu.** Le coin d'auvent reste sur la caisse quand l'aile part. Carrosserie fermée inchangée.
+- **Sorties** : paquets web, `.glb` et `vehicles_meta.gd` de `mk`. Standard 36 096 triangles, xHigh 163 802.
+- **Contrôles.** `ailes` et `nu` à OK en q=1, tirage 4242 ; `VIDE` 0 morceau (q1, q3) ; `enfoncement_web.js` OK ; aucune face retournée, moteur sous la tôle.
+- **Non vérifié à ce commit.** Six bancs complets (relancés), suite Godot sur ces paquets.

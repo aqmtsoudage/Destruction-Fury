@@ -9,9 +9,9 @@ Jouable sur Web et Godot de Low à xHigh. Extérieur fermé : [journal](../log.m
 | Qualité | Triangles | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
 | Standard, avant | 29 955 | 69 | 31 | 237 037 | 1 413 464 | 0 |
-| Standard | 36 088 | 55 | 24 | 330 645 | 1 943 668 | 0 |
+| Standard | 36 096 | 55 | 24 | 330 700 | 1 943 796 | 0 |
 | xHigh, avant | 133 453 | 69 | 31 | 883 672 | 4 553 232 | 0 |
-| xHigh | 163 794 | 55 | 24 | 1 203 077 | 6 065 952 | 0 |
+| xHigh | 163 802 | 55 | 24 | 1 203 196 | 6 066 240 | 0 |
 
 Vue cockpit : `hab_mk.glb`, 10 487 triangles (206 599 octets en gzip pour le web).
 
@@ -59,6 +59,7 @@ Vue cockpit : fiche `mk` de `tools/blender/habitacle_ck.py`, clé `hab` dans les
 
 ## Pièges rencontrés
 
+- Découpe des ailes : sa ligne haute passe devant le pied de pare-brise ; plus en arrière, l'aile arrachée emporte le coin d'auvent et la planche de bord se voit du dehors.
 - `lat` : chaque ligne commence par le genre puis le seuil de largeur ; sans le seuil, le découpage des ouvrants échoue sous Godot sans erreur sur le web.
 - `fusmat` : ne pas fondre la matière `helmet`, le jeu place le pilote commun d'après elle.
 - Les tiges de rétroviseur se nomment `arm`, comme les bras du pilote : elles sont renommées avant l'export.
