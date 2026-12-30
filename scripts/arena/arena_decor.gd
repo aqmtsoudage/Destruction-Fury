@@ -220,6 +220,7 @@ func _ready() -> void:
 		pyro = Pyro.new(self)
 		add_child(pyro)
 		return
+	Structures.relief = kind != Arena.DOME
 	_build_stands()
 	if not pk:
 		_build_roof()
@@ -576,7 +577,7 @@ func sweep(segs: Array, mat: Material, u_scale: float, cast := false, u_ref := N
 			var loin := maxf(a[0], b[0])
 			for q: Array in [a, b]:
 				for i in n:
-					uv2.append(Vector2(haut - q[1] if debout else 9.0, q[1] - pied if debout else loin - q[0]))
+					uv2.append(Vector2(haut - q[1] if debout else -1.0, q[1] - pied if debout else loin - q[0]))
 		for i in n - 1:
 			if _north_cut(ra[i][3]) or _north_cut(ra[i + 1][3]):
 				continue

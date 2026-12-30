@@ -45,7 +45,7 @@ void vertex() {
 	vec3 q = VERTEX * s;
 	bool plat = abs(NORMAL.y) > 0.5;
 	vc = vec3((abs(NORMAL.x) > 0.5 ? q.z : q.x) + MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.29,
-		plat ? 9.0 : s.y * 0.5 - q.y, plat ? 9.0 : q.y + s.y * 0.5);
+		plat ? -1.0 : s.y * 0.5 - q.y, plat ? 9.0 : q.y + s.y * 0.5);
 #else
 	vc = vec3(UV.x * 4.0, UV2);
 #endif
@@ -62,9 +62,11 @@ void fragment() {
 		float u = vc.x * 0.25;
 		float k = 0.5 + 0.5 * sin(vc.x * 0.19 + gw.y * 0.41) * sin(vc.x * 0.067 + min(vc.z, 4.0) * 0.9);
 		float o = 0.5 + 0.5 * sin(vc.x * 0.71) * sin(vc.x * 0.237 + 1.7);
-		float r = texture(bet_tex, vec2(u, 1.0 - clamp(vc.y * 0.4, 0.002, 0.998))).r;
+		float f = step(vc.y, -0.5);   // giron : pas de coulure, bullage pris en travers
+		vec4 t = texture(bet_tex, vec2(u, 1.0 - mix(max(vc.y * 0.4, 0.002), vc.z * 0.4, f)));
+		float r = t.r * (1.0 - f) * step(vc.y, 2.45);
 		float g = texture(bet_tex, vec2(u * 1.3 + 0.21, 1.0 - clamp(vc.z / 1.2, 0.002, 0.998))).g;
-		float b = texture(bet_tex, vec2(u + 0.5, 1.0 - (vc.z * 0.4 + vc.y * 0.03))).b;
+		float b = t.b;
 		c *= mix(vec3(1.0), mix(vec3(0.4, 0.37, 0.33), vec3(0.55, 0.3, 0.14), smoothstep(0.6, 0.85, o)), r * 0.85)
 			* mix(vec3(1.0), vec3(0.45, 0.4, 0.32), g * 0.8) * (1.0 - b * 0.4) * (0.84 + 0.32 * k);
 	}

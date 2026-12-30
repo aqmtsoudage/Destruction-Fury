@@ -9027,3 +9027,25 @@ Claude Code · `claude/focused-hamilton-36wqir` · base [361e311](https://github
 - **Contrôles Godot** (rendu Compatibility, `--fixed-fps 60`, 1280 × 720). Low identique au pixel près sur 27 vues, mêmes dessins et triangles ; High : mêmes dessins et triangles sur les 27 vues ; Standard et xHigh sur les quatre arènes, « Simples », nuit et vue aérienne par échantillon : aucune erreur de script ni de shader.
 - **Temps d'image.** Mesure web en cours à ce commit, consignée au suivant.
 - **Limites.** Rien de vérifié sur GPU, iPhone ou Mac M1. Rendu Mobile de Godot non vérifié (rendu logiciel : partie non chargée en 15 min).
+
+## 30 décembre 2026 — Charpentes et béton : coût mesuré et allégé
+
+Claude Code · `claude/focused-hamilton-36wqir` · base [f34b2fe](https://github.com/aqmtsoudage/Destruction-Fury/commit/f34b2fe) · web et Godot · suite de « Clairière, Dôme, Casse auto, puis Godot »
+
+- **Avant.** Vue des poteaux du web, ancienne et nouvelle version dessinées à tour de rôle : Dôme +12 à 13 % ; Stade +3 à +5 % d'une prise à l'autre.
+- **[docs/index.html](docs/index.html)** — `beton` : deux lectures de `struct_beton` au lieu de trois (bullage lu avec les coulures ; girons et dessus de blocs marqués `aC.y` = -1 dans `mur` et `beton` en blocs) ; filtrage anisotrope 4× sur les `struct_*` (8× avant, ordinateur), 2× sur le béton ; au Dôme, ni relief d'acier ni relief de marches.
+- **Godot** — `shaders/grime.gdshaderinc` (mêmes deux lectures), `arena_decor.gd` (`sweep`, `Structures.relief`), `structures.gd` (`relief`, `marches()` sans `pente`), `tribune.gd`, `struct_marches.gdshader`.
+- **Guide** [arenes.md](guides/agents/arenes.md) : ces choix et la méthode de mesure.
+- **Coût** (rendu logiciel, High, 1280 × 720, images alternées ; entre parenthèses l'écart ancien contre ancien).
+
+  | Arène | Web, vue de jeu | Web, poteaux | Godot, vue de jeu | Godot, poteaux |
+  |---|---|---|---|---|
+  | Stade | +1,8 % (+0,6) | -1,3 % (+0,2) | -0,5 % (-0,8) | -3,5 % (-1,1) |
+  | Clairière | +1,2 % (+1,0) | -7,3 % (+0,7) | -0,6 % (-0,0) | -9,9 % (+0,9) |
+  | Dôme | +0,4 % (-0,6) | -0,3 % (-0,6) | +1,9 % (+2,3) | -3,5 % (+3,1) |
+  | Casse auto | -3,5 % (+0,7) | -20,9 % (-0,6) | -2,5 % (+1,2) | -19,7 % (-0,9) |
+
+  Des prises lancées l'une après l'autre variaient de 5 à 20 % : elles ne permettaient pas de trancher à 3 %.
+- **Contrôles Godot** (code final). High : mêmes dessins et triangles sur les 27 vues ; Low : identique au pixel près sur les 27 vues avec le même cache d'import (un réimport seul change le toit jusqu'à 42 niveaux, sans rapport avec le code) ; aucune erreur.
+- **Contrôles web** (code final, scène figée). Low : Stade et Dôme identiques à l'ancienne version, hors 9 points au Stade (11 entre deux passes anciennes) et des débris au sol projetés au hasard au Dôme. Images avant/après en High, scène figée : public et éclairage identiques.
+- **Limites.** Aucune mesure sur GPU, iPhone ou Mac M1. Rendu Mobile de Godot non vérifié.

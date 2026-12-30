@@ -210,7 +210,7 @@ func _stairs() -> void:
 		gates.append(Transform3D(Basis(Vector3(-nrm.z, 0.0, nrm.x) * 1.25, Vector3.UP * 1.1, -nrm), Vector3(a[0], y + 1.1, a[1]) + nrm * (d0 + 0.9)))
 	var sm: Material
 	if Structures.actif():
-		sm = Structures.marches(0.2 if dec.kind == Arena.DOME else 1.0)
+		sm = Structures.marches()
 	else:
 		var uni := ArenaDecor.std()
 		uni.albedo_texture = tex("stade_escalier")

@@ -12,6 +12,10 @@ const TOLE_NS := preload("res://shaders/struct_tole_ns.gdshader")
 const TOLE_FONDU := preload("res://shaders/struct_tole_fondu.gdshader")
 
 
+## Faux au Dôme : sa pénombre ne montre guère le relief, qui coûtait plus de 3 % du temps d'image (mesure web).
+static var relief := true
+
+
 static func actif() -> bool:
 	return Quality.level() > 0 and Quality.value("tx") > 0
 
@@ -41,7 +45,7 @@ static func acier(shader: Shader, hf: Vector3, axe: int, bande: int, hex: int, r
 	var k := _lin(hex)
 	m.set_shader_parameter("acier_tex", tex("acier"))
 	m.set_shader_parameter("acier_n", tex("acier_n"))
-	m.set_shader_parameter("relief", Quality.hq())
+	m.set_shader_parameter("relief", Quality.hq() and relief)
 	m.set_shader_parameter("hf", hf)
 	m.set_shader_parameter("axe", axe)
 	m.set_shader_parameter("bande", bande)
@@ -72,13 +76,11 @@ static func beton(hex: int, rough: float, boite := false) -> ShaderMaterial:
 	return m
 
 
-## pente : au Dôme, la lumière venant de la piste est trop faible dans Godot, les contremarches y viraient au noir.
-static func marches(pente := 1.0) -> ShaderMaterial:
+static func marches() -> ShaderMaterial:
 	var m := _mat(preload("res://shaders/struct_marches.gdshader"))
 	m.set_shader_parameter("marches_tex", tex("marches"))
 	m.set_shader_parameter("marches_n", tex("marches_n"))
-	m.set_shader_parameter("relief", Quality.hq())
-	m.set_shader_parameter("pente", pente)
+	m.set_shader_parameter("relief", Quality.hq() and relief)
 	return m
 
 
