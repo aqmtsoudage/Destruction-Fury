@@ -36,6 +36,7 @@ PILOTE = ('drv', 'helm', 'visor', 'arm', 'leg')
 # Fiche d'un véhicule : glace (facultatif) : matière qui, près du miroir, reçoit l'image arrière (écran de caméra d'un camion) ; volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
 # (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), rug (rugosité imposée par matière du modèle : cadrans mats sous le soleil), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire), jante=1 (garder la jante du modèle : volant à méplat), auto=1 (sélecteur immobile : la main s'y pose, rien ne bouge), meplat=(distance du centre au plat, rayon de raccord, place la plus basse des mains en degrés ; repère du kit) : la jante refaite suit ce méplat et les mains s'arrêtent avant son coin, et correspondance matière du modèle -> matière du kit, curseur=1 (instruments à écran : un repère remplace l'aiguille).
 # roue='truck' (facultatif, avec bras='truck') : catégorie camion du jeu ; ses mains serrent la grande jante fine du kit, pas celle des voitures.
+# curseur (facultatif) : 1 = repère mobile à la place des aiguilles ; (demi-largeur, longueur) en mètres de Blender pour un repère de taille fixe sur un grand rayon (combiné numérique en arc).
 # colonne=1 (facultatif) : levier de boîte au volant, pris dans la colonne (« stcol ») : les morceaux tenus tout entiers autour du trait base-pommeau.
 # molette (facultatif) : commande de boîte ronde à la place du levier : centre sur le panneau, axe vers le conducteur, rayon, avancées mini et maxi.
 FICHES = {
@@ -132,6 +133,10 @@ FICHES = {
     'rr': dict(volant=((.450, .430, 1.100), 68., .180), bras='x4', levier=((.452, .030, .750), (.452, .030, .852)), miroir=((.365, 0., 1.640), .14), noir=2.2, rug={'rr_ecran': .9}, ciel=(1.60, 2.5), jante=1,
                mat={'rr_cuir': 'ck_leather', 'rr_ebene': 'ck_vinyl', 'rr_bois': 'ck_plastic', 'rr_ciel': 'ck_fabric', 'rr_ecran': 'ck_plastic', 'pianob': 'ck_plastic',
                     'chromes': 'ck_chrome', 'plate': 'ck_mark', 'tail': 'ck_red', 'suit': 'ck_red'}),
+    # La Fulgurante : conduite à droite, combiné électronique (compte-tours en arc parcouru par un repère, vitesse chiffrée en direct)
+    'a6': dict(volant=((.272, -.360, .792), 68., .188), bras='car', levier=((.120, 0., .399), (.109, 0., .566)), miroir=((.124, 0., 1.216), .08), noir=2.2, ciel=(1.19, 2.), curseur=(.0045, .018),
+               mat={'noirsat': 'ck_vinyl', 'dashm': 'ck_vinyl', 'seatm': 'ck_fabric', 'suit': 'ck_fabric', 'a6ciel': 'ck_fabric', 'a6lcd': 'ck_mark', 'a6lcdoff': 'ck_plastic',
+                    'tlfume': 'ck_red', 'chrome': 'ck_chrome', 'noirlaq': 'ck_plastic', 'plate': 'ck_mark', 'amber': 'ck_mark'}),
 }
 
 
@@ -231,10 +236,13 @@ def aiguille(l):
     return (np.array(P, float), np.array(q)), (np.array(M, float), np.array(m))
 
 
-def curseur(l):
-    """Afficheur à branche (clé curseur) : repère lumineux qui court sur la graduation, sans moyeu."""
-    w, h = .045 * l, -.02 * l
-    P = [(w, .80 * l, 0), (0, .80 * l, h), (-w, .80 * l, 0), (w, 1.10 * l, 0), (0, 1.10 * l, h), (-w, 1.10 * l, 0)]
+def curseur(l, taille=None):
+    """Afficheur à branche (clé curseur) : repère lumineux qui court sur la graduation, sans moyeu. taille (demi-largeur, longueur) :
+    repère de taille fixe centré sur le rayon l, au lieu d'une taille proportionnelle au rayon."""
+    w, h, a, b = .045 * l, -.02 * l, .80 * l, 1.10 * l
+    if taille:
+        w, h, a, b = taille[0] * VSC, -.002, l - taille[1] * VSC / 2, l + taille[1] * VSC / 2
+    P = [(w, a, 0), (0, a, h), (-w, a, 0), (w, b, 0), (0, b, h), (-w, b, 0)]
     return np.array(P, float), np.array([(0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4)])
 
 
@@ -503,7 +511,8 @@ def main():
         m[:3, 3] = C - z * .0008
         p = Piece('aig_' + k, m, dict(max=a['max'], a=[round(q, 1) for q in a['a']]))
         if F.get('curseur'):
-            p.add(('ck_needle', (1., .25, .05), .4), *facettes(*curseur(a['r'] * VSC), lambda q: np.tile((0, 0, -1.), (len(q), 1))))
+            taille = F['curseur'] if isinstance(F['curseur'], tuple) else None
+            p.add(('ck_needle', (1., .25, .05), .4), *facettes(*curseur(a['r'] * VSC, taille), lambda q: np.tile((0, 0, -1.), (len(q), 1))))
             pieces.append(p)
             continue
         A, M = aiguille(a['r'] * VSC)

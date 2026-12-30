@@ -366,6 +366,8 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 | `rr` (Duchesse) | `rr_sous_tole` : après la pose de la coque, du moteur et de l'intérieur, tout sommet qui a la tôle entre l'axe de la caisse et lui revient 6 mm dessous (bas de caisse : tir de côté) | pièces posées sur un profil calculé, qui ressortent au pied des montants, au becquet ou sous les optiques |
 | `rr` | Aucun banc ne voit une pièce interne qui dépasse : comparer, rayon par rayon et de tout autour, la première face vue avant et après sur les `.glb`, et regarder les fiches du menu | toute coque ou tout intérieur ajouté |
 | `rr` | `rr_fendre` : laque d'un seul tenant coupée au joint du hayon, et tôle noire cachée dessous repeinte (le jeu ne découpe que la peinture) | bandeau laqué qui reste en travers du coffre, hayon parti |
+| `a6` (La Fulgurante) | `curseur=(demi-largeur, longueur)` (mètres de Blender) dans la fiche `habitacle_ck.py` : repère de taille fixe au bout du rayon, au lieu d'un repère proportionnel à l'aiguille | compte-tours numérique en arc (`CK_AIG['rpm']`, grand rayon) |
+| `a6` | Dans le script du modèle, `'CK_OUT' in globals()` vaut seulement pour la construction de la vue cockpit : branches latérales du volant amincies à la jante pour que les doigts du jeu passent derrière (`a6c_volant`) | `mains_web.js` signale « branche » sur un volant à branches larges |
 
 ### Contrôles nouveaux
 
