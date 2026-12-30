@@ -12,8 +12,10 @@ function section(src, from, to) {
   assert(a >= 0 && b > a, from);
   return src.slice(a, b);
 }
-const column = (src, end) => section(src, 'vec2 powder_column', end).replace(/\s/g, '');
-assert.equal(column(web, 'void main'), column(gd, 'void fragment'));
+for (const [fn, entry] of [['vec3 powder_offset', 'void vertex'], ['vec2 powder_column', 'void fragment']]) {
+  const block = (src, end) => section(src, fn, end).replace(/\s/g, '');
+  assert.equal(block(web, 'void main'), block(gd, entry));
+}
 const source = section(web, 'const PHF=', 'const FXU=') + section(web, 'const AKPV=', 'const PSY=') +
   section(web, 'if(A9&&HQ&&!MOB)PSY.powder', '/* ---------- materials');
 const three = process.argv.find(s => s.startsWith('three='))?.slice(6);
@@ -98,6 +100,17 @@ async function run(args) {
   check(coverage(true) === 0, 'volume lointain');
   pool.update(2); pool.update(.1);
   check(!pool.g.instanceCount, 'expiration');
+  // Près du bord droit, un support trop petit découpe un bord droit dans le nuage.
+  // Agrandir uniquement le support ne doit révéler aucun nouveau pan de poudre.
+  camera.position.set(0, 0, 0);
+  camera.lookAt(0, 0, -1);
+  pool.clear();
+  emit(4.5, 0, -6.5, 0, 0, 0, 1, 2, 0, 1, 1, 1, 1, 0);
+  pool.update(.2);
+  const edge = coverage(true);
+  pool.g.scale(1.6, 1.6, 1);
+  const enlarged = coverage(true);
+  check(edge > 500 && Math.abs(enlarged - edge) <= 3, 'poudre tronquée en bord d’image');
   const medianes_ms = times.map(t => {
     t.sort((a, b) => a - b);
     const i = t.length / 2;

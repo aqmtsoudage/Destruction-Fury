@@ -68,6 +68,11 @@ static func _phone() -> bool:
 	return _phone_c == 1
 
 
+## Téléphone ou tablette, dans le navigateur ou en application : épaves allégées et figées pour de bon (CarWreck, Car.figee).
+static func mobile() -> bool:
+	return _phone() or Phone.app()
+
+
 static func data() -> Dictionary:
 	SaveGame.load_game()
 	return SaveGame.data["quality"]

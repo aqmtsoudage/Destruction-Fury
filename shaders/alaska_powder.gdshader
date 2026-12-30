@@ -7,6 +7,15 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 varying vec3 cloud_offset;
 varying vec3 cloud_center;
 
+// Orienter le disque vers l’œil, même en bord d’image. À r/d ≤ 0,28,
+// le rayon apparent sur ce plan vaut au plus 1,042 rayon de la sphère.
+vec3 powder_offset(vec3 delta, vec2 uv) {
+	vec3 axis = normalize(delta);
+	vec3 up = abs(axis.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+	vec3 x = normalize(cross(axis, up));
+	return 1.05 * (x * uv.x + cross(x, axis) * uv.y);
+}
+
 void vertex() {
 	vec4 col;
 	float t;
@@ -18,7 +27,7 @@ void vertex() {
 		POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 	} else {
 		float radius = min(p.w * 0.5, dist * 0.28);
-		cloud_offset = (INV_VIEW_MATRIX * vec4(VERTEX.xy * 2.1, 0.0, 0.0)).xyz;
+		cloud_offset = powder_offset(delta, VERTEX.xy * 2.0);
 		cloud_center = delta / radius;
 		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p.xyz + cloud_offset * radius, 1.0);
 		sd = vec2(INSTANCE_CUSTOM.x, t);
