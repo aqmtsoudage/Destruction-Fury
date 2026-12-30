@@ -57,6 +57,12 @@ void vertex() {
 }
 
 float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Aux grandes coordonnées de la grille des cristaux, le sinus rend le tirage dépendant du pilote.
+float crystal_hash(vec2 cell) {
+	vec3 q = fract(cell.xyx * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
 float vn2(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
@@ -249,12 +255,12 @@ void fragment() {
 	// Neige : lueur rasante de la Lune sur la croûte, éclats cristallins près de la caméra.
 	float sn = (1.0 - ice) * (1.0 - rock);
 	em += moon_col * pow(max(dot(rw, md), 0.0), 14.0) * 0.08 * sn * (0.5 + grain);
-	if (q_lv >= 1 && sn > 0.05 && dist < 34.0) {
+	float footprint = max(length(ddx), length(ddy)) * 58.0;
+	if (q_lv >= 1 && sn > 0.05 && dist < 34.0 && footprint < 1.5) {
 		vec2 cell = floor(pg * 58.0);
-		float h = hs2(cell);
-		float footprint = max(length(ddx), length(ddy)) * 58.0;
+		float h = crystal_hash(cell);
 		if (h > 0.93) {
-			vec3 fn = normalize(vec3(hs2(cell + 3.1) - 0.5, 0.45, hs2(cell + 8.7) - 0.5));
+			vec3 fn = normalize(vec3(crystal_hash(cell + 3.1) - 0.5, 0.45, crystal_hash(cell + 8.7) - 0.5));
 			float s = pow(max(dot(reflect(-vw, fn), md), 0.0), 64.0);
 			s *= 1.0 - smoothstep(0.75, 1.5, footprint);
 			em += moon_col * s * 2.4 * sn * (1.0 - smoothstep(16.0, 34.0, dist)) * step(0.5, max(dot(nw, md), 0.0) + 0.5);
