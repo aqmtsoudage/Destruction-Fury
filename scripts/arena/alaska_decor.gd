@@ -183,7 +183,7 @@ func _ready() -> void:
 		_trees(inst[K_INST], trees, trees_far, tree_mat, tree_far_mat, ql)
 	if inst.has(K_SPRITE):
 		_sprites(inst[K_SPRITE])
-	_build_flakes(FLAKES[ql])
+	_build_flakes(FLAKES[ql], ql >= 2 and not Quality._phone() and not Phone.app())
 	thin = AlaskaThin.new(self)
 	add_child(thin)
 	set_time(_tw)
@@ -340,8 +340,8 @@ func _sprites(d: Array) -> void:
 	add_child(mi)
 
 
-## Neige légère : n petits carrés dans une boîte qui suit la caméra (shaders/alaska_flakes.gdshader).
-func _build_flakes(n: int) -> void:
+## Flocons dans une boîte autour de la caméra ; en High, une part du même lot dérive au sol.
+func _build_flakes(n: int, spindrift: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1907
 	var pos := PackedVector3Array()
@@ -351,6 +351,16 @@ func _build_flakes(n: int) -> void:
 	for i in n:
 		var p := Vector3(rng.randf(), rng.randf(), rng.randf())
 		var s := Vector2(rng.randf_range(0.016, 0.034), rng.randf())
+		if spindrift and i % 6 == 0:
+			var j := int(i / 6.0) % AlaskaData.DRIFT.size()
+			var center: Array = AlaskaData.DRIFT[j]
+			var travel := AlaskaData.DRIFT_TRAVEL * 0.5
+			var x := float(center[0]) + (p.x - 0.5) * 4.0
+			var z := float(center[1]) + (p.z - 0.5) * 3.2
+			var y0 := decor.arena.height_at(x - travel.x, z - travel.y)
+			var y1 := decor.arena.height_at(x + travel.x, z + travel.y)
+			p = Vector3(x, (y0 + y1) * 0.5, z)
+			s.x = -1.0 - (y1 - y0)             # UV2.x négatif : dénivelé du parcours, au lieu de la taille
 		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			pos.append(p)
 			uv.append(c)
@@ -366,6 +376,7 @@ func _build_flakes(n: int) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	_flakes = ShaderMaterial.new()
 	_flakes.shader = preload("res://shaders/alaska_flakes.gdshader")
+	_flakes.set_shader_parameter("drift_travel", AlaskaData.DRIFT_TRAVEL)
 	var masts: Array[Vector4] = []
 	for p: Vector3 in decor.flood_points:
 		masts.append(Vector4(p.x, p.y, p.z, 0.0))
