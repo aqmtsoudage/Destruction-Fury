@@ -16708,15 +16708,15 @@ def gt_moteur(S,m,X):
     def ruban(mt,A,B,fn):
         k=len(A);q=mesh_from(N,list(A)+list(B),[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)],[mt],None,False);g1_sens(q,fn);return q
     dehors=lambda p,n_:n_.x*(p.x-1.22)+n_.y*p.y+n_.z*.3
-    ruban(AL,contour(VE,.694),contour(VE,.752),dehors)
-    ruban(AL,contour(VE,.752),contour([(x+(.008 if x<1.2 else -.008),y*.96) for x,y in VE],.768),dehors)
-    ruban(AL,contour([(x+(.008 if x<1.2 else -.008),y*.96) for x,y in VE],.768),contour(V1,.768),lambda p,n_:n_.z)
-    ruban(RG,contour(V1,.768),contour(V2,.764),lambda p,n_:n_.z)
-    ruban(RG,contour(V2,.764),contour(V2,.718),lambda p,n_:-(n_.x*(p.x-1.22)+n_.y*p.y))
-    q=contour(V2,.718);g1_sens(mesh_from(N,q,[tuple(range(len(q)))],[NO],None,False),lambda p,n_:n_.z)
+    ruban(AL,contour(VE,.678),contour(VE,.732),dehors)
+    ruban(AL,contour(VE,.732),contour([(x+(.008 if x<1.2 else -.008),y*.96) for x,y in VE],.746),dehors)
+    ruban(AL,contour([(x+(.008 if x<1.2 else -.008),y*.96) for x,y in VE],.746),contour(V1,.746),lambda p,n_:n_.z)
+    ruban(RG,contour(V1,.746),contour(V2,.742),lambda p,n_:n_.z)
+    ruban(RG,contour(V2,.742),contour(V2,.700),lambda p,n_:-(n_.x*(p.x-1.22)+n_.y*p.y))
+    q=contour(V2,.700);g1_sens(mesh_from(N,q,[tuple(range(len(q)))],[NO],None,False),lambda p,n_:n_.z)
     for k,x in enumerate((1.115,1.155,1.195,1.235,1.275,1.308)):
         w=float(np.interp(x,[1.088,1.134,1.322,1.346],[.120,.132,.084,.042]))-.004;s_=1. if k%2 else -1.
-        tube(AL,[V_((x,-s_*w,.727)),V_((x,-s_*w*.45,.748)),V_((x,s_*w*.35,.748)),V_((x,s_*w,.732))],[(0,.017),(.5,.019),(1,.015)],n(3,12),n(4,8))
+        tube(AL,[V_((x,-s_*w,.709)),V_((x,-s_*w*.45,.726)),V_((x,s_*w*.35,.726)),V_((x,s_*w,.712))],[(0,.017),(.5,.019),(1,.015)],n(3,12),n(4,8))
     for sd in(1,-1):
         for x in(1.095,1.215,1.335):tube(AL,[V_((x,sd*.095,.690)),V_((x,sd*.170,.695)),V_((x,sd*.190,.650)),V_((x,sd*.165,.585))],.030,n(5,12),n(4,9))
         tube(NO,[V_((1.04,sd*.085,.655)),V_((1.34,sd*.085,.650))],.009,6,2)      # rampes d'injection
@@ -17020,8 +17020,8 @@ def gt_console(S,m,X):
     for dy,dx in((-.012,0.),(.016,.030)):g1_plat(N,EC,lambda u,v,h:(.215+u,-.004+v,.5685+h),[[(dx-.048,dy-.004),(dx+.048,dy-.004),(dx+.048,dy+.004),(dx-.048,dy+.004)]],.0004)
     g1_rev(SI,[(.038,0),(.032,.018),(.016,.050),(.013,.060)],(.205,-.004,.570),(0,0,1),n(7,24),nom=N)
     g1_tuyau(AL,[(.205,-.004,.628),(.1820,-.004,.692)],.012,n(6,10),1,nom=N)
-    g1_rev(SI,[(.013,0),(.027,.008),(.033,.026),(.032,.048),(.024,.062),(.011,.069),(0,.070)],(.1800,-.004,.690),(-.30,0.,.95),n(8,26),nom=N)
-    if X:g1_rev(AL,[(.0325,.026),(.0340,.031),(.0325,.036)],(.1800,-.004,.690),(-.30,0.,.95),n(8,26),nom=N)
+    g1_rev(SI,[(.012,0),(.024,.008),(.029,.026),(.028,.046),(.022,.060),(.010,.067),(0,.068)],(.1790,-.004,.690),(-.212,0.,.977),n(8,26),nom=N)
+    if X:g1_rev(AL,[(.0285,.026),(.0300,.031),(.0285,.036)],(.1790,-.004,.690),(-.212,0.,.977),n(8,26),nom=N)
     g1_rev(AL,[(.022,0),(.022,.012),(.018,.015),(0,.015)],(.215,.085,.565),(0,0,1),n(7,24),nom=N);g1_rev(RD,[(.0165,.013),(.0165,.019),(0,.019)],(.215,.085,.565),(0,0,1),n(7,24),nom=N)
     g1_rev(AL,[(.030,0),(.029,.016),(.024,.022),(0,.022)],(.030,.050,.565),(0,0,1),n(9,28),nom=N)
     for k in range(3):gt_bloc(N,AL,(.075,.085-.035*k,.569),(.026,.024,.008),.004,.002,0,X)

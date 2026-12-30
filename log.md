@@ -8192,3 +8192,10 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Sorties.** `gt` et `hab_gt` seuls ; bloc `gt` de `vehicles_meta.gd` seul modifié. Standard 51 932 triangles (1 932 sur la tolérance de 2 000), xHigh 154 471 (4 471 au-delà des 150 000 visés : moteur et habitacle) ; 55 objets, 24 matières.
 - **Batterie.** Gardée dans le compartiment : deux pages (carcarekiosk, kit allégé STM) la placent à l'avant.
 - **Tests.** `WHEELCLASH` 0 en Standard et xHigh. Les bancs chiffrés sont relancés après ce commit (entrée suivante).
+
+## 30 décembre 2026 — Dragon (gt) · Cache moteur et pommeau après les bancs
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`, **départ** `efb4c7e2`.
+- **Avant** (bancs de l'entrée précédente). `enfoncement.tscn` en échec : la tôle arrivait à 0,4 cm du bloc après un choc avant, car la boîte rigide est calculée par aire (6e au 94e centile) et le grand dessus plat du nouveau cache la faisait monter jusqu'au bout du capot. `mains_web.js` : 2 écarts (21 et 25 contacts au passage de vitesse), le pommeau élargi sortait du cône que la vue cockpit déplace avec la main.
+- **Fichiers.** `tools/blender/blend_cars.py`, `gt_moteur` : cache 2 cm plus bas ; `gt_console` : pommeau de 29 mm de rayon, dans l'axe du levier. Paquets et .glb de `gt` et `hab_gt`. Web et Godot.
+- **Tests.** `enfoncement.tscn` OK (écart 8 cm), `mains_web.js q=1` OK, `WHEELCLASH` 0 ; Standard 51 918 triangles, xHigh 154 357, 55 objets, 24 matières. Série complète relancée après ce commit.
