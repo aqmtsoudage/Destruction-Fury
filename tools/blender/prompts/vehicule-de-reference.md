@@ -358,6 +358,9 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 | `mx` | Sans capot, l'objet `moteur` reste sans `tab` (il serait masqué) et `engar` donne le bloc rigide | moteur sous cabine |
 | `mx` | `mx_tour_de_porte` : avec des portières `lat`, le jeu ne découpe que la peinture ; les faces noires du tour de vitre (`btrim`) restaient en l'air porte arrachée. Matière « nom.portg » : elles partent avec la porte | tout véhicule à `lat` dont la tôle porte des faces non peintes dans le contour de porte |
 | `mx` | Combiné : un fond incliné ou une casquette basse cache les cadrans sans qu'aucun banc ne le voie ; contrôler par un rayon de l'œil vers le haut de chaque cadran | toute vue cockpit modelée |
+| `rr` (Duchesse) | `rr_sous_tole` : après la pose de la coque, du moteur et de l'intérieur, tout sommet qui a la tôle entre l'axe de la caisse et lui revient 6 mm dessous (bas de caisse : tir de côté) | pièces posées sur un profil calculé, qui ressortent au pied des montants, au becquet ou sous les optiques |
+| `rr` | Aucun banc ne voit une pièce interne qui dépasse : comparer, rayon par rayon et de tout autour, la première face vue avant et après sur les `.glb`, et regarder les fiches du menu | toute coque ou tout intérieur ajouté |
+| `rr` | `rr_fendre` : laque d'un seul tenant coupée au joint du hayon, et tôle noire cachée dessous repeinte (le jeu ne découpe que la peinture) | bandeau laqué qui reste en travers du coffre, hayon parti |
 
 ### Contrôles nouveaux
 
