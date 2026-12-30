@@ -107,6 +107,8 @@ static func attach(c: Car) -> void:
 		c.lot = l
 	else:
 		l.queue_free()
+	if Quality.mobile():
+		CarWreck.ready_car(c)
 
 
 ## Lot et pièces se tiennent l'un l'autre : sans cette coupure, leurs maillages resteraient en mémoire après la voiture.
@@ -130,8 +132,20 @@ func settled() -> bool:
 	return _lt <= 0.0 and not _full
 
 
-## Dernière mise à jour avant le sommeil de l'épave : chaque pièce à sa place exacte, panneau pendant compris.
+## Une pièce bouge sans arrêt et se dessine elle-même.
+func restless() -> bool:
+	return _p.any(func(p: Piece) -> bool: return p.busy and not p.gone)
+
+
+## Dernière mise à jour avant le sommeil de l'épave : chaque pièce à sa place exacte, panneau pendant compris ; celles qui
+## bougeaient sans arrêt reviennent dans leur lot.
 func rest() -> void:
+	if _lt > 0.0:
+		_lt = 0.0
+		_gather()                          # endormie avant la fin de l'attente (Car.REST_MAX)
+	for p in _p:
+		p.busy = false
+		p.moves = 0
 	_full = true
 	_process(0.0)
 	for p in _p:
@@ -139,6 +153,11 @@ func rest() -> void:
 			_write_xf(p, p.xf)
 	_wdirty = true
 	_send()
+
+
+## Pièce dessinée par un lot.
+func holds(mi: MeshInstance3D) -> bool:
+	return _p.any(func(p: Piece) -> bool: return p.mi == mi and not p.gone)
 
 
 ## Une pièce (ou un groupe) se décroche : elle est suivie à chaque image.
@@ -467,6 +486,8 @@ static func _join(ps: Array[Piece], far: bool) -> ArrayMesh:
 	arr[Mesh.ARRAY_INDEX] = ids
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], CarLod.levels(arr, uv2) if far else {})
+	if not far and Quality.mobile():
+		m.set_meta("epave", [arr])         # lot fait en cours de partie : gardé tel quel pour l'épave
 	return m
 
 

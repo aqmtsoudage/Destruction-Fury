@@ -202,6 +202,9 @@ func dirty() -> void:
 
 ## Place chaque coin : à chaque image, seulement de près. still : dernière fois avant le sommeil de l'épave (Car._sleep).
 func update(still := false) -> void:
+	if car.wreck and car.wreck.shown():
+		visible = false                    # épave allégée (CarWreck)
+		return
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() and not still else null
 	var near := cam == null or cam.global_position.distance_squared_to(global_position) < pow(24.0 if Quality.level() == 0 else FAR, 2.0)
 	visible = near

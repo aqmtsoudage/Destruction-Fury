@@ -372,6 +372,14 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 | `ra` | Feu à cheval sur le joint du hayon : le couper ; la pièce lumineuse intérieure reste un feu (le contact la rattache au hayon), son boîtier passe en objet `volet` ; rester à 55 objets par `fusmat` | moitiés de feux suspendues devant le coffre ouvert |
 | `ra` | Cadrans posés par un repère dont la hauteur va vers le conducteur (comme `D` de `g1`), devant tout bandeau de la planche ; le vérifier sur la vue cockpit | combiné invisible : derrière le bandeau et tourné vers l'avant |
 | `ra` | Assise avant calée sous les cuisses du pilote commun, porte ouverte, comparée à `g1` | cuisses au travers de l'assise |
+| `gt` (Dragon) | La boîte rigide du moteur va du 6e au 94e centile d'aire : un grand dessus plat ajouté la remonte et la tôle la touche ; rejouer `enfoncement.tscn` | cache ou plénum rapporté |
+| `gt` | Platines sous la peau dans `spoiler` : sans elles la règle d'accroche laisse l'aileron en l'air, coffre parti | aileron sur une malle découpée |
+| `gt` | Clé `FLUSH` dans les deux jeux : sans elle la tôle découpée est posée 12 mm au-dessus de la caisse et recouvre les détails peu saillants | poignée affleurante sur un ouvrant |
+| `gt` | Le pommeau doit tenir dans le cône que la vue cockpit déplace (36 mm de rayon au centre, 29 mm au-delà), sinon la main touche ses sommets restés fixes (`mains_web.js`) | pommeau épais |
+| `gt` | Clé `fichefix` (`fiches.py`) : retouche appliquée aux fiches du menu, là où `hidfix` n'agit qu'à l'export ; y brancher l'étape qui rentre les pièces intérieures sous la tôle | habitacle ou coque à rentrer sous la peau |
+| `rr` (Duchesse) | `rr_sous_tole` : après la pose de la coque, du moteur et de l'intérieur, tout sommet qui a la tôle entre l'axe de la caisse et lui revient 6 mm dessous (bas de caisse : tir de côté) | pièces posées sur un profil calculé, qui ressortent au pied des montants, au becquet ou sous les optiques |
+| `rr` | Aucun banc ne voit une pièce interne qui dépasse : comparer, rayon par rayon et de tout autour, la première face vue avant et après sur les `.glb`, et regarder les fiches du menu | toute coque ou tout intérieur ajouté |
+| `rr` | `rr_fendre` : laque d'un seul tenant coupée au joint du hayon, et tôle noire cachée dessous repeinte (le jeu ne découpe que la peinture) | bandeau laqué qui reste en travers du coffre, hayon parti |
 
 ### Contrôles nouveaux
 

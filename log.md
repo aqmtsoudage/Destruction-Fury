@@ -2,6 +2,14 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 30 décembre 2026 — Marmotte (ra) : fusion de main
+
+Claude Code · `claude/gallant-lovelace-9xafkx` · `dc7fa5b3` + `origin/main` (`82ea8621`) · Web et Godot
+
+- **Conflits.** `log.md`, `tools/blender/habitacle_ck.py` (fiches `ra` et `dt`) et `vehicule-de-reference.md` : les deux côtés gardés.
+- **Vérifié.** Dans `vehicles_meta.gd`, `docs/index.html` et `vehicle_types.gd`, seul `ra` diffère de `main`. Paquets de `ra` non réexportés.
+- **Tests.** Relancés ensuite sur le code fusionné, résultats à consigner.
+
 ## 18 décembre 2026 — Point de départ vérifié
 
 La révision [d77bac1](https://github.com/aqmtsoudage/Destruction-Fury/commit/d77bac1cbed722946f8b71e70be6fa319f72332e) contient déjà les versions Three.js et Godot, 30 véhicules, huit arènes, les générateurs Blender et les dégâts par panneaux. [Audit initial, PR 95](https://github.com/aqmtsoudage/Destruction-Fury/pull/95). Sur le Stade, huit voitures, Godot 4.7 OpenGL logiciel, le parcours complet signalait 192 dépassements en Low et 231 en Standard. Le menu web Low simulé apparaissait vers 100 s. Des marques noires traversaient le sol en Standard. Les performances sur appareils réels restent à mesurer.
@@ -8264,6 +8272,213 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
 
+
+## 29 décembre 2026 — Duchesse (rr) · Coque étanche modelée
+
+Claude Code · `claude/nice-goldberg-55kdao` · base `0fca0d9` · Web et Godot (fiche Blender ; paquets exportés au dernier commit de la série)
+
+- **Avant.** `rr` n'avait ni coque ni habitacle propre : parois d'arches et dessous posés à la va-vite dans `rr_body`, et le banc d'étanchéité refusait la fiche (clés `tient` et `mur` absentes). Avec la clé ajoutée pour la mesure : 4,7 ‰ de jour voiture neuve, 8,2 ‰ capot ôté (q=3, tirage 4242, 60 000 rayons).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `rr_body` : les parois d'arches et le plancher provisoires sont retirés. Nouveau bloc `RR-COQUE` : `rr_coque` (tablier, auvent, planchers, tunnel, seuils, quatre passages de roue, baie avant, dessous, coffre, cadres de porte et de hayon), `rr_doublure` (ciel, montants, flancs, hayon, gardes devant les joues de l'aileron), `rr_capot_dessous`, `rr_porte_tags` (les tours de vitre noirs suivent leur porte, avec une feuille au revers), `rr_copie` (doublure tirée de la tôle, facettes fondues sans toucher aux bords : une réduction par nombre ou une dissolution des bords ouvrait des jours au ras du verre). Fiche : `interieur=rr_habitacle`, `intv`, `tab`, `capot`, `hcb`, `hcr`, `gate`, `lat`, `fixe`, `tient`, `hidfix=g1_caches`. Rétroviseurs : pied raccourci pour ne plus entrer dans l'habitacle.
+- **Contrôle.** `etancheite_web.js ids=rr`, tirage 4242, 40 000 rayons : q=1, les treize états sous les maxima (neuf et capot à 0,00 ‰) ; q=3, neuf, capot, gros et épave sous les maxima. WHEELCLASH 0.
+- **Restant.** Moteur, habitacle, vue cockpit, budgets, les trois tirages à 160 000 rayons et les autres bancs : pas encore faits.
+
+## 29 décembre 2026 — Duchesse (rr) · Moteur D350 et habitacle L460
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de la coque étanche (82d1abc3). Portée : paquet `rr`, web et Godot (rien n'est encore exporté dans `docs/veh` ni `assets/`).
+Avant : moteur commun, intérieur commun, capot sans compartiment.
+`tools/blender/blend_cars.py` :
+- `rr_moteur` : 3.0 six en ligne diesel Ingenium D350 MHEV 48 V, longitudinal avant (bloc x 1,36–1,95), deux turbos à droite, admission à gauche, chaîne à l'arrière, boîte 8 rapports, alterno-démarreur, accessoires, durites et faisceaux ; `rr_baie` : radiateur, ventilateur, joint, barre de tourelles, faux plancher. Sources : media.jlr.com/range-rover/en/tech-specs ; dossier de presse Ingenium I6 diesel (cdn.uc.assets.prezly.com, 2020) ; media.jlr.com/corporate/news/2020/07 ; fiche de secours ANCAP. Estimés sur photos : côtés admission/échappement, hauteur du démarreur 48 V, échangeur eau-air.
+- `rr_planche`, `rr_volant`, `rr_console`, `rr_sieges`, `rr_portes`, `rr_divers` : habitacle L460 à conduite à gauche, cuir fauve, dessus ébène, filets de bois, ciel clair ; écran flottant, combiné numérique gradué 260 km/h et 5000 tr/min.
+- `RR_FUSMAT` (clé `fusmat`) : matières fusionnées, 22 matières et 55 objets. `portg` passe en objet intérieur.
+Mesures (hors export final) : Standard 51 876 triangles (39 636 avant), soit 1 876 dans la tolérance de 2 000 : habitacle, coque et moteur sont les pièces visibles par les vitres. xHigh 132 609 (84 354 avant). WHEELCLASH 0.
+Tests : `etancheite_web.js` graine 4242, 40 000 rayons, neuf/capot/gros/nu/épave, q=1 et q=3 : 0,00 ‰.
+Non fait : habitacle cockpit `hab_rr`, pilote et mains, autres graines et états, autres bancs, images.
+
+## 29 décembre 2026 — Duchesse (rr) · Vue cockpit propre et export
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de d00c09ab. Portée : web et Godot, véhicule `rr` seul.
+Avant : poste de conduite commun de la famille en vue cockpit.
+- `tools/blender/habitacle_ck.py`, `FICHES['rr']` (jante du modèle, sélecteur court sur la console) ; sorties `assets/vehicles/cockpit/hab_rr.glb`, `docs/veh/hab_rr.glb.gz` (8 718 triangles).
+- `scripts/data/vehicle_types.gd` (`"hab": true`) et `docs/index.html` (`hab:1`).
+- `blend_cars.py` : `rr_volant` (bande ébène, branches et étrier reculés des mains), sélecteur et commodos ; `rr_coque.cadre` borné à l'arête du toit (la feuillure haute traversait le haut du pare-brise) et plus étroit le long du montant avant.
+- Paquets `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `xq/rr.glb`, `vehicles_meta.gd` (seule l'entrée `rr` change).
+Tests : `pilote_web.js`, `mains_web.js`, `miroirs_web.js`, `mains.gd` (écart web 0,28 mm), `miroirs.gd`, `cockpit_fit.gd` (pare-brise 0,3 %), `cockpit_match.gd 1 rr` : OK. `etancheite_web.js` graine 4242, 40 000 rayons : q1 et q3 à 0,00 ‰ (gros q3 : 0,05 ‰ dedans).
+Non fait : autres graines à 160 000 rayons, enfoncement, autres bancs, poids et temps d'image, images.
+
+## 29 décembre 2026 — Duchesse (rr) · Retouches après les bancs
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 64f95257. Portée : web et Godot, véhicule `rr` seul.
+`tools/blender/blend_cars.py`, avant → après :
+- `rr_sieges` : la tablette cache-bagages ne tenait à rien ; posée de flanc à flanc. Socle de banquette abaissé (il se confondait avec le plancher).
+- `rr_divers` : tige du rétroviseur reliée au pavillon, coque du rétroviseur à section médiane (VIDE : 2 et 4 morceaux → 0).
+- `rr_portes` : la garniture suit la tôle réelle (rayon sur la caisse) ; `rr_doublure` : doublure de porte reculée vers la tôle, elle passait devant la garniture.
+- `rr_planche` : cadrans décollés de la dalle ; `rr_moteur` : boîtier décalé d'un cylindre confondu.
+- `portg` redevient fixe sur la porte (intérieur, il était repoussé sous la tôle et ouvrait un jour en haut des vitres).
+- Paquets web et glb de `rr` réexportés.
+Tests : `enfoncement_web.js` et `enfoncement.tscn`, `crush_box.gd`, `roof_crush.gd`, `echappement.gd`, `lots.tscn`, `chassis_web.js`, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, VIDE Standard et xHigh : OK (avant ces dernières retouches, sauf VIDE, rejoué après celles du rétroviseur). Moteur sous le capot : 9,6 cm de garde. Surfaces confondues restantes : liseré de calandre et jonc arrière (déjà sur `main`), dessous de banquette (caché).
+Non fait : étanchéité complète (trois graines, q1 et q3) en cours ; bancs à rejouer sur le paquet final ; poids et temps d'image ; fiches du menu ; images finales.
+
+## 29 décembre 2026 — Duchesse (rr) · Mains du pilote, ciel, mesures
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de bfa6c8e3. Portée : web et Godot, véhicule `rr` seul.
+- `rr_pilote` : les bras finissent sur la jante (ils s'arrêtaient à 2,5 cm). `rr_doublure` : ciel reculé de 4 mm (affleurement avec le retour noir des portes). `hab_rr` reconstruit (combiné, rétroviseur).
+Tests sur le paquet de bfa6c8e3 : `etancheite_web.js` 160 000 rayons, q1 et q3, graines 4242, 1111, 7777, 13 états, 0 écart ; `mains`, `miroirs`, `pilote` (web et Godot), `cockpit_fit`, `cockpit_match 1 rr`, `enfoncement` (web et Godot), `crush_box` (pas de régression face à main), `roof_crush`, `echappement`, `lots`, `chassis_web`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`, VIDE Standard et xHigh : OK.
+Mesures (xHigh, huit `rr`, arène City, 1280×720, SwiftShader sur 4 cœurs sans GPU, deux passes alternées) : temps d'image moyen 4 017 ms avant, 4 007 ms après ; triangles dessinés 1,01 → 1,38 million. Chargement du paquet : 12,5 → 19,5 ms (xHigh), 10 → 10 ms (Standard).
+Triangles Standard : 39 636 → 51 906, soit 1 906 dans la tolérance de 2 000 (coque, moteur et habitacle visibles par les vitres et ouvrants arrachés). xHigh : 84 354 → 132 539 environ.
+Non fait : étanchéité à rejouer après le ciel ; fiches du menu ; images finales.
+
+## 29 décembre 2026 — Duchesse (rr) · Envers des cadres de vitre en xHigh
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de b11568af. Portée : web et Godot, `rr` seul, xHigh.
+- `rr_habitacle` : en xHigh, une feuille d'envers facette par facette des cadres de vitre, tournée vers l'habitacle (1 480 triangles). La passe complète de b11568af avait un écart (hayon, q3, graine 7777 : 0,06 ‰ pour 0,05) : un jour sous le pavillon, à la vitre arrière.
+Tests : séquence neuf, capot, hayon rejouée en q3 graine 7777 : 0,05 ‰, OK. xHigh 134 085 triangles, WHEELCLASH 0. Standard inchangé.
+Non fait : passe complète à rejouer.
+
+## 29 décembre 2026 — Duchesse (rr) · Cadres de vitre, les deux qualités
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 4c801f71. Portée : web et Godot, `rr` seul.
+- La passe complète de 4c801f71 donnait un écart en Standard (voiture neuve, graine 7777 : 0,07 ‰ pour 0,05), non répétable d'un lancement à l'autre (0,03 à 0,07) alors que le paquet n'avait pas changé : des rayons sortaient au ras du joint entre cadre et vitre.
+- `rr_habitacle` : l'ancienne copie d'envers réduite des cadres est remplacée par une feuille facette par facette, tournée vers l'habitacle et débordant de 1,5 mm (Standard au-dessus de 1,22 m, xHigh au-dessus de 1,185 m).
+- Pour rester sous 52 000 triangles en Standard : jante du volant à 17 pas au lieu de 20, ciel et envers de porte réduits plus fort (angle 25° et 30°).
+Tests : voiture neuve, graine 7777, q1, six lancements : 0,04 ‰. Standard 51 864 triangles (1 864 sur la tolérance de 2 000), xHigh 133 105, WHEELCLASH 0.
+Non fait : passe complète d'étanchéité en cours ; autres bancs à rejouer sur ce paquet.
+
+## 29 décembre 2026 — Duchesse (rr) · Intérieur fixé à la caisse
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 6ef33b76. Portée : web et Godot, `rr` seul.
+- Vu au rendu final : au choc latéral, la porte arrière arrachée emportait la planche, les sièges et la tablette (pièces intérieures larges de 2,4 m), `supBuild` les rattachant par contact.
+- Fiche `rr` de `blend_cars.py` : `tient` déclare `dash`, `seat`, `stw`, `stcol`, `drv`, `helm`, `visor`, `arm`, `leg` en `('int','int','')`, comme la référence `g1`.
+Tests : sonde web après le choc latéral : largeur de la porte arrière arrachée 2,41 → 0,57 m, plus aucune pièce intérieure emportée. Triangles inchangés (51 864 / 133 105), WHEELCLASH 0.
+Non fait : bancs à rejouer ; images à refaire.
+
+## 29 décembre 2026 — Duchesse (rr) · Guide du véhicule
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de b253bbff. `guides/rr.md` créé : état, chiffres, sources du moteur, blocs du modèle. Aucun code modifié.
+
+## 29 décembre 2026 — Duchesse (rr) · Le bandeau arrière part avec le hayon
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de c6c5de2e. Portée : web et Godot, `rr` seul.
+- Vu au rendu final : hayon arraché, le bandeau noir et « RANCE ROVER » restaient en travers de l'ouverture. La laque était d'une seule pièce jusqu'aux ailes, et la tôle noire dessous n'est jamais découpée avec le hayon (`supCalc`, masque `ab`, code commun).
+- `rr_fendre` (nouveau) : la laque est coupée au joint du hayon (2 mm à 0,719 m de l'axe) ; `rr_habitacle` : la tôle noire cachée sous la laque, entre les deux joints, passe en peinture.
+Tests : capture web du hayon arraché : bandeau et lettres partis. Standard 51 888 triangles, xHigh 133 157, WHEELCLASH 0.
+Non fait : étanchéité et bancs à rejouer ; images à refaire.
+
+## 29 décembre 2026 — Duchesse (rr) · Combiné sous la jante
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 5d90cf38. Portée : web et Godot, `rr` seul.
+- Vu au rendu final : en vue cockpit, la jante cachait le haut des deux cadrans.
+- `rr_planche` : combiné et casquette descendus de 3,3 cm. `hab_rr` reconstruit, paquets réexportés.
+Tests : capture cockpit (cadrans, graduations et aiguilles visibles) ; sur le paquet 5d90cf38 : étanchéité 6 passes 0 écart, VIDE 0, enfoncement (web, Godot), châssis, lots, crush_box, paquets : OK ; après ce changement : mains, miroirs, pilote (web, Godot), cockpit_fit, cockpit_match : voir l'entrée suivante si écart.
+
+## 30 décembre 2026 — Duchesse (rr) · Plus rien ne dépasse la voiture fermée (relecture indépendante)
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 3c33a09c. Portée : web et Godot, `rr` seul.
+- Vu par la relecture indépendante et les fiches du menu : garnitures au pied des montants de pare-brise, ciel aux bouts du becquet, logements d'optiques sous les phares, ancrage au montant milieu, seuil et garniture de porte arrière dans le passage de roue ; la voiture fermée n'était plus celle d'avant. Passage de roue arrière peint carrosserie dans le coffre. Aucun banc ne le voyait.
+- `rr_sous_tole` (nouveau, `rr_habitacle`) : sommets ramenés 6 mm sous la tôle (xHigh : 3 946). `rr_coque` : logements d'optiques derrière le verre (`K.nez`), seuil borné à l'arche, passage de roue arrière garni en noir. `rr_portes` : garniture arrière arrêtée au bord de l'arche.
+- Fiches du menu (Web et Godot) régénérées ; `guides/rr.md` et `vehicule-de-reference.md` complétés.
+Tests sur les paquets de ce commit : étanchéité web q1 et q3, graines 4242, 1111, 7777 : 0 écart (max 0,05 ‰) ; VIDE 0 ; enfoncement (web, Godot), châssis, mains, miroirs, pilote (web, Godot), cockpit_fit, cockpit_match, crush_box, roof_crush, échappement, lots, paquets, MUR : OK ; WHEELCLASH 0. Standard 51 888 triangles, xHigh 133 157, 55 objets, 22 matières. Comparaison par rayons avant/après : ne dépassent plus que les passages de roue, le dessous et le fond de coffre, fermés là où la voiture d'avant était ouverte.
+Non fait : écarts de fidélité mineurs listés dans `guides/rr.md`.
+
+## 29 décembre 2026 — Titan (mk) · Habitacle étanche, V6 2,7 l, intérieur et vue cockpit propres
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `0fca0d9e` · Web et Godot · suite des entrées `mk` du 22 décembre
+
+- **Avant.** Coque non modelée (`etancheite_web.js` : clés `tient` et `mur` absentes), moteur commun, intérieur commun (1 140 triangles en Standard), pas de vue cockpit propre. Standard 29 955 triangles, xHigh 133 453 ; 69 objets, 31 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `MK-BLOCK` (nouveau) : `mk_coque`, `mk_doublure`, `mk_capot`, `mk_volet`, `mk_portes` (coque étanche et doublures), `mk_moteur` (V6 2,7 l biturbo et son compartiment), `mk_sieges`, `mk_planche`, `mk_console`, `mk_volant`, `mk_plafond`, `mk_pilote`, `mk_habitacle` (intérieur), `mk_cache` (retrait des doublures communes, pieds de galerie arasés, ressorts arrière). Fiche `mk` : `interieur`, `hidfix`, `fusmat`, `intv`, `lat`, `capot`, `hcb`, `gate`, `gaten`, `tab`, `hidao`, `aonu`, `aolis`, `aopart`, `fixe`, `tient`. Dans `build`, les matières sont transmises au bloc `mk`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `mk`. **[docs/index.html](docs/index.html)** `TYPES.mk` et **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Sorties** : paquets web et `.glb` de `mk`, `hab_mk`, bloc `mk` de `vehicles_meta.gd`. Guide [mk.md](guides/mk.md) créé (mesures, moteur, sources, estimations).
+- **Après.** Standard 36 088 triangles, xHigh 163 794 ; 55 objets, 24 matières ; `WHEELCLASH` 0. La caisse garde ses triangles (3 881 / 81 248).
+- **Contrôles sur les paquets de ce commit.** `etancheite_web.js` : `neuf`, `capot`, `hayon`, `portes` à OK en q=1, tirage 4242 ; aucune face retournée ni moteur au-dessus de la tôle.
+- **Contrôles faits avant le dernier retrait de 4 cm du dos de banquette.** `VIDE` 0 morceau (q1, q3) ; `enfoncement_web.js` et `enfoncement.tscn` OK ; `mains` et `miroirs` (Web et Godot, q1), `pilote.gd`, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `echappement` OK ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` OK.
+- **Surfaces confondues** : 0,34 m² en Standard et 0,30 m² en xHigh, contre 0,30 m² sur l'ancien paquet xHigh ; les paires restantes viennent de pièces extérieures antérieures.
+- **Estimé.** Banquette et garnitures des portes arrière (aucune photo de l'intérieur quatre portes), cotes des accessoires moteur, cheminement des durites d'air.
+- **Non vérifié à ce commit.** Six bancs d'étanchéité complets (en cours), performances à huit exemplaires, rendus de chocs, `lots`, `pilote_web` après le déplacement de la tête, fiches du menu, puce graphique et appareils réels.
+
+## 30 décembre 2026 — Titan (mk) · Coin d'auvent quand les ailes sont arrachées
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `2024da4f` · Web et Godot · corrige l'entrée `mk` précédente
+
+- **Avant.** Les six bancs `etancheite_web.js` complets échouaient sur `ailes` (0,89 à 1,91 ‰ « dehors », maximum 0,05) et, sur cinq ou six tirages, sur `nu` : la planche de bord se voyait du dehors au pied du pare-brise.
+- **Cause.** La découpe des ailes (`MK_LAT`) montait jusqu'au pied de pare-brise et emportait la tôle du coin d'auvent ; le pied avant de la coque s'arrêtait devant le bord de la porte et rentrait trop au-dessus de la ceinture.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `MK_LAT`, la ligne haute des ailes redescend devant le pied de pare-brise ; `mk_coque`, pied avant prolongé de 7 cm vers l'arrière et rapproché de la tôle au-dessus de 1 m.
+- **Effet attendu.** Le coin d'auvent reste sur la caisse quand l'aile part. Carrosserie fermée inchangée.
+- **Sorties** : paquets web, `.glb` et `vehicles_meta.gd` de `mk`. Standard 36 096 triangles, xHigh 163 802.
+- **Contrôles.** `ailes` et `nu` à OK en q=1, tirage 4242 ; `VIDE` 0 morceau (q1, q3) ; `enfoncement_web.js` OK ; aucune face retournée, moteur sous la tôle.
+- **Non vérifié à ce commit.** Six bancs complets (relancés), suite Godot sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Rebord d'auvent capot ôté et joint de toit enfoncé
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `cf49af26` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Six bancs complets après `cf49af26` : q=3 à OK sur les tirages lus ; en q=1, `capot` à 0,07 ‰ (maximum 0,05) sur deux tirages et `tonneau` à 0,30 ‰ (maximum 0,2) sur un.
+- **Cause.** Le haut du tablier s'arrêtait 4 mm sous la tôle d'auvent, qui part avec le capot ; le joint entre le toit noir et la tôle peinte s'entrouvre quand le toit s'enfonce.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `mk_coque` : rebord d'auvent prolongé vers l'arrière au ras de la tôle ; bande peinte 7 mm sous le joint de toit.
+- **Sorties** : paquets web, `.glb` et `vehicles_meta.gd` de `mk`. Standard 36 172 triangles, xHigh 163 878.
+- **Contrôles.** `capot` (q=1, tirages 4242 et 7777) et `tonneau` (q=1, tirage 1111) à OK ; `VIDE` 0 morceau (q1, q3) ; aucune face retournée, moteur sous la tôle.
+- **Non vérifié à ce commit.** Six bancs complets (relancés), enfoncement et suite Godot sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Planche de bord reculée du tablier
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `4fbf775c` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Six bancs sur `4fbf775c` : q=1 à OK sur les trois tirages ; en q=3, `epave` à 3,80 ‰ (maximum 3, tirage 7777) et `coin` à 0,11 ‰ (maximum 0,1, tirage 1111).
+- **Cause.** L'avant de la planche de bord passait à 3,5 mm du tablier et le traversait dans une forte épave.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `mk_planche` : face avant de la planche reculée de 27 mm.
+- **Sorties** : paquets web, `.glb` et `hab_mk`.
+- **Contrôles.** `coin` 0,07 ‰ et `epave` 0,60 ‰ (q=3, tirage 7777).
+- **Non vérifié à ce commit.** Six bancs complets sur ces paquets, performances (en cours), suite Godot.
+
+## 30 décembre 2026 — Titan (mk) · Recouvrements de surfaces au joint arrière et à l'auvent
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `1d6668b8` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Deux surfaces confondues ajoutées par le bloc MK : ciel de la caisse et de la porte arrière au joint (0,0003 m²), rebord d'auvent à moins de 0,6 mm de l'encadrement noir (0,0004 m²).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_doublure`, la couture du ciel au joint arrière reste dans son plan ; `mk_coque`, rebord d'auvent descendu de 1,6 mm.
+- **Sorties** : paquets web et `.glb` de `mk` (WHEELCLASH 0, 55 objets).
+- **Contrôles sur `1d6668b8`.** Performances à huit Titan, SwiftShader sans carte graphique, 4 cœurs à 2,1 GHz, trois passes alternées avec `0fca0d9e` : temps d'image médian xHigh 3 071 → 3 168 ms (+3 %), Standard 881 → 940 ms (+7 %). Godot `mains`, `miroirs`, `pilote`, `cockpit_fit`, `cockpit_match`, `roof_crush`, `echappement`, `crush_box`, `enfoncement` à OK ; web `enfoncement_web`, `mains_web`, `miroirs_web`, `pilote_web` (q=0 à 3), `lots_web` (q=1, q=3) à OK ; `test_web_vehicle_packages.js`, `test_dfv_packages.py`, `veh_mur.py --check` à OK. `lots.tscn` : 4 stades sur 5 en écart, contre 5 sur 5 à la révision de départ (rendu logiciel).
+- **Contrôle sur ces paquets.** `check.py` : aucune pièce retournée, surface confondue totale égale à la révision de départ.
+- **Non vérifié à ce commit.** Six bancs d'étanchéité et reprise des bancs de dégâts et de cockpit sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Fentes au pied avant et au tablier
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `fb16d575` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Six bancs sur `fb16d575` : q=3 à OK sur les trois tirages, q=1 à OK sur 1111 et 7777 ; `coin` à 0,20 ‰ (maximum 0,1) en q=1/4242. Seul, `coin` variait de 0,00 à 0,23 ‰ selon le tirage.
+- **Cause.** Après un choc en coin, des rayons passaient aux deux bords du pied avant et entre la face peinte et l'insonorisant du tablier.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_coque`, retours du pied avant jusqu'à la tôle, tranche du tablier fermée, face peinte au moins aussi large que l'insonorisant ; `mk_portes`, bords de la garniture à 5 mm de la tôle.
+- **Sorties** : paquets web et `.glb` de `mk` (WHEELCLASH 0, 55 objets ; Standard 36 449 et xHigh 171 154 triangles à l'export).
+- **Contrôles sur ces paquets.** `coin` seul en q=1 : 0,01 à 0,14 ‰ sur six tirages (0,14 sur 4242 et 2024) ; `check.py` sans pièce retournée ni nouvelle surface confondue.
+- **Non vérifié à ce commit.** Six bancs complets et reprise des autres bancs sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Vue cockpit régénérée
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `b15d6023` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** `hab_mk` datait d'avant les retouches des garnitures.
+- **Sorties** : `docs/veh/hab_mk.glb.gz` et `assets/vehicles/cockpit/hab_mk.glb` régénérés par `habitacle_ck.py -- mk` (volant 2 186, levier 97, fixe 7 630 triangles).
+- **Non vérifié à ce commit.** Bancs de cockpit sur ce fichier.
+
+## 30 décembre 2026 — Titan (mk) · Noir du bas de la face arrière rendu au hayon
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `f5634e52` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Hayon arraché, le haut du panneau noir de la face arrière (de .80 à .98 m) restait debout sur la caisse, devant le coffre : le jeu ne découpe que la peinture.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_bas_volet` déplace ces faces dans le groupe `volet` (même surface), fondu dans `dashm`.
+- **Sorties** : paquets web et `.glb` de `mk` (55 objets ; Standard 36 254, xHigh 163 971 triangles). Guide à jour.
+- **Contrôles sur `f5634e52`.** Six bancs d'étanchéité à OK, `check.py`, tous les bancs de dégâts et de cockpit à OK.
+- **Non vérifié à ce commit.** Ces bancs sur les nouveaux paquets (relancés).
+
+## 30 décembre 2026 — Titan (mk) · Défauts trouvés au rendu : passages de roue, vitres en xHigh, rétroviseurs, instruments
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `64871684` · Web et Godot · suite des deux entrées précédentes
+
+- **Avant.** Roue retirée, la joue et les retours de l'avant apparaissaient bleus. En xHigh, la garniture de porte (groupe `int`) bouchait les vitres avant. En vue cockpit, les glaces des rétroviseurs étaient cachées par leur coque (matières fondues), les cadrans n'avaient pas de chiffres et les écrans étaient des aplats bleu clair.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_coque` pose des plastiques noirs devant la tôle peinte dans les passages de roue ; fiche `mk`, `porte=('static',…)` dans les deux qualités ; `mk_x`, face arrière des coques de rétroviseur ouverte en cadre ; `mk_texte` (chiffres à sept segments), graduations des cadrans, affichage des deux écrans ; `mk_mats`, écran plus sombre.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `mk`, matière `helmet` (chiffres) en marquage.
+- **Sorties** : paquets web, `.glb`, métadonnées et cockpit de `mk`. Standard 36 374, xHigh 164 622 triangles, 55 objets, 24 matières. Guide à jour.
+- **Contrôles sur `64871684`.** Vitres sondées par tirs (nappe de porte disparue ; restent des liserés de montants, comme à la base). Vues roue et cockpit regardées.
+- **Non vérifié à ce commit.** Bancs chiffrés sur les nouveaux paquets (relancés).
+
+## 30 décembre 2026 — Titan (mk) · Corrections après relecture des images
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `de1b9d41` · Web et Godot · suite des entrées précédentes
+
+- **Avant.** Relecture indépendante : heure de l'écran central en miroir ; deux cadrans à aiguilles alors que le vrai véhicule n'a qu'un compteur et un écran ; pare-soleil détachés du ciel ; tourelles d'amortisseur sans pied ; compartiment moteur entièrement couleur caisse ; câble de batterie rouge ; passage de roue arrière peint au pied de la banquette ; bandeau noir des vitres resté sur la caisse portes parties. Contrôle chiffré : les caches noirs de l'entrée précédente se confondaient avec les passages de roue d'origine.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_ceinture` (bandeau rendu aux portes) ; `mk_planche` (compteur à gauche, écran à droite avec compte-tours en barres, écran central à carte, couches séparées) ; `mk_plafond` (pare-soleil et console collés) ; `mk_coque` (tôles peintes des arches reculées derrière le noir d'origine, cache réduit au bas, tourelles sombres avec pied, caches du radiateur, des ailes et de l'auvent, garniture au pied de la banquette, tapis jusqu'aux bords) ; `mk_moteur` (câble noir, passe-fil) ; fiche, `porte`/`trim` et `dark` fondus.
+- **Sorties** : paquets web, `.glb` et cockpit de `mk`. Standard 36 774, xHigh 165 638 triangles, 55 objets, 24 matières. Guide à jour.
+- **Contrôles sur `de1b9d41`.** `check_new.py` : surfaces confondues revenues à la valeur de départ (0,3381 et 0,3014 m²), 0 pièce retournée ; `WHEELCLASH` 0.
+- **Non corrigé.** Élargisseurs d'aile plats (carrosserie d'origine, hors périmètre) ; dossier de banquette peu modelé ; boîtier de feu arrière qui reste après choc.
+- **Non vérifié à ce commit.** Bancs chiffrés et images sur les nouveaux paquets (en cours).
+
 ## 29 décembre 2026 — Eau réaliste (mer, rivière, mare) ; données de neige gardées pour plus tard
 
 Claude Code · `claude/affectionate-sagan-iraedg` · base `ec10ae5d` · Web et Godot · suite de « Ambiance, décors et ciel »
@@ -8495,6 +8710,12 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `b4f0868c` · suite d
 - **Non vérifié.** Aucune durée sur un vrai téléphone ; le mode multijoueur à 6 voitures n'a pas été joué.
 - **Suite.** Relancer l'essai sur l'iPhone 16, Stade et Parking : la ligne « Tenue » doit rester à 30. Ensuite : fumée et feu, ombres du décor fixes, herbe et décor visibles seulement, textures compressées, puis Godot.
 
+## 30 décembre 2026 — Duchesse (rr) · Ciel sous l'aileron
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, après fusion de `main`. Portée : web et Godot, `rr` seul.
+- `rr_doublure` : la garniture sous l'aileron descend de 8 à 10 mm ; en Standard elle se confondait avec le dessous du becquet (58 cm²).
+Tests : surfaces confondues (restent celles de la calandre et du jonc arrière, déjà sur `main`, et des points de 19 cm²), étanchéité web 6 passes 0 écart, VIDE 0, paquets OK, WHEELCLASH 0.
+Non rejoué après la fusion de `main` : bancs Godot.
+
 ## 30 décembre 2026 — Ressorts : la mesure de voûte compte la coque
 
 Claude Code · `claude/admiring-gauss-7bctoe` · départ `3de3a2c2` · Web et Godot · suite de la PR 307 (`u1`)
@@ -8572,6 +8793,466 @@ Claude Code · `claude/affectionate-sagan-iraedg` · départ `dde363d7` · Web e
 - **Limites.** Temps d'image non remesuré (une normalisation en plus, un mélange de couleur en moins). Godot Mobile et Forward+ non revus après ce changement. Aucun appareil réel.
 - **Fusion de `main` (`42edbbf7`, PR 314, ressorts).** `log.md` seul en conflit, les deux côtés gardés ; page web rechargée à Pacific Fury (téléphone et ordinateur, High) : 0 erreur.
 - **Fusion de `main` (`e6ffe90e`, PR 315, bosses et herbe allégées sur téléphone).** `log.md` seul en conflit, les deux côtés gardés. Rejoué ensuite : `ornieres_web.js ids=all` `arene=10` et `arene=3`, `essai_web.js arena=10 q=3` : OK ; captures téléphone à Pacific Fury (Low et xHigh), au Dôme, au bois et au Stade (High), ordinateur à Pacific Fury (High) : 0 erreur.
+
+## 30 décembre 2026 — Titan (mk) · Bancs finaux, rendu final et fusion de main
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `78c5695a`, fusion de `origin/main` (`b9007638`) · Web et Godot · suite des entrées précédentes
+
+- **Bancs sur `78c5695a`** (avant fusion). `etancheite_web.js` q=1 et q=3, graines 4242, 1111, 7777 : 0 écart. `enfoncement_web.js`, `enfoncement.tscn`, `mains_web.js`, `mains.gd`, `miroirs_web.js`, `miroirs.gd`, `pilote_web.js` q=0 à 3, `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd` (`-- 2 mk 0 nawak`), `crush_box.gd`, `roof_crush.gd`, `echappement_web.js`, `echappement.gd`, `veh_mur.py --check mk`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : passés. `WHEELCLASH` 0 ; contrôle VIDE 0 morceau (web q=0 et 3, Godot q=0 et 3).
+- **`lots_web.js`** : q=1 0 écart ; q=3 1 écart au premier passage (4 points pour 3), 0 au second et 0 sur le Titan de départ.
+- **`lots.tscn`** : écarts présents aussi au départ (4 stades sur 5 contre 5).
+- **Images.** Six chocs web et Godot en Low et xHigh, planche avant/après : aucun trou vers le vide vu.
+- **Fusion.** `log.md` seul en conflit, les deux côtés gardés. Réexport de `mk` sur l'arbre fusionné : mêmes triangles, seul l'ordre change ; les paquets commités sont conservés.
+- **Bancs après fusion.** `test_web_vehicle_packages.js`, `test_dfv_packages.py` : passés. `etancheite_web.js` q=3 graine 4242 et q=1 graines 1111, 7777 : 0 écart. q=1 graine 4242 : 1 écart au choc « coin » (dehors 0,13 ‰ pour 0,1 ; percé 0), 0,09 ‰ et OK quand cet état est relancé seul. Les autres bancs n'ont pas été relancés après la fusion.
+- **Restes vus sur les images** (découpe commune des ouvrants, cause exacte non établie) : fins éclats sombres à l'arrière une fois le hayon parti ; filet noir en travers de l'ouverture une fois les portes parties.
+- **Performances** mesurées sur `1d6668b8` (avant les retouches suivantes, environ 1 % de triangles de plus) : huit Titan, SwiftShader sans GPU, 4 cœurs Xeon 2,10 GHz : image médiane xHigh 3 071 → 3 168 ms (+3 %), Standard 881 → 940 ms (+7 %).
+- **Non vérifié.** Matériel avec GPU, téléphone, export Windows/macOS ; performances sur la géométrie finale.
+
+## 30 décembre 2026 — Téléphone xHigh · Moins d'ordres à la carte graphique, sol et décor plus légers à lire (étape 2, lot 3)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0d9fcf77` · Web seulement · suite des entrées « bosses cuites » (PR 315) et PR 308
+
+- **Demande du propriétaire.** 30 images par seconde tenues en xHigh sur iPhone. Relevé de 12 h 44, iPhone 16, version installée sur l'écran d'accueil : Stade 27, 28, 25 puis 21 ; Parking 30 puis 16 à 28 (13 à 14 avant la PR 315).
+- **Avant.** Environ 3 900 ordres WebGL par image au Stade, dont un millier redonnaient une valeur déjà en place. Les photos du sol, lues jusqu'à 8 fois chacune par point, faisaient les trois quarts du calcul du sol.
+- **[docs/index.html](docs/index.html)**
+  - `GLF` et le bloc `isWebGL2` après `renderer` : ordres répétés non envoyés ; `GLF.on=false` rend l'ancien comportement ; oubli complet au retour de la mémoire graphique. Exposé dans `ESB`.
+  - `uPak`, `UPK` : réglages des matières de voiture groupés dans `uPK`, appelés en dernier par `livCompile`, `lotLiv`, `cuMat`, `dbFrz`, `glsPatch`, `chPatch`.
+  - `afSet` (`cap`, `pl`), `QP`, `QS`, menu « Sol au loin » : 2 lectures au plus sur téléphone, sauf les images demandées à 16 (livrée, autocollants, pneus). Le menu y propose 1× et 2×. Ordinateur inchangé.
+  - `propMeshes` : cône de 1 128 à 336 triangles, tous appareils.
+  - `dbPage` : sur téléphone, pas d'ombre de pièce au sol au-delà de la carte proche.
+- **[docs/essai.js](docs/essai.js)** : « Voitures en gris uni » et « Voitures au plus léger » remplacées par « Voitures sans leurs triangles » et « Avec les ordres répétés » ; « Sol uni, sans matières » devient « Sans le sol » (il le cachait en entier). Même durée. **[tools/regression/essai_web.js](tools/regression/essai_web.js)** suit.
+- **Mesuré ici** (rendu logiciel, 393 × 852, xHigh téléphone, mêlée abîmée). Ordres par image : Stade environ 3 900 → 1 750, Parking 3 400 → 1 720. Temps d'image : Stade 1 210 → 830 ms, Parking 716 → 570, par la seule baisse des lectures.
+- **Essais écartés.** Livrée à 2, 4 ou 8 lectures : même temps, mais 9, 7 et 4 points changeaient sur le pare-chocs de `u8` ; laissée à 16. Première version du cône : un anneau tombait sur la limite d'une bande et l'arrondi le changeait de couleur (3,7 % des points) ; corrigé, il reste 0,1 à 1 % de points de bord lissé.
+- **Vérifié.** Filtre coupé puis remis : image identique, 0 point, dans les douze arènes, aucune erreur WebGL. Réglages groupés contre séparés, dans la même page : `g1,jp,ra,u8,tr,mx`, neuf états chacun, 0 point. `lots_web.js` : q3 téléphone `u8,g1,cz,mx,tr,jp,u1,u2`, neige en Alaska `g1,mx`, q1 `g1,jp`, q3 ordinateur `g1,u8` : 0 écart. Perte puis retour de la mémoire graphique (`g1`, `jp`) : même image. `fx_flow_web.js q=1`, `essai_web.js` Stade q3 et q1, Parking q3 : OK.
+- **Écart antérieur, non corrigé.** `epaves_web.js q=3` : selon les voitures tirées au sort, 0 à 9 points changent au réveil d'une épave (3 admis). Deux passages sur trois en écart avec ce lot, un sur deux sur la version en ligne ; `a6` 6 points avant, `hc` 7 et `pk` 9 après.
+- **Non vérifié.** Aucune durée sur un vrai téléphone ; le filtre sous Safari ; le multijoueur ; les ombres des pièces au sol n'ont pas été revues en match (le cône, si : Stade, profil téléphone).
+- **Rejoué après fusion de `main` (`2dedb1a8`, Duchesse).** Sans conflit. `essai_web.js` Stade et Parking q3, `lots_web.js` `rr,g1,mk` q3 téléphone : OK, 0 écart.
+- **Reprise.** Relancer l'essai sur l'iPhone 16, Stade et Parking. Si « Avec les ordres répétés » montre un gain nettement négatif, continuer à réduire les ordres (décor, 285 dessins par image) ; sinon revenir aux triangles, puis fumée, ombres du décor calculées une fois, textures compressées. Portage Godot à l'étape 5.
+
+## 30 décembre 2026 — Bunker (ml) · Habitacle étanche, V8 M177, intérieur et vue cockpit propres
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base [0fca0d9e](https://github.com/aqmtsoudage/Destruction-Fury/commit/0fca0d9e) (`main`) · Web et Godot, `ml` seul · suite de la reproduction du G 63 (PR 46)
+
+- **Demande du propriétaire.** Aucun trou entre habitacle et extérieur, neuf ou très abîmé ; le vrai moteur à sa place ; un intérieur propre au véhicule (vitres, porte arrachée, vue cockpit) ; 200 000 triangles en xHigh.
+- **Avant.** Pas de coque : `etancheite_web.js` en écart sur 13 états sur 13, six lancements (voiture neuve depuis l'habitacle : 871 à 876 ‰ en Standard, 21 à 22 ‰ en xHigh). Moteur commun du jeu. Intérieur de 188 triangles en Standard, 9 812 en xHigh. Pas de vue cockpit propre.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `ML` seul :
+  - `ml_coque`, `ml_volets`, `ml_capot`, `ml_fl`, `ml_to`, `ml_fa`, `ml_arche`, `ml_bride`, `ml_capar`, constantes `ML_*` (nouveaux) : coque étanche (double tablier, plancher et tunnel, seuils, passages de roue, coffre, façade et radiateur, feuillures), doublures des ouvrants percées de leurs vitres, joint sous la tôle autour des vitres tourné des deux côtés (la tôle écrasée n'ouvre pas de fente), dessous du capot.
+  - `ml_moteur` (nouveau) : V8 4,0 l biturbo M177 en long, turbos dans le V, échangeurs air-eau, filtres, façade et courroie, boîte, descentes, batterie, servofrein, bocaux, durites et faisceaux. Les conduits qui vont vers la façade sont rangés dans la coque (ils s'écrasent avec elle et n'avancent pas la boîte rigide).
+  - `ml_planche`, `ml_console`, `ml_volant`, `ml_sieges`, `ml_sangle`, `ml_porte_garniture`, `ml_garnitures`, `ml_pilote` et leurs outils (`ml_habitacle` réécrit) : double écran à deux cadrans (aiguilles vivantes), aérateurs ronds, volant à méplat, sélecteur au volant, sièges, ceintures, portes, ciel, coffre.
+  - `ml_allege`, `ML_TOL`, `ml_caches` (nouveaux) : allègement du Standard.
+  - Fiche `ml` : `interieur`, `capot`, `hcb`, `gate`, `gaten`, `lat`, `tab`, `tient`, `aonu`, `hidao`, `aopart`, `aok`, `aolis`, `intv`, `hidfix`, `checkw_extra`, `fusmat`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `ml` (volant, levier, miroir, méplat, matières).
+- **[docs/index.html](docs/index.html)** `TYPES.ml`, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Effet en jeu.** Le hayon devient une pièce qui s'arrache (`trunk`).
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`, bloc `ml` de `vehicles_meta.gd`.
+- **Triangles.** Standard 48 611 → 50 057 (57 au-delà de 50 000, dans la tolérance : le joint sous la tôle autour des vitres) ; xHigh 137 930 → 185 648, dont moteur 17 908, coque et ouvrants 30 784, intérieur et pilote 23 638. Objets 54 → 55 (Standard), 55 → 55 ; matières 20 → 22.
+- **Sources.** Moteur : communiqué MBUSA PR-2019 (M177 4,0 l, turbos dans le V, échangeurs air-eau, boîte 9 rapports), Wikipedia « Mercedes-Benz M176/M177/M178 engine » ; photos Commons d'un M177 (Alexander Migl CC BY-SA 4.0, Thilo Parg CC BY-SA 3.0). Intérieur : photos de presse Auto Express d'un G 63 noir et rouge. Aucune photo dans le dépôt. Estimés : place des organes annexes et des échangeurs, banquette arrière et coffre (pas de photo).
+- **Contrôles passés.** `etancheite_web.js` q=1, tirages 4242, 1111 et 7777 : 0 écart ; q=3 en cours. `enfoncement_web.js` et `enfoncement.tscn` (bloc à 100 %, recul 0 cm) ; `mains_web`, `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box` (Low et xHigh), `roof_crush`, `echappement` (Web et Godot), `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `WHEELCLASH` 0 ; `VIDE` 0 morceau en Low et xHigh.
+- **Passation — Prochaine action.** Finir q=3, mesurer le coût à huit voitures, rendus finaux et relecture indépendante.
+
+## 30 décembre 2026 — Bunker (ml) · Faces à l'envers et surfaces confondues
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `eee84531` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Avant.** Mesure sur les .glb (250 000 rayons, et triangles de matières différentes à moins de 0,4 mm, même sens) : faces vues de dos depuis l'œil et à travers les anneaux des vitres ; roue de secours à l'envers (~430 rayons, déjà sur `main`) ; 493 / 1 465 triangles confondus (Standard / xHigh), dont 327 / 1 121 déjà sur `main` (retours peints des boucliers contre le noir des passages de roue).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `ML` seul :
+  - `ml_volets` : deux anneaux de mêmes contours sous la tôle autour des vitres ; doublures des portes et du hayon reculées avec un jour de 2,5 mm.
+  - `ml_sangle` : deux faces dos à dos écartées suivant leur normale.
+  - `ml_porte_garniture`, `ml_planche`, garnitures : grilles de haut-parleur, garnitures de coffre et extrémités de la planche dégagées des pièces voisines.
+  - `ml_x` : roue de secours (`lathe` fermé) remise à l'endroit ; bande de la housse (`fin`) non allégée en Standard ; sabot avant et fond de plaque arrière décalés de 1 à 1,3 mm.
+  - `ml_jour` (nouveau) : le noir des passages de roue avance de 1,2 à 2,2 mm devant le retour peint des boucliers. Silhouette inchangée.
+  - `ml_allege` : les pièces marquées `fin` ne sont pas allégées.
+- **Effet.** Faces vues de dos : depuis dehors 29 / 30 rayons (429 / 432 sur `main`), depuis l'œil 111 / 115 dont 9 / 10 francs (le reste : liserés de bord). Triangles confondus : 31 / 38 (327 / 1 121 sur `main`), restes isolés sur les joints de porte, les sorties d'échappement, les marchepieds et les rétroviseurs.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`, vignettes du menu (`docs/fiches/ml*.webp`, `assets/ui/fiches/ml*.res`).
+- **Triangles.** Standard 50 057 → 49 906 ; xHigh 185 648 → 185 542.
+- **Contrôles passés.** `etancheite_web.js` q=1, tirages 4242, 1111 et 7777 : 0 écart ; `enfoncement_web.js`, `enfoncement.tscn`, `pilote`, `mains`, `miroirs` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box` (Low et xHigh), `roof_crush`, `echappement` (Web et Godot), `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `WHEELCLASH` 0, `VIDE` 0 morceau (Web et Godot, Low et xHigh).
+- **Passation — Prochaine action.** Finir q=3, mesurer le coût à huit voitures, rendus finaux et relecture indépendante.
+
+## 30 décembre 2026 — Bunker (ml) · Joint intérieur sous les vitres
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `eb82bf27` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Avant.** `etancheite_web.js` q=3, tirage 1111, voiture neuve : 0,06 ‰ depuis l'habitacle (0,05 admis) ; des rayons rasants passaient entre l'anneau intérieur et la tôle, au bord des vitres.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `ml_volets` : l'anneau tourné vers l'intérieur déborde de 7 mm de plus sur l'ouverture. **[guides/ml.md](guides/ml.md)** créé.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`.
+- **Triangles.** Standard 49 906 → 49 913 ; xHigh 185 542 → 185 670.
+- **Contrôles passés sur ce modèle.** q=3 tirage 1111, voiture neuve : 0,00 ‰ ; `etancheite_web.js` q=1 tirage 4242 ; `enfoncement` (Web et Godot), `pilote`, `mains`, `miroirs` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `echappement`, `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `WHEELCLASH` 0, `VIDE` 0.
+- **Non vérifié.** Les cinq autres lancements d'étanchéité sont en cours.
+
+## 30 décembre 2026 — Bunker (ml) · Matières de l'habitacle
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `abdc0f62` · Web et Godot, `ml` seul
+
+- **Avant.** Sur le rendu final, le plancher du coffre, les pare-soleil et la planche ressortaient gris clair (plastique `dashm` à rugosité 0,55 : reflet du ciel) ; dos des sièges entièrement rouges en xHigh.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `ml_mats`, rugosité de `dashm` 0,92 pour `ml` ; `ml_sieges`, dos des coussins noirs en xHigh ; `ml_garnitures`, pare-soleil en `dashm`, lentilles du plafonnier en `ml_ecran`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)**, fiche `ml` : `noir` 2,2 → 1,5, `ciel` 3 → 1,3, `rug` des sièges 0,8. **[guides/ml.md](guides/ml.md)** : poids et mention de l'emblème `ml_star`, demandé par le propriétaire.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`, `vehicles_meta.gd` (rugosité).
+- **Triangles, matières, objets** : inchangés (49 913 et 185 670 ; 22 ; 55).
+- **Vérifié** : rendus web du coffre, de la porte et du poste ; chocs arrière Godot Low et xHigh. Bancs relancés après ce commit : résultats dans l'entrée suivante.
+
+## 30 décembre 2026 — Bunker (ml) · Corrections de la relecture
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `e689f57a` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Avant.** Relecteur qui n'avait pas fait le travail : peinture de caisse visible dans l'habitacle (plancher, plancher incliné, relevé de banquette, coffre, passages de roue) ; chiffres du compteur superposés de 120 à 220 ; poignée passager rouge ; dessus de planche gris ; assises arrière rouges vues du coffre ; devant du moteur sans cache central et tablier bleu ; en Standard, carrosserie rapportée allégée.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `ML` seul :
+  - `ml_coque` : moquette `dashm` à 6 mm devant la tôle du plancher, du plancher incliné, du relevé, du coffre et des passages de roue (la peinture reste dessous pour l'étanchéité).
+  - `ml_garnitures` : anciens tapis retirés ; flancs du coffre et pieds de hayon descendus jusqu'au plancher ou au dessus de l'arche.
+  - `ml_planche` : dessus de planche en `dashm`, poignée passager sombre, compteur gradué tous les 40 km/h (échelle 0 à 330 inchangée).
+  - `ml_sieges` : bout des coussins noir comme leur dos (xHigh).
+  - `ml_moteur` : avant du cache central, habillage noir du tablier côté moteur.
+  - `ml_allege` : rétroviseurs, tour de calandre, feux arrière et marchepieds ne sont plus allégés ; `ML_TOL` moteur 5,5 mm, sièges 3,5 mm.
+- **Triangles.** Standard 49 913 → 51 916 : **tolérance de 2 000 utilisée** (52 000 au plus) pour ne pas dégrader des pièces extérieures visibles. xHigh 185 670 → 186 344. 55 objets, 22 matières.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`.
+- **Contrôlé avant ce commit.** `WHEELCLASH` 0 ; silhouettes de la voiture fermée (côté, face, dessus) identiques à `0fca0d9e` à 8 mm près, 17 pixels de 4 mm en écart à 4 mm en Standard, aucun en xHigh ; faces vues de dos, 250 000 rayons : dehors 31 / 33, depuis l'œil 71 / 72 (Standard / xHigh) ; triangles confondus 30 / 38 ; vues web du coffre, de la porte, du poste et du moteur.
+- **Non corrigé.** La roue de secours, portée par le hayon (clé `tient`, méthode de `ji`), se froisse avec lui et ne tombe plus seule : une pièce libre resterait en l'air hayon parti. La rendre rigide demanderait le code commun (rigidité `aRig` réservée à la peinture). En Low, une porte arrachée n'a pas de garniture (habitacle de genre `int`, comme `g1`).
+- **Passation — Prochaine action.** Relancer tous les bancs sur ce modèle et noter leurs résultats.
+
+## 30 décembre 2026 — Bunker (ml) · Contrôles finaux après la relecture
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `c6a14cb0` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Fichiers.** `docs/fiches/ml.webp`, `ml_v.webp`, `assets/ui/fiches/ml.res`, `ml_v.res` (`fiches.py`, `gen_fiches.gd -- ml`) ; `guides/ml.md` : chiffres, coût, limites. Aucun code modifié.
+- **Étanchéité.** `etancheite_web.js` q=1 et q=3, tirages 4242, 1111 et 7777 : 0 écart sur les six.
+- **Bancs réussis.** `enfoncement_web.js` et `enfoncement.tscn` (bloc 100 %, recul 0, écart 13 et 9 cm) ; `pilote`, `mains`, `miroirs` (Web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` (q=0 et 3), `roof_crush` ; `lots` (Web q=0 et 3, Godot q=1 et 3) ; `echappement` (Web et Godot) ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `VIDE` 0 morceau (Web et Godot, q=0 et 3) ; `WHEELCLASH` 0.
+- **Coût** (huit `ml`, arène 6, web 960 × 540, SwiftShader, Xeon quatre cœurs 2,10 GHz, médianes, en alternance avec `0fca0d9e`). xHigh 3 295 → 3 345 ms (+1,5 %). Standard 1 063 → 1 220 ms (**+14,7 %, au-delà des 10 % admis**). Chargement : xHigh 39,7 → 40,7 s, Standard 6,9 → 7,0 s. Sans toute la coque (5 700 triangles) l'image Standard ne gagne que 1,6 % : la cause est la double face de toute la carrosserie dans `docs/index.html` (`Car`, `if(TR||V.tient)`), code commun non modifié.
+- **Vues refaites** sur ce modèle : coffre, porte, poste, moteur, passage de roue, gros choc (web, q=3). Les séries de six chocs datent d'avant les retouches de la relecture.
+- **Non vérifié.** Étanchéité en Low ; puce graphique, Mac et téléphone réels.
+
+## 30 décembre 2026 — Bunker (ml) · La roue de secours tombe de nouveau seule
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `775038a8` · Web et Godot, `ml` seul · demande du propriétaire : « La roue de secours doit tomber seule »
+
+- **Avant.** Depuis l'habitacle étanche, la roue était rattachée au hayon par la clé `tient` (`static volet`) : elle le suivait, se froissait avec lui et ne tombait plus seule.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `ml` seul :
+  - fiche `ml` : `spare` et `sparec` retirés de `tient` (pièce détachable `spare`, seuil 40 inchangé ; le support `carrier` reste au hayon) ; `fusmat` : `('spare','rubber')` → `dark`, `('int','ml_ecran')` → `seatm`, pour rester à 55 objets.
+  - `ml_caches` : bord arrière gauche du pneu reculé à x = -2,182 (sommets à y > 0,50, après l'allègement). Le jeu ne rattache une pièce rigide au hayon que par contact : 259 sommets sur 1 570 le touchent (moins du quart requis), et le repli était bloqué par 3 points à moins de 5 cm de la tôle fixe.
+- **Essais écartés.** Chanfrein sur tout le tour : profil de la silhouette rogné. Recul avant l'allègement : Standard à 52 070 triangles, au-delà du plafond.
+- **Sorties** : paquets web et `.glb` de `ml`, `vehicles_meta.gd` (pièce `spare`).
+- **Vérifié** (essai de travail non commité, q=1 et q=3). Web : la roue suit le hayon ouvert (0,43 m) et arraché ; elle tombe seule après 2 chocs arrière forts ou 4 faibles, hayon en place. Godot : elle suit le hayon arraché et tombe seule au premier choc arrière. 55 objets, 21 matières, 51 916 / 186 344 triangles ; `WHEELCLASH` 0 ; silhouettes identiques à l'état précédent ; faces vues de dos 31 / 33 et 71 / 72, confondues 30 / 38, inchangées.
+- **[guides/ml.md](guides/ml.md)** : chiffres et rattachement de la roue.
+- **Passation — Prochaine action.** Relancer les bancs et l'étanchéité sur ce modèle et noter leurs résultats.
+
+## 30 décembre 2026 — Bunker (ml) · Bancs après la roue détachable et la fusion de main
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `a69fbf0e` (avec `origin/main`, PR 309 à 316) · Web et Godot, `ml` seul · suite de « La roue de secours tombe de nouveau seule »
+
+- **Fichiers.** `guides/ml.md` : tableau d'étanchéité. Aucun code modifié.
+- **Étanchéité.** `etancheite_web.js` q=1 et q=3, tirages 4242, 1111 et 7777 : 0 écart sur les six.
+- **Bancs réussis.** `enfoncement_web.js` et `enfoncement.tscn` ; `pilote`, `mains`, `miroirs` (Web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` (q=0 et 3), `roof_crush` ; `lots` (Web q=0 et 3, Godot q=1 et 3) ; `echappement` (Web et Godot) ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `VIDE` 0 morceau (Web et Godot, q=0 et 3).
+- **Roue de secours**, sur l'arbre fusionné (Web et Godot, q=1 et 3) : mêmes résultats que dans l'entrée précédente.
+- **Non vérifié.** Étanchéité en Low ; coût par image non remesuré depuis cette retouche ; puce graphique, Mac et téléphone réels.
+
+## 30 décembre 2026 — Bunker (ml) · Contrôles après la fusion de la PR 317
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `14175b56` · Web, `ml` seul · suite de l'entrée précédente
+
+- Aucun code modifié. La PR 317 change `docs/index.html` : bancs web relancés.
+- **Réussis.** `etancheite_web.js` q=1 et q=3, tirage 4242 : 0 écart ; `pilote_web`, `mains_web`, `miroirs_web`, `lots_web` (q=0 et 3), `enfoncement_web`, `test_web_vehicle_packages.js`, `VIDE` (q=0 et 3) ; roue de secours (q=1 et 3) : suit le hayon, tombe seule.
+- **Non relancés.** Les deux autres tirages d'étanchéité et les bancs Godot, non touchés par la PR 317.
+
+## 29 décembre 2026 — Pionnier (dt) · Coque étanche, moteur, intérieur et vue cockpit : premier état
+
+Claude Code · `claude/busy-shannon-ps3vud` · base `ec10ae5` · Web et Godot · suite de la reprise des faces avant et arrière (PR 186)
+
+- **Avant** — aucune coque modelée : 323 à 327 ‰ des rayons voient l'intérieur en q=1 et 19 à 20 ‰ en q=3 sur la voiture neuve (tirages 4242, 1111, 7777), 13 états en échec. Moteur commun du jeu, 0 triangle propre. Habitacle et poste de conduite communs. 49 344 / 108 816 triangles, 53 objets, 22 matières.
+- **`tools/blender/blend_cars.py`, bloc DTI** — `dt_coque`, `dt_demibloc`, `dt_capot_d` : coque étanche, demi-blocs avant, doublure de capot. `dt_moteur` : 1,2 l trois cylindres turbo en travers, boîte, renvoi 4x4, refroidissement, batterie, freinage, faisceaux. `dt_habitacle` et ses parties : habillage, hayon, garnitures de porte, sièges, planche, volant, console, coffre, pilote. `dt_feux` réunit les optiques par bloc, `dt_caches` retire les structures communes, `DtSkin.fin` allège la caisse Standard. Clés ajoutées à la fiche `dt` : `interieur`, `tab`, `lat`, `gate`, `capot`, `hcr`, `hcb`, `tient`, `fixe`, `intv`, `nm`, `fusmat`.
+- **`dt_x`** — face de dessous de l'antenne retirée (noyée sous le pavillon, elle passait devant quand le toit s'écrasait).
+- **`tools/blender/habitacle_ck.py`** — fiche `dt`. **`docs/index.html` et `scripts/data/vehicle_types.gd`** — clé `hab` de `dt`, rien d'autre.
+- **Exports** — `dt` seul (`.glb`, `.dfv.gz`, `hab_dt`) ; dans `vehicles_meta.gd`, seule l'entrée `dt` change.
+- **Contrôles sur cet état** — silhouettes S, F, R, T identiques au départ (0,9921 / 0,9857 / 0,9917 / 0,9933) ; `WHEELCLASH 0` ; `etancheite_web.js` OK en q=1 et q=3 sur les tirages 4242 et 1111 (avant les derniers décalages de calques).
+- **Reste** — fusion de `main`, vitesse chiffrée du combiné, bancs complets sur la version finale, images finales, relecture indépendante, guide et fiches du menu.
+
+## 29 décembre 2026 — Pionnier (dt) · Calques écartés, vitesse vivante, bancs complets
+
+Claude Code · `claude/busy-shannon-ps3vud` · base `ec10ae5`, `main` fusionnée jusqu'à `eeb990e` · Web et Godot · suite du « premier état »
+
+- **Avant** — aérateurs latéraux noyés dans le bandeau, touches du volant enfouies dans leur platine, colliers, soufflets, garnitures du coffre et dos de porte confondus avec la pièce voisine à moins de 0,6 mm ; « 0 » figé au combiné.
+- **`tools/blender/blend_cars.py`, bloc DTI** — `dt_planche` : aérateurs latéraux couchés sur le bandeau (`biais`), calques des écrans et des instruments écartés d'au moins 1,2 mm, vitesse chiffrée `S['ckn']` (mécanisme de la PR 299), « 0 » gardé sur le seul modèle vu de dehors. `dt_volant`, `dt_console`, `dt_portes`, `dt_malle`, `dt_moteur`, `dt_coque` : décalages de 1,5 à 8 mm. Code de comptage temporaire retiré.
+- **Exports** — `dt` seul, poste de conduite reconstruit.
+- **Triangles** — Standard 49 344 → 50 698 ; xHigh 108 816 → 154 690 ; 53 objets ; 22 → 23 matières.
+- **Contrôles sur cette version** — `etancheite_web.js` : 78 sur 78 (13 états, q=1 et q=3, tirages 4242, 1111, 7777). `WHEELCLASH 0` ; `VIDE` 0 morceau (web et Godot, q=1 et q=3). `enfoncement_web.js`, `enfoncement.tscn` (bloc 100 %) ; `mains_web.js`, `mains.gd`, `miroirs_web.js`, `miroirs.gd`, `pilote_web.js`, `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd`, `roof_crush.gd`, `lots_web.js`, `lots.tscn`, `echappement_web.js`, `echappement.gd`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : passés. Silhouettes identiques au départ. Par calcul sur le paquet : aucun volume retourné, aucun moteur au-dessus du capot, surfaces confondues 641 → 490 cm² en Standard.
+- **Reste** — mesure de coût, images finales, relecture indépendante, guide et fiches du menu.
+
+## 30 décembre 2026 — Pionnier (dt) · Noirs d'ouvrant, dos de porte, banquette et coffre
+
+Claude Code · `claude/busy-shannon-ps3vud` · base `ec10ae5` · Web et Godot · suite de « Calques écartés »
+
+- **Avant** — les noirs de la caisse compris dans une porte ou dans le hayon restaient en l'air quand l'ouvrant partait ; contours `DT_LAT` et `DT_GATE` non convexes alors que le jeu découpe par demi-plans ; liseré clair en travers des portes gauches (surpiqûre des sièges posée deux fois trop loin, hors de la caisse) ; après trois chocs latéraux portes fermées, le dos plat des garnitures de porte ressortait à travers la tôle sur 11,8 % du flanc relevé (g1, mêmes chocs : 14,7 % d'intérieur) ; jour entre la banquette et la garniture de coffre.
+- **`tools/blender/blend_cars.py`, bloc DTI** — contours d'ouvrant rendus convexes. `dt_battants` et `dt_couper` : les noirs d'un ouvrant passent aux objets `vitav` et `volet`, coupés sur le joint, avec un dos à hauteur de vitre. `dt_sieges` : surpiqûres remises sur les sièges, dossiers de banquette élargis de 4 cm de chaque côté. `dt_portes` : dos plat retiré, comme `hc_ouvre` pour g1. `dt_malle` : flancs de coffre en garniture noire, arrêtés devant le cadre peint du hayon.
+- **`guides/dt.md`** — nouveau guide du véhicule.
+- **Exports** — `dt` seul, poste de conduite reconstruit.
+- **Triangles** — Standard 49 344 → 51 514 : 1 514 de la tolérance de 2 000 pris parce que la caisse était déjà à la limite et que la coque, l'habitacle vu par les vitres, le moteur et les dos des noirs d'ouvrant s'y ajoutent ; xHigh 108 816 → 157 238, dont 7 238 au-delà des 150 000 visés (moteur, habitacle, coque, noirs d'ouvrant). 53 → 55 objets, 22 → 23 matières.
+- **Contrôles sur cette version** — `etancheite_web.js` : 78 sur 78 (13 états, q=1 et q=3, tirages 4242, 1111, 7777). `WHEELCLASH 0` en Standard et xHigh ; `VIDE` 0 morceau (web et Godot, q=1 et q=3). `enfoncement_web.js`, `enfoncement.tscn` (bloc 100 %) ; `mains_web.js`, `mains.gd`, `miroirs_web.js`, `miroirs.gd`, `pilote_web.js`, `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd`, `roof_crush.gd`, `lots_web.js`, `lots.tscn`, `echappement_web.js`, `echappement.gd`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : passés. Silhouettes S, F, R, T identiques au départ. Par calcul sur le paquet : aucun volume retourné, aucun moteur au-dessus du capot, aucune durite à bout libre, surfaces confondues 641 → 486 cm² en Standard.
+- **Code commun, non modifié** — en Low l'habitacle ne se voit ni par les vitres ni par une porte arrachée (`seeIn`, `docs/index.html` ; `sees_in`, `car_damage.gd`) ; proposition : tenir compte de `intv` en Low pour les coques modelées.
+- **Reste** — images finales, relecture indépendante, coût mesuré, fiches du menu.
+
+## 30 décembre 2026 — Pionnier (dt) · Corrections après relecture indépendante
+
+Claude Code · `claude/busy-shannon-ps3vud` · base `ec10ae5` · Web et Godot · suite de « Noirs d'ouvrant »
+
+- **Avant** — roue enlevée, la paroi de passage de roue de la caisse cachait le ressort (`archIn` ne s'applique pas aux coques modelées) ; en Low, porte avant arrachée, jour jusqu'à la piste sous l'insert noir ; cache-bagages en feuille sans épaisseur, coin en l'air ; arêtes en dents de scie sur les cadres de la coque (quadrilatères gauches ombrés à plat) ; fente de 3 cm entre les deux dossiers arrière ; durites qui entraient dans les tours et les ailes ; creux noir du panneau avant sans contraste (`dark` fondu dans `trim`) ; pare-soleil sous le ciel ; en vue cockpit, aérateurs métalliques lus comme des éclats noirs, bandeau gris indiscernable, vitesse illisible.
+- **Correction de l'entrée précédente** — la tache orange vue dans le coffre n'était pas un jour entre la banquette et la garniture : c'était le ressort de suspension commun, qui traversait la joue arrière de la coque. La joue passe maintenant devant lui.
+- **`tools/blender/blend_cars.py`, bloc DTI** — `hullfix_dt` : paroi intérieure des passages de roue reculée à |y| 0,564 autour de l'axe, au-dessus de 26 cm (silhouettes identiques). `dt_battants` : tôle peinte gardée 14 mm sous les noirs du bas de porte. `dt_malle` : cache-bagages épais posé contre les flancs, plancher en moquette mate. `dt_coque` : cadres ombrés lisses. `dt_sieges` : dossiers rapprochés à 4 mm. `dt_moteur` : cinq durites repassées devant la tôle ; en xHigh, passe-cloisons, écran thermique et tringlerie d'essuie-glace sur le tablier. `dt_x` : creux en noir laqué. `dt_divers` : pare-soleil au ciel. `dt_planche` : chiffres de vitesse agrandis et remontés, bandeau gris plus clair. `dt_portes` : poignées intérieures grises (le chrome se lisait comme un cube blanc au cockpit). `habitacle_ck.py` : aérateurs en plastique clair.
+- **Exports** — `dt` seul, poste de conduite reconstruit.
+- **Triangles** — Standard 51 988 : 1 988 de la tolérance de 2 000 (tôle sous les noirs et paroi de roue, pièces vues en Low et roue enlevée) ; xHigh 159 272, dont 9 272 au-delà des 150 000 visés (moteur et compartiment 24 696, habitacle 19 928, coque 4 532, noirs d'ouvrant et leurs dos). 54 objets en Standard et 55 en xHigh, 23 matières.
+- **Contrôles sur cette version** — `etancheite_web.js` : 78 sur 78 (q=1 et q=3, tirages 4242, 1111, 7777). `WHEELCLASH 0` ; `VIDE` 0 morceau (web et Godot, q=1 et q=3). `enfoncement_web.js`, `enfoncement.tscn` (bloc 100 %), `mains_web.js`, `mains.gd`, `miroirs_web.js`, `miroirs.gd`, `pilote_web.js`, `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd`, `roof_crush.gd`, `lots_web.js`, `lots.tscn`, `echappement_web.js`, `echappement.gd`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : passés. Silhouettes S, F, R, T identiques au départ. Par calcul sur le paquet : aucun volume retourné, aucune paroi de roue à l'envers, aucun moteur au-dessus du capot, aucune durite à bout libre ; surfaces confondues 483 cm² en Standard, 18 en xHigh.
+- **Images** — vues avant/après relues : baie moteur, coffre, passage de roue, porte, cockpit et gros choc en xHigh, porte et baie en Low. Les vingt-quatre images des six chocs (web et Godot, Low et xHigh) datent d'avant ces corrections et n'ont pas été refaites.
+- **Fusion de `main`** (jusqu'à `0d9fcf7`) — conflits dans `log.md` et `habitacle_ck.py`, les deux côtés gardés. Bancs relancés sur la fusion : `etancheite_web.js` 78 sur 78, les autres passés, `VIDE` 0 morceau. Paquets `dt` non réexportés.
+- **Coût mesuré** (`realisme_web.js`, huit `dt`, 960×540, Chromium sans carte graphique, 4 cœurs Xeon 2,10 GHz ; « avant » : jeu actuel avec le paquet `dt` du départ ; deux tours alternés) — image en xHigh : médiane 3 547 → 3 589 ms (+1 %), moyenne 3 706 → 3 722 ms (+0,4 %). Standard : moyenne 1 003 → 1 052 ms (+5 %), médiane du second tour 940 → 1 038 ms (+10 %), médiane du premier tour inexploitable (14 ms). Chargement de la partie : xHigh 53,8 → 53,2 s, Standard 10,6 → 11,4 s. Mémoire en xHigh 218 → 276 Mo. Paquets : Standard 490 786 → 541 743 octets, xHigh 1 023 002 → 1 497 340, poste de conduite 264 564 en plus.
+- **Export non reproductible au triangle près** — deux passes de `blend_cars.py` sur `dt` donnent 51 951 à 51 988 triangles en Standard et 159 272 à 159 282 en xHigh ; l'écart existe déjà avant l'étape de recul des parois, cause non trouvée. Les paquets commités sont ceux qui ont passé les bancs.
+- **Seconde fusion de `main`** (jusqu'à `a66a174`) — conflits dans `docs/index.html` et `vehicle_types.gd` (clés `hab` de `rr` et de `dt`, les deux gardées) et dans `log.md`. Bancs web relancés : `etancheite_web.js` OK en q=1 et q=3 (tirage 4242 seul), `enfoncement_web.js`, `mains_web.js`, `miroirs_web.js`, `pilote_web.js`, `lots_web.js`, `echappement_web.js`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `VIDE` 0 morceau : passés. Bancs Godot non relancés après cette fusion.
+- **Sur les paquets commités** — surfaces confondues 486 cm² en Standard (641 au départ) et 16 en xHigh (45 au départ), dont 319 cm² en Standard entre les noirs de la caisse et ceux du bouclier avant, déjà là au départ ; rayons traversants 21 et 31 sur 300 000 (59 et 64 au départ) ; aucun volume retourné, moteur sous le capot.
+
+## 30 décembre 2026 — Dragon (gt) · Habitacle étanche, moteur VR38DETT, intérieur et vue cockpit propres
+
+Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https://github.com/aqmtsoudage/Destruction-Fury/commit/0fca0d9e) · Web et Godot, de Low à PC
+
+- **Avant.** Aucune coque modelée (`etancheite_web.js` : 13 états sur 13 en échec en xHigh, Standard refusée), moteur et intérieur communs, pas de vue cockpit propre, coffre fermé à demeure. Standard 57 283 triangles, xHigh 162 587 ; 47 objets, 30 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `GT-H` (nouveau) et fiche `gt` :
+  - `GtPeau`, `gt_percer`, `gt_cadre`, `gt_envers`, `gt_mur` : baies percées, entourages à deux faces, tôle interrogée par rayons.
+  - `gt_caisse`, `gt_demibloc`, `gt_feuillures`, `gt_coffre`, `gt_doublures` : coque étanche, passages de roue, compartiment, coffre, doublures.
+  - `gt_moteur` : V6 3,8 l biturbo longitudinal, boîte-pont arrière, admission, échappement, refroidissement, batterie, faisceaux.
+  - `gt_face_radiateur` : condenseur, traverse et échangeurs visibles calandre arrachée.
+  - `gt_habitacle` et ses fonctions : planche, combiné, volant à gauche, console, sièges, ceintures, portes, ciel, pilote.
+  - `gt_rentrer`, `gt_alleger` : rien ne dépasse de la tôle ; allègement à moins de 2 mm.
+  - Fiche : `interieur`, `hidfix`, `intv`, `glassx`, `lid`, `lat`, `capot`, `hcr`, `hcb`, `tab`, `fixe`, `tient`, `aonu`, `hidao`, `aopart`, `aok`, `aolis`, `checkw_extra`, `fusmat`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `gt` (volant, levier, miroir, glace, matières).
+- **[docs/index.html](docs/index.html)** `TYPES.gt`, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Effet en jeu.** Le couvercle de coffre devient une pièce qui s'arrache (`trunk`, avec l'aileron) ; portes et ailes découpées sur leurs joints ; habitacle visible par les vitres dès Standard (`intv`).
+- **Dernières retouches, après les premières images.** Couvercle de coffre limité au pont supérieur (la face arrière et les feux restent) ; quatre platines sous la peau (`spoiler`) pour que l'aileron suive le coffre ; face de radiateur derrière la calandre ; combiné avancé et remonté, volant remonté de 3,7 cm, casquette ouverte en bas ; gain du ciel du cockpit ramené de 3 à 1,6 ; ressorts du jeu (|y| 0,523) masqués : tourelles avant élargies (`gt_demibloc`) et paroi arrière du coffre ramenée à |y| 0,51 (`gt_coffre`). Cause trouvée en sondant la vue coffre : le ressort se dessinait devant la paroi.
+- **Sorties.** Paquets web et .glb de `gt`, `hab_gt`, bloc `gt` de `vehicles_meta.gd` (les 57 autres identiques). Guide [gt.md](guides/gt.md) créé.
+- **Sources.** Moteur : Wikipedia « Nissan GT-R » et « Nissan VR engine », fiche constructeur Nouvelle-Zélande ; batterie : gtrtech.blogspot (2014) ; photos Wikimedia Commons, hors dépôt. Estimés : côté de la batterie, place des échangeurs, cotes des pièces du moteur et de l'intérieur, coffre. Données de jeu (`cyl` 6, `drive` awd, 570 ch, 637 Nm, six rapports) conformes.
+- **Budget.** Standard 51 616 triangles : 1 616 pris sur la tolérance de 2 000 pour ne pas alléger la coque et le moteur, visibles ouvrants arrachés. xHigh 153 286 (moteur 20 008, intérieur 19 157, portes 5 172, coque 4 627). 55 objets, 23 matières. `fusmat` réunit des matières proches pour tenir ces deux limites.
+- **Coût** (mesuré avant les retouches du couvercle de coffre, de la face derrière la calandre et du combiné). Huit `gt`, stade, 960 × 540, SwiftShader, Xeon quatre cœurs 2,10 GHz, sans carte graphique : image xHigh 4 017 → 3 925 ms (−2 %), Standard 1 217 → 1 402 ms (+15 %, dont environ la moitié pour `intv`) ; chargement 46,4 → 47,1 s en xHigh, 8,0 → 8,1 s en Standard ; dessins 166 → 174 et 150 → 166.
+- **Tests.** `WHEELCLASH` 0 sur la géométrie commitée. Série complète réussie avant les retouches de ressort ; étanchéité, enfoncement, VIDE, chocs, lots et paquets en cours de rejeu.
+- **Code commun, signalé et non modifié.** Porte arrachée : le jonc de ceinture reste en travers de la baie, car `supCalc` (`docs/index.html`) range la vitre avec la caisse et le jonc la touche.
+- **Non vérifié.** Puce graphique, Mac et téléphone réels ; export Web de Godot.
+- **Passation — Prochaine action.** Finir le rejeu des bancs, refaire la vue coffre, relecture, fiches du menu, PR en brouillon.
+
+## 30 décembre 2026 — Dragon (gt) · Défauts relevés par le relecteur
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`, **départ** `26877c17` (suite de l'entrée précédente).
+- **Avant** (relecture des images, confirmée par photo ou par lancer de rayon). Plage arrière sans dessous (habitacle vu depuis le coffre) ; poignée de porte cachée par la tôle découpée, posée 12 mm au-dessus de la caisse ; feux arrière d'un rouge uni et diffuseur noir uni (matières fusionnées) ; aérateurs centraux au-dessus de l'écran ; cache d'admission petit, sans conduits, sans grand vase ; dessus d'aile couleur caisse ; tapis et console crème (carbone brillant) ; pommeau fin ; vide sous la planche ; bas de caisse vu sous les joues des roues avant ; œil de la vue cockpit 6 cm sous le haut du pare-brise ; ressorts visibles (commit précédent, retouche des tourelles incluse ici).
+- **Fichiers.** `tools/blender/blend_cars.py`, bloc `GT-H` : `gt_coffre` (dessous de plage), `gt_demibloc` (tourelles descendues, joues à 19 cm, dessus d'aile noirs), `gt_face_radiateur` (réservoirs latéraux sombres), `gt_planche` (écran en haut, aérateurs dessous, combiné 3 cm plus bas et avancé, garnitures sous la planche), `gt_volant` (volant et colonne 4 cm plus bas), `gt_console` (pommeau gros, tapis en moquette), `gt_mats` (carbone mat), `gt_divers` (pare-soleil contre le ciel), `gt_moteur` (cache en V à cadre argenté et liseré rouge, six conduits, vase d'expansion crème) ; fiche `gt`, `fusmat` (`tlrim` rendu aux feux, `dark` rendu au diffuseur, deux objets réunis ailleurs). `tools/blender/habitacle_ck.py` : volant de la fiche `gt` à 0,835 m. `docs/index.html` et `scripts/vehicle/car_damage.gd` : `gt` ajouté à la clé par véhicule `FLUSH` (tôle découpée au ras, plus de 12 mm de jeu). Web et Godot.
+- **Effet.** Poignée visible ; œil à 1,17 m (au lieu de 1,21 m) ; aucune donnée de jeu changée.
+- **Sorties.** `gt` et `hab_gt` seuls ; bloc `gt` de `vehicles_meta.gd` seul modifié. Standard 51 932 triangles (1 932 sur la tolérance de 2 000), xHigh 154 471 (4 471 au-delà des 150 000 visés : moteur et habitacle) ; 55 objets, 24 matières.
+- **Batterie.** Gardée dans le compartiment : deux pages (carcarekiosk, kit allégé STM) la placent à l'avant.
+- **Tests.** `WHEELCLASH` 0 en Standard et xHigh. Les bancs chiffrés sont relancés après ce commit (entrée suivante).
+
+## 30 décembre 2026 — Dragon (gt) · Cache moteur et pommeau après les bancs
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`, **départ** `efb4c7e2`.
+- **Avant** (bancs de l'entrée précédente). `enfoncement.tscn` en échec : la tôle arrivait à 0,4 cm du bloc après un choc avant, car la boîte rigide est calculée par aire (6e au 94e centile) et le grand dessus plat du nouveau cache la faisait monter jusqu'au bout du capot. `mains_web.js` : 2 écarts (21 et 25 contacts au passage de vitesse), le pommeau élargi sortait du cône que la vue cockpit déplace avec la main.
+- **Fichiers.** `tools/blender/blend_cars.py`, `gt_moteur` : cache 2 cm plus bas ; `gt_console` : pommeau de 29 mm de rayon, dans l'axe du levier. Paquets et .glb de `gt` et `hab_gt`. Web et Godot.
+- **Tests.** `enfoncement.tscn` OK (écart 8 cm), `mains_web.js q=1` OK, `WHEELCLASH` 0 ; Standard 51 918 triangles, xHigh 154 357, 55 objets, 24 matières. Série complète relancée après ce commit.
+
+## 30 décembre 2026 — Dragon (gt) · Sellerie mate et tablier noir
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Avant** (vues finales). Porte ôtée, console et plancher paraissaient crème ; tablier côté moteur couleur caisse, noir sur la photo du compartiment.
+- **Cause du crème.** Une capture à matières teintées montre la sellerie noire elle-même : dans le jeu web, l'habitacle ne reçoit pas les ombres (seule la peinture des pièces fixes les reçoit), le soleil l'éclaire à travers le toit. Code commun, non modifié.
+- **Fichiers.** `tools/blender/blend_cars.py` : `gt_mats` (`gt_noir` métal 0,35, rugosité 0,85), `gt_caisse` (face moteur du tablier en `gt_noir`). Paquets et .glb de `gt` et `hab_gt`.
+- **Tests.** `WHEELCLASH` 0 ; Standard 51 982 triangles, xHigh 154 468. Bancs de géométrie à rejouer après ce commit.
+
+## 30 décembre 2026 — Dragon (gt) · Carbone de console mat
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Avant.** Vue par la porte : dessus de console crème.
+- **Cause.** Plaque de carbone vernie : le soleil, non arrêté par le toit (habitacle sans ombres dans le web), s'y reflétait.
+- **Fichiers.** `tools/blender/blend_cars.py`, `gt_mats` : `gt_carb` sans vernis, métal 0,35, rugosité 0,8. Paquets et .glb de `gt` et `hab_gt`.
+- **Tests.** `WHEELCLASH` 0 ; Standard 51 947 triangles, xHigh 154 372, 55 objets, 24 matières. Bancs de géométrie à rejouer après ce commit.
+
+## 30 décembre 2026 — Dragon (gt) · Fiches du menu : habitacle rentré sous la tôle
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Avant.** Les fiches recalculées montraient des pointes noires aux feux arrière, au pied des montants et aux ailes : `fiches.py` construit sans `EXPORT`, donc sans `gt_rentrer` (appelé par `hidfix`).
+- **Fichiers.** `tools/blender/fiches.py`, `rendre` : appelle la clé facultative `fichefix` du véhicule (sans effet sur les autres). `tools/blender/blend_cars.py`, fiche `gt` : `fichefix=gt_rentrer`. `guides/gt.md` et `vehicule-de-reference.md` : la clé.
+- **Essai écarté.** `EXPORT=1` pendant les fiches : plus de pointes mais plus de roues.
+- **Tests.** Export du jeu inchangé (clé non lue à l'export). Fiches en cours de rendu, committées ensuite.
+
+## 30 décembre 2026 — Dragon (gt) · Bancs sur la géométrie finale et fusion de main
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Bancs avant fusion** (tous à OK) : `etancheite_web.js` q1 et q3 × graines 4242, 1111, 7777 (`ecarts=0 erreurs=0`) ; `enfoncement.tscn` (avant 7/12/17/20 %, arrière 9/19/25/29 %, flancs 3/7/9/17 cm, bloc 100 %, écart 8 cm) et `enfoncement_web.js` ; `crush_box.gd` q0 et q3 ; `roof_crush.gd` ; `echappement.gd` et `echappement_web.js` ; `test_dfv_packages.py` ; `test_web_vehicle_packages.js` ; `veh_mur.py --check` ; VIDE 0 morceau de q0 à q3 ; `lots_web.js` q0 et q3 ; `cockpit_fit`, `cockpit_match`, mains, pilote et miroirs (deux jeux, q0 à q3).
+- **Fusion de `main`** (`06974230`) : conflits dans `log.md`, `habitacle_ck.py` (entrées `gt` et `rr`) et `vehicule-de-reference.md`, les deux côtés gardés. `gt` réexporté : seule son entrée de `vehicles_meta.gd` diffère de `main`. Standard 51 872 triangles, xHigh 154 436.
+- **Non rejoué** : temps d'image et de chargement (mesurés avant les dernières retouches).
+
+## 30 décembre 2026 — Dragon (gt) · Bancs après la fusion de main
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`, PR 320 (brouillon).
+- **Résultats**, tous à OK : `etancheite_web.js` q1 et q3 sur les trois graines (`ecarts=0`) ; `enfoncement.tscn` (avant 7/12/17/20 %, arrière 9/19/25/29 %, flancs 3/7/9/18 cm, bloc 100 %, écart 8 cm) et `enfoncement_web.js` ; `crush_box`, `roof_crush`, `echappement` (deux jeux), paquets (deux tests), `veh_mur`, VIDE 0 morceau, `lots_web`, cockpit, mains, pilote, miroirs.
+- **Guide** : tableau d'étanchéité remis aux chiffres de ce passage.
+
+## 30 décembre 2026 — Dragon (gt) · Seconde fusion de main (PR 318)
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Fusion** de `main` (`7d7d960d`) : conflit dans `log.md` seul, les deux côtés gardés. La PR 318 ne touche que `dt` : fichiers de `gt` inchangés, seule son entrée de `vehicles_meta.gd` diffère de `main`.
+- **Tests** : syntaxe de `blend_cars.py` et `habitacle_ck.py`, réexport de `gt` à `WHEELCLASH` 0 (non gardé) ; bancs non rejoués.
+
+## 30 décembre 2026 — Dragon (gt) · Rectificatif : surfaces claires de l'habitacle
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`. Corrige les entrées « Sellerie mate et tablier noir » et « Carbone de console mat ».
+- **Faux** : l'habitacle reçoit bien les ombres (`receiveShadow`) et le soleil ne traverse pas le toit. Vue porte ôtée, mêmes pixels soleil éteint (164/157/146 → 165/156/145 sur la console).
+- **Cause réelle** : la lumière d'ambiance, sans occlusion dans l'habitacle. Code commun, non modifié.
+
+## 30 décembre 2026 — Dragon (gt) · Seuil manqué : faces vues de dos et surfaces confondues
+
+- **Mesure** sur les paquets livrés (200 000 rayons, peinture et doublures à moins de 6 mm exclues), Standard / xHigh, entre parenthèses `main` en Standard. Faces vues de dos : dehors 4,135 / 4,258 ‰ (14,143), habitacle 6,415 / 6,447 ‰ (242,419), sans capot 5,575 / 5,616 ‰ (658,325), sans hayon 0,980 / 1,200 ‰ (432,896), dessous 1,656 / 1,871 ‰ (1,700). Surfaces confondues de matières différentes : 8 / 0 cm² (808) ; de même matière : 1 646 / 1 711 cm² (173).
+- **Objectif « aucune » non atteint.** En Standard, les faces de dos sont surtout des pièces noires près du pavillon et de la ceinture (hauteur 1,0 à 1,2 m : `gt_noir`, `bumpblk`, `btrim`).
+- Moteur : 0 sommet au-dessus du capot fermé (garde 1,7 / 0,1 mm).
+
+## 30 décembre 2026 — Téléphone xHigh · Ombres, débris et petit décor allégés, baisse de régime plus courte (étape 2, lot 4)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `a66a1748` · Web seulement · suite de « Moins d'ordres à la carte graphique » (PR 317)
+
+- **Demande du propriétaire.** 30 images par seconde tenues en xHigh sur iPhone. Relevé de 14 h 17 : Stade 30 30 22 26 29 29 30 21 27, Parking 30 21 29 29 29 29 30 30 29. Restent chers : triangles des voitures, ombres, petit décor ; baisser la résolution ne gagne presque rien, et chaque creux durait cinq secondes.
+- **[docs/index.html](docs/index.html)**
+  - `lotOmb`, `LOTO`, `LOTK.omb`, `Lot.make`, `Lot.lod` : l'ombre d'une voiture se dessine à 24 ou 60 mm près selon le cadre, 9 mm pour la voiture suivie.
+  - `dbFin`, `dbPrep`, `dbBake`, `updDebris` : pièces au sol recopiées à 3 mm près, sommets inutiles retirés, calcul par tranches de 1,5 ms.
+  - `zDec`, `NFX.peb.pz`, `pebUpd`, miroirs : cailloux, voitures garées et sapins par zones sautées hors champ ; cailloux coupés au-delà de 60 m.
+  - `adapt` (téléphone en xHigh) : tranches de 0,5 s, voitures plus légères avant la résolution, crans de 0,5, premier retour après 40 s.
+- **[docs/essai.js](docs/essai.js)** : la résolution de chaque tranche s'affiche, plus seulement la première et la dernière. **[tools/regression/lots_web.js](tools/regression/lots_web.js)** coupe l'ombre allégée, qui n'est pas ce qu'il compare.
+- **Mesuré ici** (triangles, mêlée abîmée, xHigh téléphone). Stade : image 513 000 → 405 000, ombres 257 000 → 184 000. Parking : 383 000 → 371 000 et 257 000 → 192 000. Simulation d'`adapt` : même tenue ou mieux dans huit cas, au moins 24 images/s au lieu de 20 quand la résolution compte.
+- **Essais écartés.** Ombre de la voiture suivie à 24 mm : un filet de soleil passait sur la tôle froissée. Débris à 9 mm : la grille d'un pare-chocs disparaissait.
+- **Correction.** Les mesures et contrôles « Parking » du lot 3 faits ici portaient sur l'arène 5, la Casse auto. Refaits à l'arène 6 : filtre coupé puis remis, 0 point ; 3 800 → 2 000 ordres ; temps d'image 1 020 → 710 ms.
+- **Vérifié.** Ombre fine contre allégée, même page, résolution 2 : écart moyen 0,06 sur 255 au plus, Stade, Clairière, Skatepark, Parking, City, Maïs. Décor en zones contre entier : identique (Stade, Clairière, City, Maïs, Casse auto). `lots_web.js` q3 téléphone `g1,cz,u8,mx,tr,jp,u1,u2`, neige `g1,mx`, q1 `g1,jp`, q3 ordinateur `jp` : 0 écart. `essai_web.js` Stade q3 et q1, Parking q3 : OK. `fx_flow_web.js q=1` : OK. Pièce arrachée : pas d'ombre fantôme. Perte puis retour de la mémoire graphique (`g1`, `jp`) : OK.
+- **Écart antérieur, non corrigé.** `epaves_web.js` varie d'un lancement à l'autre : 2 échecs sur 3 avant ce lot, 1 sur 4 après, jamais le même.
+- **Non vérifié.** Aucune durée sur un vrai téléphone.
+
+## 30 décembre 2026 — Épaves : 4 500 triangles et sommeil définitif, web et Godot sur téléphone
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `766a6c21` · suite du lot 4 ci-dessus
+
+- **Demande du propriétaire.** Le moins de triangles possible par épave (4 000 à 5 000 retenus) ; une fois détruite et le feu éteint, elle s'endort pour de bon. Portée choisie : tout le web, et Godot sur téléphone (`Quality.mobile()` : navigateur de téléphone, application iPhone ou Android). Godot sur PC garde ses épaves entières et réveillables.
+- **Avant.** Une épave gardait les triangles de la voiture, 90 000 à 430 000 dans Godot, et le moindre choc la réveillait.
+- **Comportement.** L'épave éteinte et au repos devient un obstacle fixe : aucun choc ne la déplace, ne l'abîme ni ne la réveille. La voiture qui la percute perd autant qu'avant. Seuls la libèrent la glace, la lave, la vague et, en réseau, l'ordinateur de son pilote. **Une épave ne se pousse donc plus.**
+- **[docs/index.html](docs/index.html)** : `lotQem` (mode épave), `epVue`, `EPT`, `EPO`, `Lot.epv`, `Lot.make`, `Lot.lire`, `LOTK.ep`, pneu d'épave à 96 triangles ; `Car.fin`, `doze`, `hold0`, `unfix`, `hurt`, `collide`, `die`, `drown`, `vis`, `cornUp`, `voSwal`. Après une perte de la mémoire graphique, l'épave garde sa version légère.
+- **[scripts/vehicle/car_wreck.gd](scripts/vehicle/car_wreck.gd)** (nouveau, `CarWreck`) : même méthode. Tôle relevée telle qu'elle est froissée, faces cachées retirées, arêtes les moins utiles repliées, budget commun à toute la voiture. Calcul sur un autre fil dans l'application, par tranches dans le navigateur, une épave à la fois.
+- **Godot, autour** : `Car.figee`, `unfix`, `_sleep`, `hurt`, `tire`, `lose_wheel`, `die`, `drown`, `net_receive`, `set_interior_visible` ; `CarCorners.update` ; `CarLot.restless`, `rest`, `holds`, `attach` ; `WheelMesh.light` ; `main.gd _process_contacts` ; `volcan_pits.gd swallow` ; `Quality.mobile`. `CarLot.rest` vaut aussi sur PC : une pièce qui battait revient dans son lot quand l'épave s'endort.
+- **Mesuré.** Web : 3 200 à 4 516 triangles. Godot : 4 497 à 4 501, `hc` et `w2` jusqu'à 4 765. Scène Godot de `g1` en épave, xHigh : 981 292 primitives entière, 116 779 dès la destruction, 8 709 en version légère. Calcul Godot, sur cette machine : 0,25 à 1,2 s par épave en tout, 2,9 s au plus sans second fil, réparties par tranches de 3 ms (8,7 ms au pire). Chargement : 26 à 87 ms et 2 à 5 Mo par modèle de voiture (`g1`, `mx`, `cz`).
+- **Aspect** (photos avant et après d'épaves brûlées, `g1`, `hc`, `x4`, `mx`, `bs`, `u8`, `ct`) : forme et plis gardés. Perdu : l'essentiel des échelles, galeries, rambardes et rampes de feux de toit.
+- **Vérifié, Godot.** `epaves.gd` avec `tel` : plus de cent épaves, arènes 0 à 3 et 5 à 11, quatre niveaux, trois modes, dont quatre passages avec `tranches` : endormies, immobiles, intactes. Gouffre et glace, PC et téléphone : OK. PC, arène 0 : OK. `lots.tscn` q1 `g1,cz,u8,jp` : OK, sauf `jp` neuve et phares allumés en écart à un lancement sur trois. `volcan.gd trou`, règles PC puis téléphone : épave endormie engloutie. `cote.gd tsunami`, règles PC puis téléphone : épave endormie emportée. Vue cockpit d'une épave puis retour dehors : version légère remise.
+- **Vérifié, web.** `epaves_web.js` q1 arènes 0 et 5, q3 arènes 0 et 6, gouffre, glace : OK. `drive_web.js`, `ornieres_web.js`, `alaska_web.js`, `cote_web.js tsunami`, `volcan_web.js trou`, `fx_flow_web.js q=1`, `essai_web.js` (Stade q3 et q1, Parking q3) : OK. `ia_web.js`, 12 arènes : 0 écart, 5 à 6 épaves figées par match, temps à l'arrêt des ordinateurs 23 % contre 20 %.
+- **Bancs corrigés.** `epaves_web.js` : la toute première image du banc différait toujours des suivantes de 4 à 28 points, ancienne version comprise, d'où ses échecs « variables » notés au lot 4 ; une image de chauffe règle le cas. Glace, web et Godot : dix secondes d'attente ne suffisaient plus, vingt. `epaves.gd` : contrôle « Toujours » refait. `lots_web.js`, `drive_web.js`, `ornieres_web.js`, `cote_web.js`, `volcan_web.js`, `ia_web.js` : adaptés à l'épave fixe.
+- **Écarts antérieurs, identiques sur l'ancienne version, non corrigés.** `cote.gd tsunami` : 3 échecs, sur des ordinateurs. `epaves.gd` sur PC, xHigh : de temps en temps, une ou deux épaves sur onze éveillées au moment de leur mesure, poussées par la précédente.
+- **Inexpliqué.** `volcan_web.js gabarit` : 2 chargements de page bloqués sur 27, jamais reproduits (11 sur 11 sur l'ancienne version).
+- **Le banc `epaves.gd` tournait sans décor.** Pour retirer la vague de Pacific Fury, il supprimait tout nœud doté d'une fonction `sweep` ; or le décor en a une du même nom, dans toutes les arènes. Il ne retire plus que `tsunami.gd`. Refait avec le décor : arènes 0, 2, 5 à 11, règles du téléphone, OK. Arène 12 (volcan) : 5 épaves sur 5 endormies, 4 499 ou 4 500 triangles, mais 3 écarts de mesure (rochers sur la trajectoire de la voiture lancée, pièces secouées par l'éruption) ; elle se contrôle avec `volcan.gd`.
+- **Épave qui ne s'endormait pas.** Avec le décor, `ct` dans le maïs restait éveillée, immobile, une tôle agitée relançant sans fin l'attente. `Car.REST_MAX` : cinq secondes immobile suffisent, téléphone et PC.
+- **Essais écartés.** Simplificateur du moteur Godot : bloqué vers 9 000 triangles, et il efface des portières. Normales recalculées : temps doublé, rien de mieux à l'image.
+- **Non vérifié.** Aucun essai sur un vrai téléphone, ni web ni application. Épave d'un autre joueur en réseau. Vue cockpit d'une épave figée sur le web.
+- **Fusion de `main`** (jusqu'à `2300acdf`, Dragon `gt`) : conflit dans `log.md` seul, les deux côtés gardés. Relancés dessus : `epaves_web.js` q3 et `epaves.gd` xHigh avec `tel` au Stade, `lots_web.js` q3 `gt,g1`, `drive_web.js`, `test_web_vehicle_packages.js`, photos d'épaves de `gt` et `g1` : OK.
+- **Prochaine action.** Essai de performance sur iPhone, Stade et Parking en xHigh, à comparer au relevé de 14 h 17.
+
+## 30 décembre 2026 — Téléphone xHigh · 60 images par seconde visées, 30 stables sinon
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `2f4940a7` · Web, téléphone en xHigh seulement · suite de « Épaves : 4 500 triangles et sommeil définitif » (PR 321)
+
+- **Demande du propriétaire.** « Bloque à 60 FPS si c'est possible », après l'essai de 19 h 30 (version de 19 h 04, iPhone 16) : Stade 28 27 29 28 27 27 30 30 29, Parking 27 28 28 27 28 29 27 29 28.
+- **Lecture de l'essai.** Batterie jaune à 16 % : mode économie d'énergie, qui bloque la page à 30. Tout le tableau « sans limite » vaut donc 30 et ne mesure plus rien. Dernier relevé valable, version de 14 h 17 : 46 à 55 images/s voitures neuves, 33 à 39 en mêlée. Soixante permanentes en mêlée ne sont pas acquises ; triangles depuis : 752 000 → 473 000 au Stade, 658 000 → 452 000 au Parking.
+- **Avant.** « Auto » valait 30, quoi qu'il arrive.
+- **[docs/index.html](docs/index.html)** : `fpA`, `fpL`, `phF`, `ph60`, `ph60New`, `adapt`, `newMatch`, réglage `fp`, `ESB`. Auto vise 60 dès le départ. Sous 54 pendant une seconde : voitures plus légères, puis résolution 1,5. Sous 49 malgré cela : 30, résolution rendue, puis nouvel essai d'une seconde après 20, 40, 80 et 160 s. Aucune image en moins de 28 ms : 30 tout de suite, sans rien alléger. Menus : 30, comme avant. Choix 30 et 60 du réglage, autres qualités et ordinateur : règle inchangée.
+- **[docs/essai.js](docs/essai.js)** : la ligne « Visé » donne la cadence visée à chaque tranche. **[tools/regression/essai_web.js](tools/regression/essai_web.js)** : limite attendue en xHigh.
+- **[tools/regression/cadence_web.js](tools/regression/cadence_web.js)** (nouveau) : le code du jeu face à un téléphone simulé, sans navigateur.
+- **Pourquoi pas 60 sans repli.** À plein effort, ce téléphone ralentit sa puce au bout de 10 à 15 s et tombait à 13 à 21 images/s.
+- **Godot.** Rien à changer : aucune limite n'y est posée.
+- **Vérifié.** `cadence_web.js` : 10 cas OK. `essai_web.js` Stade q3 et q1, Parking q3 : OK. Réglage et tableau relus en 393 × 852. Menu, départ de partie et retour au garage : 30, 60, 30, résolution rendue.
+- **Non vérifié.** Aucune durée sur un vrai téléphone : ni les 60, ni le ressenti des passages de 60 à 30.
+- **Prochaine action.** Essai Stade et Parking en xHigh, économie d'énergie coupée, téléphone débranché.
+
+## 30 décembre 2026 — Barrières · Béton usé au Stade (essai web, en attente d'accord)
+
+Claude Code · `claude/brave-cannon-iyui89` · départ `b9007638` · Web seulement
+
+- **Demande du propriétaire.** Barrières et bétons trop propres : éclats, coulures, traces de pneus et de chocs, sans perdre en fluidité sur iPhone et Mac Intel 2016. Essai au Stade d'abord, en web, puis accord avant les autres arènes, Godot et le téléphone.
+- **Avant.** Stade : quatre blocs répétés dans l'ordre (`barriere_beton_{a,n}.webp`, 2048 × 256), écailles et frottements légers.
+- **[tools/gen_barriere.py](tools/gen_barriere.py)** — nouvelle section : `barriere_beton_u_{a,n}.webp`, 2048 × 512 (blocs courants en haut ; blocs des virages et des chocs en bas, la tête en bas). Fonctions `warp`, `shift`, `blob`, `drips`, `ribbon`, `tyres`, `paint_marks`, `scratches`, `spalls`, `edges`, `mud`, `row`. Les anciennes images sortent inchangées : le Low les garde.
+- **[docs/index.html](docs/index.html)** — bloc des murets (`TB`) : `US` (Stade dès Standard). Par bloc : variante, rangée et miroir (`aK`, `vec3`), jamais le même bloc que les trois voisins de sa couleur, usure forte dans les virages et çà et là ailleurs, teinte large le long du tour ; clé de programme `muret_u`. Low et Clairière : même code qu'avant.
+- **[tools/regression/realisme_web.js](tools/regression/realisme_web.js)** — `SPOT=x,z,cap` (place de la scène) et `SEUL=1` (autres voitures rangées derrière).
+- **[docs/licences/patina.txt](docs/licences/patina.txt)** — coulures réécrites d'après `presets/stained_concrete.pat`.
+- **Effets attendus.** Usure visible en caméra de jeu ; aucun triangle en plus, toujours deux images pour le muret.
+- **Poids des images du Stade** (ancien → nouveau) : Low 261 054 o → inchangé ; Standard (couleur seule) 57 454 → 171 058 o ; High et xHigh (couleur et relief) 261 054 → 597 054 o. Le Standard sur téléphone réduit la nouvelle image à 1024 × 256.
+- **Temps d'image de référence**, ancienne version (rendu logiciel, 1280 × 720, High, 40 images, médiane en ms) : Stade droite 1926, Stade virage 1569, Clairière 2176, Dôme 1191, Casse auto 1294, Parking 1296, Skatepark 1155, City 374, Volcan 895. Sert de repère de départ ; le coût se mesurera en alternance.
+- **Vérifié.** Images anciennes identiques à l'octet près après exécution du script. Captures High avant/après au Stade (ligne droite et virage, caméra de jeu, près, 20 m) : 0 erreur. Captures de départ des arènes 0, 1, 2, 3, 5, 6, 7, 8, 11, 12 : 0 erreur.
+- **Pas vérifié.** Low au pixel près sur scène figée ; Standard, xHigh, PC, `?mob=1`, textures « Simples » ; coût ancien/nouveau ; Godot ; aucun iPhone ni Mac. Pacific Fury : pas de capture de départ (chargement du banc dépassé deux fois).
+- **Prochaine action.** Accord du propriétaire sur les captures du Stade et sur la liste des arènes, puis Clairière et arènes retenues.
+
+## 30 décembre 2026 — Barrières · Béton et bois usés : Clairière, Dôme, Casse auto, Parking, puis Godot
+
+Claude Code · `claude/brave-cannon-iyui89` · départ `f2c42374` (fusion de `main` `2dedb1a`) · Web et Godot · suite de l'entrée « Béton usé au Stade », après l'accord du propriétaire
+
+- **[tools/gen_barriere.py](tools/gen_barriere.py)** — `barriere_bois_u_{a,n}.webp` (2048 × 512) : `fentes`, `chocs`, `bouts`, `aretes`, `madriers` (coulures et rouille sous les boulons, pneus, peinture, terre). Images béton et images du Low inchangées à l'octet près.
+- **[docs/index.html](docs/index.html)** — bloc des murets : dès Standard, aussi la Clairière, le Dôme, la Casse auto et le Parking ; ces trois-là reprennent le béton du Stade, teinté par couleur de bloc (`TN`). Low : code d'avant.
+- **Godot** — [scripts/arena/arena.gd](scripts/arena/arena.gd) `_build_wall`, `_usure_bloc`, `_tirage`, `_block` (miroir, rangée), `_wall_material(usure)` : mêmes règles, mêmes tirages ; [shaders/muret.gdshader](shaders/muret.gdshader) : commentaire seul.
+- **[tools/regression/realisme.gd](tools/regression/realisme.gd)** — `SPOT` et `SEUL`, comme le banc web.
+- **Non traités.** Skatepark et City (« à trancher », pas d'accord précis), Volcan, Champ de maïs, Pacific Fury, bois, Alaska.
+- **Poids des images** (couleur + relief). Béton usé 171 058 + 425 996 o ; bois usé 117 652 + 182 258 o. Stade et Clairière : le Low garde les anciennes (261 054 et 88 850 o). Dôme, Casse auto, Parking : aucune image avant ; + 171 058 o en Standard, + 597 054 o en High et xHigh ; rien en Low.
+- **Vérifié.** Web, muret seul en Low sur scène figée, ombres coupées : 0 pixel différent de `main` aux cinq arènes (et au Stade avec `?mob=1`), témoin compris. Web Standard (Stade, Dôme), xHigh (Stade, Clairière), PC (Stade, Casse auto), téléphone High (Stade, Clairière, Parking), xHigh et Standard (Stade), textures « Simples » (Stade, Dôme) : 0 erreur, sauf trois avertissements `toNonIndexed` au Parking, présents aussi sur `main`. Godot 4.7 Compatibility (llvmpipe) High, cinq arènes avant/après : 0 erreur de script ou de shader, mêmes appels de dessin, mémoire de texture + 4 à 8 Mo. Godot Low : murets identiques ; seuls écarts, le public animé et un bruit de 1/255 présent aussi entre deux lancements de l'ancienne version.
+- **Coût** (llvmpipe/SwiftShader, muret affiché puis masqué dans la même page, ancien, témoin ancien et nouveau en alternance, voitures retirées) : High, téléphone aux cinq arènes et PC au Stade, au Dôme et à la Clairière, deux vues chacune : nouveau de −6,1 à +2,2 % de l'image, témoin de −2,5 à +4,3 %. Une première passe PC au Stade donnait +6,4 % (témoin +5,2 %) ; deux remesures : −1,4 à +1,3 %. Une première méthode (image entière, ancien contre nouveau) était inutilisable : jusqu'à 32 % d'écart entre deux copies identiques.
+- **Pas vérifié.** Coût sur une vraie carte graphique ; Godot Mobile et Forward+ (pas de Vulkan ici) ; aucun iPhone ni Mac.
+
+## 30 décembre 2026 — Barrières · Reprise et fusion (PR 324)
+
+- **Mission.** Claude Code : usure des murets (éclats, coulures, pneus, chocs), web et Godot. Détail dans les deux entrées « Barrières » ci-dessus.
+- **État Git.** `claude/brave-cannon-iyui89`, départ `b9007638`, [PR 324](https://github.com/aqmtsoudage/Destruction-Fury/pull/324) : fusion dans `main` demandée par le propriétaire.
+- **Points ouverts.** La répétition se remarque encore dans les virages (marque au milieu de presque chaque bloc, même gros éclat rouge). Skatepark et City à trancher. Aucun test sur iPhone ni Mac constaté par l'agent ; Godot Mobile et Forward+ non vérifiés.
+- **Prochaine action.** Essai sur iPhone (High et xHigh) du Stade, puis de la Clairière, sur la version publiée.
+
+## 30 décembre 2026 — Téléphone xHigh · Retour à 30 images par seconde fixes
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `06ac7b62` · Web, téléphone en xHigh seulement · annule le changement de jeu de « 60 images par seconde visées, 30 stables sinon » (PR 322)
+
+- **Relevé du propriétaire** (iPhone 16, version de 19 h 53, économie d'énergie coupée, téléphone en charge). Tenue : Stade 37 29 28 26 31 29 26 29 29, Parking 37 29 27 29 30 29 26 30 29, cadence visée 30 dès la première tranche. Sans limite, en 393 × 852 : voitures neuves 49 et 45, mêlée 42 et 41 (24 ms, dont 6,6 et 6,7 de calcul), sans les triangles des voitures 50 et 55, sans les cinq autres voitures 44 et 54.
+- **Lecture.** Soixante est hors de portée en xHigh sur ce téléphone, même voitures neuves. Le jeu abandonnait 60 dans les cinq premières secondes. Résolution descendue jusqu'à 1 dans les deux arènes, voitures et herbe allégées ; à 14 h 17, le Parking restait à 2. Part de la charge et part des tentatives à 60 dans cet échauffement : non départagées.
+- **Décision du propriétaire.** Auto à 30 fixe.
+- **[docs/index.html](docs/index.html), [docs/essai.js](docs/essai.js), [tools/regression/essai_web.js](tools/regression/essai_web.js)** : rendus à l'identique de la PR 321 (`ph60`, `ph60New`, `fpA`, `phF` et la ligne « Visé » retirés). Le choix « 60 » du réglage reste.
+- **[tools/regression/cadence_web.js](tools/regression/cadence_web.js)** gardé, adapté à la limite fixe.
+- **Vérifié.** `cadence_web.js` : 8 cas OK. `essai_web.js` Stade et Parking q3 : OK. Fichiers du jeu comparés à la PR 321 : aucune différence.
+- **Fusion de `main`** (jusqu'à `22439ac7`, barrières usées, PR 324) : conflit dans `log.md` seul, les deux côtés gardés. `cadence_web.js` et `essai_web.js` q3 Stade et Parking relancés dessus : OK.
+- **Prochaine action.** Tenir 30 à la résolution 2. Les triangles des voitures pèsent le plus (4,5 et 7,2 ms) ; ombres, décor, herbe et fumée ne pèsent plus rien de mesurable.
+
+## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
+
+Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR
+
+- **Avant.** Piles avec `rustM` : une couleur par instance assombrie, rouille brune qui couvrait presque tout, vitres et bas de caisse seulement plus sombres ; de nuit, les trois épaves d'une pile se confondaient.
+- **[tools/gen_casse_tole.py](tools/gen_casse_tole.py)** (nouveau) — images raccordables calculées (`docs/tex/casse_tole{1k,512}.jpg`, carreau de 1,6 m) : R champ d'écaillage égalisé, V ton de la rouille, B coulures. Recettes `scaling_rust` et `peeling_paint` de Patina réécrites ; notice complétée dans [docs/licences/patina.txt](docs/licences/patina.txt).
+- **[docs/index.html](docs/index.html)**, à partir de Standard seulement : `toleM` (nouveau matériau : écailles sur sous-couche, rouille en bas, sur les arêtes et dans les plis, coulures, vitres sombres à reflet, vides entre épaves assombris, lumière de ciel propre aux épaves, pose par la position sans UV) ; `epvPlis` (nouveau : distance aux arêtes vives et matière, par sommet) appelé par `epvGeo` ; bloc des piles : teintes d'origine plus franches, jamais deux fois la même de suite dans une pile, mêmes tirages qu'en Low (mêmes places et mêmes modèles) ; `TOLX` suit le réglage Textures. Low garde `rustM` et les anciennes teintes.
+- **Inchangé.** Générateur d'épaves non relancé, formes, boîtes de collision, terrasses, Godot.
+- **Tests faits** (Chromium, SwiftShader, scène figée, rendu logiciel). High 960 × 540, ancien et nouveau matériau alternés dans la même page, 30 paires : vue à 3 m +0,55 % (témoin ancien contre ancien +0,02 %), 15 m +1,14 % (-0,01 %), vue large +0,59 % (+1,45 %) ; dessins et triangles identiques (59, 69, 74). Low, quatre vues, sol masqué et voitures retirées : 0 pixel différent de l'ancienne version (témoin : 0). Sol affiché, deux chargements de l'ancienne version diffèrent déjà entre eux. `node --check` OK, aucune erreur de page en High et Low, texture non chargée en Low.
+- **Limites.** Pas testé : Standard, xHigh, PC, téléphone, textures « Simples », iPhone, Mac M1, GPU réel. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : terrasses et Godot
+
+Claude Code · `claude/dazzling-planck-58jsoy` · base `cce5b77` · Web et Godot · suite de l'entrée « Tôle des piles d'épaves, essai web », essai accepté par le propriétaire
+
+- **Avant.** Nouveau matériau sur les piles du web seulement ; terrasses web et tout Godot en rouille mate.
+- **[docs/index.html](docs/index.html)**, à partir de Standard : `toleT` (nouveau, image partagée et `TOLX`), `TVIVES` ; `toleM(m, box)` : variante pour les dalles (position et distance aux arêtes tirées du cube mis à l'échelle), échelle verticale de l'instance prise en compte, assombrissement par épave (`aTi` sur quatre canaux) ; bloc des terrasses : teinte d'origine, graine, usure et assombrissement par épave, sans tirage `R()` de plus ; dalles ternies et assombries. Low garde `rustM`.
+- **Godot.** `shaders/casse_tole.gdshader` (nouveau, mêmes calculs) ; `CasseNight.tole_mat`, `srgb_vive`, `VIVES` ; `CasseEpaves._plis` et `_cote` (nouveaux, `CUSTOM0` posé par `_decode`) ; `Arena._build_stacks` et `ArenaDecor._build_terraces` : teintes, données par épave, matériau, à partir de Standard ; les tirages de place et de modèle ne changent pas. `assets/textures/casse_tole{1k,512}.jpg`, écrites par `tools/gen_casse_tole.py`.
+- **Guide.** `guides/agents/arenes.md` : tableau des outils et section Casse auto.
+- **Tests faits** (rendu logiciel). Web : `node --check` OK ; captures High ordinateur et téléphone (`?mob=1`) des terrasses, aucune erreur de page. Godot 4.7, rendu Compatibility, High : captures avant/après des piles et des terrasses. Godot Low, trois vues : 0 pixel différent de l'ancienne version (témoin ancien contre ancien : 0).
+- **Pas encore fait à ce commit.** Autres réglages du web, coût des terrasses, rendu Mobile de Godot.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : fusion de main et contrôles
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`06ac7b6`, PR 321 et 322) · seul conflit : `log.md`, les deux côtés gardés
+
+- **Tests faits** (rendu logiciel, avant la fusion). Web : captures en Low, Standard, High, xHigh, PC, téléphone Low, Standard, High et xHigh (`?mob=1`) et textures « Simples », aucune erreur de page ; image 1024 dès Standard, 512 en « Simples », aucune en Low. Low ordinateur : 0 pixel différent de l'ancienne version sur sept vues à caméra fixe, sol masqué et voitures retirées (témoin : 0) ; la vue de poursuite diffère déjà entre deux chargements de l'ancienne version.
+- **Coût web** (ancien et nouveau matériau alternés dans la même page, 24 paires, écart médian ; témoin ancien contre ancien entre parenthèses). High 960 × 540 : de +0,66 à +2,30 % (-0,34 à +0,30 %). Téléphone High 844 × 390 : de -1,05 à +2,09 % (-0,27 à +0,44 %). Téléphone xHigh : de -1,03 à +0,75 % (-1,54 à +2,22 %). Dessins et triangles identiques.
+- **Godot 4.7** (rendu Compatibility). Captures Standard, High, xHigh et « Simples », aucune erreur de script ; Low identique au pixel près. Coût High, matériaux alternés dans la même partie figée, 24 paires : -0,32 et -3,11 % (témoins +0,41 et +2,30 %) ; dessins identiques. Shader seul en rendu Mobile sur les vrais maillages : rendu sans erreur.
+- **Limites.** Aucun test sur iPhone, Mac M1 ni GPU réel. Le jeu entier en rendu Mobile ne tourne pas sur le rendu logiciel. Variante téléphone de Godot (un seul rang de carcasses) non lancée. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : seconde fusion de main (PR 324)
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`22439ac`, barrières) · seul conflit : `log.md`, les deux côtés gardés
+
+- **Tests** (rendu logiciel, après la fusion). Web : `node --check` OK ; High ordinateur et téléphone sans erreur de page ; Low identique au pixel près à `main` sur trois vues à caméra fixe, sol masqué. Godot, High, Compatibility : arène chargée sans erreur de script.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : troisième fusion de main (PR 326)
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d8cf`, cadence web sur téléphone) · seul conflit possible : `log.md`, les deux côtés gardés
+
+- **Tests** (rendu logiciel). `node --check` OK ; captures web High ordinateur et xHigh téléphone (`?mob=1`) sans erreur de page. Godot non concerné par cette fusion.
 
 ## 30 décembre 2026 — Marmotte (ra) : coque étanche, chaîne hybride, habitacle et vue cockpit
 
