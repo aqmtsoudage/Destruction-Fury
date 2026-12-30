@@ -8256,3 +8256,14 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `64871684` · Web et Godot 
 - **Sorties** : paquets web, `.glb`, métadonnées et cockpit de `mk`. Standard 36 374, xHigh 164 622 triangles, 55 objets, 24 matières. Guide à jour.
 - **Contrôles sur `64871684`.** Vitres sondées par tirs (nappe de porte disparue ; restent des liserés de montants, comme à la base). Vues roue et cockpit regardées.
 - **Non vérifié à ce commit.** Bancs chiffrés sur les nouveaux paquets (relancés).
+
+## 30 décembre 2026 — Titan (mk) · Corrections après relecture des images
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `de1b9d41` · Web et Godot · suite des entrées précédentes
+
+- **Avant.** Relecture indépendante : heure de l'écran central en miroir ; deux cadrans à aiguilles alors que le vrai véhicule n'a qu'un compteur et un écran ; pare-soleil détachés du ciel ; tourelles d'amortisseur sans pied ; compartiment moteur entièrement couleur caisse ; câble de batterie rouge ; passage de roue arrière peint au pied de la banquette ; bandeau noir des vitres resté sur la caisse portes parties. Contrôle chiffré : les caches noirs de l'entrée précédente se confondaient avec les passages de roue d'origine.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_ceinture` (bandeau rendu aux portes) ; `mk_planche` (compteur à gauche, écran à droite avec compte-tours en barres, écran central à carte, couches séparées) ; `mk_plafond` (pare-soleil et console collés) ; `mk_coque` (tôles peintes des arches reculées derrière le noir d'origine, cache réduit au bas, tourelles sombres avec pied, caches du radiateur, des ailes et de l'auvent, garniture au pied de la banquette, tapis jusqu'aux bords) ; `mk_moteur` (câble noir, passe-fil) ; fiche, `porte`/`trim` et `dark` fondus.
+- **Sorties** : paquets web, `.glb` et cockpit de `mk`. Standard 36 774, xHigh 165 638 triangles, 55 objets, 24 matières. Guide à jour.
+- **Contrôles sur `de1b9d41`.** `check_new.py` : surfaces confondues revenues à la valeur de départ (0,3381 et 0,3014 m²), 0 pièce retournée ; `WHEELCLASH` 0.
+- **Non corrigé.** Élargisseurs d'aile plats (carrosserie d'origine, hors périmètre) ; dossier de banquette peu modelé ; boîtier de feu arrière qui reste après choc.
+- **Non vérifié à ce commit.** Bancs chiffrés et images sur les nouveaux paquets (en cours).
