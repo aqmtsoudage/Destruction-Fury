@@ -9490,3 +9490,12 @@ Agent : Claude Code. Branche `claude/focused-hamilton-36wqir`, main fusionné à
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc u4** — `aomax` à 0,30 pour `('coque','paint')` et `('vantail','paint')`. Aucun triangle en plus (51 878 / 165 731), WHEELCLASH 0.
 - **Effet.** Aplats propres dans le chargement. Paquets et `.glb` de `u4` réexportés.
 - **Mesures jointes au guide** : temps d'image à huit `u4` xHigh +3,5 % (rendu logiciel), chargement 42,2 → 44,3 s, mémoire 255 → 274 Mo ; bancs rejoués sur l'arbre fusionné, tous à OK ; `lots_web` : 2 écarts sur une prise sur sept.
+
+## 30 décembre 2026 — Le Chantier (u4) · Corrections après relecture indépendante
+
+- **Agent** Claude Code, **branche** `claude/sleepy-ramanujan-2tq2ym`, **base** dernier commit de la branche. Web et Godot.
+- **Avant.** Deux joues de tablier dépassaient de la planche en vue cockpit ; plancher de charge en tôle peinte, pavillon sans nervures ; autoradio sous les aérateurs ; bout de planche nu ; tablette profonde au-dessus du pare-brise ; volant à trois branches ; six bouts de durites ou de câbles dans le vide.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc u4** — `u4_coque` (joues arrêtées à 1,258), `u4_charge` (plancher en contreplaqué, quatre nervures), `u4_planche` (autoradio entre les aérateurs, aérateur rond ; instruction morte retirée), `u4_portes` (tablette remplacée par un bandeau), `u4_volant` (quatre branches), `u4_moteur` (bouts raccordés, traverse de berceau).
+- **Exports** (`u4` seul) : paquets, `.glb`, `hab_u4.glb`, entrée de `vehicles_meta.gd`, fiches du menu (`docs/fiches`, `assets/ui/fiches`). Standard 51 992 triangles (tolérance : 1 992 sur 2 000), xHigh 165 960, 55 objets, 25 matières, cockpit 9 568.
+- **Tests** : WHEELCLASH 0 ; premier impact vu de dehors différent de la base sur 128 rayons sur 257 152. **Non vérifié à ce commit** : étanchéité et autres bancs, relancés sur ces exports et encore en cours.
+
