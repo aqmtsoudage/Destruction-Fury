@@ -330,7 +330,7 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `u1` | Long joint plat sur une façade galbée coupé en tronçons : d'un seul tenant, sa corde rejoint la surface et les deux faces se confondent | joint de boîte à gants, baguette sur planche |
 | `u1` | Pied de rétroviseur posé 2 mm hors de la tôle (`u1_pose`) : confondu avec elle, il se voyait de l'habitacle (banc en xHigh seulement) | pied à bout plat |
 | `u1` | Joint de vitre, anneaux et cache triangulaire de porte dans le groupe `porte`, et bord de la découpe de vitre en tôle (matière peinte) : porte arrachée, rien ne reste en l'air (`lat` n'emporte que la tôle) | portes découpées par `lat` |
-| `u1` | Coupelle et bossage de tôle sur les combinés arrière : le ressort dessiné par `car_damage`/`cornGeo` monte 3 cm au-dessus de la voûte et déborde de la paroi | chargement ou coffre ouvert au-dessus des roues |
+| `u1` | Coupelle et bossage de tôle sur les combinés arrière : le ressort dessiné par `car_damage`/`cornGeo` monte 3 cm au-dessus de la voûte et déborde de la paroi. La mesure de voûte (`archTop`, `_arch_top`) compte depuis les tôles fixes peintes, à son seul point de mesure : contrôler le ressort roue partie | chargement ou coffre ouvert au-dessus des roues |
 | `u1` | Devant le dos peint du pourtour de pare-brise : ciel en haut, garnitures de montants, copie noire de la tôle au pied, rangée dans le statique (le jeu masque au poste les petits statiques de la coque) ; insonorisant sous la planche | vue cockpit |
 | `u1` | Joint de porte reculé sur le montant là où son contour tombe sur le pare-brise (`u1_jamb`, clé `ym`) : sinon il barre la vitre et épaissit le montant au poste | pare-brise enveloppant |
 | `u1` | Contour du capot mené jusque devant la face : une coupe tangente à la tôle laisse une lèvre déchiquetée capot arraché | face avant plongeante |
@@ -389,6 +389,18 @@ Venues de l'Effe-560 (`tw`), camion à capot et cabine courte :
 - **Facettes enfouies** (`tw_enfouies`) : n'enlever une facette que si ses coins et le milieu de ses bords sont couverts comme son centre. Avec le centre seul, un cerclage posé sur un panneau garde des dents.
 - **Garniture vue de dos** : porte arrachée, on voit l'envers de la garniture de montant. Sans seconde face, elle disparaît et la poignée flotte.
 - **Plaques en série** (faisceau de radiateur) : au moins 25 mm devant le fond, sinon le choc les fait passer au travers.
+
+Venues de l'Éclaireur (`tg`), SUV à sept places :
+
+- **Pieds de rétroviseur dans l'habitacle** (`tgi_caches`) : ils entraient de 4 à 10 cm (0,47 ‰ au banc). Pousser les sommets vers la peau ne suffit pas dans les baies de vitre : couper le pied au plan de la porte (`bisect_plane`).
+- **Habillage sous la tôle finie** (`tgi_caches`) : sièges, planche, garnitures et doublure du hayon qui passent devant la carrosserie sont rentrés par BVH, au minimum du voisinage.
+- **Lampes réunies par bloc** (`tgi_feux`) : un objet par groupe de lampes ; deux objets gagnés quand le moteur et la coque font dépasser 55.
+- **Commodo derrière la jante** : à 82 mm sous le moyeu, sinon le gant le traverse roues droites (`mains_web.js`, contact « levier »).
+- **Après `habitacle_ck.py`, réimporter** (`godot --headless --import`) : sinon `mains.gd` mesure l'ancien `hab_<id>.glb` et signale un écart avec le web.
+- **Face intérieure des joints** (`tgi_envers`) : copie retournée 2 mm derrière, débordant de 5 mm, pour qu'un regard en biais ne passe pas entre les deux. Débord gardé seulement là où une face le recouvre (`couvert`), sinon la silhouette grossit.
+- **Dos de la garniture noire en Godot** (`tgi_envers_vus`) : Godot ne dessine de dos que la peinture et les vitres ; des rayons tirés des places désignent les faces à doubler. Écarter de l'arbre le sol et `body_ref`, non exportés, qui masquent ces faces.
+- **Puits du combiné** (`tgi_planche`) : planche et bandeau reculés derrière la dalle côté conducteur, sinon ils cachent les instruments en vue cockpit.
+- **Coût d'une coque en Standard** : `tient` et `intv` font passer peinture et garniture noire en double face (`docs/index.html`, code commun) ; à mesurer avant et après, machine au repos.
 
 ## 10. Contrôles
 
