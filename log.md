@@ -8186,3 +8186,15 @@ Avant : poste de conduite commun de la famille en vue cockpit.
 - Paquets `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `xq/rr.glb`, `vehicles_meta.gd` (seule l'entrée `rr` change).
 Tests : `pilote_web.js`, `mains_web.js`, `miroirs_web.js`, `mains.gd` (écart web 0,28 mm), `miroirs.gd`, `cockpit_fit.gd` (pare-brise 0,3 %), `cockpit_match.gd 1 rr` : OK. `etancheite_web.js` graine 4242, 40 000 rayons : q1 et q3 à 0,00 ‰ (gros q3 : 0,05 ‰ dedans).
 Non fait : autres graines à 160 000 rayons, enfoncement, autres bancs, poids et temps d'image, images.
+
+## 29 décembre 2026 — Duchesse (rr) · Retouches après les bancs
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 64f95257. Portée : web et Godot, véhicule `rr` seul.
+`tools/blender/blend_cars.py`, avant → après :
+- `rr_sieges` : la tablette cache-bagages ne tenait à rien ; posée de flanc à flanc. Socle de banquette abaissé (il se confondait avec le plancher).
+- `rr_divers` : tige du rétroviseur reliée au pavillon, coque du rétroviseur à section médiane (VIDE : 2 et 4 morceaux → 0).
+- `rr_portes` : la garniture suit la tôle réelle (rayon sur la caisse) ; `rr_doublure` : doublure de porte reculée vers la tôle, elle passait devant la garniture.
+- `rr_planche` : cadrans décollés de la dalle ; `rr_moteur` : boîtier décalé d'un cylindre confondu.
+- `portg` redevient fixe sur la porte (intérieur, il était repoussé sous la tôle et ouvrait un jour en haut des vitres).
+- Paquets web et glb de `rr` réexportés.
+Tests : `enfoncement_web.js` et `enfoncement.tscn`, `crush_box.gd`, `roof_crush.gd`, `echappement.gd`, `lots.tscn`, `chassis_web.js`, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, VIDE Standard et xHigh : OK (avant ces dernières retouches, sauf VIDE, rejoué après celles du rétroviseur). Moteur sous le capot : 9,6 cm de garde. Surfaces confondues restantes : liseré de calandre et jonc arrière (déjà sur `main`), dessous de banquette (caché).
+Non fait : étanchéité complète (trois graines, q1 et q3) en cours ; bancs à rejouer sur le paquet final ; poids et temps d'image ; fiches du menu ; images finales.
