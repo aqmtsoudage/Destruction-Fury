@@ -40,6 +40,7 @@ Vue cockpit : `hab_gt.glb`, 12 821 triangles, 249 Ko sur le Web ; chargée seule
 - Les ressorts dessinés par le jeu rentrent jusqu'à |y| 0,523 : tourelles avant élargies (x 1,23 à 1,46) et paroi arrière du coffre ramenée à 0,51, sinon on les voit capot ou coffre parti.
 - L'aileron suit le couvercle grâce à quatre platines boulonnées sous la peau (`gt_doublures`) : sans elles, la règle d'accroche du jeu le laisse en l'air.
 - Clé `FLUSH` (deux jeux) : sans elle les ouvrants découpés sont posés 12 mm au-dessus de la caisse et recouvrent la poignée de porte.
+- Clé `fichefix=gt_rentrer` (lue par `tools/blender/fiches.py`) : l'étape qui rentre l'habitacle sous la tôle n'agit qu'à l'export ; sans elle les fiches du menu montrent des pointes noires aux feux et aux montants. `EXPORT=1` ne convient pas (les roues disparaissent).
 - La boîte rigide du moteur est calculée par aire : garder le dessus du cache sous 0,75 m, sinon la tôle avant la touche (`enfoncement.tscn`).
 - `gt_rentrer`, `gt_alleger` : rien ne dépasse de la tôle ; allègement de l'extérieur à moins de 2 mm.
 - Fiche : `interieur`, `hidfix`, `intv`, `glassx`, `lid`, `lat`, `capot`, `hcr`, `hcb`, `tab`, `fixe`, `tient`, `aonu`, `hidao`, `aopart`, `aok`, `aolis`, `checkw_extra`, `fusmat`.

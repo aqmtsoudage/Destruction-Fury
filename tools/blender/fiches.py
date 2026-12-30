@@ -51,7 +51,7 @@ def pack():
 def rendre(vid,B):
     import bpy
     from mathutils import Vector
-    B['WHICH'][:]=[vid];S=B['SPEC'](vid);sc,cam,_,_=B['build'](S)
+    B['WHICH'][:]=[vid];S=B['SPEC'](vid);sc,cam,_,_=B['build'](S);S.get('fichefix',lambda S:None)(S)      # fichefix : retouche de fiche propre au véhicule (hidfix n'agit qu'à l'export)
     sc.render.film_transparent=True;sc.render.image_settings.color_mode='RGBA';sc.cycles.use_denoising=True
     sc.cycles.samples=int(os.environ.get('SPP','20'));sc.render.threads_mode='FIXED';sc.render.threads=int(os.environ.get('THREADS','4'))
     sc.render.use_persistent_data=True;sc.view_settings.exposure=-.3;sc.cycles.use_adaptive_sampling=True;sc.cycles.adaptive_threshold=.05

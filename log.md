@@ -8215,3 +8215,11 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Cause.** Plaque de carbone vernie : le soleil, non arrêté par le toit (habitacle sans ombres dans le web), s'y reflétait.
 - **Fichiers.** `tools/blender/blend_cars.py`, `gt_mats` : `gt_carb` sans vernis, métal 0,35, rugosité 0,8. Paquets et .glb de `gt` et `hab_gt`.
 - **Tests.** `WHEELCLASH` 0 ; Standard 51 947 triangles, xHigh 154 372, 55 objets, 24 matières. Bancs de géométrie à rejouer après ce commit.
+
+## 30 décembre 2026 — Dragon (gt) · Fiches du menu : habitacle rentré sous la tôle
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Avant.** Les fiches recalculées montraient des pointes noires aux feux arrière, au pied des montants et aux ailes : `fiches.py` construit sans `EXPORT`, donc sans `gt_rentrer` (appelé par `hidfix`).
+- **Fichiers.** `tools/blender/fiches.py`, `rendre` : appelle la clé facultative `fichefix` du véhicule (sans effet sur les autres). `tools/blender/blend_cars.py`, fiche `gt` : `fichefix=gt_rentrer`. `guides/gt.md` et `vehicule-de-reference.md` : la clé.
+- **Essai écarté.** `EXPORT=1` pendant les fiches : plus de pointes mais plus de roues.
+- **Tests.** Export du jeu inchangé (clé non lue à l'export). Fiches en cours de rendu, committées ensuite.

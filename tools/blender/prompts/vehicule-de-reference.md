@@ -338,6 +338,7 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 | `gt` | Platines sous la peau dans `spoiler` : sans elles la règle d'accroche laisse l'aileron en l'air, coffre parti | aileron sur une malle découpée |
 | `gt` | Clé `FLUSH` dans les deux jeux : sans elle la tôle découpée est posée 12 mm au-dessus de la caisse et recouvre les détails peu saillants | poignée affleurante sur un ouvrant |
 | `gt` | Le pommeau doit tenir dans le cône que la vue cockpit déplace (36 mm de rayon au centre, 29 mm au-delà), sinon la main touche ses sommets restés fixes (`mains_web.js`) | pommeau épais |
+| `gt` | Clé `fichefix` (`fiches.py`) : retouche appliquée aux fiches du menu, là où `hidfix` n'agit qu'à l'export ; y brancher l'étape qui rentre les pièces intérieures sous la tôle | habitacle ou coque à rentrer sous la peau |
 
 ### Contrôles nouveaux
 
