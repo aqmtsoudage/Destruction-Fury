@@ -5,16 +5,21 @@ extends Node3D
 ## touffes dans son sens de marche, jusqu'au match suivant (reset).
 ## Le champ est découpé en carrés de CHUNK m, chacun en deux MultiMesh : plants complets de près, silhouette
 ## simple (10 triangles) au loin ; les ombres viennent d'un seul volume invisible (_shadow_mesh), pas des plants.
+## Dès Standard (High sur téléphone) et hors textures « Simples », le plant proche porte une image
+## (tools/gen_mais_feuille.py) jusqu'à quelques mètres de la caméra, puis redevient plein (troisième MultiMesh).
 ## S'y ajoutent les roseaux de la mare (couchables aussi) et les tiges cassées (décor seul).
 ## Même construction que CORNF dans docs/index.html.
 
 const CELL := 2.0           # taille des cases de la grille de recherche (m)
 const CHUNK := 20.0
 const HEIGHT := 2.35        # hauteur d'un plant, panicule comprise (m)
+const NU := Vector2(0.875, 0.125)     # coin plein de mais_feuille.webp : la tige (v compté du bas)
 
 var arena: Arena
 var _near: Array[MultiMesh] = []
 var _far: Array[MultiMesh] = []
+var _plain: Array[MultiMesh] = []     # plants proches pleins au-delà de la découpe (null sans image, et pour les roseaux)
+var _eclaires: Array[ShaderMaterial] = []     # matériaux à contre-jour : _process leur donne le soleil
 var _pos: PackedVector3Array = PackedVector3Array()
 var _yaw: PackedFloat32Array = PackedFloat32Array()
 var _sc: PackedFloat32Array = PackedFloat32Array()
@@ -66,6 +71,10 @@ func _ready() -> void:
 	_at.resize(_pos.size())
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/corn.gdshader")
+	# Feuilles en image : dès Standard sur ordinateur, dès High sur téléphone, textures 1K au moins.
+	var fl := lv > 0 and (not Quality._phone() or lv >= 2) and Quality.value("tx") > 0
+	# Rayon (m) de la découpe autour de la caméra : au-delà, le plant plein, que la carte graphique rejette sans le calculer.
+	var rc: float = ([0.0, 0.0, 9.0, 11.0] if Quality._phone() else [0.0, 10.0, 12.0, 14.0])[lv] if fl else 0.0
 	# Au-delà de Low et hors téléphones : la touffe lointaine porte l'image des mêmes plants (tools/gen_mais_carte.py).
 	var carte := lv > 0 and not Quality._phone()
 	var mat_loin := mat
@@ -73,28 +82,49 @@ func _ready() -> void:
 		mat_loin = ShaderMaterial.new()
 		mat_loin.shader = preload("res://shaders/mais_carte.gdshader")
 		mat_loin.set_shader_parameter("image", preload("res://assets/textures/mais_carte.webp"))
-	var mesh := [_plant_mesh(rng, lv), _card_mesh() if carte else _far_mesh()]
+	var mat_pres := mat
+	var mat_plein: ShaderMaterial = null
+	if fl:
+		mat_pres = ShaderMaterial.new()
+		mat_pres.shader = preload("res://shaders/corn_feuille.gdshader")
+		mat_pres.set_shader_parameter("image", _image("mais_feuille"))
+		mat_pres.set_shader_parameter("rayon_max", rc)
+		mat_plein = _mat_jour(rc)
+		if not carte:
+			mat_loin = _mat_jour(0.0)
+		_eclaires = [mat_pres, mat_plein, mat_loin]
+	var pm := _plant_mesh(rng, lv, fl)
+	var mesh := [pm[0], _card_mesh() if carte else _far_mesh()]
 	var reach: float = [24.0, 32.0, 42.0, 58.0][lv]
+	var demi := CHUNK * sqrt(0.5)
 	for ck: Vector2i in chunks:
 		var ids: PackedInt32Array = chunks[ck]
 		var cen := Vector3((ck.x + 0.5) * CHUNK, 0.0, (ck.y + 0.5) * CHUNK)
-		var near := _chunk(ids, cen, mesh[0], mat, CHUNK)
+		var near := _chunk(ids, cen, mesh[0], mat_pres, CHUNK)
 		var far := _chunk(ids, cen, mesh[1], mat_loin, CHUNK)
-		near.visibility_range_end = reach
+		near.visibility_range_end = minf(reach, rc * 1.12 + demi + 1.0) if fl else reach
 		far.visibility_range_begin = reach
 		for k in ids.size():
 			_at[ids[k]] = _near.size() * 4096 + k
+		var plein: MultiMesh = null
+		if fl:
+			var p := _chunk(ids, cen, pm[1], mat_plein, CHUNK)
+			p.visibility_range_begin = maxf(rc * 0.9 - demi - 1.0, 0.0)
+			p.visibility_range_end = reach
+			plein = p.multimesh
+		_plain.append(plein)
 		_near.append(near.multimesh)
 		_far.append(far.multimesh)
 		_cen.append(cen)
 	# Roseaux : un seul lot, sans version lointaine.
-	var rc := Vector3(MaisData.POND[0], 0.0, MaisData.POND[1])
-	var rm := _chunk(reeds, rc, _reed_mesh(rng, lv), mat, 10.0)
+	var rc2 := Vector3(MaisData.POND[0], 0.0, MaisData.POND[1])
+	var rm := _chunk(reeds, rc2, _reed_mesh(rng, lv), mat, 10.0)
 	for k in reeds.size():
 		_at[reeds[k]] = _near.size() * 4096 + k
 	_near.append(rm.multimesh)
 	_far.append(rm.multimesh)
-	_cen.append(rc)
+	_plain.append(null)
+	_cen.append(rc2)
 	_build_stalks(rng, lv)
 	var sh := MeshInstance3D.new()
 	sh.name = "Ombre des rangs"
@@ -103,6 +133,40 @@ func _ready() -> void:
 	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(sh)
 	reset()
+
+
+## Plant sans image, à contre-jour comme une feuille d'épaisseur moyenne, caché à moins de mini m de la caméra.
+func _mat_jour(mini: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/corn.gdshader")
+	m.set_shader_parameter("rayon_min", mini)
+	m.set_shader_parameter("contre", 0.7)
+	return m
+
+
+## Image avec ses niveaux de détail (l'import par défaut n'en fabrique pas).
+static func _image(n: String) -> ImageTexture:
+	var im := (load("res://assets/textures/" + n + ".webp") as Texture2D).get_image()
+	if im.is_compressed():
+		im.decompress()
+	if not im.has_mipmaps():
+		im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
+
+
+## Le soleil (direction, couleur et force du moment, nul la nuit) pour le contre-jour des feuilles.
+func _process(_dt: float) -> void:
+	if _eclaires.is_empty():
+		return
+	var m := arena.get_parent()
+	var w: Variant = m.get("weather") if m else null
+	if not (w is Weather):
+		return
+	var s := (w as Weather).sun
+	var c := s.light_color.srgb_to_linear() * (0.0 if Weather.night else s.light_energy)
+	for mat: ShaderMaterial in _eclaires:
+		mat.set_shader_parameter("soleil_dir", s.global_basis.z.normalized())
+		mat.set_shader_parameter("soleil_c", Vector3(c.r * 0.43, c.g * 0.47, c.b * 0.13))
 
 
 ## Un lot de plants autour de cen (côté size).
@@ -271,7 +335,9 @@ func _put(i: int, b: Basis, up: float, lay: float) -> void:
 	var p := _pos[i]
 	var t := Transform3D(b, p - _cen[c] + Vector3(0.0, up, 0.0))
 	var cd := Color(lay, fmod(i * 0.618, 1.0), _dry[i], 0.0)
-	for mm: MultiMesh in [_near[c], _far[c]]:
+	for mm: MultiMesh in [_near[c], _far[c], _plain[c]]:
+		if mm == null:
+			continue
 		mm.set_instance_transform(k, t)
 		mm.set_instance_custom_data(k, cd)
 
@@ -352,10 +418,17 @@ static func _shade(c: Color, y: float) -> Color:
 	return Color(l.r * k, l.g * k, l.b * k)
 
 
-## Une touffe : 1 plant en Low et Standard, 2 en High et xHigh ; tige, feuilles arquées, épi et panicule.
-static func _plant_mesh(rng: RandomNumberGenerator, lv: int) -> ArrayMesh:
+## Une touffe : 1 plant en Low et Standard, 2 en High et xHigh ; tige, feuilles arquées, épi et panicule. Rend
+## [plant proche, plant plein] : avec fl, le premier est élargi et porte les UV de mais_feuille.webp, le second (mêmes
+## tirages, mêmes triangles, aux largeurs d'avant) sert au-delà de la découpe ; sans fl, le second est nul.
+static func _plant_mesh(rng: RandomNumberGenerator, lv: int, fl: bool) -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pl: SurfaceTool = null
+	if fl:
+		pl = SurfaceTool.new()
+		pl.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nu: Array = [NU, NU, NU, NU] if fl else []
 	var np: int = [1, 1, 2, 2][lv]
 	var nl: int = [6, 7, 6, 8][lv]
 	for q in np:
@@ -364,29 +437,78 @@ static func _plant_mesh(rng: RandomNumberGenerator, lv: int) -> ArrayMesh:
 		var a0 := rng.randf() * TAU
 		for a: float in ([a0] if lv < 2 else [a0, a0 + PI * 0.5]):
 			var w := Vector3(cos(a), 0.0, sin(a)) * 0.03
-			_quad(st, o - w, o + w, o + w * 0.6 + Vector3(0.0, h, 0.0), o - w * 0.6 + Vector3(0.0, h, 0.0), STEM, STEM, w)
+			var top := Vector3(0.0, h, 0.0)
+			_quad(st, o - w, o + w, o + w * 0.6 + top, o - w * 0.6 + top, STEM, STEM, w, nu)
+			if fl:
+				_quad(pl, o - w, o + w, o + w * 0.6 + top, o - w * 0.6 + top, STEM, STEM, w)
 		for k in nl:
 			var f := float(k) / (nl - 1)
 			var y := lerpf(0.35, h - 0.25, f)
 			var a := a0 + k * PI + rng.randf_range(-0.6, 0.6)
 			var dir := Vector3(cos(a), 0.0, sin(a))
-			var side := Vector3(-dir.z, 0.0, dir.x) * (0.062 if lv > 0 else 0.085)
+			var across := Vector3(-dir.z, 0.0, dir.x)
+			var side := across * (0.062 if lv > 0 else 0.085) * (1.35 if fl else 1.0)
 			var ln := lerpf(0.72, 0.5, absf(f - 0.45) * 2.0)
 			var p0 := o + Vector3(0.0, y, 0.0)
 			var p1 := p0 + dir * ln * 0.5 + Vector3(0.0, 0.24, 0.0)
 			var p2 := p0 + dir * ln + Vector3(0.0, -0.02 - 0.2 * (1.0 - f), 0.0)
-			var tip := LEAF.lerp(TIP, 0.45 + 0.55 * (1.0 - f))
-			_quad(st, p0 - side * 0.5, p0 + side * 0.5, p1 + side, p1 - side, LEAF, LEAF.lerp(tip, 0.4), dir)
-			_tri(st, p1 - side, p1 + side, p2, LEAF.lerp(tip, 0.4), LEAF.lerp(tip, 0.4), tip, dir)
+			var tip := LEAF.lerp(TIP, (0.45 + 0.55 * (1.0 - f)) * (0.6 if fl else 1.0))
+			var uq: Array = []
+			var ut: Array = []
+			var nq: Array = []
+			var nt: Array = []
+			if fl:
+				# Une des trois feuilles de l'image, retournée une fois sur deux ; normales cambrées : l'angle se casse.
+				var col := float((k + q) % 3)
+				var sg := -1.0 if k % 2 == 1 else 1.0
+				var uv := func(x: float, v: float) -> Vector2: return Vector2((col + 0.5 + sg * x * 0.49) / 4.0, v)
+				var nm := func(fw: float, up: float, sd: float) -> Vector3: return (dir * fw + Vector3.UP * up + across * sd).normalized()
+				uq = [uv.call(-0.5, 0.0), uv.call(0.5, 0.0), uv.call(1.0, 0.46), uv.call(-1.0, 0.46)]
+				ut = [uv.call(-1.0, 0.46), uv.call(1.0, 0.46), uv.call(0.0, 1.0)]
+				nq = [nm.call(0.15, 1.0, -0.35), nm.call(0.15, 1.0, 0.35), nm.call(0.6, 0.8, 0.5), nm.call(0.6, 0.8, -0.5)]
+				nt = [nq[3], nq[2], nm.call(1.0, 0.35, 0.0)]
+			_quad(st, p0 - side * 0.5, p0 + side * 0.5, p1 + side, p1 - side, LEAF, LEAF.lerp(tip, 0.4), dir, uq, nq)
+			_tri(st, p1 - side, p1 + side, p2, LEAF.lerp(tip, 0.4), LEAF.lerp(tip, 0.4), tip, dir, ut, nt)
+			if fl:
+				var v := side / 1.35
+				var t0 := LEAF.lerp(TIP, 0.45 + 0.55 * (1.0 - f))
+				var m0 := LEAF.lerp(t0, 0.4)
+				_quad(pl, p0 - v * 0.5, p0 + v * 0.5, p1 + v, p1 - v, LEAF, m0, dir, [], nq)
+				_tri(pl, p1 - v, p1 + v, p2, m0, m0, t0, dir, [], nt)
+		# Épi : un quadrilatère ; en image, élargi et allongé, découpé sous ses spathes.
 		var cb := o + Vector3(cos(a0) * 0.07, 1.0, sin(a0) * 0.07)
 		var cw := Vector3(-sin(a0), 0.0, cos(a0)) * 0.045
-		_quad(st, cb - cw, cb + cw, cb + cw + Vector3(0.0, 0.27, 0.0), cb - cw + Vector3(0.0, 0.27, 0.0), COB, COB, Vector3(cos(a0), 0.0, sin(a0)))
+		var cd := Vector3(cos(a0), 0.0, sin(a0))
+		var haut := Vector3(0.0, 0.27, 0.0)
+		if fl:
+			var e := cw * 1.6
+			var b := cb - Vector3(0.0, 0.02, 0.0)
+			var t := cb + Vector3(0.0, 0.34, 0.0)
+			var vert := COB.lerp(LEAF, 0.72)          # spathes vert paille
+			_quad(st, b - e, b + e, t + e, t - e, vert, vert, cd, [Vector2(0.754, 0.64), Vector2(0.996, 0.64), Vector2(0.996, 0.996), Vector2(0.754, 0.996)])
+			_quad(pl, cb - cw, cb + cw, cb + cw + haut, cb - cw + haut, COB, COB, cd)
+		else:
+			_quad(st, cb - cw, cb + cw, cb + cw + haut, cb - cw + haut, COB, COB, cd)
+		# Panicule : deux triangles par branche ; en image, épaissis et découpés en épillets.
 		for a: float in ([a0 + 0.8] if lv == 0 else [a0 + 0.8, a0 + 2.4]):
 			var w := Vector3(cos(a), 0.0, sin(a)) * 0.13
 			var t0 := o + Vector3(0.0, h - 0.06, 0.0)
-			_tri(st, t0, t0 + w + Vector3(0.0, 0.36, 0.0), t0 + w * 0.2 + Vector3(0.0, 0.2, 0.0), TASSEL, TASSEL, TASSEL, w)
-			_tri(st, t0, t0 - w * 0.2 + Vector3(0.0, 0.2, 0.0), t0 - w + Vector3(0.0, 0.32, 0.0), TASSEL, TASSEL, TASSEL, -w)
-	return st.commit()
+			var p := t0 + w + Vector3(0.0, 0.36, 0.0)
+			var r := t0 - w + Vector3(0.0, 0.32, 0.0)
+			var i1 := t0 + w * 0.2 + Vector3(0.0, 0.2, 0.0)
+			var i2 := t0 - w * 0.2 + Vector3(0.0, 0.2, 0.0)
+			if fl:
+				var ua := Vector2(0.875, 0.27)
+				var ub := Vector2(0.9875, 0.62)
+				var uc := Vector2(0.77, 0.55)
+				_tri(st, t0, p, t0 - w * 0.12 + Vector3(0.0, 0.27, 0.0), TASSEL, TASSEL, TASSEL, w, [ua, ub, uc])
+				_tri(st, t0, t0 + w * 0.12 + Vector3(0.0, 0.25, 0.0), r, TASSEL, TASSEL, TASSEL, -w, [ua, uc, ub])
+				_tri(pl, t0, p, i1, TASSEL, TASSEL, TASSEL, w)
+				_tri(pl, t0, i2, r, TASSEL, TASSEL, TASSEL, -w)
+			else:
+				_tri(st, t0, p, i1, TASSEL, TASSEL, TASSEL, w)
+				_tri(st, t0, i2, r, TASSEL, TASSEL, TASSEL, -w)
+	return [st.commit(), pl.commit() if fl else null]
 
 
 ## Silhouette d'une touffe au loin : deux plans croisés, sommet en trois pointes.
@@ -458,15 +580,22 @@ func _shadow_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-## Faces avec une normale à moitié tournée vers le ciel : le champ prend le soleil rasant comme une masse.
-static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color, out: Vector3) -> void:
+## Faces avec une normale à moitié tournée vers le ciel : le champ prend le soleil rasant comme une masse. uv (v compté du
+## bas de l'image) et nv (normale de chaque sommet) sont facultatifs.
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color, out: Vector3,
+		uv: Array = [], nv: Array = []) -> void:
 	var n := (Vector3.UP * 0.7 + Vector3(out.x, 0.0, out.z).normalized() * 0.7).normalized()
+	var k := 0
 	for e: Array in [[a, ca], [b, cb], [c, cc]]:
 		st.set_color(_shade(e[1], (e[0] as Vector3).y))
-		st.set_normal(n)
+		st.set_normal(n if nv.is_empty() else nv[k])
+		if not uv.is_empty():
+			st.set_uv(Vector2((uv[k] as Vector2).x, 1.0 - (uv[k] as Vector2).y))
 		st.add_vertex(e[0])
+		k += 1
 
 
-static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, c0: Color, c1: Color, out: Vector3) -> void:
-	_tri(st, a, b, c, c0, c0, c1, out)
-	_tri(st, a, c, d, c0, c1, c1, out)
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, c0: Color, c1: Color, out: Vector3,
+		uv: Array = [], nv: Array = []) -> void:
+	_tri(st, a, b, c, c0, c0, c1, out, [] if uv.is_empty() else [uv[0], uv[1], uv[2]], [] if nv.is_empty() else [nv[0], nv[1], nv[2]])
+	_tri(st, a, c, d, c0, c1, c1, out, [] if uv.is_empty() else [uv[0], uv[2], uv[3]], [] if nv.is_empty() else [nv[0], nv[2], nv[3]])

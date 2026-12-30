@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Champ de maïs : image des feuilles des plants proches.
+"""Champ de maïs : image des feuilles, de l'épi et de la panicule des plants proches.
 
 Rôle : sans image, une feuille est un aplat à cinq coins. Celle-ci donne le contour courbe et ondulé, la nervure
     centrale, les nervures parallèles, les bords et la pointe secs, les trous et déchirures (découpe), et ce que la
     feuille laisse passer de lumière à contre-jour. Aucune photo : tout est calculé, refait à l'identique.
 Usage : python3 -B tools/gen_mais_feuille.py
-Sortie : docs/tex/mais_feuille.webp, 512 × 512, RVBA sans perte. Données, pas des couleurs : jamais de conversion sRGB.
+Sorties : docs/tex/mais_feuille.webp et assets/textures/mais_feuille.webp, 512 × 512, RVBA sans perte. Données, pas des
+    couleurs : jamais de conversion sRGB.
     Rouge : clarté (0,5 = couleur du sommet) ; vert : part sèche ; bleu : lumière traversante ; alpha : découpe.
-    Trois feuilles en colonnes de 128 points (base en bas), quatrième colonne pleine et neutre (tige, épi, panicule).
+    Trois feuilles en colonnes de 128 points (base en bas). Quatrième colonne, de bas en haut (v de l'image) :
+    carré plein et neutre (tige), panicule (v .27 à .62, triangle A(.5,0) B(.95,1) C(.08,.8)), épi sous ses
+    spathes avec ses soies (v .64 à 1). Mêmes cotes que les UV de CORNF.
     Dans une colonne, la largeur va de -1 à 1 : le contour tient dans la forme de la feuille de CORNF
     (docs/index.html), qui s'élargit de 0,5 à la base à 1 au coude (v = V1) puis finit en pointe.
 Dépendances : numpy, Pillow.
@@ -153,11 +156,94 @@ def colonne(seed):
     return np.dstack([etale(rvb, aa > .02), aa])
 
 
+def grille(h):
+    """x de -1 à 1 et t de 0 (bas) à 1 (haut), suréchantillonnés, pour une case de h points de haut."""
+    nx, ny = W * SS, h * SS
+    x = np.broadcast_to((np.arange(nx) + .5) / nx * 2 - 1, (ny, nx))
+    t = np.broadcast_to((1 - (np.arange(ny) + .5) / ny)[:, None], (ny, nx))
+    return x, t
+
+
+def fini(clarte, sec, passe, a, h):
+    """Réduction d'une case, clarté moyenne ramenée à 1 (la teinte reste celle du sommet), couleur étalée."""
+    bloc = lambda m: m.reshape(h, SS, W, SS).mean((1, 3))
+    aa = bloc(a.astype(np.float32))
+    rvb = np.dstack([bloc(c * a) / np.maximum(aa, 1e-6) for c in (clarte, sec, passe)])
+    rvb[..., 0] /= rvb[..., 0][aa > .5].mean()
+    rvb[..., 0] /= 2
+    return np.dstack([etale(rvb, aa > .02), aa])
+
+
+def epi(seed, h):
+    """Épi : spathes nervurées qui se recouvrent, pointe sèche, soies au sommet."""
+    rng = np.random.default_rng(seed)
+    x, t = grille(h)
+    w = np.interp(t, [0, .06, .2, .42, .6, .74, .86], [.34, .62, .84, .86, .66, .34, .04])
+    w = w * (1 + .05 * np.sin(t * 31 + x))
+    a = (np.abs(x) < w) & (t < .86)
+    s = x / np.maximum(w, 1e-3)
+    nerv = smooth(.55, 1, np.abs(((s + .03 * bruit(rng, x, t, 4, 6)) / .2) % 1 - .5) * 2)
+    clarte = .96 + .2 * nerv + .1 * bruit(rng, x, t, 8, 10) - .22 * s * s
+    for pente, depart, cote in ((.95, -.55, 1), (-.8, .66, -1)):     # bords des deux spathes
+        ligne = depart + pente * t + .03 * np.sin(t * 19)
+        clarte = np.where((x - ligne) * cote > 0, clarte * .9, clarte)
+        clarte = clarte + .28 * np.exp(-((x - ligne) / .05) ** 2) - .3 * np.exp(-((x - ligne - .09 * cote) / .045) ** 2)
+    sec = np.maximum(.6 * smooth(.66, .9, t + .08 * bruit(rng, x, t, 9, 9)), .3 * smooth(.65, .9, np.abs(s)))
+    for _ in range(11):                                              # soies
+        x0, ph, lg = rng.uniform(-.2, .2), rng.uniform(0, 6.283), rng.uniform(.1, .2)
+        u = np.clip((t - .8) / lg, 0, 1)
+        axe = x0 * (1 + 2.2 * u) + .09 * np.sin(u * 6 + ph) * u
+        fil = (np.abs(x - axe) < .034 * (1 - .5 * u)) & (t > .8) & (t < .8 + lg)
+        a = a | fil
+        clarte = np.where(fil & (t > .82), .55 + .25 * u, clarte)
+        sec = np.where(fil, 1, sec)
+    passe = np.full_like(x, .2)
+    return fini(clarte, np.clip(sec, 0, 1), passe, a, h)
+
+
+def panicule(seed, h):
+    """Panicule : deux branches fines chargées d'épillets, dans le triangle A, B, C de la géométrie."""
+    rng = np.random.default_rng(seed)
+    x, t = grille(h)
+    X, Y = (x + 1) / 2 * W, t * h                                    # en points de la case
+    a = np.zeros_like(x, dtype=bool)
+    clarte = np.ones_like(x)
+    pied = np.array((.5 * W, 0.))
+    for bout, n in (((.95 * W, h - 2.), 15), ((.14 * W, .8 * h - 2), 12)):
+        axe = np.array(bout) - pied
+        L = np.hypot(*axe)
+        d, nor = axe / L, np.array((-axe[1], axe[0])) / L
+        le, tr = (X - pied[0]) * d[0] + (Y - pied[1]) * d[1], (X - pied[0]) * nor[0] + (Y - pied[1]) * nor[1]
+        a |= (le > 0) & (le < L) & (np.abs(tr) < 3.2 * (1 - .6 * le / L))
+        for k in range(n):
+            f = (k + .6) / n
+            cote = -1 if k % 2 else 1
+            c = pied + axe * f + nor * cote * rng.uniform(5, 11) * (1 - .4 * f)
+            ang = np.arctan2(d[1], d[0]) - cote * rng.uniform(.25, .5)
+            ux, uy = np.cos(ang), np.sin(ang)
+            p, q = (X - c[0]) * ux + (Y - c[1]) * uy, -(X - c[0]) * uy + (Y - c[1]) * ux
+            r = np.hypot(p / rng.uniform(9, 13), q / rng.uniform(3.4, 4.6))
+            grain = r < 1
+            clarte = np.where(grain, 1.18 - .45 * r + .12 * (q > 0), clarte)
+            a |= grain
+    return fini(clarte, np.zeros_like(x), np.full_like(x, .6), a, h)
+
+
+def quatrieme():
+    """La quatrième colonne : plein neutre en bas, panicule au milieu, épi en haut (lignes comptées du haut)."""
+    col = np.zeros((H, W, 4))
+    col[..., 0] = .5
+    lig = lambda v: int(round((1 - v) * H))
+    col[lig(.25):] = (.5, 0, 0, 1)
+    for f, seed, v0, v1 in ((panicule, 5, .27, .62), (epi, 13, .64, 1.)):
+        col[lig(v1):lig(v0)] = f(seed, lig(v0) - lig(v1))
+    return col
+
+
 if __name__ == "__main__":
-    neutre = np.zeros((H, W, 4))
-    neutre[...] = (.5, 0, 0, 1)
-    img = np.concatenate([colonne(3), colonne(8), colonne(21), neutre], 1)
+    img = np.concatenate([colonne(3), colonne(8), colonne(21), quatrieme()], 1)
     img = (np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)
-    p = os.path.join(ICI, "docs/tex/mais_feuille.webp")
-    Image.fromarray(img, "RGBA").save(p, lossless=True, quality=100, method=6, exact=True)
-    print(p, os.path.getsize(p) // 1024, "Ko")
+    for n in ("docs/tex/mais_feuille.webp", "assets/textures/mais_feuille.webp"):
+        p = os.path.join(ICI, n)
+        Image.fromarray(img, "RGBA").save(p, lossless=True, quality=100, method=6, exact=True)
+        print(p, os.path.getsize(p) // 1024, "Ko")

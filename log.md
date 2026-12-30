@@ -9500,3 +9500,16 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `0005a5f` · Web, aucun 
 - **Coût** (SwiftShader, High, 1280 × 720 ; ancien reconstitué, à 14 niveaux sur 255 près de l'image d'origine, et nouveau dans la même page, image par image ; temps processeur / horloge) : contre-jour +8,7 / +6,7 %, transition +5,7 / +1,6 %, voiture dans les rangs +4,5 / +4,3 %, soleil dans le dos +2,4 / +3,1 % ; témoin identique −1,1 à +2,9 %. Une passe plus courte sans témoin : contre-jour +5,9 / +11,3 %, rangs +14 / +14 %, transition +0,8 / −1 %. **Au-dessus de la limite de 3 %, à alléger.**
 - **Essayé, non retenu.** Filtrage anisotrope 1 : aucun gain. Plants découpés dessinés avant tout le reste (`renderOrder` −1) : −22 à −60 % sur ce rendu, image identique, mais contraire à l'ordre qu'Apple recommande (opaque, puis découpe, puis translucide : [WWDC20, session 10602](https://developer.apple.com/videos/play/wwdc2020/10602/)). Découpe seulement à moins de 22 m : contre-jour +1,6 / +7,3 %, rangs +8,1 / +4,6 %, transition +4,3 / +4,8 %, gain trop proche du bruit.
 - **Pas vérifié.** iPhone, Mac M1, carte graphique.
+
+## 30 décembre 2026 — Champ de maïs · Découpe près de la caméra, épis et panicules, portage Godot (en cours)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `753f56f` (fusion de `main`, `6b0ffe9`) · Web et Godot
+
+- **Demande.** Accord du propriétaire sur l'essai web : terminer ce qui manquait, puis PR et fusion.
+- **Avant.** Tous les plants proches découpés (+2 à +9 %, au-dessus du seuil de 3 %) ; épis en rectangles pâles, panicules en aplats ; anciens plants sur téléphone et dans Godot.
+- **[tools/gen_mais_feuille.py](tools/gen_mais_feuille.py).** La quatrième colonne porte un épi (spathes, soies), une panicule (épillets) et le carré plein de la tige ; écrit aussi `assets/textures/mais_feuille.webp`.
+- **[docs/index.html](docs/index.html), `CORNF`.** Découpe seulement à moins de `RC` de la caméra (10, 12, 14 m ; 9 et 11 m sur téléphone), rayon propre à chaque plant ; au-delà, le même plant plein aux largeurs d'avant (`plain`), l'autre version réduite à un point. Épi et panicule en image, mêmes triangles. Téléphones : High et xHigh, avec contre-jour sur le contour lointain. Aucun tirage `rr()` ajouté.
+- **Godot.** `scripts/arena/corn.gd` (`_plant_mesh`, `_tri`, `_quad`, `_mat_jour`, `_image`, `_process`, `_put`), `shaders/inc/mais.gdshaderinc` (nouveau, corps commun), `shaders/corn.gdshader`, `shaders/corn_feuille.gdshader` (nouveau), `shaders/mais_carte.gdshader` : même construction. Distances à la caméra en 3D (les seuils de visibilité de Godot le sont), à plat dans le Web.
+- **[guides/agents/arenes.md](guides/agents/arenes.md).** Plants proches et générateur.
+- **Vérifié.** Web en High : syntaxe, captures, aucune erreur console.
+- **Pas vérifié.** Godot jamais lancé sur ce code ; coût web (mesure en cours) ; autres niveaux, téléphone, textures « Simples » ; iPhone et Mac M1.
