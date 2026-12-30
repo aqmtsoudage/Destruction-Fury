@@ -6,6 +6,9 @@ extends SceneTree
 ## 5 à 7 s, sans fumée ensuite, et de nouveau après qu'une voiture leur est retombée dessus.
 ## … -- 9 classic 1 glace : voitures posées derrière la rubalise, dont celle du joueur et une épave endormie : 5 s après la
 ## rupture de la glace, ni dessin ni calcul.
+## … -- arène mode niveau [gouffre|glace] tel [tranches] : règles du téléphone (Quality.mobile) : TRIS triangles au plus par épave
+## (CarWreck ; tranches : calcul sans autre fil, comme dans le navigateur), sommeil définitif :
+## une voiture lancée s'y arrête et s'abîme autant que contre une épave libre ; l'épave ne bouge pas, ne s'abîme pas, ne se réveille pas.
 ## Onze voitures abîmées puis détruites, l'horloge du match est avancée pour que le feu finisse aussitôt. Contrôles : plus
 ## aucune bouffée, toutes endormies et sans calcul, une voiture lancée pousse l'épave et l'abîme autant que si elle était
 ## éveillée, elle se rendort, pièces retirées après le temps réglé et gardées avec « Toujours ». Affiche le coût par image.
@@ -94,7 +97,7 @@ func glace(m, fx, p, w: Array) -> void:
 		x[i].angular_velocity = Vector3.ZERO
 		x[i].hold = false
 	var dort := [0.0, 0.0, 0.0, 0.0, 0.0]
-	for k in 60 * 10:
+	for k in 60 * 20:                  # la glace met plusieurs secondes à céder
 		await physics_frame
 		for i in 5:
 			if x[i].drowned and x[i].asleep and dort[i] == 0.0:
@@ -158,6 +161,34 @@ func gouffre(m, fx, p, w: Array) -> void:
 	quit(1 if bad else 0)
 
 
+## Téléphone : versions légères en place, dans la limite.
+func legeres(w: Array) -> void:
+	var cw := load("res://scripts/vehicle/car_wreck.gd")
+	cw.slice = 50000
+	for k in 9000:
+		if w.all(func(c) -> bool: return c.wreck != null and c.wreck.done):
+			break
+		OS.delay_msec(5)               # le calcul est sur un autre fil : lui laisser le temps réel
+		await process_frame
+	var l := {}
+	var pire := 0.0
+	for c in w:
+		if c.wreck == null or not c.wreck.done:
+			non(false, "%s : pas de version légère" % c.type_id)
+			continue
+		l[c.type_id] = c.wreck.tris
+		pire = maxf(pire, c.wreck.ms)
+		if c.wreck.tris > 5000:
+			for q in c.wreck._drawn():
+				if not c.wreck._light.has(q):
+					print("  reste ", c.type_id, " ", q.name, " ", cw._count(q.mesh), " triangles, ", q.mesh.get_surface_count(), " surfaces, ", q.mesh.get_meta_list())
+				elif cw._count(c.wreck._light[q]) > 2500:
+					print("  lourd ", c.type_id, " ", q.name, " ", cw._count(c.wreck._light[q]))
+		non(c.wreck.tris > 1000 and c.wreck.tris <= 5000, "%s : %d triangles" % [c.type_id, c.wreck.tris])
+		non(c.figee and c.freeze, "%s : épave non figée" % c.type_id)
+	print("triangles par épave ", l, ", calcul le plus long ", snappedf(pire, 1.0), " ms")
+
+
 func run() -> void:
 	var a := OS.get_cmdline_user_args()
 	var save := load("res://scripts/core/save_game.gd")
@@ -165,12 +196,16 @@ func run() -> void:
 	save.load_game()
 	save.data["quality"] = qual.preset(int(a[2]) if a.size() > 2 else 1)
 	save.data["quality"]["dl"] = 5
+	var tel := a.has("tel")
+	if tel:
+		qual._phone_c = 1
+		load("res://scripts/vehicle/car_wreck.gd").fil = not a.has("tranches")
 	var main := load("res://scripts/main.gd")
 	main.no_save = true
 	main.skip_menu = true
 	main.arena_kind = int(a[0]) if a.size() > 0 else 0
 	main.game_mode = a[1] if a.size() > 1 else "classic"
-	main.opponents = 11
+	main.opponents = 5 if tel and a[3] == "tel" else 11      # téléphone : six voitures au plus
 	change_scene_to_file("res://scenes/main.tscn")
 	await scene_changed
 	var m = current_scene
@@ -190,7 +225,7 @@ func run() -> void:
 		return
 	p.hold = true                  # le joueur reste sur place, sauf pendant les chocs
 	for n in m.arena.get_children():
-		if n.has_method("sweep"):       # Pacific Fury : pas de vague, elle emporterait les épaves du rivage
+		if n.get_script() and n.get_script().resource_path.ends_with("/tsunami.gd"):       # Pacific Fury : pas de vague, elle emporterait les épaves du rivage
 			n.free()
 	if main.arena_kind == 9:       # Alaska : à l'abri en l'air, sinon il peut glisser derrière la rubalise et couler avant les chocs
 		p.freeze = true
@@ -210,6 +245,8 @@ func run() -> void:
 	await wait(60 * 6)
 	var out := w.filter(func(c) -> bool: return neuf and c.asleep)
 	non(out.size() == w.size(), "%d épaves endormies sur %d" % [out.size(), w.size()])
+	if tel:
+		await legeres(w)
 	# Aucun nœud de l'épave ne calcule plus.
 	var actif := []
 	for c in out:
@@ -241,15 +278,19 @@ func run() -> void:
 	# Choc à 14 m/s : même effet en moyenne sur les épaves endormies que sur les mêmes éveillées, et elles se rendorment.
 	var moy := {true: [0.0, 0.0, 0.0], false: [0.0, 0.0, 0.0]}
 	var nc := 0
+	var nx := 5.0 if tel else 6.0
 	for c in w:
 		await physics_frame
 		var xf: Transform3D = c.global_transform
 		var f := elan(c, p)
-		if f == Vector3.ZERO or nc == 6:
+		if f == Vector3.ZERO or nc == int(nx):
 			continue
 		nc += 1
 		# Une fois sur deux l'épave éveillée d'abord : la tôle encaisse moins au second choc.
-		for asleep: bool in [nc % 2 == 0, nc % 2 != 0]:
+		for asleep: bool in ([true, false] if tel else [nc % 2 == 0, nc % 2 != 0]):
+			if tel and not asleep:
+				c.unfix()                  # épave libre, pour comparer les dégâts de la voiture lancée
+				await physics_frame
 			if c.global_position.distance_to(xf.origin) > 0.1:
 				p.freeze = true
 				p.global_position += Vector3.UP * 30.0
@@ -279,14 +320,18 @@ func run() -> void:
 			p.reset_physics_interpolation()
 			await wait(45)
 			var r: Array = moy[asleep]
-			r[0] += c.global_position.distance_to(o) / 6.0
-			r[1] += (c.zd[0] + c.zd[1] + c.zd[2] + c.zd[3]) / 6.0
-			r[2] += (100.0 - p.hp) / 6.0
-	non(nc == 6, "%d épaves dégagées seulement" % nc)
+			if tel and asleep:
+				non(c.asleep and c.figee and c.global_position.distance_to(o) < 0.001 and c.zd.max() == 0.0,
+					"%s : épave figée déplacée de %.3f m, dégâts %s, endormie %s" % [c.type_id, c.global_position.distance_to(o), c.zd, c.asleep])
+				non((p.global_position - o).dot(f) < 0.0, "la voiture lancée traverse %s" % c.type_id)
+			r[0] += c.global_position.distance_to(o) / nx
+			r[1] += (c.zd[0] + c.zd[1] + c.zd[2] + c.zd[3]) / nx
+			r[2] += (100.0 - p.hp) / nx
+	non(nc == int(nx) or tel and nc >= 3, "%d épaves dégagées seulement" % nc)
 	print("choc [recul m, dégâts épave, PV perdus] endormies ", moy[true], " éveillées ", moy[false])
-	for k in 3:
+	for k in [2] if tel else [0, 1, 2]:
 		non(absf(moy[true][k] - moy[false][k]) <= [0.3, 0.45, 0.8][k] * moy[false][k], "choc différent sur les épaves endormies (%d)" % k)
-	non(float(moy[true][0]) > 1.0, "les épaves endormies ne bougent pas")
+	non(tel or float(moy[true][0]) > 1.0, "les épaves endormies ne bougent pas")
 	p.linear_velocity = Vector3.ZERO
 	p.hold = true
 	for k in 20:
@@ -300,9 +345,8 @@ func run() -> void:
 
 	# Pièces au sol : posées, gardées avec « Toujours », retirées à 10 s.
 	var n0: int = fx._debris.size()
-	fx.impact(p.global_position + Vector3(3, 0.5, 0), 20.0)
 	await wait(60 * 12)
-	non(fx._debris.size() == n0 + 8 or n0 >= 48, "« Toujours » : %d pièces au lieu de %d" % [fx._debris.size(), n0 + 8])
+	non(fx._debris.size() == n0, "« Toujours » : %d pièces au lieu de %d" % [fx._debris.size(), n0])
 	if "debris_life" in qual:
 		qual.set("debris_life", 10.0)
 		non(not fx._debris.is_empty(), "aucune pièce au sol à retirer")

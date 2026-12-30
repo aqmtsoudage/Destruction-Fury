@@ -1499,10 +1499,15 @@ func _board(mesh: Mesh, m: Material, xf: Transform3D) -> void:
 
 ## Variante nocturne de la Casse auto : à la place du public, des terrasses de carcasses écrasées (une
 ## rangée de dalles de ferraille tous les trois gradins), de plus en plus sombres vers le haut : le fond
-## de la casse disparaît par couches dans la brume. Rouille mate (CasseNight.stack_mat), MultiMesh.
+## de la casse disparaît par couches dans la brume. Low : rouille mate (CasseNight.stack_mat) ; à partir de Standard,
+## tôle écaillée (CasseNight.tole_mat), chaque épave dans sa teinte d'origine, plus sombre rang après rang. MultiMesh.
 func _build_terraces() -> void:
 	var xf: Array[Transform3D] = []
 	var cols: Array[Color] = []
+	var data: Array[Color] = []     # tôle : données propres de chaque dalle
+	var neuf := Quality.level() > 0
+	var xr := RandomNumberGenerator.new()      # teinte, graine et usure : les autres tirages ne changent pas
+	xr.seed = 5151
 	var pal := [0x4a4038, 0x3a3633, 0x504842, 0x2f3338, 0x5a4a3c, 0x3c3a36, 0x463a34, 0x58463a]
 	# Rangs garnis de vraies carcasses (les voitures du jeu simplifiées, CasseEpaves.carcasses) ; les autres rangs, et tout en
 	# Low, gardent les dalles. Mêmes rangs que le jeu web (CR) : un seul sur téléphone, deux en Standard, tous en High.
@@ -1542,13 +1547,18 @@ func _build_terraces() -> void:
 				var roll := rng.randf_range(-0.05, 0.05)
 				var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, roll)
 				var o := Vector3(p[0], h + 0.32 + k * 0.62, p[1]) + tg * rng.randf_range(-0.3, 0.3)
+				var fc := Color.BLACK
+				var d := Color(0, 0, 0, 0)
+				if neuf:
+					fc = CasseNight.srgb_vive(xr.randi()).lerp(Color(0.2, 0.18, 0.16), 0.2)
+					d = Color(1.0 if k < n - 1 else 0.0, xr.randf(), 0.03 + 0.18 * xr.randf(), (1.0 - 0.45 * depth) * (0.85 + 0.3 * xr.randf()))
 				if t in cars and not shapes.is_empty():
 					# La caisse est modélisée avant vers +Z : couchée le long du rang, tête-bêche au hasard, tassée à 0,62 m.
 					var sg := -1.0 if cr.randf() < 0.5 else 1.0
 					var cb := Basis(bs * nrm * -sg, bs * Vector3.UP * 0.78, bs * tg * sg)
 					var pc := Color.hex((int(paint[cr.randi() % paint.size()]) << 8) | 0xff).srgb_to_linear().lerp(Color(0.2, 0.18, 0.16), 0.42) * 0.8
 					pc *= (1.0 - 0.6 * depth) * rng.randf_range(0.75, 1.15)
-					per[cr.randi() % shapes.size()].append([Transform3D(cb, o - Vector3(0.0, 0.28, 0.0)), pc.clamp()])
+					per[cr.randi() % shapes.size()].append([Transform3D(cb, o - Vector3(0.0, 0.28, 0.0)), fc if neuf else pc.clamp(), d])
 					continue
 				var bt := Basis(bs * tg * 4.3, bs * Vector3.UP * 0.55, bs * nrm * 1.8)
 				xf.append(Transform3D(bt, o))
@@ -1556,20 +1566,31 @@ func _build_terraces() -> void:
 				var ct := Basis(bs * tg * 2.0, bs * Vector3.UP * 0.4, bs * nrm * 1.55)
 				xf.append(Transform3D(ct, o + bs * (tg * -0.35 + Vector3.UP * 0.45)))
 				cols.append((col * 0.62).clamp())
-	var mat := CasseNight.stack_mat()
+				if neuf:      # dalles derrière les vraies carcasses : ternes et sombres, sinon on dirait des briques
+					var mc := fc.lerp(Color(0.17, 0.13, 0.11), 0.45)
+					cols[-2] = mc
+					cols[-1] = mc
+					d.a *= 0.55
+					data.append(d)
+					data.append(d)
+	var mat := CasseNight.tole_mat() if neuf else CasseNight.stack_mat()
 	if not xf.is_empty():
-		var mm := _multimesh(BoxMesh.new(), mat, xf.size(), true, false, false)
+		var mm := _multimesh(BoxMesh.new(), CasseNight.tole_mat(true) if neuf else mat, xf.size(), true, neuf, false)
 		for i in xf.size():
 			mm.set_instance_transform(i, xf[i])
 			mm.set_instance_color(i, cols[i])
+			if neuf:
+				mm.set_instance_custom_data(i, data[i])
 	for m in shapes.size():
 		var list: Array = per[m]
 		if list.is_empty():
 			continue
-		var cm := _multimesh(shapes[m], mat, list.size(), true, false, false)
+		var cm := _multimesh(shapes[m], mat, list.size(), true, neuf, false)
 		for i in list.size():
 			cm.set_instance_transform(i, list[i][0])
 			cm.set_instance_color(i, list[i][1])
+			if neuf:
+				cm.set_instance_custom_data(i, list[i][2])
 
 
 func _build_crowd() -> void:
