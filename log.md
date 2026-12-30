@@ -8198,3 +8198,11 @@ Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 64f95257. P
 - Paquets web et glb de `rr` réexportés.
 Tests : `enfoncement_web.js` et `enfoncement.tscn`, `crush_box.gd`, `roof_crush.gd`, `echappement.gd`, `lots.tscn`, `chassis_web.js`, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, VIDE Standard et xHigh : OK (avant ces dernières retouches, sauf VIDE, rejoué après celles du rétroviseur). Moteur sous le capot : 9,6 cm de garde. Surfaces confondues restantes : liseré de calandre et jonc arrière (déjà sur `main`), dessous de banquette (caché).
 Non fait : étanchéité complète (trois graines, q1 et q3) en cours ; bancs à rejouer sur le paquet final ; poids et temps d'image ; fiches du menu ; images finales.
+
+## 29 décembre 2026 — Duchesse (rr) · Mains du pilote, ciel, mesures
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de bfa6c8e3. Portée : web et Godot, véhicule `rr` seul.
+- `rr_pilote` : les bras finissent sur la jante (ils s'arrêtaient à 2,5 cm). `rr_doublure` : ciel reculé de 4 mm (affleurement avec le retour noir des portes). `hab_rr` reconstruit (combiné, rétroviseur).
+Tests sur le paquet de bfa6c8e3 : `etancheite_web.js` 160 000 rayons, q1 et q3, graines 4242, 1111, 7777, 13 états, 0 écart ; `mains`, `miroirs`, `pilote` (web et Godot), `cockpit_fit`, `cockpit_match 1 rr`, `enfoncement` (web et Godot), `crush_box` (pas de régression face à main), `roof_crush`, `echappement`, `lots`, `chassis_web`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`, VIDE Standard et xHigh : OK.
+Mesures (xHigh, huit `rr`, arène City, 1280×720, SwiftShader sur 4 cœurs sans GPU, deux passes alternées) : temps d'image moyen 4 017 ms avant, 4 007 ms après ; triangles dessinés 1,01 → 1,38 million. Chargement du paquet : 12,5 → 19,5 ms (xHigh), 10 → 10 ms (Standard).
+Triangles Standard : 39 636 → 51 906, soit 1 906 dans la tolérance de 2 000 (coque, moteur et habitacle visibles par les vitres et ouvrants arrachés). xHigh : 84 354 → 132 539 environ.
+Non fait : étanchéité à rejouer après le ciel ; fiches du menu ; images finales.

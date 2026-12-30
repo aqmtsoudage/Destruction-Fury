@@ -15439,7 +15439,7 @@ def rr_doublure(S,m,X):
     def dans_porte(c):return abs(c.y)>.55 and c.z<1.79 and (rr_dans(RR_PAV_POLY,c.x,c.z) or rr_dans(RR_PAR_POLY,c.x,c.z))
     def gate(c,n):return c.x<RR_GATE[0] and abs(c.y)<float(np.interp(c.z,[p[0] for p in RR_GATE[1:]],[p[1] for p in RR_GATE[1:]]))
     haut=lambda c,n,mi:mi!=1 and c.z>1.185 and c.x<1.17 and c.x>-2.36 and not(mi==0 and c.x>1.0)
-    rr_copie(S,'coque',q['CI'],lambda c,n,mi:haut(c,n,mi) and not dans_porte(c) and not gate(c,n),.018,.0001,(2.,16.))
+    rr_copie(S,'coque',q['CI'],lambda c,n,mi:haut(c,n,mi) and not dans_porte(c) and not gate(c,n),.022,.0001,(2.,22.))
     rr_copie(S,'porte',q['NO'],lambda c,n,mi:haut(c,n,mi) and dans_porte(c),.014,.0001,(2.,16.))
     bas=lambda c,n,mi:mi!=1 and .255<c.z<=1.232 and abs(c.y)>.62 and -2.36<c.x<1.0 and not rr_arche(c.x)>c.z+.02 and not gate(c,n)      # flancs sous la ceinture : derrière les garnitures
     rr_copie(S,'coque',q['NO'],lambda c,n,mi:bas(c,n,mi) and not dans_porte(c),.055,.012,(3.,18.))
@@ -15757,7 +15757,7 @@ def rr_pilote(S,m):
     if not EXPORT and not os.environ.get('JEU'):return
     SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);DK=m['DK'];yd=RR_YD;xh,zh=RR_TETE;xw,zw=RR_VOL[0],RR_VOL[2]
     box('drv',.22,.36,.47,(xh+.075,yd,zh-.42),SUIT,.08,(0,math.radians(-14),0),seg=1);bpy.ops.mesh.primitive_uv_sphere_add(radius=.125,location=(xh,yd,zh),segments=14,ring_count=8);o=bpy.context.object;o.name='helm';o.data.materials.append(HELM);bpy.ops.object.shade_smooth();box('visor',.06,.19,.070,(xh+.111,yd,zh+.005),DK,.02,seg=1)
-    for s in(1,-1):rod('arm',(xh+.035,yd+s*.17,zh-.275),(xw-.02,yd+s*.165,zw+.03),.042,SUIT,8);box('leg',.42,.12,.12,(xh+.31,yd+s*.095,.78),SUIT,.03,seg=1);box('leg',.12,.11,.34,(.62,yd+s*.095,.55),SUIT,.03,seg=1)
+    for s in(1,-1):rod('arm',(xh+.035,yd+s*.17,zh-.275),(xw,yd+s*.180,zw),.042,SUIT,8);box('leg',.42,.12,.12,(xh+.31,yd+s*.095,.78),SUIT,.03,seg=1);box('leg',.12,.11,.34,(.62,yd+s*.095,.55),SUIT,.03,seg=1)
 RR_FUSMAT={**{(k,a):'pianob' for k,a in(('static','montant'),('porte','montant'),('static','lampbk'),('static','projb'),('static','projl'),('bumpF','projl'),('bumpF','dark'),('grille','dark'),('mir','dark'),('int','dark'))},
     ('static','trim'):'bumpblk',('porte','trim'):'bumpblk',('static','chromel'):'chromes',('grille','chromel'):'chromes',('bumpR','liprr'):'bumpblk',('static','joncrr'):'skidrr',('coque','dark'):'bumpblk',('coque','rr_ebene'):'bumpblk',
     ('porte','satin'):'chromes',('porte','pianob'):'bumpblk',('int','tail'):'suit',('int','plate'):'chromes'}      # matières et objets : 25 et 55 au plus
