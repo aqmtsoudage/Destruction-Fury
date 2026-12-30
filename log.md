@@ -9489,4 +9489,4 @@ Agent : Claude Code. Branche `claude/focused-hamilton-36wqir`, main fusionné à
 - **Avant.** Au rendu final, bandes en diagonale sur la tôle peinte du chargement et des battants : occlusion par sommet étalée sur de longues facettes.
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc u4** — `aomax` à 0,30 pour `('coque','paint')` et `('vantail','paint')`. Aucun triangle en plus (51 878 / 165 731), WHEELCLASH 0.
 - **Effet.** Aplats propres dans le chargement. Paquets et `.glb` de `u4` réexportés.
-
+- **Mesures jointes au guide** : temps d'image à huit `u4` xHigh +3,5 % (rendu logiciel), chargement 42,2 → 44,3 s, mémoire 255 → 274 Mo ; bancs rejoués sur l'arbre fusionné, tous à OK ; `lots_web` : 2 écarts sur une prise sur sept.
