@@ -59,7 +59,7 @@ Huit `jp` dans le champ, arène 0, web, 1280 × 720, rendu logiciel SwiftShader,
 ## Limites
 
 - Aucune photo de l'habitacle ni du compartiment moteur : formes intérieures et implantation du moteur estimées (voir Références). L'écran central est schématique.
-- Carrosserie fermée : silhouette et recouvrements inchangés, mais des matières ont été fusionnées pour tenir sous 55 objets (marchepieds et pare-chocs en `flarem`, feux arrière `red` au lieu de `redd`, lentilles blanches arrière en `ltx`) : l'insert des marchepieds est plus terne.
+- Carrosserie fermée : silhouette comparée à main au pas de 1 cm (maillages extérieurs) : 100 % en plan et de face, 99,76 % de profil (liseré de 1 cm sous la caisse, petite zone de 4 × 16 cm à l'avant) ; recouvrement avec les plans non remesuré. Des matières ont été fusionnées pour tenir sous 55 objets (marchepieds et pare-chocs en `flarem`, feux arrière `red` au lieu de `redd`, lentilles blanches arrière en `ltx`) : l'insert des marchepieds est plus terne.
 - Godot en Low, portière arrachée : liseré en dents de scie le long du montant arrière.
 - Code commun, Low : une portière arrachée reste peinte à sa place (web) ; derrière une vitre cassée, ni habitacle ni pilote.
 - `miroirs_web.js` en xHigh : le délai de 45 s du banc est trop court pour SwiftShader ; réussi avec 240 s.
