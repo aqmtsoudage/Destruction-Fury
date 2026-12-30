@@ -1392,7 +1392,10 @@ func _build_stacks() -> void:
 	body.name = "Epaves"
 	add_child(body)
 	var shapes := CasseEpaves.meshes()
-	var per: Array = []     # par modèle : [transformation, couleur] de chaque épave
+	var neuf := Quality.level() > 0      # tôle écaillée (CasseNight.tole_mat) ; Low inchangé
+	var xr := RandomNumberGenerator.new()      # graine et usure de chaque épave : la suite de rng reste la même
+	xr.seed = 4243
+	var per: Array = []     # par modèle : [transformation, couleur, données] de chaque épave
 	for _m in shapes.size():
 		per.append([])
 	for s in STACKS:
@@ -1402,14 +1405,23 @@ func _build_stacks() -> void:
 		var lv: int = s[3]
 		var y0 := height_at(x, z) - 0.12
 		var rot := Basis(Vector3.UP, a)
+		var av := -1
 		for l in lv:
 			# La caisse est modélisée avant vers +Z : on la couche le long de la pile, tête-bêche au hasard.
 			var yaw := a + PI * 0.5 + (PI if rng.randf() < 0.5 else 0.0) + rng.randf_range(-0.07, 0.07)
 			var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, rng.randf_range(-0.025, 0.025)) * Basis(Vector3.FORWARD, rng.randf_range(-0.025, 0.025))
 			var o := Vector3(x + rng.randf_range(-0.15, 0.15), y0 + l * STACK_H - 0.02, z + rng.randf_range(-0.15, 0.15))
-			var c := Color.hex((int(cols[rng.randi() % cols.size()]) << 8) | 0xff).srgb_to_linear()
+			var ci := rng.randi() % cols.size()
+			var c := Color.hex((int(cols[ci]) << 8) | 0xff).srgb_to_linear()
 			c = c.lerp(Color(0.2, 0.18, 0.16), 0.55) * 0.8      # peintures passées : sombres et ternes, la rouille fait le reste (CasseNight.stack_mat)
-			per[rng.randi() % shapes.size()].append([Transform3D(b, o), c])
+			var d := Color(0, 0, 0, 0)
+			if neuf:      # teintes d'origine plus franches, jamais deux fois de suite la même dans une pile
+				if ci == av:
+					ci = (ci + 3) % cols.size()
+				av = ci
+				c = CasseNight.srgb_vive(ci).lerp(Color(0.2, 0.18, 0.16), 0.08)
+				d = Color(1.0 if l < lv - 1 else 0.0, xr.randf(), 0.04 + 0.16 * xr.randf(), 1.0)
+			per[rng.randi() % shapes.size()].append([Transform3D(b, o), c, d])
 		var cs := CollisionShape3D.new()
 		var shp := BoxShape3D.new()
 		shp.size = Vector3(4.5, lv * STACK_H + 0.12, 1.95)
@@ -1418,7 +1430,7 @@ func _build_stacks() -> void:
 		body.add_child(cs)
 		for k in [-1.35, 0.0, 1.35]:
 			obstacles.append(Vector3(x + cos(a) * k, z - sin(a) * k, 1.05))
-	var mat := CasseNight.stack_mat()
+	var mat := CasseNight.tole_mat() if neuf else CasseNight.stack_mat()
 	for t in shapes.size():
 		var list: Array = per[t]
 		if list.is_empty():
@@ -1426,11 +1438,14 @@ func _build_stacks() -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
+		mm.use_custom_data = neuf
 		mm.mesh = shapes[t]
 		mm.instance_count = list.size()
 		for i in list.size():
 			mm.set_instance_transform(i, list[i][0])
 			mm.set_instance_color(i, list[i][1])
+			if neuf:
+				mm.set_instance_custom_data(i, list[i][2])
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "EpavesMaillage%d" % t
 		mi.multimesh = mm

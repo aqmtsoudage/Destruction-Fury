@@ -3,7 +3,10 @@ Copyright 2026 Kim2091 (Sparkles)
 
 Repris et modifié : l'idée de la recette « fresh_snow » (blocs cassés et boules posés à plusieurs tailles, le plus haut
 l'emporte), réécrite en Python pour des mottes de sable dans tools/gen_sable.py. Dans : les images sable_mottes512.jpg et
-sable_mottes1k.jpg. Aucun fichier, aucune image et aucune ligne de code de Patina n'est copié dans le jeu.
+sable_mottes1k.jpg.
+Repris et modifié aussi : les recettes « scaling_rust » (plaques de rouille, écaille fraîche, calamine) et « peeling_paint »
+(peinture partie par écailles sur sa sous-couche), réécrites avec numpy dans tools/gen_casse_tole.py. Dans : les images
+casse_tole512.jpg et casse_tole1k.jpg. Aucun fichier, aucune image et aucune ligne de code de Patina n'est copié dans le jeu.
 
 Repris et modifié aussi : l'idée des coulures du préréglage presets/stained_concrete.pat (nœud water_stains : eau qui
 descend des arêtes et des creux), réécrite avec numpy et Pillow dans tools/gen_barriere.py. Dans : les images

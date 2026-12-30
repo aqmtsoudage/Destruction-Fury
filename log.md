@@ -9202,3 +9202,46 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `06ac7b62` · Web, t�
 - **Vérifié.** `cadence_web.js` : 8 cas OK. `essai_web.js` Stade et Parking q3 : OK. Fichiers du jeu comparés à la PR 321 : aucune différence.
 - **Fusion de `main`** (jusqu'à `22439ac7`, barrières usées, PR 324) : conflit dans `log.md` seul, les deux côtés gardés. `cadence_web.js` et `essai_web.js` q3 Stade et Parking relancés dessus : OK.
 - **Prochaine action.** Tenir 30 à la résolution 2. Les triangles des voitures pèsent le plus (4,5 et 7,2 ms) ; ombres, décor, herbe et fumée ne pèsent plus rien de mesurable.
+
+## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
+
+Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR
+
+- **Avant.** Piles avec `rustM` : une couleur par instance assombrie, rouille brune qui couvrait presque tout, vitres et bas de caisse seulement plus sombres ; de nuit, les trois épaves d'une pile se confondaient.
+- **[tools/gen_casse_tole.py](tools/gen_casse_tole.py)** (nouveau) — images raccordables calculées (`docs/tex/casse_tole{1k,512}.jpg`, carreau de 1,6 m) : R champ d'écaillage égalisé, V ton de la rouille, B coulures. Recettes `scaling_rust` et `peeling_paint` de Patina réécrites ; notice complétée dans [docs/licences/patina.txt](docs/licences/patina.txt).
+- **[docs/index.html](docs/index.html)**, à partir de Standard seulement : `toleM` (nouveau matériau : écailles sur sous-couche, rouille en bas, sur les arêtes et dans les plis, coulures, vitres sombres à reflet, vides entre épaves assombris, lumière de ciel propre aux épaves, pose par la position sans UV) ; `epvPlis` (nouveau : distance aux arêtes vives et matière, par sommet) appelé par `epvGeo` ; bloc des piles : teintes d'origine plus franches, jamais deux fois la même de suite dans une pile, mêmes tirages qu'en Low (mêmes places et mêmes modèles) ; `TOLX` suit le réglage Textures. Low garde `rustM` et les anciennes teintes.
+- **Inchangé.** Générateur d'épaves non relancé, formes, boîtes de collision, terrasses, Godot.
+- **Tests faits** (Chromium, SwiftShader, scène figée, rendu logiciel). High 960 × 540, ancien et nouveau matériau alternés dans la même page, 30 paires : vue à 3 m +0,55 % (témoin ancien contre ancien +0,02 %), 15 m +1,14 % (-0,01 %), vue large +0,59 % (+1,45 %) ; dessins et triangles identiques (59, 69, 74). Low, quatre vues, sol masqué et voitures retirées : 0 pixel différent de l'ancienne version (témoin : 0). Sol affiché, deux chargements de l'ancienne version diffèrent déjà entre eux. `node --check` OK, aucune erreur de page en High et Low, texture non chargée en Low.
+- **Limites.** Pas testé : Standard, xHigh, PC, téléphone, textures « Simples », iPhone, Mac M1, GPU réel. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : terrasses et Godot
+
+Claude Code · `claude/dazzling-planck-58jsoy` · base `cce5b77` · Web et Godot · suite de l'entrée « Tôle des piles d'épaves, essai web », essai accepté par le propriétaire
+
+- **Avant.** Nouveau matériau sur les piles du web seulement ; terrasses web et tout Godot en rouille mate.
+- **[docs/index.html](docs/index.html)**, à partir de Standard : `toleT` (nouveau, image partagée et `TOLX`), `TVIVES` ; `toleM(m, box)` : variante pour les dalles (position et distance aux arêtes tirées du cube mis à l'échelle), échelle verticale de l'instance prise en compte, assombrissement par épave (`aTi` sur quatre canaux) ; bloc des terrasses : teinte d'origine, graine, usure et assombrissement par épave, sans tirage `R()` de plus ; dalles ternies et assombries. Low garde `rustM`.
+- **Godot.** `shaders/casse_tole.gdshader` (nouveau, mêmes calculs) ; `CasseNight.tole_mat`, `srgb_vive`, `VIVES` ; `CasseEpaves._plis` et `_cote` (nouveaux, `CUSTOM0` posé par `_decode`) ; `Arena._build_stacks` et `ArenaDecor._build_terraces` : teintes, données par épave, matériau, à partir de Standard ; les tirages de place et de modèle ne changent pas. `assets/textures/casse_tole{1k,512}.jpg`, écrites par `tools/gen_casse_tole.py`.
+- **Guide.** `guides/agents/arenes.md` : tableau des outils et section Casse auto.
+- **Tests faits** (rendu logiciel). Web : `node --check` OK ; captures High ordinateur et téléphone (`?mob=1`) des terrasses, aucune erreur de page. Godot 4.7, rendu Compatibility, High : captures avant/après des piles et des terrasses. Godot Low, trois vues : 0 pixel différent de l'ancienne version (témoin ancien contre ancien : 0).
+- **Pas encore fait à ce commit.** Autres réglages du web, coût des terrasses, rendu Mobile de Godot.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : fusion de main et contrôles
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`06ac7b6`, PR 321 et 322) · seul conflit : `log.md`, les deux côtés gardés
+
+- **Tests faits** (rendu logiciel, avant la fusion). Web : captures en Low, Standard, High, xHigh, PC, téléphone Low, Standard, High et xHigh (`?mob=1`) et textures « Simples », aucune erreur de page ; image 1024 dès Standard, 512 en « Simples », aucune en Low. Low ordinateur : 0 pixel différent de l'ancienne version sur sept vues à caméra fixe, sol masqué et voitures retirées (témoin : 0) ; la vue de poursuite diffère déjà entre deux chargements de l'ancienne version.
+- **Coût web** (ancien et nouveau matériau alternés dans la même page, 24 paires, écart médian ; témoin ancien contre ancien entre parenthèses). High 960 × 540 : de +0,66 à +2,30 % (-0,34 à +0,30 %). Téléphone High 844 × 390 : de -1,05 à +2,09 % (-0,27 à +0,44 %). Téléphone xHigh : de -1,03 à +0,75 % (-1,54 à +2,22 %). Dessins et triangles identiques.
+- **Godot 4.7** (rendu Compatibility). Captures Standard, High, xHigh et « Simples », aucune erreur de script ; Low identique au pixel près. Coût High, matériaux alternés dans la même partie figée, 24 paires : -0,32 et -3,11 % (témoins +0,41 et +2,30 %) ; dessins identiques. Shader seul en rendu Mobile sur les vrais maillages : rendu sans erreur.
+- **Limites.** Aucun test sur iPhone, Mac M1 ni GPU réel. Le jeu entier en rendu Mobile ne tourne pas sur le rendu logiciel. Variante téléphone de Godot (un seul rang de carcasses) non lancée. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : seconde fusion de main (PR 324)
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`22439ac`, barrières) · seul conflit : `log.md`, les deux côtés gardés
+
+- **Tests** (rendu logiciel, après la fusion). Web : `node --check` OK ; High ordinateur et téléphone sans erreur de page ; Low identique au pixel près à `main` sur trois vues à caméra fixe, sol masqué. Godot, High, Compatibility : arène chargée sans erreur de script.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : troisième fusion de main (PR 326)
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d8cf`, cadence web sur téléphone) · seul conflit possible : `log.md`, les deux côtés gardés
+
+- **Tests** (rendu logiciel). `node --check` OK ; captures web High ordinateur et xHigh téléphone (`?mob=1`) sans erreur de page. Godot non concerné par cette fusion.
