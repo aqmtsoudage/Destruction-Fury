@@ -9152,6 +9152,44 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `2f4940a7` · Web, t�
 - **Non vérifié.** Aucune durée sur un vrai téléphone : ni les 60, ni le ressenti des passages de 60 à 30.
 - **Prochaine action.** Essai Stade et Parking en xHigh, économie d'énergie coupée, téléphone débranché.
 
+## 30 décembre 2026 — Barrières · Béton usé au Stade (essai web, en attente d'accord)
+
+Claude Code · `claude/brave-cannon-iyui89` · départ `b9007638` · Web seulement
+
+- **Demande du propriétaire.** Barrières et bétons trop propres : éclats, coulures, traces de pneus et de chocs, sans perdre en fluidité sur iPhone et Mac Intel 2016. Essai au Stade d'abord, en web, puis accord avant les autres arènes, Godot et le téléphone.
+- **Avant.** Stade : quatre blocs répétés dans l'ordre (`barriere_beton_{a,n}.webp`, 2048 × 256), écailles et frottements légers.
+- **[tools/gen_barriere.py](tools/gen_barriere.py)** — nouvelle section : `barriere_beton_u_{a,n}.webp`, 2048 × 512 (blocs courants en haut ; blocs des virages et des chocs en bas, la tête en bas). Fonctions `warp`, `shift`, `blob`, `drips`, `ribbon`, `tyres`, `paint_marks`, `scratches`, `spalls`, `edges`, `mud`, `row`. Les anciennes images sortent inchangées : le Low les garde.
+- **[docs/index.html](docs/index.html)** — bloc des murets (`TB`) : `US` (Stade dès Standard). Par bloc : variante, rangée et miroir (`aK`, `vec3`), jamais le même bloc que les trois voisins de sa couleur, usure forte dans les virages et çà et là ailleurs, teinte large le long du tour ; clé de programme `muret_u`. Low et Clairière : même code qu'avant.
+- **[tools/regression/realisme_web.js](tools/regression/realisme_web.js)** — `SPOT=x,z,cap` (place de la scène) et `SEUL=1` (autres voitures rangées derrière).
+- **[docs/licences/patina.txt](docs/licences/patina.txt)** — coulures réécrites d'après `presets/stained_concrete.pat`.
+- **Effets attendus.** Usure visible en caméra de jeu ; aucun triangle en plus, toujours deux images pour le muret.
+- **Poids des images du Stade** (ancien → nouveau) : Low 261 054 o → inchangé ; Standard (couleur seule) 57 454 → 171 058 o ; High et xHigh (couleur et relief) 261 054 → 597 054 o. Le Standard sur téléphone réduit la nouvelle image à 1024 × 256.
+- **Temps d'image de référence**, ancienne version (rendu logiciel, 1280 × 720, High, 40 images, médiane en ms) : Stade droite 1926, Stade virage 1569, Clairière 2176, Dôme 1191, Casse auto 1294, Parking 1296, Skatepark 1155, City 374, Volcan 895. Sert de repère de départ ; le coût se mesurera en alternance.
+- **Vérifié.** Images anciennes identiques à l'octet près après exécution du script. Captures High avant/après au Stade (ligne droite et virage, caméra de jeu, près, 20 m) : 0 erreur. Captures de départ des arènes 0, 1, 2, 3, 5, 6, 7, 8, 11, 12 : 0 erreur.
+- **Pas vérifié.** Low au pixel près sur scène figée ; Standard, xHigh, PC, `?mob=1`, textures « Simples » ; coût ancien/nouveau ; Godot ; aucun iPhone ni Mac. Pacific Fury : pas de capture de départ (chargement du banc dépassé deux fois).
+- **Prochaine action.** Accord du propriétaire sur les captures du Stade et sur la liste des arènes, puis Clairière et arènes retenues.
+
+## 30 décembre 2026 — Barrières · Béton et bois usés : Clairière, Dôme, Casse auto, Parking, puis Godot
+
+Claude Code · `claude/brave-cannon-iyui89` · départ `f2c42374` (fusion de `main` `2dedb1a`) · Web et Godot · suite de l'entrée « Béton usé au Stade », après l'accord du propriétaire
+
+- **[tools/gen_barriere.py](tools/gen_barriere.py)** — `barriere_bois_u_{a,n}.webp` (2048 × 512) : `fentes`, `chocs`, `bouts`, `aretes`, `madriers` (coulures et rouille sous les boulons, pneus, peinture, terre). Images béton et images du Low inchangées à l'octet près.
+- **[docs/index.html](docs/index.html)** — bloc des murets : dès Standard, aussi la Clairière, le Dôme, la Casse auto et le Parking ; ces trois-là reprennent le béton du Stade, teinté par couleur de bloc (`TN`). Low : code d'avant.
+- **Godot** — [scripts/arena/arena.gd](scripts/arena/arena.gd) `_build_wall`, `_usure_bloc`, `_tirage`, `_block` (miroir, rangée), `_wall_material(usure)` : mêmes règles, mêmes tirages ; [shaders/muret.gdshader](shaders/muret.gdshader) : commentaire seul.
+- **[tools/regression/realisme.gd](tools/regression/realisme.gd)** — `SPOT` et `SEUL`, comme le banc web.
+- **Non traités.** Skatepark et City (« à trancher », pas d'accord précis), Volcan, Champ de maïs, Pacific Fury, bois, Alaska.
+- **Poids des images** (couleur + relief). Béton usé 171 058 + 425 996 o ; bois usé 117 652 + 182 258 o. Stade et Clairière : le Low garde les anciennes (261 054 et 88 850 o). Dôme, Casse auto, Parking : aucune image avant ; + 171 058 o en Standard, + 597 054 o en High et xHigh ; rien en Low.
+- **Vérifié.** Web, muret seul en Low sur scène figée, ombres coupées : 0 pixel différent de `main` aux cinq arènes (et au Stade avec `?mob=1`), témoin compris. Web Standard (Stade, Dôme), xHigh (Stade, Clairière), PC (Stade, Casse auto), téléphone High (Stade, Clairière, Parking), xHigh et Standard (Stade), textures « Simples » (Stade, Dôme) : 0 erreur, sauf trois avertissements `toNonIndexed` au Parking, présents aussi sur `main`. Godot 4.7 Compatibility (llvmpipe) High, cinq arènes avant/après : 0 erreur de script ou de shader, mêmes appels de dessin, mémoire de texture + 4 à 8 Mo. Godot Low : murets identiques ; seuls écarts, le public animé et un bruit de 1/255 présent aussi entre deux lancements de l'ancienne version.
+- **Coût** (llvmpipe/SwiftShader, muret affiché puis masqué dans la même page, ancien, témoin ancien et nouveau en alternance, voitures retirées) : High, téléphone aux cinq arènes et PC au Stade, au Dôme et à la Clairière, deux vues chacune : nouveau de −6,1 à +2,2 % de l'image, témoin de −2,5 à +4,3 %. Une première passe PC au Stade donnait +6,4 % (témoin +5,2 %) ; deux remesures : −1,4 à +1,3 %. Une première méthode (image entière, ancien contre nouveau) était inutilisable : jusqu'à 32 % d'écart entre deux copies identiques.
+- **Pas vérifié.** Coût sur une vraie carte graphique ; Godot Mobile et Forward+ (pas de Vulkan ici) ; aucun iPhone ni Mac.
+
+## 30 décembre 2026 — Barrières · Reprise et fusion (PR 324)
+
+- **Mission.** Claude Code : usure des murets (éclats, coulures, pneus, chocs), web et Godot. Détail dans les deux entrées « Barrières » ci-dessus.
+- **État Git.** `claude/brave-cannon-iyui89`, départ `b9007638`, [PR 324](https://github.com/aqmtsoudage/Destruction-Fury/pull/324) : fusion dans `main` demandée par le propriétaire.
+- **Points ouverts.** La répétition se remarque encore dans les virages (marque au milieu de presque chaque bloc, même gros éclat rouge). Skatepark et City à trancher. Aucun test sur iPhone ni Mac constaté par l'agent ; Godot Mobile et Forward+ non vérifiés.
+- **Prochaine action.** Essai sur iPhone (High et xHigh) du Stade, puis de la Clairière, sur la version publiée.
+
 ## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
 
 Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR
@@ -9182,3 +9220,9 @@ Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`06ac
 - **Coût web** (ancien et nouveau matériau alternés dans la même page, 24 paires, écart médian ; témoin ancien contre ancien entre parenthèses). High 960 × 540 : de +0,66 à +2,30 % (-0,34 à +0,30 %). Téléphone High 844 × 390 : de -1,05 à +2,09 % (-0,27 à +0,44 %). Téléphone xHigh : de -1,03 à +0,75 % (-1,54 à +2,22 %). Dessins et triangles identiques.
 - **Godot 4.7** (rendu Compatibility). Captures Standard, High, xHigh et « Simples », aucune erreur de script ; Low identique au pixel près. Coût High, matériaux alternés dans la même partie figée, 24 paires : -0,32 et -3,11 % (témoins +0,41 et +2,30 %) ; dessins identiques. Shader seul en rendu Mobile sur les vrais maillages : rendu sans erreur.
 - **Limites.** Aucun test sur iPhone, Mac M1 ni GPU réel. Le jeu entier en rendu Mobile ne tourne pas sur le rendu logiciel. Variante téléphone de Godot (un seul rang de carcasses) non lancée. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : seconde fusion de main (PR 324)
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`22439ac`, barrières) · seul conflit : `log.md`, les deux côtés gardés
+
+- **Tests** (rendu logiciel, après la fusion). Web : `node --check` OK ; High ordinateur et téléphone sans erreur de page ; Low identique au pixel près à `main` sur trois vues à caméra fixe, sol masqué. Godot, High, Compatibility : arène chargée sans erreur de script.

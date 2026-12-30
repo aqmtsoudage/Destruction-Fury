@@ -8,6 +8,8 @@
 //   _phares, _pneu, _profil, _arriere (gros plans dans l'arène) ; « cote » (g1 entre deux voitures à 3 m, flanc vu de près) ; « virage », « choc » (après trois chocs) ; « libre:x/y/z/X/Y/Z » (caméra posée, point visé) ; « recul » (marche arrière au clavier : ligne RECUL, [image, vitesse avant, angle de la caméra autour de la voiture], et quatre captures) ; « partie » (match des IA :
 //   survivants, erreurs, mémoire) ; « film » (FILM_S secondes de partie d'une traite, 30 images par
 //   seconde, dans <préfixe>_film/ : la voiture du joueur est conduite au clavier, puis « Regarder la fin » si elle est éliminée ; compter 1,5 s par image).
+// SPOT=x,z,cap : place de la scène (vues « g1 », « virage »…) à la place de celle de l'arène, par exemple près d'un muret.
+// SEUL=1 : les autres voitures sont rangées derrière la voiture suivie, pour voir un muret ou un décor sans elles.
 // HUIT=<id> : huit fois ce véhicule, tous dans le champ (vue « g1 » : le premier, de poursuite) : coût d'un modèle au pire cas. Lire la
 //   moyenne et non la médiane : le rendu logiciel sort les images par paquets. Alterner avant et après (DOCS), machine au repos.
 // Rendu et compilation coupés hors des captures (chargement six fois plus court) ; CHARGE=1 : chargement réel, à mesurer à part.
@@ -74,20 +76,20 @@ const srv = http.createServer((rq, rs) => {
     await frames(3); await p.screenshot({ path: `${prefix}_${name}.png`, timeout: 300000 });
     await p.evaluate(() => { window.__draw = false; }); await ui(true); console.log('CAPTURE', name);
   };
-  await p.evaluate(([S, H]) => {
-    const D = window.__derby;
+  await p.evaluate(([S, H, seul]) => {
+    const D = window.__derby; window.__seul = seul;
     window.__put = (c, x, z, h, v) => { c.x = x; c.z = z; c.y = c.gP = D.hgt(x, z); c.h = h; c.vx = Math.sin(h) * v; c.vz = Math.cos(h) * v; c.vy = 0; c.w = 0; c.pit = c.rol = 0; c.flip = 0; };
     // fx le long du cap, sd vers la droite de la caméra
     window.__loc = (fx, sd) => [S[0] + Math.sin(S[2]) * fx - Math.cos(S[2]) * sd, S[1] + Math.cos(S[2]) * fx + Math.sin(S[2]) * sd];
     // le véhicule suivi roule à 12 m/s jusqu'à la marque ; les deux autres pilotes devant lui, trois quarts face et trois quarts dos ; le reste au loin
     window.__scene = (id, v, bend) => new Promise(r => {
       const C = Object.fromEntries(D.cars.map(c => [c.T.id, c])), F = H ? D.cars[0] : C[id], oth = H ? [] : ['g1', 'o1', 'e3'].filter(k => k !== id).map(k => C[k]), rest = D.cars.filter(c => H ? c !== F : !['g1', 'o1', 'e3'].includes(c.T.id));
-      const set = () => { [[9.5, -4.6, S[2] + 2.55], [11, 4.4, S[2] + .55]].forEach(([a, s, h], i) => { if (oth[i]) window.__put(oth[i], ...window.__loc(a, s), h, 0); }); rest.forEach((c, i) => window.__put(c, ...(H ? window.__loc(9 + 6 * (i % 2), -12 + 4 * i) : window.__loc(24 + 7 * (i % 2), -14 + 7 * i)), S[2] + 2 + i, 0)); for (const c of D.cars) if (c !== F) c.hold = true; };
+      const set = () => { if (window.__seul) oth.concat(rest).forEach((c, i) => window.__put(c, ...window.__loc(-34 - 6 * (i % 2), -9 + 3 * i), S[2], 0)); else { [[9.5, -4.6, S[2] + 2.55], [11, 4.4, S[2] + .55]].forEach(([a, s, h], i) => { if (oth[i]) window.__put(oth[i], ...window.__loc(a, s), h, 0); }); rest.forEach((c, i) => window.__put(c, ...(H ? window.__loc(9 + 6 * (i % 2), -12 + 4 * i) : window.__loc(24 + 7 * (i % 2), -14 + 7 * i)), S[2] + 2 + i, 0)); } for (const c of D.cars) if (c !== F) c.hold = true; };
       window.__focus = F; let n = 0;
       window.__hook = () => { n++; const k = Math.min(0, n - 90) * v / 60; if (n < 4) set(); const h = S[2] + (bend || 0) * Math.min(1, n / 90) * .5; window.__put(F, ...window.__loc(k, 0), h, v); if (bend) { F.in.st = bend; } if (n >= 90) { window.__hook = null; F.vx = F.vz = 0; F.hold = true; r(); } };
     });
     window.__close = (id, c, a) => { const f = D.cars.find(k => k.T.id === id), T = f.T, hw = T.W / 2, hh = T.ride + T.H + T.cabH, hl = T.L / 2, w = (x, y, z) => [f.x + Math.cos(f.h) * x * hw + Math.sin(f.h) * z * hl, f.y + y * hh, f.z - Math.sin(f.h) * x * hw + Math.cos(f.h) * z * hl]; const p = w(c[0], c[1], c[2]); p[1] = Math.max(p[1], D.hgt(p[0], p[2]) + .25); D.DBG.cam = p.concat(w(c[3], c[4], c[5])); };
-  }, [SPOTS[arena] || [0, 0, 1.2], !!E.HUIT]);
+  }, [E.SPOT ? E.SPOT.split(',').map(Number) : SPOTS[arena] || [0, 0, 1.2], !!E.HUIT, E.SEUL === '1']);
   const time = async (name, n) => {
     await p.evaluate(() => { for (const c of window.__derby.cars) c.hold = true; window.__draw = true; }); await frames(6);
     const f0 = await p.evaluate(() => window.__ft.length); await frames(n);
