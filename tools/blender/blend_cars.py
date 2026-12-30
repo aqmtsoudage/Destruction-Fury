@@ -31886,7 +31886,7 @@ def u4_volant(S,m,X):
     """volant à quatre branches et large moyeu ovale rembourré ; colonne, carter, deux commodos, barillet"""
     mt=u4_mats();FO,NO,CH=mt['FO'],mt['NO'],mt['CH'];c=np.array(U4_VOL[0]);t=math.radians(U4_VOL[1]);R0=U4_VOL[2];up=np.array((math.cos(t),0,math.sin(t)));nr=np.array((-math.sin(t),0,math.cos(t)));lc=lambda a,b,h:tuple(c+(0,a,0)+up*b+nr*h);N='stw';n=lambda a,b:b if X else a
     k=n(5,12);R=[[lc((R0+.0165*math.cos(w))*math.cos(q),(R0+.0165*math.cos(w))*math.sin(q),.020*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)] for q in np.linspace(0,math.tau,n(20,64)+1)];crisp(loft_rings(N,R,FO,False),70)
-    for q,wd in((math.radians(4),1.),(math.radians(176),1.),(math.radians(-66),.65),(math.radians(-114),.65)):
+    for q,wd in((math.radians(4),1.),(math.radians(176),1.),(math.radians(-74),.55),(math.radians(-106),.55)):
         d=np.array((math.cos(q),math.sin(q)));e=np.array((-d[1],d[0]));R=[[lc(*(d*r+e*w_*b*wd),h+a*(.65 if a<0 and r>.12 else 1)) for w_,a in((-1,-.007),(-.8,.007),(.8,.007),(1,-.007),(.7,-.014),(-.7,-.014))] for r,b,h in n(((.050,.040,-.026),(.130,.022,-.001),(R0-.004,.013,-.001)),((.050,.044,-.026),(.090,.033,-.014),(.130,.022,-.001),(.165,.012,.000),(R0-.003,.014,-.001)))]
         crisp(loft_rings(N,R,FO),46)
     Q=ml_fil([(-.098,-.070,.045),(.098,-.070,.045),(.106,.012,.050),(.070,.068,.045),(-.070,.068,.045),(-.106,.012,.050)],.35 if X else .9);R=[[lc(u*s_,v*s_,h) for u,v in Q] for s_,h in n(((.86,-.052),(1.,-.022),(.95,.004),(.70,.014)),((.84,-.055),(.98,-.042),(1.,-.022),(1.,-.008),(.955,.004),(.84,.012),(.58,.016),(.28,.0175)))];crisp(loft_rings(N,R,NO),44)

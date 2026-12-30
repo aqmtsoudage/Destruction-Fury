@@ -9498,4 +9498,4 @@ Agent : Claude Code. Branche `claude/focused-hamilton-36wqir`, main fusionné à
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc u4** — `u4_coque` (joues arrêtées à 1,258), `u4_charge` (plancher en contreplaqué, quatre nervures), `u4_planche` (autoradio entre les aérateurs, aérateur rond ; instruction morte retirée), `u4_portes` (tablette remplacée par un bandeau), `u4_volant` (quatre branches), `u4_moteur` (bouts raccordés, traverse de berceau).
 - **Exports** (`u4` seul) : paquets, `.glb`, `hab_u4.glb`, entrée de `vehicles_meta.gd`, fiches du menu (`docs/fiches`, `assets/ui/fiches`). Standard 51 992 triangles (tolérance : 1 992 sur 2 000), xHigh 165 960, 55 objets, 25 matières, cockpit 9 568.
 - **Tests** : WHEELCLASH 0 ; premier impact vu de dehors différent de la base sur 128 rayons sur 257 152. **Non vérifié à ce commit** : étanchéité et autres bancs, relancés sur ces exports et encore en cours.
-
+- **Retouche** : branches basses du volant à -74° et -106° (`mains_web` : une main les touchait à braquage maximal ; MAINS OK ensuite). xHigh 165 958 triangles.
