@@ -25,6 +25,7 @@ static var inst: Fx
 var arena: Arena
 var fire: ParticlePool
 var smoke: ParticlePool
+var powder: ParticlePool     # Alaska, High et xHigh sur ordinateur
 var spark: ParticlePool
 var fw: ParticlePool       # feux d'artifice et jets de flammes (additif)
 var mud: ParticlePool      # boue, paille, éclats (texChunk)
@@ -53,6 +54,11 @@ func _init(p_arena: Arena) -> void:
 	_hq = hq
 	fire = ParticlePool.new(2200 if hq else 1400, preload("res://shaders/fx_fire.gdshader"), 1.2, tex)
 	smoke = ParticlePool.new(1100 if hq else 700, preload("res://shaders/fx_smoke.gdshader"), 0.9, tex)
+	if arena.kind == Arena.ALASKA and hq and not Quality._phone():
+		powder = ParticlePool.new(256, preload("res://shaders/alaska_powder.gdshader"), 2.5)
+		powder.arena = arena
+		add_child(powder)
+		powder.sorting_offset = -1.0
 	spark = ParticlePool.new(360, preload("res://shaders/fx_spark.gdshader"), 0.4)
 	fw = ParticlePool.new(2600, preload("res://shaders/fx_spark.gdshader"), 0.55)
 	var chunk: Shader = preload("res://shaders/fx_chunk.gdshader")
@@ -90,6 +96,8 @@ func _exit_tree() -> void:
 func _process(dt: float) -> void:
 	fire.update(dt)
 	smoke.update(dt)
+	if powder:
+		powder.update(dt)
 	spark.update(dt)
 	fw.update(dt)
 	mud.update(dt)

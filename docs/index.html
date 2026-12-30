@@ -3469,21 +3469,64 @@ const CLAIR={ra:1,rm:1,u6:1,u7:1};
 const FLUSH={u2:1,o2:1,rd:1,rv:1,sp:1,rc:1,ht:1,ml:1,mk:1,mv:1,jp:1,pk:1,mu:1,my:1,tg:1,rm:1,s5:1,e3:1,d1:1,x3:1,sd:1,ji:1,a6:1,p9:1,w2:1,ec:1,dt:1,cp:1,u1:1,u3:1,u4:1,ra:1,u5:1,u6:1,u7:1,u8:1,o1:1,o3:1,o4:1,o5:1,o7:1,o6:1,o8:1,aq:1,hc:1,cz:1,bs:1,tw:1,g1:1},OWNTAIL={rd:1,jp:1,pk:1,rm:1,sd:1,ji:1},UBUP={ji:.2,cp:.2,p9:.16},UBMAX={a6:[.291,-1.13,1.34],cp:[.241,-1.21,1.21],cy:[.394,-2.1,1.51],cz:[.286,-1.0,1.42],d1:[.287,-2.07,1.31],dt:[.307,-1.25,1.25],e3:[.258,-.78,1.48],ec:[.241,-.98,1.39],gt:[.231,-1.32,1.32],jp:[.82,-.98,.93],mk:[.682,-1.88,1.48],ml:[.482,-1.61,1.72],mu:[.205,-1.38,1.38],mv:[.229,-1.18,1.29],my:[.302,-1.33,1.33],o1:[.358,-1.14,.6],o2:[.253,-.78,1.21],o3:[.392,-1.04,1.23],o5:[.375,-1.08,1.17],o6:[.326,-1.11,1.15],o7:[.417,-1.1,1.22],p9:[.303,-1.05,1.26],pk:[.739,-.51,1.76],ra:[.437,-1.79,1.51],rd:[.457,-.47,1.72],rr:[.334,-2.16,1.92],rv:[.355,-2.18,1.59],s5:[.193,-.97,1.31],sd:[.288,-1.39,1.39],sp:[.197,-.91,1.29],tg:[.402,-1.33,1.33],u1:[.282,-.58,1.64],u4:[.365,-1.93,2.13],u5:[.536,-1.69,2.67],u6:[.396,.51,2.57],u8:[.122,.06,1.9],w2:[.226,-1.82,1.61],wg:[.337,-1.63,1.4],x3:[.324,-1.37,1.37],x4:[.78,-1.8,1.53]}/* châssis commun tenu sous le plancher de l'habitacle : hauteur maximale, de z à z (tools/regression/chassis_web.js) */,UBOWN={g1:1,ht:1,sp:1,u3:1},UBR={rc:1,o2:1,o3:1}/* moteur et boîte à l'arrière du dessous de caisse, réservoir devant, pas d'arbre */,NOSPF={rd:1,rv:1,jp:1,pk:2,rm:3,s5:2,a6:3,p9:3,dt:1,cz:2},HOODF={e3:2.92,d1:2.72,tw:4.15},HOODW={ji:.05},KITSP={ec:1,aq:2,hc:2,cz:2,w2:2,u8:1};/* KITSP : l'aileron de la boutique remplace celui du modèle (2 : retiré après supLate, V.sup est commun au modèle et doit connaître la pièce) ; HOODF : bord avant du capot (m) quand il dépasse la limite commune, HOODW : largeur ajoutée de chaque côté : sans cela la bande de tôle devant le capot, ou entre lui et l'aile, reste seule en l'air */
 function mergeCol(parts){const Pp=[],Nn=[],Cc=[];for(const[g0,mx,c]of parts){const q=g0.index?g0.toNonIndexed():g0;q.applyMatrix4(mx);const p=q.attributes.position.array,nr=q.attributes.normal.array;for(let i=0;i<p.length;i++){Pp.push(p[i]);Nn.push(nr[i])}for(let i=0;i<p.length/3;i++)Cc.push(c[0],c[1],c[2]);g0.dispose();if(q!==g0)q.dispose()}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.userData.keep=true;return g}
+// Alaska : même colonne de poudre que dans alaska_powder.gdshader.
+// Les octogones du lot délimitent seulement les rayons à intégrer.
+const AKPV=`attribute vec3 ip;attribute float size;attribute vec4 pcol;attribute vec2 sd;
+varying vec3 cloud_offset,cloud_center;varying vec4 tint;varying vec2 phase;
+void main(){
+ vec3 delta=ip-cameraPosition;float dist=length(delta);
+ float fade=smoothstep(1.,2.8,dist)*(1.-smoothstep(22.,32.,dist));
+ if(fade<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float radius=min(size*.5,dist*.28);
+ cloud_offset=(vec4(position.xy*1.05,0.,0.)*viewMatrix).xyz;cloud_center=delta/radius;
+ gl_Position=projectionMatrix*viewMatrix*vec4(ip+cloud_offset*radius,1.);
+ phase=sd;tint=vec4(pcol.rgb,pcol.a*fade);
+}`,AKPF=`varying vec3 cloud_offset,cloud_center;varying vec4 tint;varying vec2 phase;
+// Intégration dans une sphère en coordonnées monde, en unités de rayon.
+// La caméra traverse cinq couches de densité, du premier au dernier contact.
+vec2 powder_column(vec3 offset, vec3 center, vec2 phase) {
+	vec3 ray = normalize(center + offset);
+	vec3 mid = offset - ray * dot(offset, ray);
+	float half_path = sqrt(max(0.0, 1.0 - dot(mid, mid)));
+	if (half_path <= 0.001) return vec2(0.0);
+	float mass = 0.0;
+	float lit = 0.0;
+	vec3 key = normalize(vec3(-0.8, 0.36, -0.6));
+	vec3 turn = vec3(phase.x * 31.0, phase.x * 19.0 - phase.y * 3.2, phase.x * 53.0);
+	for (int i = 0; i < 5; i++) {
+		vec3 q = mid + ray * (float(i) * 0.4 - 0.8) * half_path;
+		vec3 wave = sin(q.yzx * 5.3 + turn + sin(q.zxy * 9.0 - turn));
+		float density = max(0.0, 1.0 - dot(q, q) + dot(wave, vec3(0.42, 0.39, 0.37)));
+		density *= 1.0 - smoothstep(0.54, 1.0, dot(q, q));
+		mass += density;
+		lit += density * clamp(0.49 + 0.69 * dot(q + wave * 0.29, key) + 0.51 * q.y, 0.0, 1.0);
+	}
+	float forward = pow(max(dot(ray, key), 0.0), 4.0);
+	return vec2(mass * half_path * 0.4, lit / max(mass, 0.001) + 0.38 * forward);
+}
+
+void main(){
+ vec2 cloud=powder_column(cloud_offset,cloud_center,phase);
+ float opacity=1.-exp(-cloud.x*tint.a);
+ if(opacity<.009)discard;
+ vec3 light=mix(vec3(.50,.62,.83),vec3(1.24,1.17,1.08),cloud.y);
+ gl_FragColor=vec4(min(light*tint.rgb,vec3(.99)),opacity);
+}`;
 class PS{
  constructor(n,tex,add,drag,atl){this.n=n;this.drag=drag;this.i=0;this.live=0;this.atl=atl||0;
   for(const k of['s','l','ml','s0','gr','gv','a0'])this[k]=new Float32Array(n);this.p=new Float32Array(n*3);this.v=new Float32Array(n*3);this.c=new Float32Array(n*4);
-  this.mat=new THREE.ShaderMaterial({uniforms:{tex:{value:tex},scale:{value:500},fx:{value:FXT},fxOn:FXU,atl:{value:this.atl}},vertexShader:this.atl?PVSA:PVS,fragmentShader:this.atl?PFSA:PFS,transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});
+  this.mat=new THREE.ShaderMaterial({uniforms:{tex:{value:tex},scale:{value:500},fx:{value:FXT},fxOn:FXU,atl:{value:this.atl}},vertexShader:atl===3?AKPV:this.atl?PVSA:PVS,fragmentShader:atl===3?AKPF:this.atl?PFSA:PFS,transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});
   if(this.atl){/* une instance par particule en vie, rangées au début du tampon (10 nombres : place, couleur, taille, hasard, âge) */
    this.sd=new Float32Array(n*2);const g=this.g=new THREE.InstancedBufferGeometry(),P=[],C=[],I=[],k=1/Math.cos(Math.PI/8);
    for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;P.push(Math.cos(a)*k,Math.sin(a)*k,i);C.push(...[[.5,.5],[-.5,.5],[-.5,-.5],[.5,-.5]][i>>1]);if(i>1)I.push(0,i-1,i)}
    g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(C,2));g.setIndex(I);
    this.ib=new THREE.InstancedInterleavedBuffer(new Float32Array(n*10),10);this.ib.setUsage(THREE.DynamicDrawUsage);let o=0;for(const[a,w]of[['ip',3],['pcol',4],['size',1],['sd',2]]){g.setAttribute(a,new THREE.InterleavedBufferAttribute(this.ib,w,o));o+=w}g.instanceCount=0;
-   Object.assign(this.mat.uniforms,{vp:PVP,H:{value:pHull(this.atl===1?PHF:PHS)}});this.mat.side=THREE.DoubleSide;this.o=new THREE.Mesh(g,this.mat)}
+   if(atl!==3)Object.assign(this.mat.uniforms,{vp:PVP,H:{value:pHull(this.atl===1?PHF:PHS)}});this.mat.side=THREE.DoubleSide;this.o=new THREE.Mesh(g,this.mat)}
   else{const g=new THREE.BufferGeometry(),at=(a,k)=>{const b=new THREE.BufferAttribute(a,k);b.setUsage(THREE.DynamicDrawUsage);return b};
    this.pa=at(this.p,3);this.ca=at(this.c,4);this.sa=at(this.s,1);g.setAttribute('position',this.pa);g.setAttribute('pcol',this.ca);g.setAttribute('size',this.sa);this.o=new THREE.Points(g,this.mat)}
   this.o.visible=false;this.o.frustumCulled=false;this.o.renderOrder=add?3:2;scene.add(this.o)}
  /* le réglage « Feu et fumée » écarte des particules au hasard ; all : aucune (épaves, dont le débit porte déjà le réglage : des bouffées régulières, sans trou dans la colonne) */
- emit(x,y,z,vx,vy,vz,life,size,grow,r,g,b,a,grav,all){const pc=this.atl?QS.fm:QS.pt;if(!all&&pc<100&&Math.random()*100>pc)return;const i=this.i;this.i=(i+1)%this.n;const k=i*3;this.p[k]=x;this.p[k+1]=y;this.p[k+2]=z;this.v[k]=vx;this.v[k+1]=vy;this.v[k+2]=vz;this.l[i]=this.ml[i]=life;this.s0[i]=this.s[i]=size;this.gr[i]=grow;this.gv[i]=grav;this.a0[i]=a;const q=i*4;this.c[q]=r;this.c[q+1]=g;this.c[q+2]=b;this.c[q+3]=0;if(this.sd){this.sd[i*2]=Math.random();this.sd[i*2+1]=0}if(!this.live){this.live=1;this.o.visible=true}}
+ emit(x,y,z,vx,vy,vz,life,size,grow,r,g,b,a,grav,all){const pc=this.atl&&this.atl!==3?QS.fm:QS.pt;if(!all&&pc<100&&Math.random()*100>pc)return;const i=this.i;this.i=(i+1)%this.n;const k=i*3;this.p[k]=x;this.p[k+1]=y;this.p[k+2]=z;this.v[k]=vx;this.v[k+1]=vy;this.v[k+2]=vz;this.l[i]=this.ml[i]=life;this.s0[i]=this.s[i]=size;this.gr[i]=grow;this.gv[i]=grav;this.a0[i]=a;const q=i*4;this.c[q]=r;this.c[q+1]=g;this.c[q+2]=b;this.c[q+3]=0;if(this.sd){this.sd[i*2]=Math.random();this.sd[i*2+1]=0}if(!this.live){this.live=1;this.o.visible=true}}
  update(dt){if(!this.live)return;let any=0;const dr=Math.exp(-this.drag*dt);
   for(let i=0;i<this.n;i++){if(this.l[i]<=0){if(this.s[i]){this.s[i]=0;any=1}continue}any=1;this.l[i]-=dt;const k=i*3,t=1-Math.max(this.l[i],0)/this.ml[i];
    this.v[k+1]-=this.gv[i]*dt;this.v[k]*=dr;this.v[k+2]*=dr;if(this.gv[i]<0)this.v[k+1]*=dr;
@@ -3497,6 +3540,24 @@ class PS{
  clear(){this.l.fill(0);this.s.fill(0);this.live=0;this.o.visible=false;if(this.atl)this.g.instanceCount=0;else this.sa.needsUpdate=true}
 }
 const PSY={fw:new PS(2600,texSpark,true,.55),mud:new PS(900,texChunk,false,.25),smoke:new PS(HQ?1100:700,texSoft,false,.9,2),spark:new PS(360,texSpark,true,.4),fire:new PS(HQ?2200:1400,texSoft,true,1.2,1),conf:new PS(1300,texChunk,false,1.6)};
+if(A9&&HQ&&!MOB)PSY.powder=new PS(256,null,false,2.5,3);
+function akPowder(c,dt,spd,sh,ch){
+ const slip=clamp(c.spin+Math.abs(c.slipR)*.08,0,1);
+ if(c.air||spd<1.5||c.tar>.5){c.powderAcc=0;return}
+ const cam=camera.position;if((c.x-cam.x)**2+(c.z-cam.z)**2+(c.y-cam.y)**2>1024)return;
+ c.powderAcc=(c.powderAcc||0)+dt*Math.min(24,spd*1.35+slip*5);
+ if(c.powderAcc<1)return;c.powderAcc%=1;
+ const first=c.vx*sh+c.vz*ch>=0?2:0,force=clamp(spd*.043+slip*.42,0,1);
+ for(let i=first;i<first+2;i++){
+  if(c.lost[i]||c.wc[i]<=0)continue;
+  const w=c.wl[i],x=c.x+w.x*ch+w.z*sh,z=c.z-w.x*sh+w.z*ch;if(iceAt(x,z)>.5)continue;
+  const loose=clamp(mudAt(x,z)+.52*AKW.s,0,1),pulse=Math.sin(x*11+z*8+23*i);
+  const side=Math.sign(w.x)*(1.2+force*(2.5+.9*pulse));
+  PSY.powder.emit(x,hgt(x,z)+.09,z,c.vx*.23+ch*side+.5,.75+force*(1.85+loose*.67+.58*pulse),c.vz*.23-sh*side+.15,
+   .75+loose*.35,c.T.ww*1.8,1.1+force*.9,NIGHT?.62:1,NIGHT?.73:1,NIGHT?.92:1,force*(.64+.65*loose),5.4);
+ }
+}
+
 
 /* ---------- materials ---------- */
 const MAT={dark:new THREE.MeshStandardMaterial({color:C3(0x1d1c1b),roughness:.72,metalness:0}),tire:new THREE.MeshStandardMaterial({color:C3(0x171615),roughness:.95,side:THREE.DoubleSide}),
@@ -5859,11 +5920,11 @@ class Car{
    if(A4||A10){/* dôme and Pacific Fury: sand jet, fine grains thrown in an arc by the wheel (higher when it spins) and a pale cloud that settles (one in three, one in eight in Low) */
     PSY.mud.emit(px+rnd(-.15,.15),this.y+.15,pz+rnd(-.15,.15),vx*1.15,rnd(1.8,3.6)+this.spin*3.5,vz*1.15,rnd(.7,1.3),rnd(.04,.11),0,.74*c,.64*c,.46*c,1,9.8);if(Math.random()<(QL?.34:.12))PSY.smoke.emit(px,this.y+.25,pz,vx*.3,rnd(.6,1.4)+this.spin,vz*.3,rnd(1.3,2.1),rnd(.45,.75),1.7,1.,.92,.75,.2,.55);continue}
    if(A9){/* Alaska: snow jet, grains thrown in an arc by the wheel and a veil that settles (one in three, one in eight in Low; none on bare ice); low and brief, it hides neither the next turn nor a rival (car_fx.gd) */
-     const cs=rnd(.86,1);PSY.mud.emit(px+rnd(-.15,.15),this.y+.15,pz+rnd(-.15,.15),vx*1.1,rnd(1.6,3.2)+this.spin*3,vz*1.1,rnd(.6,1.1),rnd(.04,.1),0,.82*cs,.85*cs,.9*cs,1,9.8);if(ice<.5&&Math.random()<(QL?.34:.12))PSY.smoke.emit(px,this.y+.25,pz,vx*.3,rnd(.5,1.2)+this.spin,vz*.3,rnd(1.1,1.8),rnd(.4,.7),1.6,.74,.77,.82,.19,.5);continue}
+     const cs=rnd(.86,1);PSY.mud.emit(px+rnd(-.15,.15),this.y+.15,pz+rnd(-.15,.15),vx*1.1,rnd(1.6,3.2)+this.spin*3,vz*1.1,rnd(.6,1.1),rnd(.04,.1),0,.82*cs,.85*cs,.9*cs,1,9.8);if(!PSY.powder&&ice<.5&&Math.random()<(QL?.34:.12))PSY.smoke.emit(px,this.y+.25,pz,vx*.3,rnd(.5,1.2)+this.spin,vz*.3,rnd(1.1,1.8),rnd(.4,.7),1.6,.74,.77,.82,.19,.5);continue}
     PSY.mud.emit(px+rnd(-.2,.2),this.y+.2,pz+rnd(-.2,.2),vx,rnd(1.5,3.5)+this.spin*2,vz,rnd(.9,1.6),rnd(.08,.2),0,(DIRT?.5:A12?.27:A8?.34:gr?.2:.25)*c,(DIRT?.4:A12?.235:A8?.18:gr?.24:.18)*c,(DIRT?.26:A12?.23:gr?.1:.11)*c,1,9.8)}
   if(this.eA>3)this.eA=0;
   /* Alaska: snow lifted behind the car, then settling (rare in Low, almost none on bare ice) */
-  if(A9){if(!this.air&&spd>7&&Math.random()<dt*spd*(HQ?.5:QL?.25:.1)*(1-.85*ice)){const[dx,,dz]=this.w2(rnd(-.5,.5)*this.W,0,-T.L/2);PSY.smoke.emit(dx,this.y+.3,dz,this.vx*.3+rnd(-.6,.6),rnd(.4,1),this.vz*.3+rnd(-.6,.6),rnd(1.1,1.9),rnd(.55,.85),2,.74,.77,.82,.2,.3)}}
+  if(A9){if(PSY.powder)akPowder(this,dt,spd,sh,ch);else if(!this.air&&spd>7&&Math.random()<dt*spd*(HQ?.5:QL?.25:.1)*(1-.85*ice)){const[dx,,dz]=this.w2(rnd(-.5,.5)*this.W,0,-T.L/2);PSY.smoke.emit(dx,this.y+.3,dz,this.vx*.3+rnd(-.6,.6),rnd(.4,1),this.vz*.3+rnd(-.6,.6),rnd(1.1,1.9),rnd(.55,.85),2,.74,.77,.82,.2,.3)}}
   else if(A4||A10){/* Pacific Fury: only on dry sand */if(!this.air&&spd>7&&Math.random()<dt*spd*(HQ?.5:QL?.25:.1)*(A10?wet9?0:smooth(.25,.7,this.mud)*(1-this.tar):1)){const[dx,,dz]=this.w2(rnd(-.5,.5)*this.W,0,-T.L/2);PSY.smoke.emit(dx,this.y+.3,dz,this.vx*.3+rnd(-.6,.6),rnd(.4,1.1),this.vz*.3+rnd(-.6,.6),rnd(1.2,2),rnd(.6,.9),2,1.,.92,.75,.2,.3)}}
   else if(A12){/* volcano: grey-pink ash, thicker where the ground is loose, next to nothing on the slabs */if(!this.air&&spd>7&&Math.random()<dt*spd*(HQ?1.1:QL?.5:.16)*(.35+.9*this.mud)*(1-.8*this.tar)){const[dx,,dz]=this.w2(rnd(-.5,.5)*this.W,0,-T.L/2);PSY.smoke.emit(dx,this.y+.3,dz,this.vx*.3+rnd(-.6,.6),rnd(.4,1.1),this.vz*.3+rnd(-.6,.6),rnd(1.3,2.3),rnd(.45,.85),2.8,.68,.5,.45,.26,.05)}}
   else if(DIRT&&!this.air&&spd>7&&Math.random()<dt*spd*(HQ?.5:.25)){const[dx,,dz]=this.w2(rnd(-.5,.5)*this.W,0,-T.L/2);PSY.smoke.emit(dx,this.y+.3,dz,this.vx*.3+rnd(-.6,.6),rnd(.3,1),this.vz*.3+rnd(-.6,.6),rnd(1.2,2),rnd(.6,.9),2.2,.62,.52,.38,.22,-.05)}
