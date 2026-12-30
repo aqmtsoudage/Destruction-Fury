@@ -6086,10 +6086,10 @@ function gUp(){const p=renderer.properties.get(gTex),gl=renderer.getContext(),pb
  renderer.state.activeTexture(gl.TEXTURE0);renderer.state.bindTexture(gl.TEXTURE_2D,p.__webglTexture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
  for(const id of dirtyT){const x=(id%TNX)*TS,y=Math.floor(id/TNX)*TS,w=Math.min(TS,GW-x),h=Math.min(TS,GH-y);gl.texSubImage2D(gl.TEXTURE_2D,0,x*GZ,(GH-y-h)*GZ,gl.RGBA,gl.UNSIGNED_BYTE,gx.getImageData(x*GZ,y*GZ,w*GZ,h*GZ))}
  dirtyT.clear();if(renderer.capabilities.isWebGL2)gl.generateMipmap(gl.TEXTURE_2D)}
-function stamp(){for(const c of cars){if(c.slp||c.sunk||c.sk)continue;const sp=Math.hypot(c.vx,c.vz),sh=Math.sin(c.h),ch=Math.cos(c.h),mf=Math.pow(c.m/2000,.3);
+function stamp(){for(const c of cars){if(c.slp||c.sunk||c.sk)continue;const sp=Math.hypot(c.vx,c.vz),sh=Math.sin(c.h),ch=Math.cos(c.h),mf=Math.pow(c.m/2000,.3),snowHalfWidth=c.T.ww*.5+.035;
  if(c.alive&&!c.air&&(c.hp<45||c.zd[0]>65)&&Math.random()<(sp>.5?.3:.04)){const[ox,,oz]=c.w2(c.engPos[0]+rnd(-.2,.2),0,c.engPos[2]);scorch(ox,oz,rnd(.15,.32))}
  for(let k=0;k<4;k++){const w=c.wl[k],px=c.x+w.x*ch+w.z*sh,pz=c.z-w.x*sh+w.z*ch,pr=c.prevW[k];c.prevW[k]=[px,pz];if(c.air)continue;
-  if(A9&&!c.lost[k]&&(!pr||(sp<.3&&c.spin<.05))&&ICE[cell(px,pz)]<=.5&&rutAt(px,pz)<.1)dig(px,pz,px,pz,105,Math.max(c.T.ww*.42,.19),1,false);
+  if(A9&&!c.lost[k]&&(!pr||(sp<.3&&c.spin<.05))&&ICE[cell(px,pz)]<=.5&&rutAt(px,pz)<.1)dig(px,pz,px,pz,105,snowHalfWidth,1,false);
   if(!pr||(sp<.3&&c.spin<.05))continue;
   const ci=cell(px,pz),m=Math.min(1,MUD[ci]+CHURN[ci]),slip=c.spin*((c.T.drive==='awd'||(c.T.drive==='fwd'?k<2:k>=2))?1:0)+Math.min(1,Math.abs(c.slipR)*.15);
   if(TAR[ci]>.5){if(c.tf[k]===2&&!c.lost[k]&&sp>2){gx.strokeStyle='rgba(205,200,190,.4)';gx.lineWidth=.1*GS;seg(pr[0],pr[1],px,pz)}/* gomme : patinage, glisse, et aussi freinage appuyé en marche avant ou frein à main (roues arrière) */const sb=slip+(c.vx*sh+c.vz*ch>5?(c.in.brk>.6?.45:0)+(c.in.hb&&k>1?.6:0):0);if(sb>.3){gx.strokeStyle=`rgba(14,14,14,${clamp((sb-.2)*.4,0,.5)})`;gx.lineWidth=c.T.ww*GS*.9;seg(pr[0],pr[1],px,pz)}continue}
@@ -6104,7 +6104,7 @@ function stamp(){for(const c of cars){if(c.slp||c.sunk||c.sk)continue;const sp=M
   if(A9){/* snow: at least 10 cm from the first pass, deeper in fresh snow and with repeated passes; nothing on ice. Same law as ground_marks.gd */
    const L=Math.hypot(px-pr[0],pz-pr[1]),fs=AKW.s;if(L<3){const mv=L>.05,ux=mv?(px-pr[0])/L:0,uz=mv?(pz-pr[1])/L:0;let ex=px+ux*(L+.2),ez=pz+uz*(L+.2);if(ICE[cell(ex,ez)]>.5){ex=px;ez=pz}
     const qx=ex+ux*1.5/DQ,qz=ez+uz*1.5/DQ,d0=DEP[clamp(Math.floor((qz+OZ)*DQ),0,DH-1)*DW+clamp(Math.floor((qx+OX)*DQ),0,DW-1)],st=(1.6+m*6.5)*mf*(1+slip*1.6)*(c.lost[k]?1.6:1);
-    dig(pr[0],pr[1],ex,ez,Math.min(150,Math.max(102+10*m+45*fs,d0+(mv?Math.max(1,st*clamp(L/.25,.17,1)):st*.17*Math.min(1,slip*3)))),Math.max(c.T.ww*.42,.19),1,mv)}
+    dig(pr[0],pr[1],ex,ez,Math.min(150,Math.max(102+10*m+45*fs,d0+(mv?Math.max(1,st*clamp(L/.25,.17,1)):st*.17*Math.min(1,slip*3)))),snowHalfWidth,1,mv)}
    /* colour: packed blue-grey snow at the bottom of the track, light edge of thrown snow */
    const a=clamp((.06+m*.1+slip*.22)*mf,0,.45)*(c.lost[k]?1.8:1);gx.strokeStyle=`rgba(236,241,248,${a*.5})`;gx.lineWidth=c.T.ww*GS*1.7;seg(pr[0],pr[1],px,pz);
    gx.strokeStyle=m<.35?`rgba(150,168,196,${a})`:`rgba(132,152,186,${a})`;gx.lineWidth=c.T.ww*GS*(c.lost[k]?.6:1);seg(pr[0],pr[1],px,pz);continue}

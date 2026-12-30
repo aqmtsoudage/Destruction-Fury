@@ -349,6 +349,8 @@ func _stamp_car(c: Car) -> void:
 	var slip_r := minf(1.0, absf(c.slip_r) * 0.15)
 	var fw := c.linear_velocity.dot(xf.basis.z)      # vitesse vers l'avant (m/s)
 	var ww := c.ww * gs
+	# Demi-largeur du pneu, avec une marge de filtrage pour la carte à 8 px/m.
+	var snow_half_width := c.ww * 0.5 + 0.035
 	for k in 4:
 		var w: Dictionary = c.wheels[k]
 		var wp := xf * Vector3(float(w["x"]), 0.0, float(w["z"]))
@@ -361,7 +363,7 @@ func _stamp_car(c: Car) -> void:
 			# À l'arrêt aussi, chaque pneu tasse la neige sous son appui ; jamais sur la glace.
 			var cell0 := clampi(floori(p.y + oz), 0, ch - 1) * cw + clampi(floori(p.x + ox), 0, cw - 1)
 			if arena.data.ice[cell0] <= 0.5 and rut_at(p.x, p.y) < 0.100:
-				_dig(p.x, p.y, p.x, p.y, 105.0, maxf(c.ww * 0.42, 0.19), 1.0)
+				_dig(p.x, p.y, p.x, p.y, 105.0, snow_half_width, 1.0)
 		if not had or (sp < 0.3 and c.spin < 0.05):
 			continue
 		if wood and BoisData.no_marks(p.x, p.y, arena.height_at(p.x, p.y)):      # tablier du pont, lit de la rivière
@@ -426,7 +428,7 @@ func _stamp_car(c: Car) -> void:
 				var d0 := float(dep[clampi(floori((q.y + oz) * dpx), 0, dh - 1) * dw + clampi(floori((q.x + ox) * dpx), 0, dw - 1)])
 				var step := (1.6 + m * 6.5) * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0)
 				var inc := maxf(1.0, step * clampf(ln / 0.25, 0.17, 1.0)) if mv else step * 0.17 * minf(1.0, slip * 3.0)
-				_dig(pr.x, pr.y, e.x, e.y, minf(150.0, maxf(102.0 + 10.0 * m + 45.0 * fs, d0 + inc)), maxf(c.ww * 0.42, 0.19), 1.0, mv)
+				_dig(pr.x, pr.y, e.x, e.y, minf(150.0, maxf(102.0 + 10.0 * m + 45.0 * fs, d0 + inc)), snow_half_width, 1.0, mv)
 			# Couleur : neige tassée bleu-gris au fond de la trace, liseré clair de neige rejetée.
 			var sa := clampf((0.06 + m * 0.1 + slip * 0.22) * mf, 0.0, 0.45) * (1.8 if lost else 1.0)
 			_add(seg, Vector4(236.0 / 255.0, 241.0 / 255.0, 248.0 / 255.0, sa * 0.5), Vector4(ww * 1.7, 0.0, 0.0, 0.0), ww * 1.7)

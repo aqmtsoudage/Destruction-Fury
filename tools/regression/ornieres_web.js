@@ -121,7 +121,28 @@ for (const id of ids) {
 }
 const med = i => T.map(t => t[i]).sort((x, y) => x - y)[T.length >> 1];
 console.log(`MEDIANES creux ${med(0).toFixed(0)} puis ${med(1).toFixed(0)} mm, départ ${med(2).toFixed(0)} % du témoin, sortie ${med(3).toFixed(2)} s, travers ${med(4).toFixed(2)} m/s et ${med(5).toFixed(1)}°`);
-if (+A.arene === 9) console.log(`MINIMA pneus : arrêt ${Math.min(...minimaArret).toFixed(2)} mm, roulement ${Math.min(...minimaRoulement).toFixed(2)} mm ; glace à l'arrêt 0 mm`);
+if (+A.arene === 9) {
+  console.log(`MINIMA pneus : arrêt ${Math.min(...minimaArret).toFixed(2)} mm, roulement ${Math.min(...minimaRoulement).toFixed(2)} mm ; glace à l'arrêt 0 mm`);
+  if (A.ids === 'awd') {
+    // Même sol et même trajectoire de roue pour isoler l'effet de la largeur du pneu.
+    const parLargeur = [...ids].sort((a, b) => P.TYPES[a].ww - P.TYPES[b].ww);
+    const temoin = new P.Car(parLargeur[0]);
+    const profil = id => {
+      const c = pose(id, 0, -40, 0, 6);
+      c.m = temoin.m;
+      c.wl = temoin.wl;
+      c.x = -c.wl[0].x;
+      for (let i = 0; i < 40; i++) { P.stamp(); c.z += .2; }
+      let largeur = 0;
+      // Largeur du creux à 6 cm de profondeur, mesurée tous les 5 mm.
+      for (let i = -100; i <= 100; i++) if (P.rutAt(i * .005, -36) >= .06) largeur += .005;
+      return largeur;
+    };
+    const fin = parLargeur[0], large = parLargeur.at(-1), a = profil(fin), b = profil(large);
+    console.log(`LARGEUR pneus ${(P.TYPES[fin].ww * 100).toFixed(1)} et ${(P.TYPES[large].ww * 100).toFixed(1)} cm, ornières ${(a * 100).toFixed(1)} et ${(b * 100).toFixed(1)} cm à 6 cm de profondeur`);
+    if (!(a > 0 && b > a)) bad.push('Alaska : le pneu large doit creuser une ornière plus large');
+  }
+}
 bad.forEach(m => console.log('ECART', m));
 console.log('ORNIERES WEB', bad.length ? `${bad.length} ECART(S)` : 'OK', `(${ids.length} véhicules)`);
 process.exit(bad.length ? 1 : 0);
