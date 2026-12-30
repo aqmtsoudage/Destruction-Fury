@@ -2,7 +2,8 @@
 Images calculées (aucune photo). Recettes « scaling_rust », « peeling_paint », « stained_concrete » et « tread_plate » de
 Patina (github.com/Kim2091/patina-toolset, Apache 2.0, notice dans docs/licences/patina.txt), réécrites avec numpy et Pillow.
 
-Usage : python3 tools/gen_structures.py [dossier de sortie, docs/tex par défaut]
+Usage : python3 tools/gen_structures.py [dossier de sortie]
+Sans argument, écrit les mêmes images pour le web (docs/tex) et pour Godot (assets/textures).
 Sorties : struct_acier.webp (+ _n : pentes), struct_toit.webp, struct_beton.webp (données, pas des couleurs),
 struct_marches.webp (+ _n), struct_garde.webp (découpé).
 
@@ -20,7 +21,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / 'docs' / 'tex'
+ROOT = Path(__file__).resolve().parents[1]
+OUTS = [Path(sys.argv[1])] if len(sys.argv) > 1 else [ROOT / 'docs' / 'tex', ROOT / 'assets' / 'textures']
 SS = 2  # calcul deux fois plus fin, puis réduit
 
 
@@ -141,9 +143,9 @@ def save(name, a, w, h, q=86):
             im.putalpha(src.getchannel('A').resize(size, Image.BOX))
         else:
             im = src.resize(size, Image.LANCZOS)
-        p = OUT / f'{name}{suf}.webp'
-        im.save(p, quality=q, method=6, exact=True)
-        print(p.stem, f'{size[0]}x{size[1]}', p.stat().st_size // 1024, 'Ko')
+        for out in OUTS:
+            im.save(out / f'{name}{suf}.webp', quality=q, method=6, exact=True)
+        print(f'{name}{suf}', f'{size[0]}x{size[1]}', (OUTS[0] / f'{name}{suf}.webp').stat().st_size // 1024, 'Ko')
 
 
 def normal(hm, mx, my, strength=1.):
@@ -521,7 +523,8 @@ def garde():
 
 
 if __name__ == '__main__':
-    OUT.mkdir(parents=True, exist_ok=True)
+    for out in OUTS:
+        out.mkdir(parents=True, exist_ok=True)
     acier()
     toit()
     beton()
