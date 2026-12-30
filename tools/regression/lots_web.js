@@ -20,6 +20,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
 
 // Exécuté dans la page, avec accès aux variables du jeu.
 function essai([id, fury, vues, seuil, maxp, neige]) {
+  LOTK.cuq = 1e9; // bosses recalculées d'un bloc : en jeu elles le sont par tranches, quelques images après le choc
   if (neige) SNU.value = neige;
   let sd = 1234; const rn = Math.random; Math.random = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647 };
   const out = [], g = renderer.getContext();
