@@ -707,8 +707,8 @@ const SOLE={2:[0,'Coucher de soleil'],3:[0,'Aucune, arène couverte'],5:[1,'Nuit
 const CN=A5;/* Casse auto : nuit au crépuscule, après la pluie (voir le bloc `if(CN)` des tribunes) */
 if(MOB&&QS.tx>2)QS.tx=2;if(MOB&&QS.af>1)QS.af=1;
 const PCX=QS.tx>3/* préréglage PC : sol peint à 24 px/m, ciels, façades et usure en 4096, relief des sols plus fin ; pris au chargement */;
-/* téléphone : 6 voitures au plus en xHigh, et « Auto » y vise 60 images/s, ou 30 stables quand la puce ne suit pas (phF, ph60). phK : paliers pris par adapt() quand 30 ne tient pas à la plus petite résolution (1 : voitures plus légères, 2 : moitié moins d'herbe), remis à 0 à chaque partie */
-const PHX=MOB&&XQ,CARM=PHX?6:MAXC,fpA=()=>PHX&&QS.fp===2,fpL=()=>fpA()?phF:QS.fp;let phK=0,phF=0;
+/* téléphone : 6 voitures au plus en xHigh, et « Max » y vaut 30 images/s (image régulière, appareil moins poussé). phK : paliers pris par adapt() quand 30 ne tient pas à la plus petite résolution (1 : voitures plus légères, 2 : moitié moins d'herbe), remis à 0 à chaque partie */
+const PHX=MOB&&XQ,CARM=PHX?6:MAXC,fpL=()=>PHX&&QS.fp===2?0:QS.fp;let phK=0;
 /* suspensions visibles sous la caisse : jusqu'à 40 m, 25 en Low, 20 sur téléphone (quelques points d'écran au-delà, pour 8 000 sommets par voiture) */
 const CORR=MOB?400:LQ?600:1600;
 const qk=k=>QS[k]/100,QO=[];
@@ -6708,7 +6708,7 @@ function startOk(x,z){if(clr(x,z)<4.5||A8&&(mzCorn(x,z)<2.5||mzPond(x,z)<3||Math
 function startDir(x,z){const a=Math.atan2(-x,-z)+rnd(-.5,.5);for(let k=0;k<16;k++){const h=a+(k%2?1:-1)*Math.ceil(k/2)*Math.PI/8,sx=Math.sin(h),sz=Math.cos(h);let ok=true;for(let d=-8;ok&&d<=16;d+=2)ok=clr(x+sx*d,z+sz*d)>1.8&&!(A8&&d<9&&mzCorn(x+sx*d,z+sz*d)<.5);if(ok)return wrapA(h)}return null}
 function starts(n){const P=[];let D=22;for(let t=0;P.length<n&&t<6000;t++){if(t%150===149)D=Math.max(9,D*.93);const x=rnd(-AX,AX),z=rnd(-AZ,AZ);if(P.some(p=>Math.hypot(p[0]-x,p[1]-z)<D)||!startOk(x,z))continue;const h=startDir(x,z);if(h!==null)P.push([r2(x),r2(z),r2(h)])}
  return P.length<n?Array.from({length:n},(_,i)=>gridSp(i,n)):P}
-function newMatch(attract){clearMatch();if(phK){phK=phB=0;qCounts()}ph60New(attract);if(A12){voPit(-1);voBomb(-1)}resetProps();simT=0;matchT=0;winner=null;endT=0;attractT=0;specIdx=0;
+function newMatch(attract){clearMatch();if(phK){phK=phB=0;qCounts()}if(A12){voPit(-1);voBomb(-1)}resetProps();simT=0;matchT=0;winner=null;endT=0;attractT=0;specIdx=0;
  const fury=mode==='fury',pool=gridIds(!VEH||!Object.keys(VEH).length?0:attract?Math.min(CARM,XL?12:7):nOpp+1),/* pas de modèle : arène vide */n=pool.length;
  const names=shuffle((fury?FNAMES:NAMES).slice()),cols=shuffle((fury?FCOLS:mode==='nawak'?NCOLS:CLS).slice()),SP=starts(n);
  for(let i=0;i<n;i++){const[x,z,h]=SP[i],isP=!attract&&i===0;
@@ -6993,7 +6993,7 @@ let qsSync=()=>{};Object.defineProperty(QS,'fc',{get:()=>$('fpsB').hidden?0:1,se
   ['mat','Matériaux ↻',0,3,1,nm('Low','Standard','High','xHigh'),'Réalisme de la peinture, du sol et des lumières.'],
   ['res','Résolution',40,RMX,5,pc,RMX>100?'Netteté de l\'image, jusqu\'à la finesse de l\'écran.':'Netteté générale de l\'image.'],
   ['ar','Résolution auto',0,1,1,on,'Baisse la résolution quand le jeu ralentit, puis la remonte.'],
-  ['fp','Images par s',0,2,1,nm('30','60',PHX?'Auto (60)':'Max'),PHX?'Auto : 60 tant que le téléphone suit, sinon 30.':'Nombre maximal d\'images affichées chaque seconde.'],
+  ['fp','Images par s',0,2,1,nm('30','60',PHX?'Auto (30)':'Max'),'Nombre maximal d\'images affichées chaque seconde.'],
   ['al','Lissage ↻',0,MOB?2:3,1,nm('Non','FXAA','MSAA 4×','MSAA +'),'Supprime l\'effet d\'escalier sur les bords.'],
   ['tx','Textures',0,MOB?2:4,1,nm('Simples','1K','2K','4K','PC'),MOB?'Finesse du sol, des pneus et des murs vus de près.':'Finesse du sol, des pneus et des murs vus de près. PC : tout au plus fin, ↻ et carte graphique récente.'],
   ['af','Sol au loin',0,MOB?1:3,1,MOB?nm('1×','2×'):nm('1×','4×','8×','16×'),'Garde le sol net jusqu\'à l\'horizon.'],
@@ -7928,7 +7928,7 @@ function headUpd(){const f=focusCar;if(!f||!f.alive||!f.lights.some(l=>l.front&&
    d'un cran par tranche. Arrivée au plus bas sans gain (30 images/s imposées par le mode économie d'énergie, processeur à la traîne) : baisser ne sert à rien,
    elle revient où elle était ; adC garde cette durée, qui devient la référence. Un cran trop lourd est retenté après 20 s, puis 40, 80 et 160 s au plus.
    Téléphone en xHigh (PHX) : tranches de 0,5 s, voitures plus légères (phK) avant de toucher à la résolution, crans de 0,5, premier retour après 40 s : une baisse dure une à deux secondes au lieu de cinq. */
-let phG=0,phT=0,phW=20,phR=0,phD=0,phB=0,adL=[],adA=0,adT=0,adOk=0,adBad=0,adC=0,adS=null,adP=0,adUp=-99,adX=0,adW=20,adH=0;
+let phB=0,adL=[],adA=0,adT=0,adOk=0,adBad=0,adC=0,adS=null,adP=0,adUp=-99,adX=0,adW=20,adH=0;
 /* compteur caché (cinq appuis sur le titre « Paramètres ») : images par seconde, résolution de l'image 3D, dessins et triangles d'une image, ombres comprises */
 /* il compte dans renderer.info.update et laisse autoReset en place : three r128 ne renvoie les sommets modifiés (feu, fumée, boue, tôle) qu'une fois par remise à zéro.
    Coupé, ils n'avançaient plus que deux fois par seconde */
@@ -7936,19 +7936,10 @@ let fpN=0,fpT=0,fpD=0,fpG=0,fpTap=[];const INFU=renderer.info.update;function fp
 function fpsTick(dt){const e=$('fpsB');if(e.hidden)return;fpN++;fpT+=dt;if(fpT<.5)return;const c=renderer.domElement;e.textContent=`${Math.round(fpN/fpT)} img/s · ${c.width}×${c.height} · ${Math.round(fpD/fpN)} dessins · ${Math.round(fpG/fpN/1e3)} k triangles`;fpN=fpT=fpD=fpG=0}
 $('setT').onclick=()=>{const t=performance.now();fpTap=fpTap.filter(q=>t-q<3000);fpTap.push(t);if(fpTap.length>=5){fpTap.length=0;fpsSet($('fpsB').hidden);qsSync()}};if(store.get('fps',false))fpsSet(true);
 /* essai de performance (essai.js, chargé à la demande) : ce qu'il lit et pilote. ESS n'existe que pendant l'essai : appelé au début de l'image avec l'heure, à la fin sans rien */
-const ESB={ESS:null,GLF,QS,QO,DBP,LOTS,LOTK,PFX,cam,ground,debris,qCounts,setPR,startOk,startGame,nom:ARNAMES[ARN],get dpr(){return dpr},set dpr(v){dpr=v;phD=0},get phK(){return phK},set phK(v){phK=v;phB=0},max:CARM,crans:LOTC.length,fpL,fpA,ids:()=>admIds().filter(id=>arOK(id)&&arenaOk(ARN,id)),go(t,n,l){this.o=[pType,nOpp];pType=t;nOpp=n;nextPool=l},back(){if(this.o)[pType,nOpp]=this.o;nextPool=null;cam.mode=store.get('cam',0);toGarage();goSc('set')}};
+const ESB={ESS:null,GLF,QS,QO,DBP,LOTS,LOTK,PFX,cam,ground,debris,qCounts,setPR,startOk,startGame,nom:ARNAMES[ARN],get dpr(){return dpr},set dpr(v){dpr=v},get phK(){return phK},set phK(v){phK=v;phB=0},max:CARM,crans:LOTC.length,fpL,ids:()=>admIds().filter(id=>arOK(id)&&arenaOk(ARN,id)),go(t,n,l){this.o=[pType,nOpp];pType=t;nOpp=n;nextPool=l},back(){if(this.o)[pType,nOpp]=this.o;nextPool=null;cam.mode=store.get('cam',0);toGarage();goSc('set')}};
 $('essB').onclick=async()=>{if(matchLoading||$('essB').disabled)return;$('essB').disabled=true;try{if(!window.dfEssai)await new Promise((ok,no)=>{const c=document.createElement('script');c.src='essai.js?'+Date.now();c.onload=ok;c.onerror=()=>no(Error('essai.js'));document.head.appendChild(c)});await window.dfEssai()}catch(e){console.error(e);$('essB').textContent='Indisponible'}$('essB').disabled=false};
-/* téléphone en xHigh, « Images par s » sur Auto : 60 images/s visées dès le départ. Sous 54 pendant une seconde : voitures plus légères, puis résolution 1,5 ; si elle reste sous 49, 30 images/s
-   stables à la résolution d'avant, et nouvel essai d'une seconde après 20 s, puis 40, 80 et 160 au plus. Une puce poussée sans marge ralentit au bout de 15 s : mieux vaut 30 tenus que 40 qui tombent à 20.
-   Aucune image en moins de 28 ms (mode économie d'énergie d'iOS, qui bloque la page à 30) : 30 tout de suite, sans rien alléger */
-function ph60New(at){phF=at?0:1;if(!fpA())return;phR=0;phW=20;phG=adT+2/* les premières images d'une partie sont lourdes */;if(phD){dpr=phD;phD=0;setPR()}dprCeil=DPRMAX;adL.length=adA=adOk=adBad=adC=0;adS=null}
-function ph60(m,lo){if(adT<phG)return;
- if(m<=.0185){adBad=0;if(phR&&++phR>5)phR=0;if(m>=.0175)adOk=0;else if(QS.ar&&dpr+.25<=dprCeil+1e-6&&++adOk>5){adOk=0;adUp=adT;dpr=Math.min(dprCeil,dpr+.25);setPR()}return}
- adOk=0;if(++adBad<2)return;adBad=0;
- if(!phR&&lo<.028){if(QS.ar&&adT-adUp<4&&dpr>1){adUp=-99;dpr-=.25;dprCeil=dpr;adX=adT+40;setPR();return}if(!phK){phK=1;qCounts();return}if(QS.ar&&dpr>1.5){phD=dpr;dpr=dprCeil=1.5;adX=adT+40;setPR();return}}
- if(m<=.0205){phR=0;return}phF=phR=0;phT=adT+phW;phW=Math.min(160,phW*2);if(phD){dpr=phD;phD=0;setPR()}dprCeil=DPRMAX;adC=0;adS=null;adUp=-99}
-function adapt(dt){fpsTick(dt);if(!QS.ar&&!fpA()||!['play','count','spect'].includes(state)||!(dt>0)){adL.length=adA=adBad=0;return}adL.push(dt);adA+=dt;adT+=dt;if(adA<(PHX?.5:.75))return;
- const f3=!fpL(),L=adL.sort((a,b)=>a-b);let m=L[L.length>>1];const lo=L[0];if(MOB&&(f3||fpA())&&L.length>4){let s=0;for(let i=0;i<L.length-1;i++)s+=L[i];m=s/(L.length-1)/* limité à 30, le milieu reste à 33 ms même si une image sur trois manque : la moyenne le voit */}adL.length=0;adA=0;if(adC&&m<adC*.85)adC=0;if(adT>=adX)dprCeil=DPRMAX;if(fpA()){if(phF)return ph60(m,lo);if(adT>=phT){phF=phR=1;phG=0;adBad=adOk=0;return}if(!QS.ar)return}
+function adapt(dt){fpsTick(dt);if(!QS.ar||!['play','count','spect'].includes(state)||!(dt>0)){adL.length=adA=adBad=0;return}adL.push(dt);adA+=dt;adT+=dt;if(adA<(PHX?.5:.75))return;
+ const f3=!fpL(),L=adL.sort((a,b)=>a-b);let m=L[L.length>>1];if(MOB&&f3&&L.length>4){let s=0;for(let i=0;i<L.length-1;i++)s+=L[i];m=s/(L.length-1)/* limité à 30, le milieu reste à 33 ms même si une image sur trois manque : la moyenne le voit */}adL.length=0;adA=0;if(adC&&m<adC*.85)adC=0;if(adT>=adX)dprCeil=DPRMAX;
  const fc=f3?1/30:0,slow=m>Math.max(.022,adC*1.15,fc*(MOB?1.1:1.3)),ok=m<Math.max(.0175,adC*1.06,fc*1.05);if(MOB&&(dpr<=1||adC)/* résolution au plus bas, ou sans effet */&&m>.0367&&phK<2){if(++phB>2){phB=0;phK++;qCounts()}}else phB=0;
  if(slow&&PHX&&!phK){adOk=0;if(++adBad>1){adBad=0;phK=1;qCounts()}return}/* les triangles y coûtent plus que les points : voitures plus légères d'abord (écart d'un point d'écran au plus), résolution ensuite */
  if(slow&&dpr>1){adOk=0;if(!adS){if(++adBad<2||adT<adH)return;adS={d:dpr,m};adW=adT-adUp<8?Math.min(160,adW*2):PHX?40:20;dprCeil=dpr-.01;adX=adT+adW}adP=m;dpr=Math.max(1,dpr-(PHX?.5:.25));setPR();return}
