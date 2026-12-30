@@ -387,6 +387,18 @@ Venues de l'Effe-560 (`tw`), camion à capot et cabine courte :
 - **Garniture vue de dos** : porte arrachée, on voit l'envers de la garniture de montant. Sans seconde face, elle disparaît et la poignée flotte.
 - **Plaques en série** (faisceau de radiateur) : au moins 25 mm devant le fond, sinon le choc les fait passer au travers.
 
+Venues de l'Éclaireur (`tg`), SUV à sept places :
+
+- **Pieds de rétroviseur dans l'habitacle** (`tgi_caches`) : ils entraient de 4 à 10 cm (0,47 ‰ au banc). Pousser les sommets vers la peau ne suffit pas dans les baies de vitre : couper le pied au plan de la porte (`bisect_plane`).
+- **Habillage sous la tôle finie** (`tgi_caches`) : sièges, planche, garnitures et doublure du hayon qui passent devant la carrosserie sont rentrés par BVH, au minimum du voisinage.
+- **Lampes réunies par bloc** (`tgi_feux`) : un objet par groupe de lampes ; deux objets gagnés quand le moteur et la coque font dépasser 55.
+- **Commodo derrière la jante** : à 82 mm sous le moyeu, sinon le gant le traverse roues droites (`mains_web.js`, contact « levier »).
+- **Après `habitacle_ck.py`, réimporter** (`godot --headless --import`) : sinon `mains.gd` mesure l'ancien `hab_<id>.glb` et signale un écart avec le web.
+- **Face intérieure des joints** (`tgi_envers`) : copie retournée 2 mm derrière, débordant de 5 mm, pour qu'un regard en biais ne passe pas entre les deux. Débord gardé seulement là où une face le recouvre (`couvert`), sinon la silhouette grossit.
+- **Dos de la garniture noire en Godot** (`tgi_envers_vus`) : Godot ne dessine de dos que la peinture et les vitres ; des rayons tirés des places désignent les faces à doubler. Écarter de l'arbre le sol et `body_ref`, non exportés, qui masquent ces faces.
+- **Puits du combiné** (`tgi_planche`) : planche et bandeau reculés derrière la dalle côté conducteur, sinon ils cachent les instruments en vue cockpit.
+- **Coût d'une coque en Standard** : `tient` et `intv` font passer peinture et garniture noire en double face (`docs/index.html`, code commun) ; à mesurer avant et après, machine au repos.
+
 ## 10. Contrôles
 
 ```bash

@@ -8086,6 +8086,114 @@ Claude Code · `refonte/mx-habitacle-moteur` · journal seul
 
 - `mx`, toute la série (étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK. `mains` de `g1` et `tw`, Web et Godot : OK.
 
+## 30 décembre 2026 — Éclaireur (tg) · Fusion demandée par le propriétaire
+
+Claude Code · `claude/adoring-ritchie-y28sp4` · PR 309 · remplace « PR en brouillon, non fusionnée » et la prochaine action de l'entrée de passation.
+
+- `main` refusionnée (`0661a9c7`) sans conflit ; dans les métadonnées, seule l'entrée `tg` diffère de `main`.
+- Sur cet arbre, au code 0 : import Godot, paquets (DFV et web), mains q1 (web et Godot), `cockpit_match`, lots web q3. Étanchéité et enfoncement non rejoués sur cette dernière fusion.
+- PR 309 fusionnée dans `main`.
+
+## 30 décembre 2026 — Éclaireur (tg) · Passation : bancs, coût, fusion de main
+
+- **Mission / agent** : coque étanche, moteur réel, habitacle et vue cockpit du seul `tg`, Web et Godot, Low à xHigh. Claude Code.
+- **État Git** : branche `claude/adoring-ritchie-y28sp4`, départ `ec10ae5d` ; `main` (`0fca0d9e`) fusionnée en `b50179a4`, seul `log.md` en conflit (deux côtés gardés). PR en brouillon, non fusionnée.
+- **Travail** : voir les entrées `tg` des 29 et 30 décembre. Code commun : seule la clé `hab` de `tg` (`docs/index.html`, `vehicle_types.gd`).
+- **Bancs avant la retouche des dossiers** (géométrie de `69d073b4`), tous au code 0 : paquets, mains et miroirs (web, Godot, q1 et q3), enfoncement (q0, q1, q3), `crush_box` q0 et q3, `roof_crush`, échappement, lots (q1, q3), `cockpit_fit`, `cockpit_match`, pilote (q1), VIDE (q0, q3, 0 morceau), étanchéité 78 sur 78.
+- **Après la retouche** (`8fe0275d`), au code 0 : paquets, mains q1, enfoncement q3, lots q3, `cockpit_fit`, `cockpit_match`, pilote q1, VIDE q0 et q3, étanchéité 78 sur 78. Non rejoués sur cette géométrie : miroirs, mains q3, enfoncement q0 et q1, `crush_box`, `roof_crush`, échappement, lots q1 (enfoncement q1 rejoué après fusion).
+- **Après la fusion de `main`**, au code 0 : import, paquets, étanchéité q1 et q3 (graine 4242, 13 sur 13), mains q1, enfoncement q1, lots q3, `cockpit_match`. Un ré-export de `tg` avec le code fusionné donne les mêmes sommets aux mêmes places (ordre et quelques diagonales diffèrent) : paquets contrôlés gardés.
+- **Coût** (huit `tg`, forêt, web, 960 × 540, Xeon 4 cœurs, rendu logiciel) : xHigh, médiane + 6 %, moyenne + 8 %, chargement de la partie 44,5 → 51,8 s, tas 238 → 302 Mo ; Standard, médiane + 19 %, moyenne + 20 %. Détail dans `guides/tg.md`.
+- **Images** : planche avant/après et arrière q3 (web, Godot) sur la géométrie finale. Les autres chocs (Low et q3) datent d'avant les corrections de la relecture et n'ont pas été refaits.
+- **Code commun, signalé et non modifié** : (1) `docs/index.html` dessine peinture et garniture noire en double face dès qu'un modèle a `tient` ou `intv` : cause du surcoût Standard ; proposition : double face seulement après la première ouverture ou vitre cassée. (2) `car_damage.gd` / `car_part.gdshader` : la garniture noire reste en simple face sous Godot, alors que le web la double. (3) Les deux jeux ne découpent que la peinture pour les portes et le hayon.
+- **Non vérifié** : iPhone, PC et Mac réels, images par seconde sur carte graphique, temps d'image Godot, multijoueur, export Web de Godot.
+- **Points ouverts** : lettrage « 4x4 » au hayon (antérieur) alors que `tg` est une traction ; l'habitacle n'est pas dessiné en Low.
+- **Prochaine action** : validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
+
+## 30 décembre 2026 — Éclaireur (tg) · Dossiers vus du coffre
+
+Claude · `claude/adoring-ritchie-y28sp4` · base `4e58e8b9` · web et Godot
+
+- **Avant** : au choc arrière (images web et Godot), le cuir traversait le rectangle de moquette rapporté derrière les dossiers de la troisième rangée ; en Standard ce rectangle restait à l'intérieur du siège.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `TG-HAB` : `tgi_siege` accepte `dos`, matière de la face arrière du coussin, utilisée pour les dossiers des deuxième et troisième rangées ; le rectangle rapporté est ôté ; rallonge d'assise avant au bout moins pointu, au contact de l'assise.
+- **Exports** : `tg` seul. Standard 51 882 triangles, xHigh 177 039, 55 objets, 25 matières, WHEELCLASH 0.
+- **Contrôles** : jours à la règle de Godot 0,01 ‰ (Standard) et 0 (xHigh), moteur sous le capot. Bancs touchés en cours, résultats à l'entrée suivante.
+
+## 30 décembre 2026 — Éclaireur (tg) · Corrections après relecture indépendante
+
+Claude · `claude/adoring-ritchie-y28sp4` · base `bc6479c5` · web et Godot
+
+- **Avant** (défauts relevés par un relecteur sur les images de `bc6479c5`, vérifiés par mesure) : planche creuse vue porte ôtée ; cuisses du pilote dans les sièges avant (cuir à 0,65–0,70 m pour des cuisses à 0,63) ; peinture visible dans les passages de roue avant (444 et 468 points d'une sonde de 6 600 rayons par côté) ; doublure de roue visible à travers l'aile dans la baie ; dossiers arrière tout en cuir et troisième rangée haute ; montant avant en dents de scie vu du cockpit ; palettes en l'air ; compte-tours 0–60 de Diesel ; bord de hayon sans joint ; chrome de calandre et de custode changé par la fusion de matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `TG-HAB` :
+  - `tgi_demibloc` : le bas du demi-bloc descend à l'intérieur de la doublure de roue (y ≤ 0,578 m) ; dessous noir côté roue.
+  - `tgi_coque` : persiennes d'auvent (xHigh) ; joint caoutchouc le long de l'ouverture du hayon.
+  - `tgi_doublure` : habillage du montant avant sur 16 sections lissées (xHigh).
+  - `tgi_planche` : chants fermés ; combiné remonté de 1 cm ; compte-tours 0–8 avec zone rouge à 6 400 tr/min ; chiffres agrandis. `tgi_volant` : palettes tenues par une patte.
+  - `tgi_sieges` : assises avant abaissées de 64 mm, dossiers allongés d'autant ; troisième rangée à dossier court et dos en moquette noire. `tgi_malle` : niches à filet et prises 12 V (xHigh). `tgi_pilote` : cuisses 1 cm plus bas.
+  - `tgi_mats` : plastiques et moquette mats (`dashm`, rugosité 0,55 → 0,85).
+  - Standard : anneaux, graduations et zone rouge du combiné réservés au xHigh.
+- **Fiche `tg`** : `fusmat` ne fusionne plus `alusat` (calandre et custodes reprennent leur chrome) : 55 objets, 25 matières, aux limites.
+- **Exports** : `tg` seul (paquets, `.glb`, `hab_tg`, bloc `tg` de `vehicles_meta.gd`).
+- **Effets mesurés** : Standard 51 886 triangles, 530 909 octets ; xHigh 177 043 triangles, 1 663 744 octets ; `hab_tg` 20 836 triangles. WHEELCLASH 0. La sonde ne voit plus de peinture dans les arches. Jours avec la règle de Godot : 0,01 ‰ en Standard, 0 en xHigh. Surfaces confondues : 13 cm² en Standard, 15 en xHigh. Aucun sommet du moteur au-dessus du capot. Silhouette (avant la remise du volant) : un pixel de 4 mm au plus.
+- **Essai annulé** : volant abaissé de 13 mm dans `blend_cars.py` seul ; `habitacle_ck.py` garde son propre centre, les mains touchaient les branches. Remis.
+- **Étanchéité en Low** (`q=0`, graine 4242, 13 états, géométrie précédente) : aucun trou vu du dehors (0,01 ‰ au plus, percé 0). La colonne « dedans » (220 à 290 ‰) vient de l'habitacle non dessiné en Low ; `g1` donne 227 ‰ sur la voiture neuve.
+- **Bancs** : lancés sur cette géométrie, résultats à l'entrée suivante.
+- **Corrections des entrées précédentes** : les bancs web dits au code 0 à l'entrée « Silhouette » avaient tourné avant la retouche des débords ; `echappement_web.js` datait du 29 ; les sorties des tests de paquets, de la silhouette, des jours, des surfaces confondues et la relance des lots web n'avaient pas été conservées ; `miroirs_web.js` passe par une copie hors dépôt (délai porté à 400 s). Les « + 26 % » de triangles dessinés en xHigh valaient pour la géométrie du 29 (+ 31 % ensuite).
+
+## 30 décembre 2026 — Éclaireur (tg) · Silhouette, compteur, bancs et coût
+
+Claude · `claude/adoring-ritchie-y28sp4` · base `07d715c7` · web et Godot
+
+- **Avant.** Le débord des faces intérieures ajoutées à `07d715c7` dépassait de 8 à 12 mm au bord des passages de roue (silhouette). Les chiffres du compteur de vitesse se touchaient.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `TG-HAB` : `tgi_envers` accepte `couvert` (arbre de la scène) et ne garde le débord que là où une face le recouvre ; chiffres des cadrans réduits.
+- **Exports** : `tg` seul.
+- **[guides/tg.md](guides/tg.md)** et **[vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md)** : chiffres à jour, méthodes et coût ajoutés.
+- **Résultats.** Silhouette identique à la version précédente à un pixel de 4 mm près (IoU ≥ 0,99976). Étanchéité 78/78. Bancs web et Godot (enfoncement, mains, miroirs, pilote, cockpit, VIDE, écrasement, échappement, lots, paquets) au code 0 ; le banc des lots web en xHigh a donné une fois un écart (4 points pour 3), non reproduit à la relance. Les premiers bancs Godot, lancés avec les `.import` restaurés (textures non chargeables), ont été écartés et refaits import en place.
+- **Coût** (huit `tg`, forêt, web, 960 × 540, Xeon 4 cœurs sans carte graphique, rendu logiciel) : xHigh, médiane 3 596 → 3 793 ms (+ 5,5 %), moyenne + 1,6 % ; Standard, moyenne 1 214 → 1 395 ms (+ 15 %, quatre passes de chaque).
+- **Cause du surcoût Standard** : code commun. `docs/index.html` passe la peinture en double face dès qu'un modèle a une coque (`tient`) ou un habitacle visible (`intv`), et la garniture noire avec `intv` (`MAT.vtrim2`). Les deux forcés en simple face, la mesure redonne 1 241 ms (niveau d'avant). Ni la coque ni les joints ne pèsent. Correction proposée, non faite : ne passer en double face qu'au premier ouvrant arraché ou à la première vitre cassée.
+- **Limites** : iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur non vérifiés ; temps d'image Godot non mesuré.
+
+## 30 décembre 2026 — Éclaireur (tg) · Joints sans jour, garniture noire doublée, combiné visible
+
+Claude · `claude/adoring-ritchie-y28sp4` · base `30a59290` · web et Godot
+
+- **Avant.** Sur `30a59290` : étanchéité web en ÉCART sur 9 états sur 13 (environ 0,4 ‰ pour 0,05 ‰ au plus), la face intérieure des joints, 3 mm derrière, laissant passer les rayons en biais. Avec la règle de Godot (le dos de la garniture noire de caisse n'est pas dessiné), 2,3 ‰ de jours (g1 : 0). En vue cockpit, le dessus de planche et le bandeau cuir masquaient le combiné.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `TG-HAB` :
+  - `tgi_envers` : face intérieure 2 mm derrière, débordant de 5 mm sur ses bords, décalée d'après les seules faces doublées ; accepte une liste de faces, un recul et un débord.
+  - `tgi_envers_vus` (nouveau, appelé par `tgi_caches`) : rayons tirés des places avec la règle de Godot ; les faces noires de caisse qu'ils voient de dos reçoivent leur face intérieure (3,2 mm, débord 9 mm ; en xHigh avec les faces voisines). Le sol et la caisse non percée (`body_ref`), non exportés, sont écartés.
+  - `tgi_planche` : puits du combiné côté conducteur, planche et bandeau cuir derrière la dalle ; surpiqûre abaissée.
+  - `tgi_volant` : coussin aplati, à bords droits arrondis.
+- **Exports** : `tg` seul (DFV et GLB, Standard et xHigh, `hab_tg`, boîte `btrim` de `vehicles_meta.gd`).
+- **Contrôles faits sur cette géométrie.** WHEELCLASH 0 ; 54 objets, 24 matières ; Standard 51 942 triangles (tolérance 52 000 utilisée pour les faces intérieures), xHigh 175 671. Jours avec la règle de Godot, 200 000 rayons, contrôle hors dépôt : 0,01 ‰ en Standard, 0 en xHigh. Surfaces confondues : 14 cm² en Standard, 17 cm² en xHigh (optiques, noir sur noir). Aucun sommet du moteur au-dessus du capot fermé.
+- **Non vérifié à ce commit** : étanchéité, enfoncement, mains, miroirs, pilote, cockpit, VIDE, écrasement, lots, coût, images (faits à l'entrée suivante).
+
+## 29 décembre 2026 — Éclaireur (tg) · Coque étanche, moteur, intérieur et vue cockpit
+
+Claude Code · `claude/adoring-ritchie-y28sp4` · base `ec10ae5d` · Web et Godot · suite des PR 50, 80 et 177
+
+- **Avant** — aucune coque modelée : étanchéité en échec sur les 13 états (Standard neuf 969 ‰ dedans, habitacle non dessiné par les vitres ; xHigh neuf 6 ‰, épave 13 ‰), mesurée avec une copie du banc hors dépôt qui accepte une voiture sans coque. Aucun moteur modelé, habitacle générique (1 980 triangles en xHigh), poste de conduite commun. Standard 51 710 triangles, 55 objets, 25 matières ; xHigh 113 072.
+- **`tools/blender/blend_cars.py`, bloc TG-HAB** — `tgi_coque`, `tgi_demibloc`, `tgi_doublure`, `tgi_volet`, `tgi_capot_d`, `tgi_malle` (coque, ouvrants doublés) ; `tgi_moteur` (1.5 TSI transversal à hybridation 48 V) ; `tgi_planche`, `tgi_volant`, `tgi_console`, `tgi_sieges`, `tgi_garnitures`, `tgi_divers`, `tgi_pilote`, `tgi_habitacle` ; `tgi_feux` (lampes réunies par bloc) ; `tgi_caches` (pieds de rétroviseur coupés au ras de la porte, habillage rentré sous la tôle).
+- **Fiche `tg`** — clés `interieur`, `hidfix`, `intv`, `nm`, `lat`, `gate`, `capot`, `hcr`, `hcb`, `tab`, `tient`, `fixe`, `aonu`, `hidao`, `fusmat` ; `tg_x` appelle `tgi_feux` ; `TgSkin.fin` allège la caisse Standard (37 532 → 18 999 triangles, bornes de forme de 0,7 mm sur la tôle visible, plus larges sur les parties cachées). Aucun code commun modifié.
+- **`tools/blender/habitacle_ck.py`** — fiche `tg` (`curseur=1`, `colonne=1`).
+- **`docs/index.html`, `scripts/data/vehicle_types.gd`** — clé `hab` de `tg`, rien d'autre. **Exports** — `tg` seul (paquets, `.glb`, `hab_tg`, bloc `tg` de `vehicles_meta.gd`).
+- **Effets** — Standard 48 746 triangles, 53 objets, 24 matières, 494 463 octets (503 505 avant) ; xHigh 163 696 triangles, 53 objets, 24 matières, 1 533 350 octets (1 051 717 avant). Silhouette inchangée : profil, dessus et face identiques à un pixel de 4 mm près, mêmes cotes hors tout.
+- **Validé** — `etancheite_web.js` 78 sur 78 (13 états, q=1 et q=3, graines 4242, 1111, 7777) ; `enfoncement_web.js` et `enfoncement.tscn` q=0, 1, 3 (bloc 99 à 100 %) ; `mains`, `miroirs`, `pilote` web et Godot ; `cockpit_fit.gd`, `cockpit_match.gd` ; VIDE 0 morceau en q=0 et q=3 ; WHEELCLASH 0 ; `crush_box.gd`, `roof_crush.gd`, lots et échappement web et Godot ; `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`.
+- **`miroirs_web.js` en q=3** — dépasse son délai de 45 s au chargement en rendu logiciel ; OK avec une copie hors dépôt, délai porté à 400 s.
+- **Coût, huit `tg`, forêt, web, 960 × 540, SwiftShader, quatre cœurs Xeon 2,1 GHz, sans carte graphique, deux mesures alternées, 24 images** — xHigh 3 603 → 3 755 ms par image (+ 4,2 %), menu 43,7 → 45,8 s (mesures de 43,3 à 47,0) ; Standard 1 399 → 1 475 ms (+ 5,4 %), menu 8,5 → 8,6 s. Triangles dessinés : + 26 % en xHigh, + 7 % en Standard.
+- **Restes connus** — faces confondues dans les feux extérieurs (13 cm² en Standard, 11 en xHigh), dont 0,6 cm² dans le moteur.
+- **Estimé** — cotes du bloc et de la boîte, inclinaison, place des organes, dessous du capot, plancher.
+- **Non vérifié** — iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur.
+
+## 29 décembre 2026 — Éclaireur (tg) · Joints par ouvrant, fond des passages de roue, tablier
+
+Claude Code · `claude/adoring-ritchie-y28sp4` · base `6f844dad` · Web et Godot · suite de l'entrée « Éclaireur (tg) · Coque étanche, moteur, intérieur et vue cockpit »
+
+- **Avant** — vu sur les images finales : joints de vitres et bas noirs restaient en travers des portes et du hayon arrachés (le jeu ne découpe que la peinture) ; le ressort avant était caché par le fond noir du passage de roue (le jeu ne le recule pas sur une coque modelée).
+- **`tools/blender/blend_cars.py`, bloc TG-HAB** — `tgi_dans`, `tgi_joints` : joints et entourages découpés sur le tracé des portes et du hayon, rangés par ouvrant (`jport`, `volet`) ; fond des passages de roue reculé à 59 cm de l'axe. `tgi_envers` : face intérieure 3 mm derrière. `tgi_coque` : bouts du tablier reculés de 6 mm (ils se confondaient sur 18 cm² avec le fond du passage de roue). `TgSkin.fin` appelle les deux premières.
+- **Fiche `tg`** — `tient` : `jport` suit sa porte ; `fusmat` : `('volet','dark')`.
+- **Exports** — `tg` seul (paquets, `.glb`, `hab_tg`, `vehicles_meta.gd`).
+- **Effets** — Standard 51 564 triangles (48 746 avant), 54 objets, 24 matières, 524 392 octets ; xHigh 173 908 (163 696), 54 objets, 1 628 466 octets. La tolérance Standard (1 564 triangles) paie les faces intérieures : sans elles, `etancheite_web.js` q=1 échoue sur 10 états sur 13.
+- **Validé** — WHEELCLASH 0 ; silhouette identique à la version d'avant la mission à un pixel de 4 mm près ; moteur sous le capot ; `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`.
+- **Non vérifié à ce commit** — étanchéité, enfoncement, mains, miroirs, pilote, cockpit, VIDE, crush, lots, coût par image sur cette géométrie : passe en cours. iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur.
 ## 29 décembre 2026 — Bahut (bs) · Fusion de main
 
 Claude Code · `claude/fervent-bell-ego59e` · main eeb990e2 · Web et Godot
