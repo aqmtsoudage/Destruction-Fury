@@ -8017,6 +8017,18 @@ Claude Code · `refonte/mx-habitacle-moteur` · journal seul
 
 - `mx`, toute la série (étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK. `mains` de `g1` et `tw`, Web et Godot : OK.
 
+## 30 décembre 2026 — Éclaireur (tg) · Silhouette, compteur, bancs et coût
+
+Claude · `claude/adoring-ritchie-y28sp4` · base `07d715c7` · web et Godot
+
+- **Avant.** Le débord des faces intérieures ajoutées à `07d715c7` dépassait de 8 à 12 mm au bord des passages de roue (silhouette). Les chiffres du compteur de vitesse se touchaient.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `TG-HAB` : `tgi_envers` accepte `couvert` (arbre de la scène) et ne garde le débord que là où une face le recouvre ; chiffres des cadrans réduits.
+- **Exports** : `tg` seul.
+- **Résultats.** Silhouette identique à la version précédente à un pixel de 4 mm près (IoU ≥ 0,99976). Étanchéité 78/78. Bancs web et Godot (enfoncement, mains, miroirs, pilote, cockpit, VIDE, écrasement, échappement, lots, paquets) au code 0 ; le banc des lots web en xHigh a donné une fois un écart (4 points pour 3), non reproduit à la relance. Les premiers bancs Godot, lancés avec les `.import` restaurés (textures non chargeables), ont été écartés et refaits import en place.
+- **Coût** (huit `tg`, forêt, web, 960 × 540, Xeon 4 cœurs sans carte graphique, rendu logiciel) : xHigh, médiane 3 596 → 3 793 ms (+ 5,5 %), moyenne + 1,6 % ; Standard, moyenne 1 214 → 1 395 ms (+ 15 %, quatre passes de chaque).
+- **Cause du surcoût Standard** : code commun. `docs/index.html` passe la peinture en double face dès qu'un modèle a une coque (`tient`) ou un habitacle visible (`intv`), et la garniture noire avec `intv` (`MAT.vtrim2`). Les deux forcés en simple face, la mesure redonne 1 241 ms (niveau d'avant). Ni la coque ni les joints ne pèsent. Correction proposée, non faite : ne passer en double face qu'au premier ouvrant arraché ou à la première vitre cassée.
+- **Limites** : iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur non vérifiés ; temps d'image Godot non mesuré.
+
 ## 30 décembre 2026 — Éclaireur (tg) · Joints sans jour, garniture noire doublée, combiné visible
 
 Claude · `claude/adoring-ritchie-y28sp4` · base `30a59290` · web et Godot
@@ -8029,7 +8041,7 @@ Claude · `claude/adoring-ritchie-y28sp4` · base `30a59290` · web et Godot
   - `tgi_volant` : coussin aplati, à bords droits arrondis.
 - **Exports** : `tg` seul (DFV et GLB, Standard et xHigh, `hab_tg`, boîte `btrim` de `vehicles_meta.gd`).
 - **Contrôles faits sur cette géométrie.** WHEELCLASH 0 ; 54 objets, 24 matières ; Standard 51 942 triangles (tolérance 52 000 utilisée pour les faces intérieures), xHigh 175 671. Jours avec la règle de Godot, 200 000 rayons, contrôle hors dépôt : 0,01 ‰ en Standard, 0 en xHigh. Surfaces confondues : 14 cm² en Standard, 17 cm² en xHigh (optiques, noir sur noir). Aucun sommet du moteur au-dessus du capot fermé.
-- **Non vérifié à ce commit** : étanchéité, enfoncement, mains, miroirs, pilote, cockpit, VIDE, écrasement, lots (bancs en cours), coût, images.
+- **Non vérifié à ce commit** : étanchéité, enfoncement, mains, miroirs, pilote, cockpit, VIDE, écrasement, lots, coût, images (faits à l'entrée suivante).
 
 ## 29 décembre 2026 — Éclaireur (tg) · Coque étanche, moteur, intérieur et vue cockpit
 

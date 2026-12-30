@@ -16958,7 +16958,7 @@ def tgi_envers_vus(n=600000,graines=None):
                     for v in P[i].vertices:no[v]=no.get(v,Vector((0,0,0)))+P[i].normal
                 idx|={p.index for p in P if p.material_index==P[next(iter(idx))].material_index and any(v in som and p.normal.dot(no[v].normalized())>.8 for v in p.vertices)}
             idx-=deja
-            if idx:deja|=idx;tgi_envers(ob,idx,.0032,.009)      # recul propre : pas confondue avec la face intérieure des joints
+            if idx:deja|=idx;tgi_envers(ob,idx,.0032,.009,B)      # recul propre : pas confondue avec la face intérieure des joints
         print('tg faces noires doublées à l\'intérieur :',{ob.name:len(i) for ob,i in vus.items()})
 def tgi_caches(S):
     """après la découpe des pièces : couvercles communs, et pieds de rétroviseur coupés au ras de la porte (ils entraient de 4 cm dans l'habitacle) ; partie visible inchangée"""
@@ -17022,8 +17022,8 @@ def tgi_joints(body):
             if c not in nk:q=me.materials[p.material_index].copy();q.name=noms[p.material_index]+'.'+k;me.materials.append(q);nk[c]=len(me.materials)-1
             p.material_index=nk[c]
     print('tg joints :',{(noms[k[0]],k[1]):sum(1 for p in me.polygons if p.material_index==i) for k,i in nk.items()})
-def tgi_envers(body,idx=None,recul=.002,debord=.005):
-    """face intérieure des joints, 2 mm derrière et débordant de 5 mm sur ses bords : hors de la tôle de caisse, ils ne sont plus vus des deux côtés, et un regard en biais ne passe pas entre les deux (débord vu de l'intérieur seulement : sans tranche ni triangle de plus)"""
+def tgi_envers(body,idx=None,recul=.002,debord=.005,couvert=None):
+    """face intérieure des joints, 2 mm derrière et débordant de 5 mm sur ses bords : hors de la tôle de caisse, ils ne sont plus vus des deux côtés, et un regard en biais ne passe pas entre les deux (débord vu de l'intérieur seulement : sans tranche ni triangle de plus). couvert : arbre de la scène, le débord n'est gardé que là où une face le recouvre (la silhouette ne change pas)"""
     me=body.data;b=bmesh.new();b.from_mesh(me);b.normal_update();cl=b.verts.layers.float_vector.get('cn')
     b.faces.ensure_lookup_table();q=[b.faces[i] for i in sorted(idx)] if idx is not None else [f for f in b.faces if me.materials[f.material_index].name.endswith(('.jport','.volet'))];qs=set(q);fn={};bord={}
     for f in q:
@@ -17044,7 +17044,9 @@ def tgi_envers(body,idx=None,recul=.002,debord=.005):
         n=n.normalized();w=vm[v];w.co-=n*(recul/max(.5,min(n.dot(x) for x in L)));ds=bord.get(v)      # normale des seules faces doublées : aux arêtes vives, la face intérieure reste derrière la sienne
         if ds:
             d=sum(ds,ds[0]*0)
-            if d.length>1e-6:d.normalize();w.co+=d*(debord/max(.5,min(d.dot(x) for x in ds)))
+            if d.length>1e-6:
+                d.normalize();c=w.co+d*(debord/max(.5,min(d.dot(x) for x in ds)));M_=body.matrix_world
+                if couvert is None or couvert.ray_cast(M_@c,(M_.to_3x3()@n).normalized(),.02)[0] is not None:w.co=c
         if cl:w[cl]=-w[cl]
     b.to_mesh(me);b.free()
 TGI_ZT=([-1.820,-1.700,-1.500,-1.075,-.943,-.483,-.148,.069,.278,.450,.560],[1.500,1.522,1.548,1.562,1.588,1.598,1.594,1.580,1.545,1.475,1.420])      # haut des cadres de portes et de la custode (x, z) : bord du ciel
@@ -17220,7 +17222,7 @@ def tgi_planche(S,m,X):
         for v in vals:
             a=ang(v/vals[-1]);u,w=math.cos(a),math.sin(a);mt=RO if cle=='rpm' and v>=50 else BL
             g1_tige(N,mt,[at(cx+u*(rr-.006),w*(rr-.006),-.0025),at(cx+u*rr,w*rr,-.0025)],.0007,3)
-            if X:g1_txt(N,mt,str(v),lambda a_,b_,c_,u=u,w=w,cx=cx:at(cx+u*(rr-.014)+a_,w*(rr-.014)+b_,c_),.0042*len(str(v)),.0068,-.0028,res=1)
+            if X:g1_txt(N,mt,str(v),lambda a_,b_,c_,u=u,w=w,cx=cx:at(cx+u*(rr-.013)+a_,w*(rr-.013)+b_,c_),.0028*len(str(v)),.0050,-.0028,res=1)
         ec(BL,[(cx-.002,-.002),(cx+.002,-.002),(cx-.024,-.030),(cx-.027,-.028)],-.0022)      # aiguille au repos
     g1_txt(N,BL,'0',lambda a,b,c_:at(a,b+.024,c_),.012,.020,-.0022,res=2)
     ec(TI,[(-.026,-.040),(.026,-.040),(.012,.006),(-.012,.006)],-.0032);ec(BL,[(-.009,-.032),(.009,-.032),(.007,-.018),(-.007,-.018)],-.0022)
