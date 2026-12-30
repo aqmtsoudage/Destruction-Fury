@@ -9533,3 +9533,15 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `b39e6f1` · Web et Godo
 - **[docs/index.html](docs/index.html) `fill`, `scripts/arena/corn.gd` `_remplir`.** Plants du lot écrits du plus proche au plus loin, pour que les cachés échouent au test de profondeur.
 - **Vérifié.** Syntaxe JavaScript.
 - **Pas vérifié.** Nouveau coût (mesure en cours) ; Godot jamais lancé sur ce code.
+
+## 30 décembre 2026 — Champ de maïs · Godot vérifié, contrôles par réglage
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `664acc6` · Web et Godot ; suite des entrées précédentes
+
+- **Avant.** Sous Godot, le lot proche se remplissait dans `_process`, arrêté en pause : les plants restaient pleins sur les captures du banc. L'épi du plant plein gardait l'ancienne teinte pâle (saut visible à la découpe).
+- **`scripts/arena/corn.gd`.** Lot rempli avant chaque image (`RenderingServer.frame_pre_draw`, `_avant_image`) ; épi du plant plein en vert paille.
+- **Coût web après le tri** (SwiftShader, High ; processeur / horloge) : contre-jour +2,0 / +4,6 % (témoin −1,4 / −0,1), soleil dans le dos +3,9 / +2,5 % (témoin −0,7 / −2,2). Voiture dans les rangs (+0,2 / −1,0 %) et transition (+3,8 / +1,4 %) mesurées avant le tri. À la limite des 3 %, à la précision de ce banc.
+- **Web, réglages.** Triangles par plant identiques (24, 29, 56, 68) ; aucune erreur console en Low, Standard, High, xHigh, `?mob=1`, textures « Simples ». Low, « Simples » et Standard sur téléphone : mêmes écarts qu'entre deux captures de l'ancien.
+- **Godot 4.7** (Compatibilité, llvmpipe) : import sans erreur ; captures Standard, High, xHigh sans erreur de script ni de shader ; Low, écarts du même ordre qu'entre deux rendus de l'ancien. Rendu Mobile : les trois shaders sur une petite scène seulement (la partie entière charge trop lentement ici).
+- **Non refait.** `mais_carte.webp` : la teinte d'ensemble ne change pas assez pour voir le passage.
+- **Pas vérifié.** iPhone, Mac M1, carte graphique ; temps d'image Godot et téléphone ; partie entière en rendu Mobile ; couchage des plants sous Godot.

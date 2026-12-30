@@ -131,6 +131,8 @@ func _ready() -> void:
 		_lot = lot.multimesh
 		_lot.visible_instance_count = 0
 		_eclaires = [mf, _plein, mat_loin]
+		# Juste avant chaque image : après la caméra, et aussi quand le jeu est en pause.
+		RenderingServer.frame_pre_draw.connect(_avant_image)
 	var sh := MeshInstance3D.new()
 	sh.name = "Ombre des rangs"
 	sh.mesh = _shadow_mesh()
@@ -161,8 +163,8 @@ static func _image(n: String) -> ImageTexture:
 
 ## Le lot des plants proches, repris quand la caméra a bougé de 75 cm ou qu'un plant s'est couché ; le soleil (direction,
 ## couleur et force du moment, nul la nuit) pour le contre-jour des feuilles.
-func _process(_dt: float) -> void:
-	if _lot == null:
+func _avant_image() -> void:
+	if not is_inside_tree():
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam:
@@ -526,7 +528,7 @@ static func _plant_mesh(rng: RandomNumberGenerator, lv: int, fl: bool) -> Array:
 			var t := cb + Vector3(0.0, 0.34, 0.0)
 			var vert := COB.lerp(LEAF, 0.72)          # spathes vert paille
 			_quad(st, b - e, b + e, t + e, t - e, vert, vert, cd, [Vector2(0.754, 0.64), Vector2(0.996, 0.64), Vector2(0.996, 0.996), Vector2(0.754, 0.996)])
-			_quad(pl, cb - cw, cb + cw, cb + cw + haut, cb - cw + haut, COB, COB, cd)
+			_quad(pl, cb - cw, cb + cw, cb + cw + haut, cb - cw + haut, vert, vert, cd)
 		else:
 			_quad(st, cb - cw, cb + cw, cb + cw + haut, cb - cw + haut, COB, COB, cd)
 		# Panicule : deux triangles par branche ; en image, épaissis et découpés en épillets.
