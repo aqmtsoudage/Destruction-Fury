@@ -8237,3 +8237,9 @@ Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de c6c5de2e. P
 - `rr_fendre` (nouveau) : la laque est coupée au joint du hayon (2 mm à 0,719 m de l'axe) ; `rr_habitacle` : la tôle noire cachée sous la laque, entre les deux joints, passe en peinture.
 Tests : capture web du hayon arraché : bandeau et lettres partis. Standard 51 888 triangles, xHigh 133 157, WHEELCLASH 0.
 Non fait : étanchéité et bancs à rejouer ; images à refaire.
+
+## 29 décembre 2026 — Duchesse (rr) · Combiné sous la jante
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 5d90cf38. Portée : web et Godot, `rr` seul.
+- Vu au rendu final : en vue cockpit, la jante cachait le haut des deux cadrans.
+- `rr_planche` : combiné et casquette descendus de 3,3 cm. `hab_rr` reconstruit, paquets réexportés.
+Tests : capture cockpit (cadrans, graduations et aiguilles visibles) ; sur le paquet 5d90cf38 : étanchéité 6 passes 0 écart, VIDE 0, enfoncement (web, Godot), châssis, lots, crush_box, paquets : OK ; après ce changement : mains, miroirs, pilote (web, Godot), cockpit_fit, cockpit_match : voir l'entrée suivante si écart.
