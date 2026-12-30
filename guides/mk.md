@@ -9,11 +9,11 @@ Jouable sur Web et Godot de Low à xHigh. Extérieur fermé : [journal](../log.m
 | Qualité | Triangles | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
 | Standard, avant | 29 955 | 69 | 31 | 237 037 | 1 413 464 | 0 |
-| Standard | 36 172 | 55 | 24 | 331 383 | 1 946 972 | 0 |
+| Standard | 36 254 | 55 | 24 | 332 296 | 1 952 440 | 0 |
 | xHigh, avant | 133 453 | 69 | 31 | 883 672 | 4 553 232 | 0 |
-| xHigh | 163 878 | 55 | 24 | 1 203 825 | 6 069 256 | 0 |
+| xHigh | 163 971 | 55 | 24 | 1 206 070 | 6 078 580 | 0 |
 
-Vue cockpit : `hab_mk.glb`, 10 487 triangles (206 599 octets en gzip pour le web).
+Vue cockpit : `hab_mk.glb`, 9 913 triangles (206 597 octets en gzip pour le web).
 
 Répartition des triangles exportés (paquet DFV, avant → après) :
 
@@ -23,10 +23,10 @@ Répartition des triangles exportés (paquet DFV, avant → après) :
 | Détails extérieurs et anciennes doublures | 23 354 → 19 621 | 47 145 → 40 120 |
 | Feux | 1 144 → 1 144 | 2 864 → 2 864 |
 | Habitacle et garnitures de porte | 1 140 → 4 285 | 2 196 → 19 232 |
-| Coque étanche, capot et porte de coffre | 0 → 4 241 | 0 → 9 774 |
+| Coque étanche, capot et porte de coffre | 0 → 4 389 | 0 → 9 917 |
 | Moteur | 0 → 2 916 | 0 → 10 556 |
 
-En xHigh, les 14 000 triangles environ au-delà de 150 000 vont à l'habitacle, au moteur et à la coque ; la caisse n'a pas changé.
+En xHigh, les 13 900 triangles environ au-delà de 150 000 vont à l'habitacle, au moteur et à la coque ; la caisse n'a pas changé.
 
 ## Moteur
 
@@ -53,13 +53,19 @@ D'après des photos d'une Outer Banks **deux portes** 2021 à volant à gauche (
 - `mk_coque`, `mk_doublure`, `mk_capot`, `mk_volet` : coque étanche, ciel tiré de la caisse, dessous du capot, porte de coffre.
 - `mk_portes`, `mk_sieges`, `mk_planche`, `mk_console`, `mk_volant`, `mk_plafond`, `mk_pilote` : habitacle.
 - `mk_moteur` : V6 (objet `moteur`) ; radiateur, ventilateurs, échangeur, filtre, batterie et vases (coque, ils s'écrasent).
+- `mk_bas_volet` : le noir du bas de la face arrière passe au hayon au-dessus du joint (le découpage du jeu ne prend que la peinture).
 - `mk_cache` : retrait des doublures communes, pieds des barres de toit arasés sous la tôle, ressorts arrière, `mur` mesuré à part (toit en vinyle noir).
 
 Vue cockpit : fiche `mk` de `tools/blender/habitacle_ck.py`, clé `hab` dans les deux jeux.
+
+## Contrôles
+
+Étanchéité : `etancheite_web.js` à OK en q=1 et q=3 sur les tirages 4242, 1111 et 7777. Le choc `coin` est le plus juste (maximum 0,1 ‰ vu de dehors) : joué seul en q=1 sur d'autres tirages, il a donné jusqu'à 0,14 ‰.
 
 ## Pièges rencontrés
 
 - Découpe des ailes : sa ligne haute passe devant le pied de pare-brise ; plus en arrière, l'aile arrachée emporte le coin d'auvent et la planche de bord se voit du dehors.
 - `lat` : chaque ligne commence par le genre puis le seuil de largeur ; sans le seuil, le découpage des ouvrants échoue sous Godot sans erreur sur le web.
+- Tablier : le choc écarte la face peinte de l'insonorisant et enfonce le pied avant ; ses deux bords et la tranche du tablier sont fermés jusqu'à la tôle.
 - `fusmat` : ne pas fondre la matière `helmet`, le jeu place le pilote commun d'après elle.
 - Les tiges de rétroviseur se nomment `arm`, comme les bras du pilote : elles sont renommées avant l'export.

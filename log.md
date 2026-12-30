@@ -8235,3 +8235,13 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `b15d6023` · Web et Godot 
 - **Avant.** `hab_mk` datait d'avant les retouches des garnitures.
 - **Sorties** : `docs/veh/hab_mk.glb.gz` et `assets/vehicles/cockpit/hab_mk.glb` régénérés par `habitacle_ck.py -- mk` (volant 2 186, levier 97, fixe 7 630 triangles).
 - **Non vérifié à ce commit.** Bancs de cockpit sur ce fichier.
+
+## 30 décembre 2026 — Titan (mk) · Noir du bas de la face arrière rendu au hayon
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `f5634e52` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Hayon arraché, le haut du panneau noir de la face arrière (de .80 à .98 m) restait debout sur la caisse, devant le coffre : le jeu ne découpe que la peinture.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_bas_volet` déplace ces faces dans le groupe `volet` (même surface), fondu dans `dashm`.
+- **Sorties** : paquets web et `.glb` de `mk` (55 objets ; Standard 36 254, xHigh 163 971 triangles). Guide à jour.
+- **Contrôles sur `f5634e52`.** Six bancs d'étanchéité à OK, `check.py`, tous les bancs de dégâts et de cockpit à OK.
+- **Non vérifié à ce commit.** Ces bancs sur les nouveaux paquets (relancés).

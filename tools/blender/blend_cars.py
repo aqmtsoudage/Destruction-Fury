@@ -11625,6 +11625,24 @@ def mk_capot(S,X):
             y=w-b if k else b;e=max(ex,ey) if not(a in(0,L_) or k and b<.02) else .006;r.append((x,y,ht(x,y)-e))
         R.append(r)
     g1_lame('capot',R,PA,(1.7,0.,-3.),lisse=True,ang=24)
+def mk_bas_volet(S):
+    """le noir du bas de la face arrière, au-dessus du joint (.80), passe de la caisse au hayon : il part avec lui. Même surface, la voiture fermée ne change pas"""
+    ob=S['body'];sl=[i for i,m in enumerate(ob.data.materials) if m.name.split('.')[0] not in('paint','glass','box')]      # tout ce qui n'est ni peinture ni vitre sort en « btrim »
+    bas=lambda f:f.material_index in sl and f.calc_center_median().x<-1.85 and abs(f.calc_center_median().y)<.66
+    bm=bmesh.new();bm.from_mesh(ob.data);F=[f for f in bm.faces if bas(f)]
+    bmesh.ops.bisect_plane(bm,geom=list({g for f in F for g in(f,*f.edges,*f.verts)}),dist=1e-5,plane_co=(0,0,.80),plane_no=(0,0,1))
+    H=[f for f in bm.faces if bas(f) and f.calc_center_median().z>.80]
+    sl=sorted({f.material_index for f in H}) or sl
+    if H:
+        V=[];P=[];I={}
+        for f in H:
+            for v in f.verts:
+                if v not in I:I[v]=len(V);V.append(tuple(v.co))
+            P.append([I[v] for v in f.verts])
+        me=bpy.data.meshes.new('volet');me.from_pydata(V,[],P);o=bpy.data.objects.new('volet',me);link(o);me.materials.append(ob.data.materials[sl[0]])
+        for p_,f in zip(me.polygons,H):p_.use_smooth=f.smooth
+        bmesh.ops.delete(bm,geom=H,context='FACES_ONLY');bm.to_mesh(ob.data)
+    bm.free();print('MK bas de volet',len(H),'faces',[ob.data.materials[i].name for i in sl])
 def mk_volet(S,X):
     """porte de coffre : chants de tôle, panneau peint et garniture ventilée ; la lunette reste ouverte au-dessus"""
     K=S['mkk'];ar=K['ar'];PA=S['mkm']['PA'];NO=mk_mats()[1];N='volet'
@@ -11942,7 +11960,7 @@ def mk_cache(S):
         for v in o.data.vertices:
             q=Mw@v.co;z=ht(q.x,q.y)-.004
             if q.z<z and z-q.z<.08:v.co=Mi@Vector((q.x,q.y,z))
-    mk_doublure(S,X)
+    mk_doublure(S,X);mk_bas_volet(S)
     for f in(mk_coque,mk_capot,mk_volet,mk_portes,mk_plafond):f(S,X)
     mk_moteur(S,m)
     fl,ht=S['mkk']['fl'],S['mkk']['ht'];p=.10;o=(-2.11,.45,1.35);n=(31,10,10);r=lambda q:[round(float(v),3) for v in q];xs=[o[0]+p*i for i in range(n[0])]
@@ -39293,7 +39311,7 @@ def SPEC0(id):
          roofw=.90,crown=.04,tuck=.02,tw=.3,rwid=.08,dsill=.08,endF=(.04,.97,.01,5.0),endR=(.04,.97,.01,5.0),hcam=.02,hedge=.02,gh0=.25,gh1=.35,blackpillars=True,vinyl=(L/2-4.525,L/2-1.90),vinylg=.05,vinylk=8,
          archx=[(.11,.12),(.11,.12)],
          seamsx=DX(L,[1.56,2.62,3.54]),sidex=DR(L,[(1.53,2.42),(2.73,3.35),(3.47,4.32)]),screenx=DR(L,[(1.42,1.95)]),ghx=(L/2-4.40,L/2-1.50),roofx=L/2-3.2,extras=[mk_x],interieur=mk_habitacle,hidfix=mk_cache,
-         fusmat={('volet','ciel'):'dashm',('porte','ciel'):'dashm',('int','dark'):'dashm',('int','trim'):'dashm',('coque','mkalu'):'dashm',('coque','mkvase'):'ciel',('coque','dark'):'dashm',**{('',a):b for a,b in(('trim','dark'),('grillef','dark'),('grillep','gunm'),('chromemk','chrome'),('ltrmk','chrome'),('fogmk','drl'),('pocket','rubber'),('capm','gunm'),('bumpblk','flarem'),('seatm','dashm'),('red','suit'))}},intv=1,lat=MK_LAT,capot=MK_CAPOT,hcb=MK_HB,
+         fusmat={('volet','ciel'):'dashm',('porte','ciel'):'dashm',('int','dark'):'dashm',('int','trim'):'dashm',('coque','mkalu'):'dashm',('coque','mkvase'):'ciel',('coque','dark'):'dashm',('volet','trim'):'dashm',**{('',a):b for a,b in(('trim','dark'),('grillef','dark'),('grillep','gunm'),('chromemk','chrome'),('ltrmk','chrome'),('fogmk','drl'),('pocket','rubber'),('capm','gunm'),('bumpblk','flarem'),('seatm','dashm'),('red','suit'))}},intv=1,lat=MK_LAT,capot=MK_CAPOT,hcb=MK_HB,
          gate=(-1.93,(.8000,.6600),(1.3000,.6600),(1.7200,.5900),(1.7850,.5200)),gaten=-2.,tab=MK_XT,hidao=('moteur',),aonu=(('coque','paint'),),aolis=.10,aopart=.45,fixe=('grille',),
          tient=dict(coque=('static','coque',''),capot=('static','capot','hood'),volet=('static','volet','trunk'),porte=('int' if XQX else 'static','porte','door'),dash=('int','',''),seat=('int','',''),stw=('int','',''),stcol=('int','',''),drv=('int','',''),helm=('int','',''),visor=('int','',''),arm=('int','',''),leg=('int','','')))
     if id=='mx':   # Renaud Touille · porteur 6x4 à cabine courte et malaxeur 7 m³ : la cabine vient de MxSkin ; les sections ci-dessous ne servent qu'aux métadonnées du jeu (guides/mx.md)
