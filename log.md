@@ -2,6 +2,14 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 30 décembre 2026 — Marmotte (ra) : fusion de main
+
+Claude Code · `claude/gallant-lovelace-9xafkx` · `dc7fa5b3` + `origin/main` (`82ea8621`) · Web et Godot
+
+- **Conflits.** `log.md`, `tools/blender/habitacle_ck.py` (fiches `ra` et `dt`) et `vehicule-de-reference.md` : les deux côtés gardés.
+- **Vérifié.** Dans `vehicles_meta.gd`, `docs/index.html` et `vehicle_types.gd`, seul `ra` diffère de `main`. Paquets de `ra` non réexportés.
+- **Tests.** Relancés ensuite sur le code fusionné, résultats à consigner.
+
 ## 18 décembre 2026 — Point de départ vérifié
 
 La révision [d77bac1](https://github.com/aqmtsoudage/Destruction-Fury/commit/d77bac1cbed722946f8b71e70be6fa319f72332e) contient déjà les versions Three.js et Godot, 30 véhicules, huit arènes, les générateurs Blender et les dégâts par panneaux. [Audit initial, PR 95](https://github.com/aqmtsoudage/Destruction-Fury/pull/95). Sur le Stade, huit voitures, Godot 4.7 OpenGL logiciel, le parcours complet signalait 192 dépassements en Low et 231 en Standard. Le menu web Low simulé apparaissait vers 100 s. Des marques noires traversaient le sol en Standard. Les performances sur appareils réels restent à mesurer.
@@ -9245,3 +9253,37 @@ Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`2243
 Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d8cf`, cadence web sur téléphone) · seul conflit possible : `log.md`, les deux côtés gardés
 
 - **Tests** (rendu logiciel). `node --check` OK ; captures web High ordinateur et xHigh téléphone (`?mob=1`) sans erreur de page. Godot non concerné par cette fusion.
+
+## 30 décembre 2026 — Marmotte (ra) : coque étanche, chaîne hybride, habitacle et vue cockpit
+
+Claude Code · `claude/gallant-lovelace-9xafkx` · base `0fca0d9e` · Web et Godot · suite de la PR 197
+
+- **Avant.** Pas de coque : le regard traversait l'habitacle vers le moteur, le coffre et les passages de roue ; moteur et poste de conduite communs ; 49 838 triangles en Standard, 125 821 en xHigh.
+- **`tools/blender/blend_cars.py`.** Blocs `RA-SKIN` (`RaSkin.keep`, `RaSkin.fin`) et `RA-HAB` : `rh_coque`, `rh_demibloc`, `rh_doublure`, `rh_volet`, `rh_capot_d`, `rh_moteur` (A25A-FXS et boîte-pont), `rh_arriere`, `rh_planche`, `rh_volant`, `rh_console`, `rh_sieges`, `rh_garnitures`, `rh_malle`, `rh_divers`, `rh_pilote`, `rh_caches` ; fiche `ra` (`tab`, `tient`, `lat`, `gate`, `mur`, `fusmat`).
+- **`tools/blender/habitacle_ck.py`** : fiche `ra`. **`docs/index.html`** (`TYPES.ra`) et **`scripts/data/vehicle_types.gd`** : clé `hab`. Paquets, `.glb`, métadonnées de `ra` seul, `hab_ra.glb`. `guides/ra.md`, `vehicule-de-reference.md`.
+- **Portes arrachées.** Le caisson noir de la porte arrière restait debout et des éclats de joint restaient sur le montant milieu : caisson et cache du montant passés aux clés `vitav` / `vitar`.
+- **Après.** Standard 51 995 triangles (tolérance de 2 000 utilisée : habitacle, moteur, coque et joints ajoutés sont visibles), xHigh 172 494 (au-delà de 150 000 : habitacle, moteur, coque) ; 55 groupes, 24 matières.
+- **Tests.** Détail et chiffres dans `guides/ra.md`, « Contrôle mesuré ». Tous OK sauf `lots_web.js` (1 écart de 7 points sur le bord du capot, aucun avant ; surface confondue non trouvée).
+- **Limites.** Banc logiciel seulement ; estimées : cotes du bloc sous son cache, organes arrière, dessous du capot, coffre.
+- **Code commun, signalé et non modifié** (`docs/index.html`, déjà présent sur la base) : `lotLod` lève « reading 'version' » puis `Lot.put` « reading 'S' » quand le banc vide la partie pendant qu'un lot se construit ; la géométrie libérée n'a plus d'attributs. Correction proposée : annuler `LOTK.job` dans `clearMatch`.
+
+### Suite — corrections après relecture (commit en cours de contrôle)
+
+Claude Code · même branche · base `1c996882` · Web et Godot
+
+- **Avant.** Relevés par un relecteur et par les rendus : combiné caché derrière le bandeau et tourné vers l'avant ; feux arrière non coupés au hayon (moitiés suspendues) ; dossier arrière sans liaison au plancher ; planche ouverte à ses bouts ; porte avant emportant le montant de pare-brise et ne laissant qu'un filet noir ; joints de porte restés dans l'ouverture ; pourtour de lunette restant hayon arraché ; cuisses au travers de l'assise ; câble orange trop haut ; jour de quelques millimètres à l'angle de l'auvent, ailes arrachées (0,06 ‰ pour 0,05).
+- **`tools/blender/blend_cars.py`.** `RaSkin.fin` (pourtour de lunette en `volet`) ; `ra_fendre_feux` (nouveau) et `ra_x` (joints de porte nommés `vitav` / `vitar`) ; `rh_coque` (parois d'angle d'auvent au ras de la tôle, joue du bac) ; `rh_volet` (doublure élargie en haut) ; `rh_planche` (repère du combiné, visière, flancs) ; `rh_sieges` (dossiers jusqu'au plancher, assises avant abaissées) ; `rh_moteur` (câble haute tension) ; `RH_LAT` et découpe du montant ; `fusmat` et décimations Standard de la fiche `ra`.
+- **Exports de `ra` seul.** Standard 51 969 triangles, xHigh 173 282, 55 groupes, 24 matières, WHEELCLASH 0 ; `hab_ra.glb` 19 463 triangles. La tolérance Standard (1 969 triangles) sert à garder visibles habitacle, moteur, coque et joints ; la caisse comptait déjà 49 838 triangles.
+- **Guides.** `guides/ra.md` (chiffres, comportement des ouvrants), `vehicule-de-reference.md` (cinq méthodes apprises).
+- **Tests sur ces fichiers, à ce commit.** `enfoncement_web`, `pilote_web` q1 et q3, `vitres_portes` q1 et q3, `mains_web` q1 et q3 : code 0. `etancheite_web`, miroirs, lots, échappement, `vide`, bancs Godot et paquets : en cours, résultats à consigner. Fiches du menu : refaites ensuite (`docs/fiches/ra*.webp`, `assets/ui/fiches/ra*.res`), planche regardée.
+
+### Suite — fond des garnitures de porte
+
+Claude Code · même branche · base `9585a2b9` · Web et Godot
+
+- **Avant.** Caisson noir à deux parois derrière chaque garniture : sa paroi externe, à 2,4 cm de la tôle et à maillage grossier, se confondait avec la garniture et les joints (environ 1 700 cm²) et se voyait en bandes noires sur la porte pliée (rendu Godot xHigh, choc latéral).
+- **`tools/blender/blend_cars.py`, `rh_garnitures`.** Un seul fond, reculé vers la tôle, vu de l'habitacle ; paroi externe et chants supprimés.
+- **Après.** Standard 51 951 triangles, xHigh 173 026, WHEELCLASH 0.
+- **Tests du commit précédent** (avant ce changement) : `etancheite_web` 0 écart sur les six lancements ; bancs Web et Godot à code 0 sauf `lots_web` (1 écart) ; `veh_mur --check` et tests des paquets OK ; silhouettes face et dessus identiques à la base (IoU ≥ 0,999, profil 0,999).
+- **Sur ce commit.** `etancheite_web` et rendu du choc latéral en cours, résultats à consigner.
+
