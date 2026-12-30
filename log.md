@@ -8273,6 +8273,111 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
 
 
+## 30 décembre 2026 — Panthère (cy) · Habitacle étanche, V8 biturbo, intérieur et vue cockpit propres
+
+Claude Code · `claude/youthful-thompson-u0s9e9` · base [0fca0d9](https://github.com/aqmtsoudage/Destruction-Fury/commit/0fca0d9e) (`main`) · Web et Godot, `cy` seul · suite de la refonte de `cy` (Cayenne Turbo GT Coupé, PR 154)
+
+- **Demande du propriétaire.** Aucun trou entre habitacle et extérieur, neuf ou très abîmé ; le vrai moteur à sa place ; un intérieur propre au véhicule (vitres, porte arrachée, vue cockpit) ; limite xHigh à 200 000 triangles.
+- **Avant.** Pas de coque (`etancheite_web.js` : 13 états sur 13 en échec ; voiture neuve, depuis l'habitacle : 669 ‰ en Standard, 31 ‰ en xHigh), moteur commun du jeu, intérieur de 1 052 triangles (1 980 en xHigh), vitres latérales sur un panneau noir plein, 64 objets et 26 matières (limites 55 et 25).
+
+  | | Avant | Après | Limite |
+  |---|---:|---:|---:|
+  | Triangles Standard | 40 152 | 46 037 | 50 000 (tolérance 2 000) |
+  | Triangles xHigh | 84 424 | 108 293 | 200 000 (150 000 visés) |
+  | Objets | 64 | 54 / 55 | 55 |
+  | Matières | 26 | 24 | 25 |
+  | Intérieur Standard / xHigh | 1 052 / 1 980 | 5 172 / 16 989 | |
+  | Moteur Standard / xHigh | 0 | 2 679 / 9 194 | 400 au moins |
+  | Paquet web Standard / xHigh (octets) | 345 591 / 658 908 | 437 491 / 921 392 | |
+  | .glb Standard / xHigh (octets) | 1 693 360 / 3 182 308 | 2 154 492 / 4 208 704 | |
+
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY` seul :
+  - `CyPeau`, `cy_lat`, `cy_retrait`, `cy_coque`, `cy_cadres`, `cy_trous`, `cy_arche`, `cy_baie`, `cy_capot`, `cy_volet`, constantes `CY_*` (nouveaux) : coque étanche, ouvrants découpés sur leurs joints, cadres, doublures, vraies baies.
+  - `cy_ceinture` (nouveau) : bandeau vitré latéral percé sous les glaces, doublé à l'intérieur ; le panneau plein bouchait la vue vers l'habitacle.
+  - `cy_moteur` (nouveau) : V8 4,0 l biturbo à 90°, turbos dans le V, boîte automatique, radiateurs air-eau, accessoires, cache bicolore à plaque lisse, batterie de secours, réservoirs, faisceaux.
+  - `cy_habitacle` (`cy_ciel`, `cy_planche`, `cy_volant`, `cy_console`, `cy_sieges`, `cy_portes`, `cy_divers`, `cy_pilote`, `cy_teintes`) : intérieur complet d'après les photos.
+  - `cy_x` : découpes des vitres latérales ; dessous des deux becquets remontés sous la surface visible (ils dépassaient de la tôle dans l'habitacle), formes visibles inchangées.
+  - Fiche `cy` : `glassx`, `intv`, `capot`, `hcb`, `hcr`, `gate`, `gaten`, `lat`, `tient`, `fixe`, `tab`, `hidfix`, `aonu`, `hidao`, `aopart`, `aok`, `aolis`, `fusmat`, `interieur`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `cy` (volant, levier à bascule, miroir, matières).
+- **[docs/index.html](docs/index.html)** `TYPES.cy`, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Sorties** : paquets web et .glb de `cy`, `hab_cy`, bloc `cy` de `vehicles_meta.gd` (les 57 autres identiques).
+- **Sources.** Moteur : [communiqué Porsche Turbo GT](https://newsroom.porsche.com/en/2021/products/porsche-cayenne-turbo-gt-24947.html), [Wikipedia Porsche Cayenne](https://en.wikipedia.org/wiki/Porsche_Cayenne), [ngmapp EA825](https://ngmapp.com/pages/tuning-guides/ea-825), [turbochargersdirect](https://turbochargersdirect.com/turbo-blog/every-porsche-turbocharger-in-one-place/). Intérieur : photos presse de ce même communiqué (non commitées). **Estimés** : place des radiateurs, boîtes à air, vase d'expansion, batterie 12 V, dessous de la planche, coffre.
+- **Tests réussis.** `enfoncement_web.js` et `enfoncement.tscn` (bloc à 100 %, recul 6 cm, écart 8 cm web et 2 cm Godot) ; `mains`, `miroirs`, `pilote` (Web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` Low et xHigh ; `roof_crush` ; `lots.tscn` ; `echappement.gd` ; `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; WHEELCLASH 0.
+- **Non vérifié à ce commit.** Étanchéité sur les trois tirages de la version figée, `lots_web.js`, `echappement_web.js`, coût d'image, rendu final, relecture indépendante, puce graphique et téléphone réels, export Web de Godot.
+
+## 30 décembre 2026 — Panthère (cy) · Surfaces confondues écartées
+
+Claude Code · `claude/youthful-thompson-u0s9e9` · base [7fdb011](https://github.com/aqmtsoudage/Destruction-Fury/commit/7fdb0115) · Web et Godot, `cy` seul · suite de l'entrée précédente
+
+- **Avant.** Contrôle par mesure (triangles de matières différentes à moins de 0,4 mm, échantillons tous les 5 mm) : 2 104 cm² en Standard, contre 975 au départ. En cause : bord de pavillon dans le plan des feuillures, tapis dans le plan du plancher, raccord peint dans le plan du tablier, dessous du becquet de coffre dans la tôle, haut-parleurs dans la garniture de porte.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY` : `cy_ciel` (bord de pavillon 3 à 4 mm sous les feuillures), `cy_divers` (tapis au-dessus du plancher), `cy_coque` (raccord au tablier avancé de 3 mm), `cy_x` (dessous des becquets 1,5 mm plus haut), `cy_portes` (haut-parleur sorti de 4 mm).
+- **Après.** 1 129 cm² en Standard, 1 599 cm² en xHigh (1 438 au départ).
+- **Sorties** : paquets web, .glb et `hab_cy` de `cy` régénérés. Triangles inchangés.
+- Apports de `cy` ajoutés à [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md).
+- **Tests sur cette version.** `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match`, `enfoncement_web` (q0), `enfoncement.tscn`, `crush_box` Low et xHigh, `lots.tscn`, `lots_web.js` q0 et q3 (0 écart), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `VIDE` sur la version précédente.
+- **Correctif.** Le bord de pavillon abaissé ouvrait une fente en haut (`etancheite_web.js`, portes retirées, q1, `graine=1111` : 0,06 ‰ pour 0,05 admis). `cy_ciel` : arête haute remise en place, seul le reste est décalé. Le cas repasse à 0,05 ; les six tirages sont relancés sur cette version. Surfaces confondues inchangées.
+- **Cause trouvée.** Le revers du bord de pavillon commençait à la deuxième colonne : vu de dehors, portes retirées, un rayon passait par la face arrière. `cy_ciel` : revers sur toute la largeur. `graine=1111`, q1 : portes 0,06 → 0,01 ‰, tout retiré 0,05 → 0,03 ‰. Standard 46 061 triangles, xHigh 108 329.
+- **Étanchéité de la version figée.** `etancheite_web.js`, 13 états, Standard et xHigh, `graine` 4242, 1111 et 7777 : 0 écart sur les six lancements. Tableau dans [guides/cy.md](guides/cy.md).
+- **Coût.** Huit `cy`, web, SwiftShader, Xeon 2,10 GHz (`realisme_web.js`, arène 6, trois séries alternées) : image xHigh 3 055 → 3 183 ms en médiane (+4,2 %, sous les 10 %), Standard 1 010 → 1 165 ms (+15,4 %). Rendu seul de la scène : xHigh +13,5 %, Standard +21 %. `intv` en Standard : +1 %. Faces cachées non allégées : la mesure en jeu reste sous la limite.
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : découpe des ouvrants (étape, paquets pas encore régénérés)
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `ef440c10`. Web et Godot (géométrie commune).
+- **Avant.** Les images finales ont montré, porte arrachée, un coin de tôle et le bandeau vitré restés dans l'ouverture ; et les ailes avant ne se détachaient plus (défaut absent de la version de départ, introduit par la clé `lat`). Cause : le jeu découpe un ouvrant par demi-plans, donc par un contour convexe ; le bord intérieur d'aile vu de dessus, concave, excluait toute l'aile.
+- **Fichier.** `tools/blender/blend_cars.py` (code de `cy` seulement) : `cy_lat` avec contours de découpe convexes `CY_AR_COUPE`, `CY_AV_COUPE` (7 cm d'écart au plus avec le joint peint, à la ceinture), aile avec une demi-largeur et une corde sous le passage de roue ; `cy_off` ; `cy_ceinture` scindé en un morceau par porte (`zones`) ; vitre arrière séparée en porte et custode (`CY_W2P`, `CY_W2Q`) sur le montant peint ; tôle sous le bandeau ôtée au lieu d'être noircie.
+- **Effet attendu.** Portes et ailes partent entières, avec leur vitre et leur bandeau. Carrosserie fermée inchangée.
+- **Contrôlé.** Export d'essai hors dépôt, vues web en xHigh : porte avant, porte arrière, hayon, aile. 0 `WHEELCLASH`, 55 objets, 24 matières.
+- **Pas encore fait.** Étanchéité (en cours), autres bancs, export des paquets, `hab_cy.glb`.
+- **Correctif fuite (même étape).** `etancheite_web.js` avec les nouveaux contours : 4 écarts par tirage, dont la voiture neuve (rayons de l'habitacle sortant à la ceinture). Cause : la doublure des morceaux de porte du bandeau, hors de `coque`, était retirée par `rv_elague` comme face jamais visible. `cy_ceinture` la marque `entier`. Standard 45 343 triangles, xHigh 105 061. Étanchéité relancée, résultat pas encore lu.
+- **Correctif fuite, suite.** La doublure s'arrêtait au bord du trou de vitre : en biais, un rayon passait entre ses bords et ceux du bandeau (voiture neuve 0,21 ‰). `cy_ceinture` avance la doublure de 12 mm sous les verres, sans changer l'extérieur. Essai `graine=4242`, q1, voiture neuve : 0,03 ‰ (maxi 0,05). Les autres états sont en cours de contrôle. Standard 45 343 triangles, xHigh 105 059.
+- **Joues de pied et export.** `ailes` à 0,06 à 0,09 ‰ (maxi 0,05) : la joue de pied avant n'avait qu'une face, tournée vers l'habitacle ; aile arrachée, un rayon la traversait par derrière jusqu'aux jambes du pilote. `cy_coque` : revers ajouté. Essai q1 `graine=4242` : 0 ‰. Paquets web, modèles Godot, métadonnées (bloc `cy` seul) et `hab_cy.glb` régénérés : Standard 45 391 triangles (54 objets, 24 matières), xHigh 105 107 (55, 24), 0 `WHEELCLASH`. Étanchéité sur six tirages et bancs : à rejouer sur ces paquets.
+- **Fiches du menu.** `docs/fiches/cy.webp`, `cy_v.webp` et `assets/ui/fiches/cy.res`, `cy_v.res` dataient d'avant la refonte : rendues de nouveau (`fiches.py`, puis `gen_fiches.gd -- cy`). Bancs rejoués sur les paquets finaux : mains, miroirs, pilote (web et Godot), cockpit_fit, cockpit_match, lots (web q0/q3, Godot), VIDE 0 (web et Godot, q0/q3), échappement, paquets, crush_box, roof_crush, enfoncement OK ; `enfoncement_web` q3 signale le flanc à 4/8/10/19 cm, valeurs identiques au départ.
+- **Surfaces confondues.** `etancheite_web.js` sur les paquets précédents : 0 écart (q 1 et 3, graines 4242, 1111, 7777). La redécoupe laissait 1 143 cm² (Standard) et 1 607 cm² (xHigh) à moins de 0,4 mm (975 et 1 438 au départ). `export` : clé `decoller` ; `cy_decoller` écarte de 0,8 mm par passe (4 au plus) la pièce de fond (coque, garniture) ou avance le détail posé sur la tôle ; la caisse (`def`) ne bouge pas. Après : 586 et 355 cm². Restent surtout des croisements rasants (becquet sortant du toit, passages de roue sous les garnitures). Étanchéité et bancs relancés sur cette version, résultats pas encore lus.
+- **Guides.** `vehicule-de-reference.md` (§ 9) : bandeau découpé par porte, clé `decoller`. `guides/agents/vehicules.md` : clé `decoller`. Bancs rejoués sur les paquets à surfaces écartées : mêmes résultats (seul `enfoncement_web` q3 signale le flanc, comme au départ).
+- **Guide et coût.** `guides/cy.md` : triangles, poids, étanchéité (6 lancements à 0 écart sur les paquets livrés) et limites à jour. Coût remesuré (huit `cy`, trois séries alternées) : image en jeu xHigh 3 303 → 3 280 ms (médiane, −1 %), Standard 1 014 → 1 208 ms (+19 %) ; chargement xHigh 44,5 → 43,5 s, Standard 7,3 → 7,6 s ; rendu seul xHigh +20 %, Standard +34 %. Aucune face allégée.
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : portes ôtées, ouvertures dégagées
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `1afcb244`. Web et Godot, `cy` seul.
+- **Avant.** Vues finales, porte arrachée : damier sous le seuil (la découpe descendait à z 0,36, sous la lèvre peinte) ; montant noir au milieu de l'ouverture arrière (flanc avant du passage de roue posé à z −0,78, devant le joint de la porte) ; garnitures de porte (poignée, haut-parleur) restées en l'air.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY` : `CY_AR_COUPE`, `CY_AV_COUPE` arrêtés à z 0,402 ; `cy_coque` : flanc avant du passage arrière et revers de l'élargisseur reculés derrière le joint arrière de la porte, flanc à double face ; `tient` : `porte=('static','porte','door')`, les garnitures partent avec leur porte ; `CY_FUSMAT` : noirs de porte fondus en `dashm`, `coque/dark` en `trim` (55 objets en xHigh, 54 en Standard, 24 matières).
+- **Sorties** : paquets web et .glb de `cy`, ligne `cy` de `vehicles_meta.gd`. Standard 45 445 triangles, xHigh 105 241.
+- **Contrôlé.** Vues web xHigh, porte avant et porte arrière ôtées. 0 `WHEELCLASH`.
+- **Pas encore fait.** Étanchéité et autres bancs sur cette version (lancés ensuite).
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : joue sous la banquette
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `7016267e`. Web et Godot, `cy` seul. Suite de « portes ôtées, ouvertures dégagées ».
+- **Avant.** `etancheite_web.js` sur la version précédente : 9 cas en écart (`graine=4242`, q1 et q3, voiture neuve comprise, 0,6 à 0,95 ‰). Cause : le flanc du passage arrière reculé laissait ouverte la tranche de la banquette surélevée ; on voyait le sol par-dessous.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY`, `cy_coque` : joue à double face à 0,755 m de l'axe, de z 0,39 à 0,622, entre x −0,76 et −1,02.
+- **Sorties** : paquets web et .glb de `cy`. Standard 45 461 triangles, 54 objets ; xHigh 105 193, 55 objets ; 24 matières. 0 `WHEELCLASH`.
+- **Pas encore fait.** Étanchéité de cette version en cours de mesure ; non validée à ce commit.
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : revers de l'élargisseur arrière
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `207e2650`. Web et Godot, `cy` seul. Suite de « joue sous la banquette ».
+- **Avant.** `etancheite_web.js` sur `207e2650` : toujours 9 cas en écart (`graine=4242`). La joue n'y changeait rien. Cause mesurée (banc de diagnostic hors dépôt) : les rayons sortaient par le dos de l'élargisseur noir arrière, à une seule face, qui avance de 7 cm devant le joint de porte et avait perdu son revers.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY`, `cy_coque` : revers et flanc avant du passage reportés sur le bord avant mesuré de l'élargisseur (z −0,865 à 0,40 m ; −1,26 à 0,93 m). La joue sous la banquette est gardée : elle ferme un jour réel entre seuil et assise.
+- **Sorties** : paquets web et .glb de `cy`. Standard 45 489 triangles, 54 objets ; xHigh 105 213, 55 objets ; 24 matières. 0 `WHEELCLASH`.
+- **Pas encore fait.** Étanchéité de cette version en cours de mesure ; non validée à ce commit.
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : corrections après relecture indépendante
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `41fe14f4`. Web et Godot, `cy` seul.
+- **Avant.** Relecture des images finales par un agent qui n'avait pas fait le travail : cadran de la montre caché derrière le fond de son boîtier, tige du rétroviseur devant la glace, essuie-glaces à 10 cm du bas de la vitre sans bras, chiffres « 0 » en losange, plancher blanchi par le reflet du ciel, pédales en l'air, conduits d'air ouverts sur le vide, tuyau de lave-glace dépassant de l'auvent, câble rouge hors de sa borne, bandes de siège pleines, cache-bagages étroit et ouvert sur le chant.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY` : moquette et bas de coque en noir mat (`cy_coque`, `cy_cadres`) ; `cy_essuie` (balais au pied du pare-brise et bras) à la place des essuie-glaces communs pour `cy` ; `cy_planche` (cadran de la montre en avant, lunette or ; chiffres arrondis) ; `cy_volant` (repère jaune, matière `cyjaune`) ; `cy_sieges` (bande perforée en semis de points en xHigh, étroite en Standard) ; `cy_divers` (tige du rétroviseur par l'arrière, pédales tenues au plancher) ; `cy_ciel` (cache-bagages à 0,66 m, chant fermé, rebord jusqu'aux garnitures dans la coque) ; `cy_moteur` (boîtiers de filtre à air et patte, marquage « V8 BITURBO » sans marque, câble et tuyau raccordés).
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)**, fiche `cy` : `cyjaune` → `ck_marker`.
+- **Effets.** `mur.h` de `cy` (boîte qui protège l'habitacle) : 0,911 en jeu aux cases du cache-bagages (0,909 au départ) ; aucune autre métadonnée de véhicule ne change.
+- **Sorties** : paquets web, .glb et `hab_cy` de `cy`. Standard 45 962 triangles, 54 objets ; xHigh 108 031, 55 objets ; 24 matières. 0 `WHEELCLASH`.
+- **Pas encore fait à ce commit.** Étanchéité, bancs et chocs sur cette géométrie : en cours.
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : étanchéité validée après les corrections
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `3aaa531d`. Aucun code modifié.
+- **Test.** `etancheite_web.js ids=cy`, q1 et q3, `graine=4242`, `1111`, `7777` : 6 lancements sur 6 à 0 écart (pire cas : 0,05 ‰ voiture neuve, 0,09 ‰ tonneau, 0,30 ‰ épave).
+- **[guides/cy.md](guides/cy.md)** : tableau d'étanchéité, triangles, poids et habitacle de cockpit mis à jour.
+- **Pas encore fait à ce commit.** Autres bancs et chocs sur cette géométrie : en cours.
+
 ## 29 décembre 2026 — Duchesse (rr) · Coque étanche modelée
 
 Claude Code · `claude/nice-goldberg-55kdao` · base `0fca0d9` · Web et Godot (fiche Blender ; paquets exportés au dernier commit de la série)
@@ -9253,6 +9358,16 @@ Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`2243
 Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d8cf`, cadence web sur téléphone) · seul conflit possible : `log.md`, les deux côtés gardés
 
 - **Tests** (rendu logiciel). `node --check` OK ; captures web High ordinateur et xHigh téléphone (`?mob=1`) sans erreur de page. Godot non concerné par cette fusion.
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : contrôles finaux et coût
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `54d0c922` (fusion de `main`, 173 commits ; seul conflit : ce journal). Aucun code modifié.
+- **Sur la version fusionnée.** `etancheite_web.js` q1 et q3, `graine=4242` : 0 écart. Bancs Web et Godot (mains, miroirs, pilote, enfoncement, lots, vide, échappement, paquets, cockpit, crush, toit) : réussis, sauf `enfoncement_web.js` q3, flanc, identique au départ (4 / 8 / 10 / 19 cm).
+- **Avant la fusion, géométrie identique.** Étanchéité sur trois tirages (6 lancements à 0 écart), six chocs Web et Godot en Low et xHigh, planches avant / après relues.
+- **Réexport avec le `blend_cars.py` fusionné.** Mêmes métadonnées et mêmes triangles ; seul le casque du pilote diffère (ordre des sommets) : paquets commités gardés.
+- **Coût** (huit `cy`, SwiftShader, Xeon quatre cœurs à 2,10 GHz, 960 × 540) : image xHigh 3 139 → 3 357 ms (+7 %), Standard 1 092 → 1 235 ms (+13 %) ; rendu seul xHigh +15 %.
+- **[guides/cy.md](guides/cy.md)** : coût, modèle et limites mis à jour.
+- **Non vérifié.** Puce graphique, Mac et téléphone réels ; export Web de Godot.
 
 ## 30 décembre 2026 — Marmotte (ra) : coque étanche, chaîne hybride, habitacle et vue cockpit
 
