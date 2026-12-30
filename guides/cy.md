@@ -66,7 +66,19 @@ Vue cockpit : `hab_cy.glb`, 13 006 triangles, 288 Ko sur le Web ; chargée seule
 
 ## Coût
 
-Pas encore mesuré.
+Huit `cy` dans le champ, arène 6, web, 960 × 540, rendu logiciel SwiftShader, Xeon quatre cœurs à 2,10 GHz, avant et après en alternance (`realisme_web.js`, `HUIT=cy`), médiane de trois séries (12 images en xHigh, 40 en Standard).
+
+| Mesure | Avant | Après | Écart |
+|---|---:|---:|---:|
+| Image xHigh, médiane | 3 055 ms | 3 183 ms | +4,2 % |
+| Image xHigh, moyenne | 3 126 ms | 3 343 ms | +6,9 % |
+| Image Standard, médiane | 1 010 ms | 1 165 ms | +15,4 % |
+| Chargement jusqu'à la partie, xHigh | 41,7 s | 44,8 s | +7 % |
+| Chargement jusqu'à la partie, Standard | 7,2 s | 6,9 s | −4 % |
+| Triangles dessinés, xHigh | 953 788 | 1 178 484 | +24 % |
+
+- Rendu seul de la scène, sans le reste de l'image de jeu : xHigh 1 015 → 1 153 ms (+13,5 %), Standard 504 → 609 ms (+21 %).
+- Habitacle visible par les vitres en Standard (`intv`) : 603 → 609 ms, 8 dessins et 44 000 triangles de plus pour huit voitures.
 
 ## Limites
 
