@@ -109,7 +109,7 @@ Nouvelle arène : module « Charte graphique des nouvelles maps ». Ajoute-la pa
 - *Lumière du jour du Stade.* Celle du Parking (soleil à 30°) ; feux, bandeau du toit et halos éteints de jour. Le ciel de jour reste différent dans les deux jeux.
 - *Godot, ombre du toit.* Une nappe ouverte (`sweep`) ne porte pas d'ombre en rendu Compatibility si elle n'est pas en `SHADOW_CASTING_SETTING_DOUBLE_SIDED` ; réglé pour ces arènes seulement.
 
-**Muret usé (Stade, Stade XL, Clairière, Dôme, Casse auto, Parking).**
+**Muret usé (Stade, Clairière, Dôme, Casse auto, Parking).**
 - *Images.* `tools/gen_barriere.py` écrit pour le béton et le bois les images du Low (`barriere_{beton,bois}_{a,n}.webp`, 2048 × 256, à ne pas modifier : le Low doit rester identique) et les images usées `_u` (2048 × 512) : quatre blocs courants en haut, quatre blocs des virages et des chocs en bas, la tête en bas (pied contre pied, les niveaux réduits ne mêlent pas le pied au haut).
 - *Choix des blocs, dès Standard.* Par tronçon de 2 m : case, miroir et rangée (`aK` dans `docs/index.html`, `Arena._usure_bloc` dans Godot, mêmes tirages fixes), rangée des chocs dans les virages et ça et là ailleurs, teinte large le long du tour. Béton : la couleur alterne toujours. Bois : les planches neuves des trois réparations restent peu usées.
 - *Dôme, Casse auto, Parking.* Ils reprennent les images du béton, teintées à leurs couleurs (`TN` dans `docs/index.html`, `teintes` dans `scripts/arena/arena.gd`) ; en Low, muret uni d'avant (`grime`).
