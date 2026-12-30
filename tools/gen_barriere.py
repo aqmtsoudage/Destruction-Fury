@@ -58,3 +58,191 @@ for b in range(4):
 w = mix(w, np.array([.09, .07, .06], np.float32) * (.6 + .8 * n3)[..., None], bou); w = mix(w, w * col(0x5c3a24) * 2.2, ss(.75, .95, noise(60, 1.5, 2)) * ss(.0, .1, V) * .3); fr = scuffs(34, .15, .8); w = mix(w, np.array([.02, .019, .018], np.float32), fr * .75)
 w = mix(w, col(0x4c3b2a) * (.6 + .7 * n2)[..., None], bas * ss(.3, .62, n2 + .3 * bas) * .85); w *= (1 - .82 * fen)[..., None] * (.3 + .7 * joint)[..., None] * (.6 + .4 * ss(0, .12, V))[..., None]
 save(w, joint * 8 - fen * 9 + fil * 5 + bou * 5 - nd * 1.5, 'bois', .9)
+
+
+# ---------- usure (à partir de Standard) : barriere_beton_u_{a,n}.webp, 2048 x 512 ----------
+# Les images ci-dessus restent celles du Low. Ici, deux rangées de quatre blocs : en haut les blocs courants, en bas les blocs
+# des virages et des chocs, rangés la tête en bas (pied contre pied : les niveaux réduits ne mêlent pas le pied au haut).
+# Coulures réécrites d'après l'idée de presets/stained_concrete.pat et water_stains de Patina (docs/licences/patina.txt).
+R = random.Random(31); NR = np.random.default_rng(31)
+def lin(*h): return np.stack([col(c) for c in h])
+def warp(m, ax, ay, fx, fy):
+    """Bords déchiquetés : chaque point lit le masque un peu à côté."""
+    dx = (noise(fx, fy, 3, .65) - .5) * ax; dy = (noise(fx, fy, 3, .65) - .5) * ay
+    return m[np.clip((Y + dy).astype(int), 0, H - 1), np.clip((X + dx).astype(int), 0, W - 1)]
+def shift(m, dx, dy): return m[np.clip(Y.astype(int) - dy, 0, H - 1), np.clip(X.astype(int) - dx, 0, W - 1)]
+def blob(d, x, y, rx, ry, n=14, j=.45, fill=255):
+    p = []
+    for i in range(n):
+        a = i / n * 2 * math.pi; k = 1 + R.uniform(-j, j); p.append((x + math.cos(a) * rx * k, y + math.sin(a) * ry * k))
+    d.polygon(p, fill=fill)
+
+
+def drips(src, reach, ragged=1.0):
+    """L'eau descend de chaque source et s'épuise : longueur propre à chaque colonne, grain qui casse la traînée."""
+    col_ = noise(26, .02, 3, .8)[0] * .65 + noise(90, .02, 2, .6)[0] * .35; step = 1 / (reach * np.clip((col_ - .28) * 2.4, .06, 1.6))
+    d = np.zeros((H, W), np.float32); run = np.zeros(W, np.float32)
+    for y in range(H): run = np.maximum(src[y], run - step); d[y] = run
+    return np.clip(d * (.55 + .9 * ss(.3, .7, noise(34, 5, 4, .7))) * (1 - ragged * .35 + ragged * .7 * noise(70, 90, 2)), 0, 1)
+
+
+def ribbon(d, pts, w, fill):
+    """Bande d'épaisseur variable : effilée aux deux bouts, large au milieu."""
+    up, dn = [], []
+    for q, (x, y) in enumerate(pts):
+        t = q / (len(pts) - 1); h_ = w / 2 * (.18 + .82 * math.sin(math.pi * min(.97, .08 + t * .84)) ** .6)
+        ax, ay = pts[max(q - 1, 0)]; bx, by = pts[min(q + 1, len(pts) - 1)]; l = math.hypot(bx - ax, by - ay) or 1; nx, ny = -(by - ay) / l, (bx - ax) / l
+        up.append((x + nx * h_, y + ny * h_)); dn.append((x - nx * h_, y - ny * h_))
+    d.polygon(up + dn[::-1], fill=fill)
+
+
+def tyres(n, wheels, y0, y1, heavy):
+    """Traces de pneus : gomme étalée en bandes à sillons, droites ou cintrées, et arcs laissés par une roue qui tourne contre le mur."""
+    a = np.zeros((H, W), np.float32); brk = ss(.22, .68, noise(6, 70, 4, .8)); gr = noise(60, 110, 2)
+    def add(path, th, k):
+        """Bande de gomme pleine au bord déchiqueté, sillons et pavés du pneu en clair, qui s'efface vers la sortie."""
+        nonlocal a
+        def f(d):
+            for q in range(len(path) - 1):
+                t = q / (len(path) - 2); v = int(255 * min(1, .35 + t * 6) * (1 - .55 * t * t))
+                (x0, y0), (x1, y1) = path[q], path[q + 1]; l = math.hypot(x1 - x0, y1 - y0) or 1; nx, ny = -(y1 - y0) / l * th / 2, (x1 - x0) / l * th / 2
+                d.polygon([(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)], fill=v)
+        def g(d):
+            for off in (-.17, .17): d.line([(x, y + off * th) for x, y in path], fill=200, width=max(2, int(th * .09)), joint='curve')
+            step = max(9, th * .34); s_ = 0.0
+            for q in range(len(path) - 1):
+                (x0, y0), (x1, y1) = path[q], path[q + 1]; l = math.hypot(x1 - x0, y1 - y0) or 1; ux, uy = (x1 - x0) / l, (y1 - y0) / l
+                while s_ < l:
+                    x, y = x0 + ux * s_, y0 + uy * s_
+                    for side in (-1, 1): d.line([(x - uy * side * th * .52, y + ux * side * th * .52), (x + ux * th * .22 - uy * side * th * .2, y + uy * th * .22 + ux * side * th * .2)], fill=170, width=max(2, int(th * .08)))
+                    s_ += step
+                s_ -= l
+        band = warp(draw(f, .9), 7, 9, 36, 40); cut = draw(g, .8)
+        m = np.clip(band * (1 - .6 * cut) * (.86 + .34 * brk) * (.85 + .3 * gr), 0, 1) * k
+        a = np.maximum(a, m)
+    for b in range(4):
+        for _ in range(n):
+            x = b * B + R.uniform(-.05, .7) * B; y = H * (1 - R.uniform(y0, y1)); l = R.uniform(140, 440 if heavy else 330); th = R.uniform(34, 56 if heavy else 46)
+            sl = R.uniform(-.14, .14); bow = R.uniform(-40, 40)
+            add([(x + l * t, y + l * sl * (t - .5) - bow * math.sin(math.pi * t)) for t in np.linspace(0, 1, 24)], th, R.uniform(.8, 1))
+        for _ in range(wheels):
+            cx = b * B + R.uniform(.18, .82) * B; r = R.uniform(78, 122); cy = H * (1 - R.uniform(.02, .2)); a0 = math.pi * R.uniform(1.12, 1.42); a1 = a0 + math.pi * R.uniform(.32, .55)
+            add([(cx + r * math.cos(t), cy + r * math.sin(t)) for t in np.linspace(a0, a1, 24)], R.uniform(24, 34), R.uniform(.85, 1))
+    return np.clip(a, 0, 1)
+
+
+def paint_marks(n, y0, y1):
+    """Peinture laissée par les carrosseries : frottements courts, pleins à l'attaque puis hachés."""
+    pal = lin(0x1f4a8a, 0xd89c14, 0xd8d5ca, 0x2e6b43, 0x8d9298, 0x141416, 0xc8561a); c = np.zeros((H, W, 3), np.float32); a = np.zeros((H, W), np.float32)
+    hach = ss(.3, .62, noise(9, 90, 4, .75))
+    for b in range(4):
+        for _ in range(n):
+            x = b * B + R.uniform(.02, .72) * B; y = H * (1 - R.uniform(y0, y1)); l = R.uniform(70, 280); k = R.randint(0, len(pal) - 1); sl = R.uniform(-.1, .1); w_ = R.uniform(8, 26)
+            def f(d):
+                ribbon(d, [(x + l * t, y + l * sl * t) for t in np.linspace(0, 1, 16)], w_, 190)
+                for i in range(R.randint(2, 5)):
+                    off = R.uniform(-.6, .6) * w_; x0 = x + R.uniform(-20, 40); d.line([(x0, y + off), (x0 + l * R.uniform(.5, 1.1), y + off + l * sl)], fill=R.randint(170, 255), width=R.randint(1, 3))
+            m = draw(f, 1.2) * (.08 + 1.05 * hach); c = mix(c, pal[k], (m > .02) * 1.0); a = np.maximum(a, m)
+    return c, np.clip(a, 0, 1)
+
+
+def scratches(n, y0, y1):
+    def f(d):
+        for b in range(4):
+            for _ in range(n):
+                x = b * B + R.uniform(0, .85) * B; y = H * (1 - R.uniform(y0, y1)); sl = R.uniform(-.25, .25)
+                for i in range(R.randint(1, 4)):
+                    l = R.uniform(25, 140); o = i * R.uniform(5, 11); d.line([(x, y + o), (x + l * .5, y + o + l * .5 * sl + R.uniform(-3, 3)), (x + l, y + o + l * sl)], fill=R.randint(150, 255), width=R.randint(1, 3))
+    return draw(f, .6)
+
+
+def spalls(n, heavy):
+    """Éclats de choc au milieu du bloc, et fissures qui en partent."""
+    cr = []
+    def f(d):
+        for b in range(4):
+            for _ in range(n):
+                x = b * B + R.uniform(.14, .86) * B; y = H * (1 - R.uniform(.28, .78)); rx = R.uniform(20, 58 if heavy else 30); ry = rx * R.uniform(.45, .85)
+                blob(d, x, y, rx, ry, 18, .42)
+                for _ in range(R.randint(2, 4)): blob(d, x + R.uniform(-rx, rx) * 1.5, y + R.uniform(-ry, ry) * 1.5, rx * .18, ry * .2, 8)
+                for _ in range(R.randint(2, 5) if heavy else R.randint(1, 2)):
+                    a = R.uniform(0, 6.28); px, py = x + math.cos(a) * rx * .8, y + math.sin(a) * ry * .8; path = [(px, py)]
+                    for _ in range(R.randint(3, 8)): a += R.uniform(-.7, .7); px += math.cos(a) * R.uniform(8, 20); py += math.sin(a) * R.uniform(8, 20); path.append((px, py))
+                    cr.append(path)
+    m = draw(f, .6)
+    def g(d):
+        for p in cr:
+            for q in range(len(p) - 1): d.line(p[q:q + 2], fill=255, width=max(1, 3 - q // 2))
+    return warp(m, 13, 13, 22, 26), warp(draw(g, .5), 6, 6, 30, 30)
+
+
+def edges(top, side, big):
+    """Arêtes éclatées : en tête du bloc et le long des joints."""
+    def f(d):
+        for b in range(4):
+            x0 = b * B
+            for _ in range(top): x = x0 + R.uniform(.02, .98) * B; rx = R.uniform(9, 46 if big else 30); blob(d, x, R.uniform(-4, 4), rx, rx * R.uniform(.35, .8), 12, .5)
+            for _ in range(side):
+                x = x0 + (R.uniform(2, 9) if R.random() < .5 else B - R.uniform(2, 9)); ry = R.uniform(10, 40 if big else 24); blob(d, x, R.uniform(0, H * .85), ry * R.uniform(.35, .7), ry, 12, .5)
+            if R.random() < (.8 if big else .3): x = x0 + (8 if R.random() < .5 else B - 8); blob(d, x, R.uniform(-2, 10), R.uniform(30, 62), R.uniform(24, 50), 13, .4)    # coin parti
+    return warp(draw(f, .6), 11, 11, 24, 28)
+
+
+def mud(splash):
+    def f(d):
+        for _ in range(splash):
+            x = R.uniform(0, W); h_ = abs(R.gauss(0, .15)); y = H * (1 - h_); r = R.uniform(.8, 4.2) * (1 - min(h_, .5))
+            d.ellipse([x - r, y - r * R.uniform(1, 2.2), x + r, y + r], fill=R.randint(120, 255))
+    base = ss(.27, .02, V - (noise(5, 7, 4, .65) - .5) * .42)
+    return np.clip(np.maximum(base * (.62 + .5 * noise(30, 40, 3)), draw(f, .5) * .9), 0, 1)
+
+
+def row(heavy):
+    n1, n2, n3, n4 = noise(2, 4), noise(12, 24), noise(60, 120, 3), noise(28, 56, 3)
+    # béton nu : grain, granulats et bulles
+    con = mix(col(0xa29d92), col(0x6e6a61), ss(.34, .68, n1 * .5 + n2 * .5)) * (.72 + .56 * n3)[..., None]
+    peb = ss(.66, .74, noise(46, 92, 1)); con = mix(con, con * 1.55, peb * .7); peb2 = ss(.68, .76, noise(58, 116, 1)); con *= (1 - .45 * peb2)[..., None]
+    bul = ss(.8, .87, noise(70, 140, 1)); con *= (1 - .5 * bul)[..., None]
+    # peinture passée, écaillée par le bas et les bords
+    pal = lin(0x9a3327, 0xc6c1b3, 0x8a2c22, 0xbdb8a9)[(X // B).astype(int)]; bord = np.minimum(np.minimum(e, V), 1 - V)
+    ec = ss(.63, .675, n2 * .5 + n4 * .2 + n1 * .3 + .2 * ss(.16, .0, bord) + (.03 if heavy else 0))
+    p = pal * (.74 + .34 * n1 + .16 * n3 + .1 * n4)[..., None]; p = mix(p, p.mean(-1, keepdims=True) * np.ones(3, np.float32) * 1.15, ss(.45, .75, noise(3, 3, 3)) * .4)   # passée au soleil
+    c = mix(p, con, ec); hgt = -ec * 1.4 - bul * 1.6 + n2 * 1.2 + n3 * .2 - peb2 * .5 + peb * .3
+    # coulures : depuis la tête, depuis les bords du joint, puis dans l'eau sale qui reste
+    src = np.maximum(ss(.9, .995, V) * ss(.38, .72, noise(9, 2, 3)), ss(.09, .02, e) * ss(.35, .8, V) * ss(.4, .7, noise(20, 8, 3)) )
+    wet = drips(src, 190 if heavy else 165); wet = np.asarray(Image.fromarray((wet * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.4)), np.float32) / 255
+    c = mix(c, c * col(0x8d7d6a) * 1.15, wet * .92)
+    c = mix(c, col(0x2c2620) * (.7 + .6 * n3)[..., None], ss(.55, .95, wet) * .45)
+    # choc : éclats dans la face et sur les arêtes, béton à vif, ombre sous la lèvre haute et liseré clair en bas
+    sp, crk = spalls(2 if heavy else 1, heavy); ed = edges(7 if heavy else 4, 4 if heavy else 2, heavy)
+    if not heavy: sp *= ((X // B).astype(int) % 2 == 0) * .5 + .5; sp = ss(.55, .75, sp)
+    hole = np.clip(np.maximum(sp, ed), 0, 1)
+    fresh = mix(col(0x9d978a), col(0x605b51), ss(.35, .65, n4)) * (.6 + .8 * n3)[..., None]; fresh = mix(fresh, fresh * 1.5, peb * .8); fresh *= (1 - .5 * peb2)[..., None]
+    c = mix(c, fresh, hole)
+    lip = np.clip(hole - shift(hole, 0, 6), 0, 1); low = np.clip(hole - shift(hole, 0, -4), 0, 1); rim = np.clip(shift(hole, 0, 3) - hole, 0, 1)
+    c *= (1 - .68 * lip)[..., None]; c = mix(c, c * 1.55, low * .75); c = mix(c, col(0xd4cec0), rim * .28)
+    c *= (1 - .75 * crk)[..., None]; hgt += -hole * 5.5 - crk * 2.5 + hole * (n4 * 4 + n3 * .8)
+    # fers à béton rouillés au fond de quelques éclats, et leur rouille qui coule
+    if heavy:
+        def fer(d):
+            ys, xs = np.nonzero((sp > .9) & (V > .35))
+            for b in (0, 2, 3):
+                m = np.nonzero((xs // B) == b)[0]
+                if len(m):
+                    q = m[R.randrange(len(m))]; x, y = float(xs[q]), float(ys[q])
+                    for o in (0, R.uniform(9, 15)): d.line([(x - R.uniform(10, 26), y + o - R.uniform(-5, 5)), (x + R.uniform(10, 26), y + o + R.uniform(-5, 5))], fill=255, width=3)
+        ir = draw(fer, .6) * np.clip(sp * 1.4, 0, 1); c = mix(c, col(0x6a3014) * (.6 + .9 * n3)[..., None], ir); hgt += ir * 2
+        rust = drips(ss(.3, .8, ir), 90, .7); c = mix(c, c * col(0xb06a3a) * 1.2, rust * (1 - ir) * .75)
+    # éraflures, peinture de carrosserie, gomme des pneus
+    sc = scratches(4 if heavy else 1, .28, .82) * (.35 + .9 * ss(.3, .65, noise(11, 50, 3, .7))); c = mix(c, col(0xb0aa9c) * (.75 + .5 * n3)[..., None], np.clip(sc, 0, 1) * .75); hgt -= sc * 1.6
+    tc, ta = paint_marks(4 if heavy else 2, .34, .76); c = mix(c, tc * (.75 + .5 * n3)[..., None], ta * .78 * (1 - hole * .7))
+    ty = tyres(2 if heavy else 1, 2 if heavy else 1, .34 if heavy else .36, .72 if heavy else .62, heavy) * (1 - .5 * hole)
+    c = mix(c, np.array([.009, .0087, .0085], np.float32), np.clip(ty * (1.05 if heavy else 1.0), 0, .95))
+    # pied sali par la terre
+    md = mud(1300 if heavy else 900); c = mix(c, mix(col(0x6e5539), col(0x46331f), ss(.35, .7, n2)) * (.65 + .7 * n3)[..., None], md * .93); hgt += md * (n4 * 1.2)
+    j = ss(.01, .03, e); c *= (.2 + .8 * j)[..., None] * (.6 + .4 * ss(0, .1, V))[..., None]
+    return c, hgt + j * 9
+
+
+ca, ha = row(False); cb, hb = row(True)
+save(np.concatenate([ca, cb[::-1]]), np.concatenate([ha, hb[::-1]]), 'beton_u', 1.0)

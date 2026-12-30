@@ -8572,3 +8572,20 @@ Claude Code · `claude/affectionate-sagan-iraedg` · départ `dde363d7` · Web e
 - **Limites.** Temps d'image non remesuré (une normalisation en plus, un mélange de couleur en moins). Godot Mobile et Forward+ non revus après ce changement. Aucun appareil réel.
 - **Fusion de `main` (`42edbbf7`, PR 314, ressorts).** `log.md` seul en conflit, les deux côtés gardés ; page web rechargée à Pacific Fury (téléphone et ordinateur, High) : 0 erreur.
 - **Fusion de `main` (`e6ffe90e`, PR 315, bosses et herbe allégées sur téléphone).** `log.md` seul en conflit, les deux côtés gardés. Rejoué ensuite : `ornieres_web.js ids=all` `arene=10` et `arene=3`, `essai_web.js arena=10 q=3` : OK ; captures téléphone à Pacific Fury (Low et xHigh), au Dôme, au bois et au Stade (High), ordinateur à Pacific Fury (High) : 0 erreur.
+
+## 30 décembre 2026 — Barrières · Béton usé au Stade (essai web, en attente d'accord)
+
+Claude Code · `claude/brave-cannon-iyui89` · départ `b9007634` · Web seulement
+
+- **Demande du propriétaire.** Barrières et bétons trop propres : éclats, coulures, traces de pneus et de chocs, sans perdre en fluidité sur iPhone et Mac Intel 2016. Essai au Stade d'abord, en web, puis accord avant les autres arènes, Godot et le téléphone.
+- **Avant.** Stade : quatre blocs répétés dans l'ordre (`barriere_beton_{a,n}.webp`, 2048 × 256), écailles et frottements légers.
+- **[tools/gen_barriere.py](tools/gen_barriere.py)** — nouvelle section : `barriere_beton_u_{a,n}.webp`, 2048 × 512 (blocs courants en haut ; blocs des virages et des chocs en bas, la tête en bas). Fonctions `warp`, `shift`, `blob`, `drips`, `ribbon`, `tyres`, `paint_marks`, `scratches`, `spalls`, `edges`, `mud`, `row`. Les anciennes images sortent inchangées : le Low les garde.
+- **[docs/index.html](docs/index.html)** — bloc des murets (`TB`) : `US` (Stade dès Standard). Par bloc : variante, rangée et miroir (`aK`, `vec3`), jamais le même bloc que les trois voisins de sa couleur, usure forte dans les virages et çà et là ailleurs, teinte large le long du tour ; clé de programme `muret_u`. Low et Clairière : même code qu'avant.
+- **[tools/regression/realisme_web.js](tools/regression/realisme_web.js)** — `SPOT=x,z,cap` (place de la scène) et `SEUL=1` (autres voitures rangées derrière).
+- **[docs/licences/patina.txt](docs/licences/patina.txt)** — coulures réécrites d'après `presets/stained_concrete.pat`.
+- **Effets attendus.** Usure visible en caméra de jeu ; aucun triangle en plus, toujours deux images pour le muret.
+- **Poids des images du Stade** (ancien → nouveau) : Low 261 054 o → inchangé ; Standard (couleur seule) 57 454 → 171 058 o ; High et xHigh (couleur et relief) 261 054 → 597 054 o. Le Standard sur téléphone réduit la nouvelle image à 1024 × 256.
+- **Temps d'image de référence**, ancienne version (rendu logiciel, 1280 × 720, High, 40 images, médiane en ms) : Stade droite 1926, Stade virage 1569, Clairière 2176, Dôme 1191, Casse auto 1294, Parking 1296, Skatepark 1155, City 374, Volcan 895. Sert de repère de départ ; le coût se mesurera en alternance.
+- **Vérifié.** Images anciennes identiques à l'octet près après exécution du script. Captures High avant/après au Stade (ligne droite et virage, caméra de jeu, près, 20 m) : 0 erreur. Captures de départ des arènes 0, 1, 2, 3, 5, 6, 7, 8, 11, 12 : 0 erreur.
+- **Pas vérifié.** Low au pixel près sur scène figée ; Standard, xHigh, PC, `?mob=1`, textures « Simples » ; coût ancien/nouveau ; Godot ; aucun iPhone ni Mac. Pacific Fury : pas de capture de départ (chargement du banc dépassé deux fois).
+- **Prochaine action.** Accord du propriétaire sur les captures du Stade et sur la liste des arènes, puis Clairière et arènes retenues.
