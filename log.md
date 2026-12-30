@@ -8264,6 +8264,118 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
 
+
+## 29 décembre 2026 — Titan (mk) · Habitacle étanche, V6 2,7 l, intérieur et vue cockpit propres
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `0fca0d9e` · Web et Godot · suite des entrées `mk` du 22 décembre
+
+- **Avant.** Coque non modelée (`etancheite_web.js` : clés `tient` et `mur` absentes), moteur commun, intérieur commun (1 140 triangles en Standard), pas de vue cockpit propre. Standard 29 955 triangles, xHigh 133 453 ; 69 objets, 31 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `MK-BLOCK` (nouveau) : `mk_coque`, `mk_doublure`, `mk_capot`, `mk_volet`, `mk_portes` (coque étanche et doublures), `mk_moteur` (V6 2,7 l biturbo et son compartiment), `mk_sieges`, `mk_planche`, `mk_console`, `mk_volant`, `mk_plafond`, `mk_pilote`, `mk_habitacle` (intérieur), `mk_cache` (retrait des doublures communes, pieds de galerie arasés, ressorts arrière). Fiche `mk` : `interieur`, `hidfix`, `fusmat`, `intv`, `lat`, `capot`, `hcb`, `gate`, `gaten`, `tab`, `hidao`, `aonu`, `aolis`, `aopart`, `fixe`, `tient`. Dans `build`, les matières sont transmises au bloc `mk`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `mk`. **[docs/index.html](docs/index.html)** `TYPES.mk` et **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Sorties** : paquets web et `.glb` de `mk`, `hab_mk`, bloc `mk` de `vehicles_meta.gd`. Guide [mk.md](guides/mk.md) créé (mesures, moteur, sources, estimations).
+- **Après.** Standard 36 088 triangles, xHigh 163 794 ; 55 objets, 24 matières ; `WHEELCLASH` 0. La caisse garde ses triangles (3 881 / 81 248).
+- **Contrôles sur les paquets de ce commit.** `etancheite_web.js` : `neuf`, `capot`, `hayon`, `portes` à OK en q=1, tirage 4242 ; aucune face retournée ni moteur au-dessus de la tôle.
+- **Contrôles faits avant le dernier retrait de 4 cm du dos de banquette.** `VIDE` 0 morceau (q1, q3) ; `enfoncement_web.js` et `enfoncement.tscn` OK ; `mains` et `miroirs` (Web et Godot, q1), `pilote.gd`, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `echappement` OK ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` OK.
+- **Surfaces confondues** : 0,34 m² en Standard et 0,30 m² en xHigh, contre 0,30 m² sur l'ancien paquet xHigh ; les paires restantes viennent de pièces extérieures antérieures.
+- **Estimé.** Banquette et garnitures des portes arrière (aucune photo de l'intérieur quatre portes), cotes des accessoires moteur, cheminement des durites d'air.
+- **Non vérifié à ce commit.** Six bancs d'étanchéité complets (en cours), performances à huit exemplaires, rendus de chocs, `lots`, `pilote_web` après le déplacement de la tête, fiches du menu, puce graphique et appareils réels.
+
+## 30 décembre 2026 — Titan (mk) · Coin d'auvent quand les ailes sont arrachées
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `2024da4f` · Web et Godot · corrige l'entrée `mk` précédente
+
+- **Avant.** Les six bancs `etancheite_web.js` complets échouaient sur `ailes` (0,89 à 1,91 ‰ « dehors », maximum 0,05) et, sur cinq ou six tirages, sur `nu` : la planche de bord se voyait du dehors au pied du pare-brise.
+- **Cause.** La découpe des ailes (`MK_LAT`) montait jusqu'au pied de pare-brise et emportait la tôle du coin d'auvent ; le pied avant de la coque s'arrêtait devant le bord de la porte et rentrait trop au-dessus de la ceinture.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `MK_LAT`, la ligne haute des ailes redescend devant le pied de pare-brise ; `mk_coque`, pied avant prolongé de 7 cm vers l'arrière et rapproché de la tôle au-dessus de 1 m.
+- **Effet attendu.** Le coin d'auvent reste sur la caisse quand l'aile part. Carrosserie fermée inchangée.
+- **Sorties** : paquets web, `.glb` et `vehicles_meta.gd` de `mk`. Standard 36 096 triangles, xHigh 163 802.
+- **Contrôles.** `ailes` et `nu` à OK en q=1, tirage 4242 ; `VIDE` 0 morceau (q1, q3) ; `enfoncement_web.js` OK ; aucune face retournée, moteur sous la tôle.
+- **Non vérifié à ce commit.** Six bancs complets (relancés), suite Godot sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Rebord d'auvent capot ôté et joint de toit enfoncé
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `cf49af26` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Six bancs complets après `cf49af26` : q=3 à OK sur les tirages lus ; en q=1, `capot` à 0,07 ‰ (maximum 0,05) sur deux tirages et `tonneau` à 0,30 ‰ (maximum 0,2) sur un.
+- **Cause.** Le haut du tablier s'arrêtait 4 mm sous la tôle d'auvent, qui part avec le capot ; le joint entre le toit noir et la tôle peinte s'entrouvre quand le toit s'enfonce.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `mk_coque` : rebord d'auvent prolongé vers l'arrière au ras de la tôle ; bande peinte 7 mm sous le joint de toit.
+- **Sorties** : paquets web, `.glb` et `vehicles_meta.gd` de `mk`. Standard 36 172 triangles, xHigh 163 878.
+- **Contrôles.** `capot` (q=1, tirages 4242 et 7777) et `tonneau` (q=1, tirage 1111) à OK ; `VIDE` 0 morceau (q1, q3) ; aucune face retournée, moteur sous la tôle.
+- **Non vérifié à ce commit.** Six bancs complets (relancés), enfoncement et suite Godot sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Planche de bord reculée du tablier
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `4fbf775c` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Six bancs sur `4fbf775c` : q=1 à OK sur les trois tirages ; en q=3, `epave` à 3,80 ‰ (maximum 3, tirage 7777) et `coin` à 0,11 ‰ (maximum 0,1, tirage 1111).
+- **Cause.** L'avant de la planche de bord passait à 3,5 mm du tablier et le traversait dans une forte épave.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `mk_planche` : face avant de la planche reculée de 27 mm.
+- **Sorties** : paquets web, `.glb` et `hab_mk`.
+- **Contrôles.** `coin` 0,07 ‰ et `epave` 0,60 ‰ (q=3, tirage 7777).
+- **Non vérifié à ce commit.** Six bancs complets sur ces paquets, performances (en cours), suite Godot.
+
+## 30 décembre 2026 — Titan (mk) · Recouvrements de surfaces au joint arrière et à l'auvent
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `1d6668b8` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Deux surfaces confondues ajoutées par le bloc MK : ciel de la caisse et de la porte arrière au joint (0,0003 m²), rebord d'auvent à moins de 0,6 mm de l'encadrement noir (0,0004 m²).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_doublure`, la couture du ciel au joint arrière reste dans son plan ; `mk_coque`, rebord d'auvent descendu de 1,6 mm.
+- **Sorties** : paquets web et `.glb` de `mk` (WHEELCLASH 0, 55 objets).
+- **Contrôles sur `1d6668b8`.** Performances à huit Titan, SwiftShader sans carte graphique, 4 cœurs à 2,1 GHz, trois passes alternées avec `0fca0d9e` : temps d'image médian xHigh 3 071 → 3 168 ms (+3 %), Standard 881 → 940 ms (+7 %). Godot `mains`, `miroirs`, `pilote`, `cockpit_fit`, `cockpit_match`, `roof_crush`, `echappement`, `crush_box`, `enfoncement` à OK ; web `enfoncement_web`, `mains_web`, `miroirs_web`, `pilote_web` (q=0 à 3), `lots_web` (q=1, q=3) à OK ; `test_web_vehicle_packages.js`, `test_dfv_packages.py`, `veh_mur.py --check` à OK. `lots.tscn` : 4 stades sur 5 en écart, contre 5 sur 5 à la révision de départ (rendu logiciel).
+- **Contrôle sur ces paquets.** `check.py` : aucune pièce retournée, surface confondue totale égale à la révision de départ.
+- **Non vérifié à ce commit.** Six bancs d'étanchéité et reprise des bancs de dégâts et de cockpit sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Fentes au pied avant et au tablier
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `fb16d575` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Six bancs sur `fb16d575` : q=3 à OK sur les trois tirages, q=1 à OK sur 1111 et 7777 ; `coin` à 0,20 ‰ (maximum 0,1) en q=1/4242. Seul, `coin` variait de 0,00 à 0,23 ‰ selon le tirage.
+- **Cause.** Après un choc en coin, des rayons passaient aux deux bords du pied avant et entre la face peinte et l'insonorisant du tablier.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_coque`, retours du pied avant jusqu'à la tôle, tranche du tablier fermée, face peinte au moins aussi large que l'insonorisant ; `mk_portes`, bords de la garniture à 5 mm de la tôle.
+- **Sorties** : paquets web et `.glb` de `mk` (WHEELCLASH 0, 55 objets ; Standard 36 449 et xHigh 171 154 triangles à l'export).
+- **Contrôles sur ces paquets.** `coin` seul en q=1 : 0,01 à 0,14 ‰ sur six tirages (0,14 sur 4242 et 2024) ; `check.py` sans pièce retournée ni nouvelle surface confondue.
+- **Non vérifié à ce commit.** Six bancs complets et reprise des autres bancs sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Vue cockpit régénérée
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `b15d6023` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** `hab_mk` datait d'avant les retouches des garnitures.
+- **Sorties** : `docs/veh/hab_mk.glb.gz` et `assets/vehicles/cockpit/hab_mk.glb` régénérés par `habitacle_ck.py -- mk` (volant 2 186, levier 97, fixe 7 630 triangles).
+- **Non vérifié à ce commit.** Bancs de cockpit sur ce fichier.
+
+## 30 décembre 2026 — Titan (mk) · Noir du bas de la face arrière rendu au hayon
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `f5634e52` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Hayon arraché, le haut du panneau noir de la face arrière (de .80 à .98 m) restait debout sur la caisse, devant le coffre : le jeu ne découpe que la peinture.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_bas_volet` déplace ces faces dans le groupe `volet` (même surface), fondu dans `dashm`.
+- **Sorties** : paquets web et `.glb` de `mk` (55 objets ; Standard 36 254, xHigh 163 971 triangles). Guide à jour.
+- **Contrôles sur `f5634e52`.** Six bancs d'étanchéité à OK, `check.py`, tous les bancs de dégâts et de cockpit à OK.
+- **Non vérifié à ce commit.** Ces bancs sur les nouveaux paquets (relancés).
+
+## 30 décembre 2026 — Titan (mk) · Défauts trouvés au rendu : passages de roue, vitres en xHigh, rétroviseurs, instruments
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `64871684` · Web et Godot · suite des deux entrées précédentes
+
+- **Avant.** Roue retirée, la joue et les retours de l'avant apparaissaient bleus. En xHigh, la garniture de porte (groupe `int`) bouchait les vitres avant. En vue cockpit, les glaces des rétroviseurs étaient cachées par leur coque (matières fondues), les cadrans n'avaient pas de chiffres et les écrans étaient des aplats bleu clair.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_coque` pose des plastiques noirs devant la tôle peinte dans les passages de roue ; fiche `mk`, `porte=('static',…)` dans les deux qualités ; `mk_x`, face arrière des coques de rétroviseur ouverte en cadre ; `mk_texte` (chiffres à sept segments), graduations des cadrans, affichage des deux écrans ; `mk_mats`, écran plus sombre.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `mk`, matière `helmet` (chiffres) en marquage.
+- **Sorties** : paquets web, `.glb`, métadonnées et cockpit de `mk`. Standard 36 374, xHigh 164 622 triangles, 55 objets, 24 matières. Guide à jour.
+- **Contrôles sur `64871684`.** Vitres sondées par tirs (nappe de porte disparue ; restent des liserés de montants, comme à la base). Vues roue et cockpit regardées.
+- **Non vérifié à ce commit.** Bancs chiffrés sur les nouveaux paquets (relancés).
+
+## 30 décembre 2026 — Titan (mk) · Corrections après relecture des images
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `de1b9d41` · Web et Godot · suite des entrées précédentes
+
+- **Avant.** Relecture indépendante : heure de l'écran central en miroir ; deux cadrans à aiguilles alors que le vrai véhicule n'a qu'un compteur et un écran ; pare-soleil détachés du ciel ; tourelles d'amortisseur sans pied ; compartiment moteur entièrement couleur caisse ; câble de batterie rouge ; passage de roue arrière peint au pied de la banquette ; bandeau noir des vitres resté sur la caisse portes parties. Contrôle chiffré : les caches noirs de l'entrée précédente se confondaient avec les passages de roue d'origine.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_ceinture` (bandeau rendu aux portes) ; `mk_planche` (compteur à gauche, écran à droite avec compte-tours en barres, écran central à carte, couches séparées) ; `mk_plafond` (pare-soleil et console collés) ; `mk_coque` (tôles peintes des arches reculées derrière le noir d'origine, cache réduit au bas, tourelles sombres avec pied, caches du radiateur, des ailes et de l'auvent, garniture au pied de la banquette, tapis jusqu'aux bords) ; `mk_moteur` (câble noir, passe-fil) ; fiche, `porte`/`trim` et `dark` fondus.
+- **Sorties** : paquets web, `.glb` et cockpit de `mk`. Standard 36 774, xHigh 165 638 triangles, 55 objets, 24 matières. Guide à jour.
+- **Contrôles sur `de1b9d41`.** `check_new.py` : surfaces confondues revenues à la valeur de départ (0,3381 et 0,3014 m²), 0 pièce retournée ; `WHEELCLASH` 0.
+- **Non corrigé.** Élargisseurs d'aile plats (carrosserie d'origine, hors périmètre) ; dossier de banquette peu modelé ; boîtier de feu arrière qui reste après choc.
+- **Non vérifié à ce commit.** Bancs chiffrés et images sur les nouveaux paquets (en cours).
+
 ## 29 décembre 2026 — Eau réaliste (mer, rivière, mare) ; données de neige gardées pour plus tard
 
 Claude Code · `claude/affectionate-sagan-iraedg` · base `ec10ae5d` · Web et Godot · suite de « Ambiance, décors et ciel »
@@ -8572,3 +8684,17 @@ Claude Code · `claude/affectionate-sagan-iraedg` · départ `dde363d7` · Web e
 - **Limites.** Temps d'image non remesuré (une normalisation en plus, un mélange de couleur en moins). Godot Mobile et Forward+ non revus après ce changement. Aucun appareil réel.
 - **Fusion de `main` (`42edbbf7`, PR 314, ressorts).** `log.md` seul en conflit, les deux côtés gardés ; page web rechargée à Pacific Fury (téléphone et ordinateur, High) : 0 erreur.
 - **Fusion de `main` (`e6ffe90e`, PR 315, bosses et herbe allégées sur téléphone).** `log.md` seul en conflit, les deux côtés gardés. Rejoué ensuite : `ornieres_web.js ids=all` `arene=10` et `arene=3`, `essai_web.js arena=10 q=3` : OK ; captures téléphone à Pacific Fury (Low et xHigh), au Dôme, au bois et au Stade (High), ordinateur à Pacific Fury (High) : 0 erreur.
+
+## 30 décembre 2026 — Titan (mk) · Bancs finaux, rendu final et fusion de main
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `78c5695a`, fusion de `origin/main` (`b9007638`) · Web et Godot · suite des entrées précédentes
+
+- **Bancs sur `78c5695a`** (avant fusion). `etancheite_web.js` q=1 et q=3, graines 4242, 1111, 7777 : 0 écart. `enfoncement_web.js`, `enfoncement.tscn`, `mains_web.js`, `mains.gd`, `miroirs_web.js`, `miroirs.gd`, `pilote_web.js` q=0 à 3, `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd` (`-- 2 mk 0 nawak`), `crush_box.gd`, `roof_crush.gd`, `echappement_web.js`, `echappement.gd`, `veh_mur.py --check mk`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : passés. `WHEELCLASH` 0 ; contrôle VIDE 0 morceau (web q=0 et 3, Godot q=0 et 3).
+- **`lots_web.js`** : q=1 0 écart ; q=3 1 écart au premier passage (4 points pour 3), 0 au second et 0 sur le Titan de départ.
+- **`lots.tscn`** : écarts présents aussi au départ (4 stades sur 5 contre 5).
+- **Images.** Six chocs web et Godot en Low et xHigh, planche avant/après : aucun trou vers le vide vu.
+- **Fusion.** `log.md` seul en conflit, les deux côtés gardés. Réexport de `mk` sur l'arbre fusionné : mêmes triangles, seul l'ordre change ; les paquets commités sont conservés.
+- **Bancs après fusion.** `test_web_vehicle_packages.js`, `test_dfv_packages.py` : passés. `etancheite_web.js` q=3 graine 4242 et q=1 graines 1111, 7777 : 0 écart. q=1 graine 4242 : 1 écart au choc « coin » (dehors 0,13 ‰ pour 0,1 ; percé 0), 0,09 ‰ et OK quand cet état est relancé seul. Les autres bancs n'ont pas été relancés après la fusion.
+- **Restes vus sur les images** (découpe commune des ouvrants, cause exacte non établie) : fins éclats sombres à l'arrière une fois le hayon parti ; filet noir en travers de l'ouverture une fois les portes parties.
+- **Performances** mesurées sur `1d6668b8` (avant les retouches suivantes, environ 1 % de triangles de plus) : huit Titan, SwiftShader sans GPU, 4 cœurs Xeon 2,10 GHz : image médiane xHigh 3 071 → 3 168 ms (+3 %), Standard 881 → 940 ms (+7 %).
+- **Non vérifié.** Matériel avec GPU, téléphone, export Windows/macOS ; performances sur la géométrie finale.
