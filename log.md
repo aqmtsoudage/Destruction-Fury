@@ -8207,3 +8207,11 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Cause du crème.** Une capture à matières teintées montre la sellerie noire elle-même : dans le jeu web, l'habitacle ne reçoit pas les ombres (seule la peinture des pièces fixes les reçoit), le soleil l'éclaire à travers le toit. Code commun, non modifié.
 - **Fichiers.** `tools/blender/blend_cars.py` : `gt_mats` (`gt_noir` métal 0,35, rugosité 0,85), `gt_caisse` (face moteur du tablier en `gt_noir`). Paquets et .glb de `gt` et `hab_gt`.
 - **Tests.** `WHEELCLASH` 0 ; Standard 51 982 triangles, xHigh 154 468. Bancs de géométrie à rejouer après ce commit.
+
+## 30 décembre 2026 — Dragon (gt) · Carbone de console mat
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Avant.** Vue par la porte : dessus de console crème.
+- **Cause.** Plaque de carbone vernie : le soleil, non arrêté par le toit (habitacle sans ombres dans le web), s'y reflétait.
+- **Fichiers.** `tools/blender/blend_cars.py`, `gt_mats` : `gt_carb` sans vernis, métal 0,35, rugosité 0,8. Paquets et .glb de `gt` et `hab_gt`.
+- **Tests.** `WHEELCLASH` 0 ; Standard 51 947 triangles, xHigh 154 372, 55 objets, 24 matières. Bancs de géométrie à rejouer après ce commit.

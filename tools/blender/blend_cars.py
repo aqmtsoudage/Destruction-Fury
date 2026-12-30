@@ -17120,7 +17120,7 @@ def gt_pilote(S,m):
     for s in(1,-1):rod('arm',(xh+.035,yd+s*.17,zh-.275),(xw-.02,yd+s*.170,zw),.042,SUIT,8);box('leg',.42,.12,.12,(xh+.31,yd+s*.095,.490),SUIT,.03,seg=1);box('leg',.12,.11,.20,(.495,yd+s*.095,.390),SUIT,.03,seg=1)
 def gt_mats():
     """matières de l'habitacle : cuir et plastiques noirs, cuir des assises et du volant, carbone, aluminium, rouge, écrans, repères blancs, moquette, ciel"""
-    NO=M('gt_noir',(.0170,.0170,.0180),.35,.85);CB=M('gt_carb',(.020,.021,.024),.2,.52,coat=.25);AL=M('framegt',(.55,.56,.60),.9,.25)
+    NO=M('gt_noir',(.0170,.0170,.0180),.35,.85);CB=M('gt_carb',(.020,.021,.024),.35,.8);AL=M('framegt',(.55,.56,.60),.9,.25)
     return dict(NO=NO,SI=NO,CB=CB,AL=AL,RD=M('tlring',(.36,.004,.012),0,.22,coat=.6,emit=(1.,.01,.02),es=.06),EC=M('gt_ecran',(.006,.009,.016),0,.08,emit=(.08,.20,.45),es=.30),MQ=M('plate',(.82,.82,.78),0,.5),CO=CB,CI=NO)
 def gt_habitacle(S,m):
     """baies percées, coque étanche, moteur et habitacle du Dragon, sur la caisse finie"""
