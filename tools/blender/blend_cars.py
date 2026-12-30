@@ -15781,7 +15781,7 @@ def rr_doublure(S,m,X):
     # hayon : doublure qui le suit, couleur caisse autour de la lunette, garnie en bas
     rr_copie(S,'volet',m['PA'],lambda c,n,mi:mi!=1 and gate(c,n) and c.z>1.215 and c.x<-1.93,.030,.0001,(2.,16.))
     rr_copie(S,'volet',q['NO'],lambda c,n,mi:mi!=1 and gate(c,n) and .60<c.z<=1.215,.045,.012,(3.,18.))
-    K=S['rrK'];g1_lame('coque',[[(x,y,K.z(x,min(y,.56))-e) for x,e in((-1.70,.016),(-1.82,.036),(-1.96,.040),(-1.985,.020))] for y in(0.,.17,.34,.50,.58,.66,.71)],q['CI'],(-1.6,0.,-3.),True,False)      # sous l'aileron : il passe 2 cm sous le pavillon
+    K=S['rrK'];g1_lame('coque',[[(x,y,K.z(x,min(y,.56))-e) for x,e in((-1.70,.016),(-1.82,.045),(-1.96,.052),(-1.985,.030))] for y in(0.,.17,.34,.50,.58,.66,.71)],q['CI'],(-1.6,0.,-3.),True,False)      # sous l'aileron : il passe 2 cm sous le pavillon
 def rr_capot_dessous(S,m,X):
     """doublure du capot, couleur caisse, avec son cadre en caisson"""
     K=S['rrK'];top,back=rr_capot_bord();xb=lambda y:float(np.interp(y,[p[1] for p in back],[p[0] for p in back]));w=lambda x:float(np.interp(x,[p[0] for p in top],[p[1] for p in top]))

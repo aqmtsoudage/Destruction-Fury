@@ -8437,3 +8437,9 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `b4f0868c` · suite d
 - **Rejoué après la seconde fusion de `main` (`fb0fea5c`, Le Bricoleur et Rocheuse), 30 décembre 2026.** `essai_web.js` Stade et Parking q3, version allégée de `u2`, `jp`, `pk` en image, `lots_web.js` `u2,jp` q3 téléphone : OK. Puis Le Facteur (`3de3a2c2`) : mêmes contrôles sur `u1`, essai au Stade q3, OK. PR 308.
 - **Non vérifié.** Aucune durée sur un vrai téléphone ; le mode multijoueur à 6 voitures n'a pas été joué.
 - **Suite.** Relancer l'essai sur l'iPhone 16, Stade et Parking : la ligne « Tenue » doit rester à 30. Ensuite : fumée et feu, ombres du décor fixes, herbe et décor visibles seulement, textures compressées, puis Godot.
+
+## 30 décembre 2026 — Duchesse (rr) · Ciel sous l'aileron
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, après fusion de `main`. Portée : web et Godot, `rr` seul.
+- `rr_doublure` : la garniture sous l'aileron descend de 8 à 10 mm ; en Standard elle se confondait avec le dessous du becquet (58 cm²).
+Tests : surfaces confondues (restent celles de la calandre et du jonc arrière, déjà sur `main`, et des points de 19 cm²), étanchéité web 6 passes 0 écart, VIDE 0, paquets OK, WHEELCLASH 0.
+Non rejoué après la fusion de `main` : bancs Godot.
