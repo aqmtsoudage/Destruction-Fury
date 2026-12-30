@@ -16930,6 +16930,36 @@ def tgi_feux():
     for L in G.values():
         bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o in L];bpy.context.view_layer.objects.active=L[0]
         if len(L)>1:bpy.ops.object.join()
+def tgi_envers_vus(n=600000,graines=None):
+    """Godot ne dessine de dos que la peinture et les vitres : les faces noires de caisse qu'un regard parti des places verrait de dos (cadres des vitres arrière, haut du pare-brise, pied avant) reçoivent leur face intérieure"""
+    from mathutils.bvhtree import BVHTree
+    fait={}
+    for g in graines or (11,12,13):      # chaque passe reprend ce qui reste visible une fois les faces précédentes doublées
+        V=[];F=[];W=[]
+        for o in [o for o in bpy.context.scene.objects if o.type=='MESH' and not o.name.startswith(('Plane','body_ref'))]:      # ni le sol ni la caisse non percée : ils ne sont pas exportés
+            o.data.update();b=len(V);M_=o.matrix_world;V+=[M_@v.co for v in o.data.vertices];noms=[q.material.name.split('.')[0] if q.material else '' for q in o.material_slots]
+            for p in o.data.polygons:F.append([b+i for i in p.vertices]);W.append((o,p.index,noms[p.material_index] if noms else ''))
+        B=BVHTree.FromPolygons(V,F);A=np.random.RandomState(g).uniform(size=(n,6));vus={}
+        A=A*(.90,.80,.24,2.,2.,2.)+(-.75,-.40,1.00,-1.,-1.,-1.)
+        for a in A:
+            o=Vector(a[:3]);d=Vector(a[3:]).normalized()
+            for _ in range(60):
+                h=B.ray_cast(o,d,12.)
+                if h[0] is None:break
+                ob,i,nom=W[h[2]]
+                if nom in('paint','glass') or h[1].dot(d)<=0:break
+                if ob.name=='body' and nom=='trim' or nom=='alusat' and ob.name.startswith('trim'):vus.setdefault(ob,set()).add(i)
+                o=h[0]+d*1e-4
+        for ob,idx in sorted(vus.items(),key=lambda q:q[0].name):
+            deja=fait.setdefault(ob,set())
+            if XQX:      # xHigh, faces petites : les voisines de même sens avec elles
+                P=ob.data.polygons;som={v for i in idx for v in P[i].vertices};no={}
+                for i in idx:
+                    for v in P[i].vertices:no[v]=no.get(v,Vector((0,0,0)))+P[i].normal
+                idx|={p.index for p in P if p.material_index==P[next(iter(idx))].material_index and any(v in som and p.normal.dot(no[v].normalized())>.8 for v in p.vertices)}
+            idx-=deja
+            if idx:deja|=idx;tgi_envers(ob,idx,.0032,.009)      # recul propre : pas confondue avec la face intérieure des joints
+        print('tg faces noires doublées à l\'intérieur :',{ob.name:len(i) for ob,i in vus.items()})
 def tgi_caches(S):
     """après la découpe des pièces : couvercles communs, et pieds de rétroviseur coupés au ras de la porte (ils entraient de 4 cm dans l'habitacle) ; partie visible inchangée"""
     from mathutils.bvhtree import BVHTree
@@ -16956,6 +16986,7 @@ def tgi_caches(S):
                 if H and -1.5-q.x>min(H)-.008:q.x=-1.5-(min(H)-.008)
             if q!=p:v.co=Mi@q;n_+=1
     print('tg habillage rentré sous la tôle :',n_,'sommets')
+    tgi_envers_vus()
 def tgi_dans(x,z,P):      # point dans un contour (x, z)
     r=False
     for (a,b),(c,d) in zip(P,P[1:]+P[:1]):
@@ -16991,13 +17022,29 @@ def tgi_joints(body):
             if c not in nk:q=me.materials[p.material_index].copy();q.name=noms[p.material_index]+'.'+k;me.materials.append(q);nk[c]=len(me.materials)-1
             p.material_index=nk[c]
     print('tg joints :',{(noms[k[0]],k[1]):sum(1 for p in me.polygons if p.material_index==i) for k,i in nk.items()})
-def tgi_envers(body):
-    """face intérieure des joints, 3 mm derrière : hors de la tôle de caisse, ils ne sont plus vus des deux côtés (pas de tranche : le jour de 3 mm ne se voit pas)"""
+def tgi_envers(body,idx=None,recul=.002,debord=.005):
+    """face intérieure des joints, 2 mm derrière et débordant de 5 mm sur ses bords : hors de la tôle de caisse, ils ne sont plus vus des deux côtés, et un regard en biais ne passe pas entre les deux (débord vu de l'intérieur seulement : sans tranche ni triangle de plus)"""
     me=body.data;b=bmesh.new();b.from_mesh(me);b.normal_update();cl=b.verts.layers.float_vector.get('cn')
-    q=[f for f in b.faces if me.materials[f.material_index].name.endswith(('.jport','.volet'))];no={v:v.normal.copy() for f in q for v in f.verts}
+    b.faces.ensure_lookup_table();q=[b.faces[i] for i in sorted(idx)] if idx is not None else [f for f in b.faces if me.materials[f.material_index].name.endswith(('.jport','.volet'))];qs=set(q);fn={};bord={}
+    for f in q:
+        for v in f.verts:fn.setdefault(v,[]).append(f.normal.copy())
+    for f in q:
+        c=f.calc_center_median()
+        for e in f.edges:
+            if sum(g in qs for g in e.link_faces)>1:continue
+            a,z=e.verts;d=(z.co-a.co).cross(f.normal)
+            if d.length<1e-9:continue
+            d.normalize()
+            if d.dot((a.co+z.co)/2-c)<0:d=-d
+            for v in e.verts:bord.setdefault(v,[]).append(d)
     r=bmesh.ops.duplicate(b,geom=q+list({e for f in q for e in f.edges})+list({v for f in q for v in f.verts}));vm=r['vert_map'];bmesh.ops.reverse_faces(b,faces=[f for f in r['geom'] if isinstance(f,bmesh.types.BMFace)])
-    for v,n in no.items():
-        w=vm[v];w.co-=n*.003
+    for v,L in fn.items():
+        n=sum(L,L[0]*0)
+        if n.length<1e-6:n=L[0]
+        n=n.normalized();w=vm[v];w.co-=n*(recul/max(.5,min(n.dot(x) for x in L)));ds=bord.get(v)      # normale des seules faces doublées : aux arêtes vives, la face intérieure reste derrière la sienne
+        if ds:
+            d=sum(ds,ds[0]*0)
+            if d.length>1e-6:d.normalize();w.co+=d*(debord/max(.5,min(d.dot(x) for x in ds)))
         if cl:w[cl]=-w[cl]
     b.to_mesh(me);b.free()
 TGI_ZT=([-1.820,-1.700,-1.500,-1.075,-.943,-.483,-.148,.069,.278,.450,.560],[1.500,1.522,1.548,1.562,1.588,1.598,1.594,1.580,1.545,1.475,1.420])      # haut des cadres de portes et de la custode (x, z) : bord du ciel
@@ -17126,10 +17173,11 @@ def tgi_plan(o,u,v):
 def tgi_planche(S,m,X):
     """planche du Kodiaq (2024) : dessus souple noir, visière du combiné, combiné numérique de 10 pouces à deux cadrans, bandeau en cuir cognac surpiqué, bandeau de tissu gris à filet lumineux, fine rangée d'aérateurs à deux molettes, aérateurs verticaux aux bouts, écran central posé de 13 pouces, trois molettes à affichage"""
     q=tgi_mats();MO,CU,TI,CH,LQ,BL,RO,VI=[q[k] for k in('MO','CU','TI','CH','LQ','BL','RO','VI')];N='dash';L=g1_lame;vo=(-.4,0.,1.3)
-    ys=[0.,.16,.30,.46,.60,.70,.745] if not X else [0.,.08,.16,.23,.30,.38,.46,.53,.60,.66,.71,.745];r=lambda y:_ss((y-.58)/.165);tp=lambda y:1.125-.016*(y/.745)**2
-    L(N,[[(x,y,z) for x,z in((1.090,1.170-.040*r(y)),(.990,1.165-.030*r(y)),(.850,1.145-.022*r(y)),(.730-.030*r(y),tp(y)),(.712-.030*r(y),tp(y)-.022),(.740-.030*r(y),1.070),(.765-.030*r(y),1.055))] for y in ys],MO,vo,ang=50)      # dessus
+    yc=TGI_VO[0][1];ys=[0.,.16,.30,.46,.60,.70,.745] if not X else [0.,.08,.16,.23,.30,.38,.46,.53,.60,.66,.71,.745];yg=sorted([y for y in ys if not yc-.172<y<yc+.172]+[yc-.168,yc-.150,yc,yc+.150,yc+.168]);pu=lambda y,x,z:x+max(0.,.765-x)*_ss((.168-abs(y-yc))/.018) if 1.0<z<1.14 else x      # puits du combiné : devant sa dalle, rien de la planche
+    r=lambda y:_ss((y-.58)/.165);tp=lambda y:1.125-.016*(y/.745)**2
+    for sd,yl in((1,yg),(-1,ys)):L(N,[[(pu(y,x,z) if sd>0 else x,sd*y,z) for x,z in((1.090,1.170-.040*r(y)),(.990,1.165-.030*r(y)),(.850,1.145-.022*r(y)),(.730-.030*r(y),tp(y)),(.712-.030*r(y),tp(y)-.022),(.740-.030*r(y),1.070),(.765-.030*r(y),1.055))] for y in yl],MO,vo,pair=False,ang=50)      # dessus
     xa=lambda y,x:x-.030*r(y)
-    L(N,[[(xa(y,x),y,z) for x,z in((.765,1.055),(.725,1.048),(.706,1.030),(.705,.995),(.718,.975))] for y in ys],CU,vo,ang=50)      # bandeau en cuir
+    for sd,yl in((1,yg),(-1,ys)):L(N,[[(pu(y,xa(y,x),z) if sd>0 else xa(y,x),sd*y,z) for x,z in((.765,1.055),(.725,1.048),(.706,1.030),(.705,.995),(.718,.975))] for y in yl],CU,vo,pair=False,ang=50)      # bandeau en cuir
     L(N,[[(xa(y,x),y,z) for x,z in((.718,.975),(.722,.968),(.722,.930),(.735,.912))] for y in ys],TI,vo,ang=50)      # bandeau de tissu
     L(N,[[(xa(y,.7165),y,.973),(xa(y,.7165),y,.968)] for y in ys],BL,vo,lisse=False)      # filet lumineux
     L(N,[[(xa(y,x),y,z) for x,z in((.735,.912),(.720,.880),(.735,.780),(.780,.690),(.860,.645),(.990,.640))] for y in ys],MO,vo,ang=50)      # bas de planche
@@ -17178,15 +17226,15 @@ def tgi_planche(S,m,X):
     ec(TI,[(-.026,-.040),(.026,-.040),(.012,.006),(-.012,.006)],-.0032);ec(BL,[(-.009,-.032),(.009,-.032),(.007,-.018),(-.007,-.018)],-.0022)
     S['ckw']=[[at(.026*(k%4)-.039+u*.0050,-.050-.012*(k//4)+v*.0045,-.0028) for u,v in((1,-1),(-1,-1),(-1,1),(1,1))] for k in range(8)]      # témoins de la vue cockpit
     if X:
-        for y0,y1 in((.20,.55),(-.70,-.20)):g1_tige(N,BL,[(xa(abs(y),.7035),y,1.022) for y in np.linspace(y0,y1,14)],.0008,3)      # surpiqûre du bandeau
+        for y0,y1,z_ in((.20,.55,.996),(-.70,-.20,1.022)):g1_tige(N,BL,[(xa(abs(y),.7035),y,z_) for y in np.linspace(y0,y1,14)],.0008,3)      # surpiqûre du bandeau
         g1_pave(CH,(.718,-.42,.840),(.012,.090,.014),.004,0,nom=N)      # poignée de boîte à gants
 def tgi_volant(S,m,X):
     """volant à deux branches : jante gainée, moyeu rond sans logo, molettes, jonc chromé en U sous le moyeu ; colonne, commodo de boîte à droite (D, N, R, P), bouton de démarrage et palettes"""
     q=tgi_mats();VI,CH,LQ,BL,MO=[q[k] for k in('VI','CH','LQ','BL','MO')];c,inc,r=TGI_VO;c=np.array(c);t=math.radians(90-inc);N='stw'
     ax=np.array((math.cos(t),0,-math.sin(t)));hz=np.array((0,-1.,0));up=np.array((math.sin(t),0,math.cos(t)));P=lambda u,v,h:tuple(c+hz*u+up*v-ax*h)      # u à droite, v en haut, h vers le pilote
     bpy.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=.0165,location=tuple(c),major_segments=48 if X else 22,minor_segments=12 if X else 6);o=bpy.context.object;o.name=N;o.data.materials.append(MO);bpy.ops.object.shade_smooth();o.rotation_euler=Matrix((hz,up,-ax)).transposed().to_euler()
-    rd=lambda a,h,k=1.,z=0.:[P(a*math.cos(w),a*k*math.sin(w)+z,h) for w in np.linspace(0,math.tau,26 if X else 12,endpoint=False)]
-    crisp(loft_rings(N,[rd(.078,-.030,.70),rd(.084,.004,.70),rd(.076,.022,.70),rd(.046,.030,.70),rd(.016,.032,.70)],MO),46)      # coussin, sans logo
+    sq=lambda t:math.copysign(abs(t)**.72,t);rd=lambda a,h,k=1.,z=0.:[P(a*sq(math.cos(w)),a*k*sq(math.sin(w))+z,h) for w in np.linspace(0,math.tau,26 if X else 12,endpoint=False)]
+    crisp(loft_rings(N,[rd(.074,-.030,.70),rd(.080,.004,.70),rd(.076,.017,.70),rd(.064,.021,.70),rd(.016,.023,.70)],MO),38)      # coussin, sans logo
     for s in(1,-1):
         ml=lambda Q,h:[P(s*a,b,h) for a,b in Q][::s];Q=[(.070,.026),(.104,.022),(.128,.010),(.136,.002),(.136,-.018),(.126,-.028),(.070,-.030)];crisp(loft_rings(N,[ml(Q,-.012),ml(Q,.006),ml([(a*.985,b*.9) for a,b in Q],.010)],LQ),34)      # branche
         Q=[(.130,-.001),(.176,-.002),(.176,-.015),(.130,-.018)];crisp(loft_rings(N,[ml(Q,-.011),ml(Q,-.002)],LQ),34)      # bout des branches fin et en retrait : la paume passe devant

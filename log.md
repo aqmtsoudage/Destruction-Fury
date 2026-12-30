@@ -8017,6 +8017,20 @@ Claude Code · `refonte/mx-habitacle-moteur` · journal seul
 
 - `mx`, toute la série (étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK. `mains` de `g1` et `tw`, Web et Godot : OK.
 
+## 30 décembre 2026 — Éclaireur (tg) · Joints sans jour, garniture noire doublée, combiné visible
+
+Claude · `claude/adoring-ritchie-y28sp4` · base `30a59290` · web et Godot
+
+- **Avant.** Sur `30a59290` : étanchéité web en ÉCART sur 9 états sur 13 (environ 0,4 ‰ pour 0,05 ‰ au plus), la face intérieure des joints, 3 mm derrière, laissant passer les rayons en biais. Avec la règle de Godot (le dos de la garniture noire de caisse n'est pas dessiné), 2,3 ‰ de jours (g1 : 0). En vue cockpit, le dessus de planche et le bandeau cuir masquaient le combiné.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `TG-HAB` :
+  - `tgi_envers` : face intérieure 2 mm derrière, débordant de 5 mm sur ses bords, décalée d'après les seules faces doublées ; accepte une liste de faces, un recul et un débord.
+  - `tgi_envers_vus` (nouveau, appelé par `tgi_caches`) : rayons tirés des places avec la règle de Godot ; les faces noires de caisse qu'ils voient de dos reçoivent leur face intérieure (3,2 mm, débord 9 mm ; en xHigh avec les faces voisines). Le sol et la caisse non percée (`body_ref`), non exportés, sont écartés.
+  - `tgi_planche` : puits du combiné côté conducteur, planche et bandeau cuir derrière la dalle ; surpiqûre abaissée.
+  - `tgi_volant` : coussin aplati, à bords droits arrondis.
+- **Exports** : `tg` seul (DFV et GLB, Standard et xHigh, `hab_tg`, boîte `btrim` de `vehicles_meta.gd`).
+- **Contrôles faits sur cette géométrie.** WHEELCLASH 0 ; 54 objets, 24 matières ; Standard 51 942 triangles (tolérance 52 000 utilisée pour les faces intérieures), xHigh 175 671. Jours avec la règle de Godot, 200 000 rayons, contrôle hors dépôt : 0,01 ‰ en Standard, 0 en xHigh. Surfaces confondues : 14 cm² en Standard, 17 cm² en xHigh (optiques, noir sur noir). Aucun sommet du moteur au-dessus du capot fermé.
+- **Non vérifié à ce commit** : étanchéité, enfoncement, mains, miroirs, pilote, cockpit, VIDE, écrasement, lots (bancs en cours), coût, images.
+
 ## 29 décembre 2026 — Éclaireur (tg) · Coque étanche, moteur, intérieur et vue cockpit
 
 Claude Code · `claude/adoring-ritchie-y28sp4` · base `ec10ae5d` · Web et Godot · suite des PR 50, 80 et 177
