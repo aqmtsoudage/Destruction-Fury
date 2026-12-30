@@ -7,10 +7,10 @@
 
 #include "res://shaders/inc/front.gdshaderinc"
 
-// Chaque plant n'est dessiné qu'entre ces deux distances à la caméra (m), un peu différentes d'un plant à l'autre : hors
-// de là, ses sommets sont réunis en un point.
-uniform float rayon_min = 0.0;
-uniform float rayon_max = 1e9;
+// Plant plein à moins de rayon m de repere (la caméra, à plat) : le lot des plants découpés le dessine déjà (corn.gd),
+// ses sommets sont réunis en un point. Rayon un peu différent d'un plant à l'autre : pas d'anneau visible.
+uniform float rayon = 0.0;
+uniform vec2 repere = vec2(1e9);
 uniform float contre = 0.0;                     // part du contre-jour du plant sans image (épaisseur moyenne)
 uniform vec3 soleil_dir = vec3(0.0, 1.0, 0.0);
 uniform vec3 soleil_c = vec3(0.0);
@@ -38,8 +38,7 @@ void vertex() {
 	v_tint *= vec3(1.10, 0.97, 0.78) * front_light(o.xz);       // fin d'été : le vert tire sur la paille
 	float c = max(dot(normalize(VERTEX - CAMERA_POSITION_WORLD), soleil_dir), 0.0);
 	v_tr = soleil_c * (c * c * c) * (1.0 - lay);
-	float loin = distance(o, CAMERA_POSITION_WORLD) * (0.9 + 0.2 * INSTANCE_CUSTOM.g);
-	if (loin < rayon_min || loin >= rayon_max) {
+	if (distance(o.xz, repere) * (0.9 + 0.2 * INSTANCE_CUSTOM.g) < rayon) {
 		VERTEX = o;
 	}
 }

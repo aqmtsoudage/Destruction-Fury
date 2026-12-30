@@ -9513,3 +9513,14 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `753f56f` (fusion de `ma
 - **[guides/agents/arenes.md](guides/agents/arenes.md).** Plants proches et générateur.
 - **Vérifié.** Web en High : syntaxe, captures, aucune erreur console.
 - **Pas vérifié.** Godot jamais lancé sur ce code ; coût web (mesure en cours) ; autres niveaux, téléphone, textures « Simples » ; iPhone et Mac M1.
+
+## 30 décembre 2026 — Champ de maïs · Plants proches dans un seul lot (en cours)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `95ccfd8` · Web et Godot ; suite de l'entrée précédente
+
+- **Avant.** Chaque carré proche avait un maillage découpé et un maillage plein : tous les sommets traités deux fois. Première vue mesurée en contre-jour : horloge +10 % (témoin 2,6 %) ; mesure arrêtée.
+- **[docs/index.html](docs/index.html), `CORNF`.** Un seul lot (`pool`) pour les plants découpés, rempli depuis la grille (`fill`) quand la caméra bouge de 75 cm ou qu'un plant se couche ; le carré garde un seul maillage, plein, qui réduit à un point les plants du lot (`uRp`).
+- **`scripts/arena/corn.gd`** (`_lot`, `_remplir`, `_process`, `_put`), **`shaders/inc/mais.gdshaderinc`** (`rayon`, `repere`) : même construction.
+- **[guides/agents/arenes.md](guides/agents/arenes.md).** Lot unique.
+- **Vérifié.** Web en High : syntaxe ; même image qu'avant le lot (363 et 381 pixels différents de plus de 12 niveaux sur 921 600) ; plants couchés visibles ; aucune erreur console.
+- **Pas vérifié.** Coût (mesure en cours) ; Godot jamais lancé sur ce code.

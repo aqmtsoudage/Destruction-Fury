@@ -6,7 +6,8 @@ extends Node3D
 ## Le champ est découpé en carrés de CHUNK m, chacun en deux MultiMesh : plants complets de près, silhouette
 ## simple (10 triangles) au loin ; les ombres viennent d'un seul volume invisible (_shadow_mesh), pas des plants.
 ## Dès Standard (High sur téléphone) et hors textures « Simples », le plant proche porte une image
-## (tools/gen_mais_feuille.py) jusqu'à quelques mètres de la caméra, puis redevient plein (troisième MultiMesh).
+## (tools/gen_mais_feuille.py) jusqu'à quelques mètres de la caméra, puis redevient plein : un seul lot (_lot), rempli avec
+## les plants proches, les dessine découpés.
 ## S'y ajoutent les roseaux de la mare (couchables aussi) et les tiges cassées (décor seul).
 ## Même construction que CORNF dans docs/index.html.
 
@@ -18,7 +19,13 @@ const NU := Vector2(0.875, 0.125)     # coin plein de mais_feuille.webp : la tig
 var arena: Arena
 var _near: Array[MultiMesh] = []
 var _far: Array[MultiMesh] = []
-var _plain: Array[MultiMesh] = []     # plants proches pleins au-delà de la découpe (null sans image, et pour les roseaux)
+var _lot: MultiMesh = null            # plants découpés autour de la caméra (null sans image)
+var _plein: ShaderMaterial = null      # leur version pleine, des carrés : elle se cache là où le lot les dessine
+var _xf: Array[Transform3D] = []       # place et couleurs de chaque touffe, telles que posées (_put)
+var _cd := PackedColorArray()
+var _rayon := 0.0
+var _repere := Vector2(1e9, 1e9)       # position de la caméra au dernier remplissage du lot
+var _a_refaire := true
 var _eclaires: Array[ShaderMaterial] = []     # matériaux à contre-jour : _process leur donne le soleil
 var _pos: PackedVector3Array = PackedVector3Array()
 var _yaw: PackedFloat32Array = PackedFloat32Array()
@@ -69,6 +76,8 @@ func _ready() -> void:
 			chunks[ck] = ca
 	var reeds := _reeds(rng, lv)
 	_at.resize(_pos.size())
+	_xf.resize(_pos.size())
+	_cd.resize(_pos.size())
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/corn.gdshader")
 	# Feuilles en image : dès Standard sur ordinateur, dès High sur téléphone, textures 1K au moins.
@@ -82,37 +91,22 @@ func _ready() -> void:
 		mat_loin = ShaderMaterial.new()
 		mat_loin.shader = preload("res://shaders/mais_carte.gdshader")
 		mat_loin.set_shader_parameter("image", preload("res://assets/textures/mais_carte.webp"))
-	var mat_pres := mat
-	var mat_plein: ShaderMaterial = null
 	if fl:
-		mat_pres = ShaderMaterial.new()
-		mat_pres.shader = preload("res://shaders/corn_feuille.gdshader")
-		mat_pres.set_shader_parameter("image", _image("mais_feuille"))
-		mat_pres.set_shader_parameter("rayon_max", rc)
-		mat_plein = _mat_jour(rc)
+		_plein = _mat_jour(rc)
 		if not carte:
 			mat_loin = _mat_jour(0.0)
-		_eclaires = [mat_pres, mat_plein, mat_loin]
 	var pm := _plant_mesh(rng, lv, fl)
-	var mesh := [pm[0], _card_mesh() if carte else _far_mesh()]
+	var mesh := [pm[1] if fl else pm[0], _card_mesh() if carte else _far_mesh()]
 	var reach: float = [24.0, 32.0, 42.0, 58.0][lv]
-	var demi := CHUNK * sqrt(0.5)
 	for ck: Vector2i in chunks:
 		var ids: PackedInt32Array = chunks[ck]
 		var cen := Vector3((ck.x + 0.5) * CHUNK, 0.0, (ck.y + 0.5) * CHUNK)
-		var near := _chunk(ids, cen, mesh[0], mat_pres, CHUNK)
+		var near := _chunk(ids, cen, mesh[0], _plein if fl else mat, CHUNK)
 		var far := _chunk(ids, cen, mesh[1], mat_loin, CHUNK)
-		near.visibility_range_end = minf(reach, rc * 1.12 + demi + 1.0) if fl else reach
+		near.visibility_range_end = reach
 		far.visibility_range_begin = reach
 		for k in ids.size():
 			_at[ids[k]] = _near.size() * 4096 + k
-		var plein: MultiMesh = null
-		if fl:
-			var p := _chunk(ids, cen, pm[1], mat_plein, CHUNK)
-			p.visibility_range_begin = maxf(rc * 0.9 - demi - 1.0, 0.0)
-			p.visibility_range_end = reach
-			plein = p.multimesh
-		_plain.append(plein)
 		_near.append(near.multimesh)
 		_far.append(far.multimesh)
 		_cen.append(cen)
@@ -123,9 +117,20 @@ func _ready() -> void:
 		_at[reeds[k]] = _near.size() * 4096 + k
 	_near.append(rm.multimesh)
 	_far.append(rm.multimesh)
-	_plain.append(null)
 	_cen.append(rc2)
 	_build_stalks(rng, lv)
+	if fl:
+		var mf := ShaderMaterial.new()
+		mf.shader = preload("res://shaders/corn_feuille.gdshader")
+		mf.set_shader_parameter("image", _image("mais_feuille"))
+		_rayon = rc
+		# De quoi tenir tous les plants à portée, semis le plus serré compris.
+		var all := PackedInt32Array()
+		all.resize(ceili(PI * pow(rc / 0.9 + 1.0, 2.0) * 2.5))
+		var lot := _chunk(all, Vector3.ZERO, pm[0], mf, 400.0)
+		_lot = lot.multimesh
+		_lot.visible_instance_count = 0
+		_eclaires = [mf, _plein, mat_loin]
 	var sh := MeshInstance3D.new()
 	sh.name = "Ombre des rangs"
 	sh.mesh = _shadow_mesh()
@@ -135,11 +140,11 @@ func _ready() -> void:
 	reset()
 
 
-## Plant sans image, à contre-jour comme une feuille d'épaisseur moyenne, caché à moins de mini m de la caméra.
+## Plant sans image, à contre-jour comme une feuille d'épaisseur moyenne, caché à moins de mini m de la caméra (repere).
 func _mat_jour(mini: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/corn.gdshader")
-	m.set_shader_parameter("rayon_min", mini)
+	m.set_shader_parameter("rayon", mini)
 	m.set_shader_parameter("contre", 0.7)
 	return m
 
@@ -154,10 +159,16 @@ static func _image(n: String) -> ImageTexture:
 	return ImageTexture.create_from_image(im)
 
 
-## Le soleil (direction, couleur et force du moment, nul la nuit) pour le contre-jour des feuilles.
+## Le lot des plants proches, repris quand la caméra a bougé de 75 cm ou qu'un plant s'est couché ; le soleil (direction,
+## couleur et force du moment, nul la nuit) pour le contre-jour des feuilles.
 func _process(_dt: float) -> void:
-	if _eclaires.is_empty():
+	if _lot == null:
 		return
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var q := Vector2(cam.global_position.x, cam.global_position.z)
+		if _a_refaire or q.distance_to(_repere) > 0.75:
+			_remplir(q)
 	var m := arena.get_parent()
 	var w: Variant = m.get("weather") if m else null
 	if not (w is Weather):
@@ -167,6 +178,30 @@ func _process(_dt: float) -> void:
 	for mat: ShaderMaterial in _eclaires:
 		mat.set_shader_parameter("soleil_dir", s.global_basis.z.normalized())
 		mat.set_shader_parameter("soleil_c", Vector3(c.r * 0.43, c.g * 0.47, c.b * 0.13))
+
+
+## Met dans le lot les touffes à moins de _rayon de q (hors roseaux) ; les carrés pleins cachent les mêmes (repere).
+func _remplir(q: Vector2) -> void:
+	_repere = q
+	_a_refaire = false
+	_plein.set_shader_parameter("repere", q)
+	var r := _rayon / 0.9
+	var n := 0
+	var roseaux := _near.size() - 1
+	for gx in range(floori((q.x - r) / CELL), floori((q.x + r) / CELL) + 1):
+		for gz in range(floori((q.y - r) / CELL), floori((q.y + r) / CELL) + 1):
+			var key := Vector2i(gx, gz)
+			if not _grid.has(key):
+				continue
+			for i in _grid[key]:
+				if (_at[i] >> 12) == roseaux or n >= _lot.instance_count:
+					continue
+				if Vector2(_pos[i].x, _pos[i].z).distance_to(q) * (0.9 + 0.2 * _cd[i].g) >= _rayon:
+					continue
+				_lot.set_instance_transform(n, _xf[i])
+				_lot.set_instance_custom_data(n, _cd[i])
+				n += 1
+	_lot.visible_instance_count = n
 
 
 ## Un lot de plants autour de cen (côté size).
@@ -335,9 +370,10 @@ func _put(i: int, b: Basis, up: float, lay: float) -> void:
 	var p := _pos[i]
 	var t := Transform3D(b, p - _cen[c] + Vector3(0.0, up, 0.0))
 	var cd := Color(lay, fmod(i * 0.618, 1.0), _dry[i], 0.0)
-	for mm: MultiMesh in [_near[c], _far[c], _plain[c]]:
-		if mm == null:
-			continue
+	_xf[i] = Transform3D(b, p + Vector3(0.0, up, 0.0))
+	_cd[i] = cd
+	_a_refaire = true
+	for mm: MultiMesh in [_near[c], _far[c]]:
 		mm.set_instance_transform(k, t)
 		mm.set_instance_custom_data(k, cd)
 
