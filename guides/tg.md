@@ -9,15 +9,15 @@ Jouable sur Web et Godot de Low à xHigh. Extérieur livré par les PR 80 et 177
 | Qualité | Triangles | Groupes | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
 | Standard, avant | 51 710 | 55 | 25 | 503 505 | 2 109 616 | 0 |
-| Standard | 51 886 | 55 | 25 | 530 909 | 2 433 888 | 0 |
+| Standard | 51 882 | 55 | 25 | 531 180 | 2 433 544 | 0 |
 | xHigh, avant | 113 072 | 55 | 25 | 1 051 717 | 4 003 096 | 0 |
-| xHigh | 177 043 | 55 | 25 | 1 663 744 | 6 676 100 | 0 |
+| xHigh | 177 039 | 55 | 25 | 1 663 672 | 6 675 756 | 0 |
 
-Vue cockpit : `hab_tg.glb`, 20 836 triangles, 909 484 octets (440 084 compressés pour le web), chargé seulement pour le véhicule conduit.
+Vue cockpit : `hab_tg.glb`, 20 836 triangles, 909 700 octets (440 148 compressés pour le web), chargé seulement pour le véhicule conduit.
 
-Triangles au-delà de 150 000 en xHigh (27 043) : habitacle 29 220 (1 980 avant) et garnitures de portes 2 652, moteur 15 362, coque et capot 6 236, joints et entourages rangés par ouvrant avec leur face intérieure (groupes `jport` 9 628 et `volet` 6 514).
+Triangles au-delà de 150 000 en xHigh (27 039) : habitacle 29 216 (1 980 avant) et garnitures de portes 2 652, moteur 15 362, coque et capot 6 236, joints et entourages rangés par ouvrant avec leur face intérieure (groupes `jport` 9 628 et `volet` 6 514).
 
-Standard au-delà de 50 000 (1 886, dans la tolérance de 2 000) : faces intérieures des joints et des garnitures noires de caisse ; sans elles l'étanchéité échoue sur 10 états sur 13 et Godot laisse 2,3 ‰ de jours.
+Standard au-delà de 50 000 (1 882, dans la tolérance de 2 000) : faces intérieures des joints et des garnitures noires de caisse ; sans elles l'étanchéité échoue sur 10 états sur 13 et Godot laisse 2,3 ‰ de jours.
 
 ## Références (hors dépôt)
 
@@ -52,5 +52,12 @@ Vue cockpit : fiche `tg` de `habitacle_ck.py`, `curseur=1` (combiné sur écran)
 - **Étanchéité** : 78 sur 78 (13 états, Standard et xHigh, graines 4242, 1111, 7777). Avec la règle de Godot (dos de la garniture noire non dessiné), contrôle hors dépôt : 0,01 ‰ en Standard, 0 en xHigh. En Low, aucun trou vu du dehors ; le banc y compte « dedans » un habitacle non dessiné (`g1` aussi).
 - **Arches et baie** : sonde hors dépôt, aucune peinture visible dans les quatre passages de roue ; aucun sommet du moteur au-dessus du capot fermé.
 - **Dégâts et cockpit** : enfoncement Low, Standard et xHigh, web et Godot, bloc moteur à 99 ou 100 % ; VIDE 0 morceau ; mains, miroirs, pilote, cockpit, écrasement, échappement, lots et paquets au code 0.
-- **Coût** (huit `tg`, forêt, web, 960 × 540, Xeon 4 cœurs, rendu logiciel sans carte graphique) : xHigh, médiane 3 596 → 3 793 ms par image (+ 5,5 %) ; Standard, moyenne 1 214 → 1 395 ms (+ 15 %). Le surcoût Standard vient du code commun, qui passe peinture et garniture noire en double face pour un modèle à coque (`tient`, `intv`) ; forcées en simple face, la mesure redonne 1 241 ms.
+- **Coût** (huit `tg`, forêt, web, 960 × 540, deux passages alternés avant/après, Xeon 4 cœurs à 2,1 GHz, rendu logiciel sans carte graphique), mesuré avant la retouche des dossiers (4 triangles d'écart) :
+
+| Réglage | Temps d'image, médiane | moyenne | Chargement de la partie | Tas JavaScript |
+|---|---|---|---|---|
+| xHigh | 3 604 → 3 826 ms (+ 6 %) | 3 607 → 3 890 ms (+ 8 %) | 44,5 → 51,8 s (+ 16 %) | 238 → 302 Mo |
+| Standard | 1 250 → 1 482 ms (+ 19 %) | 1 238 → 1 481 ms (+ 20 %) | 9,4 → 9,4 s | 173 → 197 Mo (mesure bruitée) |
+
+Le surcoût Standard vient du code commun, qui passe peinture et garniture noire en double face pour un modèle à coque (`tient`, `intv`) ; forcées en simple face (essai sur la géométrie précédente), l'écart tombait à 3 ou 4 %.
 - **Non vérifié** : iPhone, PC et Mac réels, images par seconde sur carte graphique, temps d'image Godot, multijoueur.
