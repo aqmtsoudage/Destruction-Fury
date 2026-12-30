@@ -8156,3 +8156,24 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
 
+
+## 30 décembre 2026 — Bunker (ml) · Habitacle étanche, V8 M177, intérieur et vue cockpit propres
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base [0fca0d9e](https://github.com/aqmtsoudage/Destruction-Fury/commit/0fca0d9e) (`main`) · Web et Godot, `ml` seul · suite de la reproduction du G 63 (PR 46)
+
+- **Demande du propriétaire.** Aucun trou entre habitacle et extérieur, neuf ou très abîmé ; le vrai moteur à sa place ; un intérieur propre au véhicule (vitres, porte arrachée, vue cockpit) ; 200 000 triangles en xHigh.
+- **Avant.** Pas de coque : `etancheite_web.js` en écart sur 13 états sur 13, six lancements (voiture neuve depuis l'habitacle : 871 à 876 ‰ en Standard, 21 à 22 ‰ en xHigh). Moteur commun du jeu. Intérieur de 188 triangles en Standard, 9 812 en xHigh. Pas de vue cockpit propre.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `ML` seul :
+  - `ml_coque`, `ml_volets`, `ml_capot`, `ml_fl`, `ml_to`, `ml_fa`, `ml_arche`, `ml_bride`, `ml_capar`, constantes `ML_*` (nouveaux) : coque étanche (double tablier, plancher et tunnel, seuils, passages de roue, coffre, façade et radiateur, feuillures), doublures des ouvrants percées de leurs vitres, joint sous la tôle autour des vitres tourné des deux côtés (la tôle écrasée n'ouvre pas de fente), dessous du capot.
+  - `ml_moteur` (nouveau) : V8 4,0 l biturbo M177 en long, turbos dans le V, échangeurs air-eau, filtres, façade et courroie, boîte, descentes, batterie, servofrein, bocaux, durites et faisceaux. Les conduits qui vont vers la façade sont rangés dans la coque (ils s'écrasent avec elle et n'avancent pas la boîte rigide).
+  - `ml_planche`, `ml_console`, `ml_volant`, `ml_sieges`, `ml_sangle`, `ml_porte_garniture`, `ml_garnitures`, `ml_pilote` et leurs outils (`ml_habitacle` réécrit) : double écran à deux cadrans (aiguilles vivantes), aérateurs ronds, volant à méplat, sélecteur au volant, sièges, ceintures, portes, ciel, coffre.
+  - `ml_allege`, `ML_TOL`, `ml_caches` (nouveaux) : allègement du Standard.
+  - Fiche `ml` : `interieur`, `capot`, `hcb`, `gate`, `gaten`, `lat`, `tab`, `tient`, `aonu`, `hidao`, `aopart`, `aok`, `aolis`, `intv`, `hidfix`, `checkw_extra`, `fusmat`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `ml` (volant, levier, miroir, méplat, matières).
+- **[docs/index.html](docs/index.html)** `TYPES.ml`, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Effet en jeu.** Le hayon devient une pièce qui s'arrache (`trunk`).
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`, bloc `ml` de `vehicles_meta.gd`.
+- **Triangles.** Standard 48 611 → 50 057 (57 au-delà de 50 000, dans la tolérance : le joint sous la tôle autour des vitres) ; xHigh 137 930 → 185 648, dont moteur 17 908, coque et ouvrants 30 784, intérieur et pilote 23 638. Objets 54 → 55 (Standard), 55 → 55 ; matières 20 → 22.
+- **Sources.** Moteur : communiqué MBUSA PR-2019 (M177 4,0 l, turbos dans le V, échangeurs air-eau, boîte 9 rapports), Wikipedia « Mercedes-Benz M176/M177/M178 engine » ; photos Commons d'un M177 (Alexander Migl CC BY-SA 4.0, Thilo Parg CC BY-SA 3.0). Intérieur : photos de presse Auto Express d'un G 63 noir et rouge. Aucune photo dans le dépôt. Estimés : place des organes annexes et des échangeurs, banquette arrière et coffre (pas de photo).
+- **Contrôles passés.** `etancheite_web.js` q=1, tirages 4242, 1111 et 7777 : 0 écart ; q=3 en cours. `enfoncement_web.js` et `enfoncement.tscn` (bloc à 100 %, recul 0 cm) ; `mains_web`, `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box` (Low et xHigh), `roof_crush`, `echappement` (Web et Godot), `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `WHEELCLASH` 0 ; `VIDE` 0 morceau en Low et xHigh.
+- **Passation — Prochaine action.** Finir q=3, mesurer le coût à huit voitures, rendus finaux et relecture indépendante.
