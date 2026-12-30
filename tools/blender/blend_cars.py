@@ -12932,7 +12932,7 @@ def cy_ciel(S,m,X):
         for _ in range(14):ym=(a_+b_)/2;a_,b_=(ym,b_) if P.z(x,ym)>zt+.010 else (a_,ym)
         yt=a_;w=min(ww(x),yt-.04);zz=lambda y,e:(x,y,max(zt+.004,P.z(x,y)-e))
         R.append([(x,w-.004,P.z(x,w-.004)-.037),zz((w+yt)/2,.028),zz(yt-.012,.014),(x,yt,zt)])
-    R=[[(x,y-.003,z-.0045) for x,y,z in r] for r in R]      # 3 à 4 mm sous les feuillures : pas de surfaces confondues
+    R=[[(x,y-.003,z-.0045) for x,y,z in r[:-1]]+[r[-1]] for r in R]      # sous les feuillures (pas de surfaces confondues), arête haute en place (pas de fente)
     g1_lame('coque',R,[TI],(0.,0.,1.0),lisse=False)
     g1_lame('coque',[[(x,y,z+.003) for x,y,z in r[1:]] for r in R],[TI],(0.,4.,4.),lisse=False)      # son revers, vu du dehors quand la porte est partie
     g1_lame('coque',[[(x,P.y(x,1.128)-.012,1.126),(x,P.y(x,zb)-.022,zb)] for x,zb in((-1.19,1.160),(-1.32,1.185),(-1.44,1.235))],[TI],(-1.,0.,1.1),lisse=False)

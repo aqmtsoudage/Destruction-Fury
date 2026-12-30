@@ -8199,3 +8199,4 @@ Claude Code · `claude/youthful-thompson-u0s9e9` · base [7fdb011](https://githu
 - **Sorties** : paquets web, .glb et `hab_cy` de `cy` régénérés. Triangles inchangés.
 - Apports de `cy` ajoutés à [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md).
 - **Tests sur cette version.** `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match`, `enfoncement_web` (q0), `enfoncement.tscn`, `crush_box` Low et xHigh, `lots.tscn`, `lots_web.js` q0 et q3 (0 écart), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `VIDE` sur la version précédente.
+- **Correctif.** Le bord de pavillon abaissé ouvrait une fente en haut (`etancheite_web.js`, portes retirées, q1, `graine=1111` : 0,06 ‰ pour 0,05 admis). `cy_ciel` : arête haute remise en place, seul le reste est décalé. Le cas repasse à 0,05 ; les six tirages sont relancés sur cette version. Surfaces confondues inchangées.
