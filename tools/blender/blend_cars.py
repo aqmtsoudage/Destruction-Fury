@@ -12607,14 +12607,15 @@ CY_HAYON=(-1.25,(.70,.50),(.74,.64),(.80,.70),(.90,.718),(1.00,.722),(1.10,.700)
 CY_AV=[(.885,.360),(.896,.52),(.887,.69),(.879,.85),(.869,.95),(.826,1.035),(.759,1.094),(.71,1.22),(.57,1.33),(.37,1.44),(.17,1.52),(-.05,1.565),(-.30,1.575),(-.30,1.118),(-.22,1.035),(-.18,.94),(-.17,.80),(-.167,.66),(-.146,.55),(-.15,.385)]      # porte avant (x, z)
 CY_AR=[(-.15,.385),(-.146,.55),(-.167,.66),(-.17,.80),(-.18,.94),(-.22,1.035),(-.30,1.118),(-.30,1.575),(-.55,1.56),(-.80,1.53),(-1.03,1.47),(-1.10,1.42),(-1.284,1.159),(-1.311,1.065),(-1.27,.94),(-1.245,.868),(-.86,.385)]      # porte arrière
 # découpe dans le jeu : contours convexes (demi-plans). La porte arrière passe la première, la porte avant prend le reste ; 7 cm d'écart au joint peint à la ceinture
-CY_AR_COUPE=[(-.15,.385),(-.175,.80),(-.215,1.035),(-.315,1.575),(-.55,1.56),(-.80,1.53),(-1.03,1.47),(-1.10,1.42),(-1.284,1.159),(-1.311,1.065),(-1.27,.94),(-1.245,.868),(-.86,.385)]
-CY_AV_COUPE=[(.885,.360),(.896,.52),(.887,.69),(.879,.85),(.869,.95),(.826,1.035),(.71,1.22),(.57,1.33),(.37,1.44),(.17,1.52),(-.05,1.565),(-.32,1.575),(-.32,.385)]
+CY_AR_COUPE=[(-.15,.402),(-.175,.80),(-.215,1.035),(-.315,1.575),(-.55,1.56),(-.80,1.53),(-1.03,1.47),(-1.10,1.42),(-1.284,1.159),(-1.311,1.065),(-1.27,.94),(-1.245,.868),(-.86,.402)]
+CY_AV_COUPE=[(.885,.402),(.896,.52),(.887,.69),(.879,.85),(.869,.95),(.826,1.035),(.71,1.22),(.57,1.33),(.37,1.44),(.17,1.52),(-.05,1.565),(-.32,1.575),(-.32,.402)]
 # vitres arrière (d, z) : porte et custode, séparées sur le montant peint
 CY_W2P=[(2.880,1.141),(3.30,1.158),(3.70,1.175),(3.747,1.182),(3.5546,1.397),(3.49,1.419),(3.24,1.478),(3.0,1.512),(2.866,1.519)]
 CY_W2Q=[(3.748,1.182),(3.825,1.193),(3.882,1.230),(3.850,1.279),(3.70,1.349),(3.5556,1.397)]
 CY_AILE=[(.895,.36),(1.02,.36),(1.75,.86),(1.90,.93),(2.02,.98),(2.03,1.12),(.93,1.12),(.90,1.06),(.875,.69)]      # aile avant
 CY_FUSMAT={('int','dark'):'dashm',('int','chrome'):'cyalu',('int','trim'):'dashm',('static','seatm'):'trim',('static','dashm'):'dark',('static','embk'):'gloss',('static','lglc'):'gloss',
-           ('grille','frm'):'dark',('grille','slatn'):'dark',('mirL','dark'):'gloss',('mirR','dark'):'gloss',('bumpR','dark'):'trim'}
+           ('grille','frm'):'dark',('grille','slatn'):'dark',('mirL','dark'):'gloss',('mirR','dark'):'gloss',('bumpR','dark'):'trim',
+           ('porte','seatm'):'dashm',('porte','dark'):'dashm',('porte','gloss'):'dashm',('coque','dark'):'trim'}      # porte : noirs fondus, aluminium et or à part ; 55 objets au plus
 CY_PLUS={}
 def cy_retrait(P,e):
     """contour (d, z) resserré de e vers son centre"""
@@ -12699,9 +12700,13 @@ def cy_coque(S,m,X):
             g1_lame(N,R,TR,(xc,0.,1.6),ang=35)
     # revers des élargisseurs arrière (tôle noire à simple face) : devant le passage et au-dessus, jusqu'à la garniture de custode
     hr=lambda x:(cy_arche(x,-1.4475)+.002) if x<-1.0155 else .362
-    xs=[-.78,-.90,-1.02,-1.08,-1.15,-1.23,-1.314,-1.40,-1.4475,-1.55,-1.65,-1.75,-1.82,-1.88]
-    g1_lame(N,[[(x,fl(x,max(z,.40),.014),z) for z in np.linspace(hr(x),max(.93,hr(x)+.02),5)] for x in xs],TR,(-1.3,0.,.8),lisse=False)
-    g1_lame(N,[[(-.78,.76,z),(-.78,fl(-.78,max(z,.40),.014),z)] for z in(.362,.55,.75,.93)],TR,(-3.,0.,.7),lisse=False)
+    # rien devant le joint arrière de la porte : porte ôtée, l'ouverture reste libre
+    zf=lambda x:float(np.interp(x,[-1.245,-1.11,-.98,-.87],[.868,.70,.54,.40]));xf=lambda z:float(np.interp(z,[.40,.54,.70,.868,.93],[-.87,-.98,-1.11,-1.245,-1.255]))
+    haut=lambda x:max(.93,hr(x)+.02) if x<-1.25 else max(zf(x),hr(x)+.004)
+    xs=[-.87,-.92,-.98,-1.02,-1.08,-1.15,-1.23,-1.314,-1.40,-1.4475,-1.55,-1.65,-1.75,-1.82,-1.88]
+    g1_lame(N,[[(x,fl(x,max(z,.40),.014),z) for z in np.linspace(hr(x),haut(x),5)] for x in xs],TR,(-1.3,0.,.8),lisse=False)
+    for dx,sens in((0.,3.),(-.004,-3.)):      # flanc avant du passage, vu de l'ouverture et vu de la roue
+        g1_lame(N,[[(xf(z)+dx,.76,z),(xf(z)+dx,fl(xf(z),max(z,.40),.014),z)] for z in(.362,.40,.54,.70,.868,.93)],TR,(sens,0.,.7),lisse=False)
     # dessous du plancher de coffre et fond derrière le bouclier : vus d'en bas par le diffuseur
     g1_lame(N,[[(x,y,.690) for y in(0.,.33,.66)] for x in(-1.875,-2.12,-2.36)],DK,(-2.,0.,-5.),lisse=False)
     g1_lame(N,[[(P.dos(y,z)+.035,y,z) for y in(0.,.20,.40,.55,.66)] for z in(.318,.45,.56,.69)],DK,(5.,0.,.6),lisse=False)
@@ -39232,7 +39237,7 @@ def SPEC0(id):
          seamsx=DX(L,[1.585]),seamsm=DX(L,[1.60,2.665,3.765]),sidex=DR(L,[(1.75,2.80),(2.86,3.92)]),screenx=DR(L,[(1.50,2.22),(4.05,4.50)]),ghx=(L/2-3.95,L/2-1.58),roofx=L/2-2.6,extras=[cy_x],
          glassx=('glassw','glassr','glassd','glassq'),intv=1,
          capot=CY_CAPOT,hcb=.84,hcr=CY_HCR,gate=CY_HAYON,gaten=-2.,lat=cy_lat(),
-         tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood')),
+         tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood'),porte=('static','porte','door')),
          fixe=('grille',),tab=CY_TAB,hidfix=g1_caches,aonu=(('coque','paint'),),hidao=('moteur',),aopart=.45,aok=96,aolis=.10,
          fusmat=CY_FUSMAT,interieur=cy_habitacle,**CY_PLUS)
     if id=='rv':   # Lamborghini Urus (2018-2022) : profil, vitrages, ouvrants et accessoires relevés sur trois vues calibrées (profil, face, arrière), cotes Lamborghini
