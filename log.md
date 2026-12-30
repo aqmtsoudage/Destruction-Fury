@@ -8086,6 +8086,14 @@ Claude Code · `refonte/mx-habitacle-moteur` · journal seul
 
 - `mx`, toute la série (étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK. `mains` de `g1` et `tw`, Web et Godot : OK.
 
+## 30 décembre 2026 — Éclaireur (tg) · Fusion demandée par le propriétaire
+
+Claude Code · `claude/adoring-ritchie-y28sp4` · PR 309 · remplace « PR en brouillon, non fusionnée » et la prochaine action de l'entrée de passation.
+
+- `main` refusionnée (`0661a9c7`) sans conflit ; dans les métadonnées, seule l'entrée `tg` diffère de `main`.
+- Sur cet arbre, au code 0 : import Godot, paquets (DFV et web), mains q1 (web et Godot), `cockpit_match`, lots web q3. Étanchéité et enfoncement non rejoués sur cette dernière fusion.
+- PR 309 fusionnée dans `main`.
+
 ## 30 décembre 2026 — Éclaireur (tg) · Passation : bancs, coût, fusion de main
 
 - **Mission / agent** : coque étanche, moteur réel, habitacle et vue cockpit du seul `tg`, Web et Godot, Low à xHigh. Claude Code.
