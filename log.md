@@ -8136,3 +8136,13 @@ Claude Code · `claude/admiring-gauss-7bctoe` · départ `5f6f4381` · Web et Go
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `u1_ouvrants` : ces faces passent de `body` à `vant` (matière de l'habillage, aucun objet de plus), avec un revers 1 mm devant.
 - **Exports** — `u1` seul : paquets, `.glb`, `vehicles_meta.gd` (entrée `u1`). Standard 51 989 triangles, xHigh 181 484, 55 objets, 20 matières.
 - **Vérifié à ce commit.** Arrière fermé, rayons sous cinq angles : mêmes surfaces vues qu'avant ; `WHEELCLASH` 0, surfaces confondues 0, faces vues par l'envers 31 (Standard) et 27 (xHigh). Suite des bancs à relancer.
+
+## 30 décembre 2026 — Le Facteur (u1) · Contrôles finaux, images et fiches du menu
+
+Claude Code · `claude/admiring-gauss-7bctoe` · départ `b8a4e214` · Web et Godot
+
+- **Avant.** Suite des bancs non relancée depuis les copies noires et les vantaux ; fiches du menu antérieures à ce chantier.
+- **Fichiers** — `docs/fiches/u1.webp`, `u1_v.webp` (`tools/blender/fiches.py`), `assets/ui/fiches/u1.res`, `u1_v.res` (`tools/gen_fiches.gd`), [guides/u1.md](guides/u1.md), planche `guides/vehicules/u1-habitacle.jpg`. Aucun code modifié.
+- **Vérifié, sur les exports de `6be73ed8`.** `etancheite_web.js` q1 et q3, graines 4242, 1111, 7777 : 0 écart ; `enfoncement_web.js` q0 et q3 et `enfoncement.tscn` q0 et q3 : bloc 100 %, jamais traversé (flanc web q3 22 cm) ; `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box` q0 et q3, `roof_crush`, `lots`, `echappement` : OK ; `VIDE` 0 morceau q0 à q3 ; tests des paquets DFV et web : OK ; six chocs Web et Godot en Low et xHigh regardés : aucun trou.
+- **Damier sur les flancs du chargement** (web, vantaux arrachés) : disparaît ombres portées coupées, donc ombre et non géométrie ; il se voyait déjà sur le bouclier avant ce chantier. Code commun, non modifié.
+- **Limites.** Huit exemplaires mesurés à 180 364 triangles, non remesurés à 181 484. Rendu logiciel seulement : puce graphique, iPhone, Mac Intel et rendu Godot Mobile non vérifiés. Motif du tissu non reproduit ; graduation 0 à 200 tirée d'un break.
