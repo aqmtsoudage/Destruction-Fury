@@ -9524,3 +9524,12 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `95ccfd8` · Web et Godo
 - **[guides/agents/arenes.md](guides/agents/arenes.md).** Lot unique.
 - **Vérifié.** Web en High : syntaxe ; même image qu'avant le lot (363 et 381 pixels différents de plus de 12 niveaux sur 921 600) ; plants couchés visibles ; aucune erreur console.
 - **Pas vérifié.** Coût (mesure en cours) ; Godot jamais lancé sur ce code.
+
+## 30 décembre 2026 — Champ de maïs · Lot proche trié (en cours)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `b39e6f1` · Web et Godot ; suite de l'entrée précédente
+
+- **Coût du lot unique** (SwiftShader, High, ancien et nouveau dans la même page ; processeur / horloge) : contre-jour +7,3 / +7,2 % (témoin +1,1 / +0,5), voiture dans les rangs +0,2 / −1,0 % (témoin −2,9 / −0,0), transition +3,8 / +1,4 % (témoin +2,4 / +2,4), soleil dans le dos +3,1 / +5,1 % (témoin +3,4 / +6,7). Contre-jour encore au-dessus du seuil.
+- **[docs/index.html](docs/index.html) `fill`, `scripts/arena/corn.gd` `_remplir`.** Plants du lot écrits du plus proche au plus loin, pour que les cachés échouent au test de profondeur.
+- **Vérifié.** Syntaxe JavaScript.
+- **Pas vérifié.** Nouveau coût (mesure en cours) ; Godot jamais lancé sur ce code.

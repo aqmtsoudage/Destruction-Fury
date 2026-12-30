@@ -186,21 +186,25 @@ func _remplir(q: Vector2) -> void:
 	_a_refaire = false
 	_plein.set_shader_parameter("repere", q)
 	var r := _rayon / 0.9
-	var n := 0
 	var roseaux := _near.size() - 1
+	var proches := PackedVector2Array()      # (distance, numéro du plant)
 	for gx in range(floori((q.x - r) / CELL), floori((q.x + r) / CELL) + 1):
 		for gz in range(floori((q.y - r) / CELL), floori((q.y + r) / CELL) + 1):
 			var key := Vector2i(gx, gz)
 			if not _grid.has(key):
 				continue
 			for i in _grid[key]:
-				if (_at[i] >> 12) == roseaux or n >= _lot.instance_count:
+				if (_at[i] >> 12) == roseaux:
 					continue
-				if Vector2(_pos[i].x, _pos[i].z).distance_to(q) * (0.9 + 0.2 * _cd[i].g) >= _rayon:
-					continue
-				_lot.set_instance_transform(n, _xf[i])
-				_lot.set_instance_custom_data(n, _cd[i])
-				n += 1
+				var dist := Vector2(_pos[i].x, _pos[i].z).distance_to(q)
+				if dist * (0.9 + 0.2 * _cd[i].g) < _rayon:
+					proches.append(Vector2(dist, i))
+	proches.sort()          # du plus proche au plus loin : les plants cachés échouent au test de profondeur
+	var n := mini(proches.size(), _lot.instance_count)
+	for k in n:
+		var i := int(proches[k].y)
+		_lot.set_instance_transform(k, _xf[i])
+		_lot.set_instance_custom_data(k, _cd[i])
 	_lot.visible_instance_count = n
 
 
