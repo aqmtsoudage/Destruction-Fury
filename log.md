@@ -9265,3 +9265,10 @@ Claude Code · `claude/sleepy-volta-5msl8e` · suite de l'entrée précédente �
 
 - **[tools/regression/parking_web.py](tools/regression/parking_web.py)**, `CAMS` — Vues `nord` et `sud` recadrées : un poteau masquait le bord de l'image.
 - **Tests** (SwiftShader, 960 × 540, High). Version avec l'est, le nord et le sud : huit vues de jour et huit de nuit, aucune erreur de page, bâtiments posés au sol, fenêtres et lampes cohérentes de nuit à l'œil.
+
+## 30 décembre 2026 — Parking · Zone industrielle : avant/après et temps d'image de référence
+
+Claude Code · `claude/sleepy-volta-5msl8e` · base `8a4cf88` · aucun code modifié · Web uniquement
+
+- **Tests** (SwiftShader, High). Avant/après en 1920 × 1080, jour et nuit, vues `jeu_est`, `est`, `nord`, `sud`, `nord_large`, `sud_large` : aucune erreur de page hors polices bloquées.
+- **Temps d'image** (960 × 540, jour, poursuite, 8 voitures, 60 images). Ancienne version, trois passages : 1262, 1168 et 1407 ms. Nouvelle, deux passages en alternance : 1457 et 1396 ms. L'ancienne varie de 20 % contre elle-même : le seuil de +3 % n'est ni tenu ni dépassé de façon établie.
