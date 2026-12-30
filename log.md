@@ -9151,3 +9151,15 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `2f4940a7` · Web, t�
 - **Vérifié.** `cadence_web.js` : 10 cas OK. `essai_web.js` Stade q3 et q1, Parking q3 : OK. Réglage et tableau relus en 393 × 852. Menu, départ de partie et retour au garage : 30, 60, 30, résolution rendue.
 - **Non vérifié.** Aucune durée sur un vrai téléphone : ni les 60, ni le ressenti des passages de 60 à 30.
 - **Prochaine action.** Essai Stade et Parking en xHigh, économie d'énergie coupée, téléphone débranché.
+
+## 30 décembre 2026 — Téléphone xHigh · Retour à 30 images par seconde fixes
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `06ac7b62` · Web, téléphone en xHigh seulement · annule le changement de jeu de « 60 images par seconde visées, 30 stables sinon » (PR 322)
+
+- **Relevé du propriétaire** (iPhone 16, version de 19 h 53, économie d'énergie coupée, téléphone en charge). Tenue : Stade 37 29 28 26 31 29 26 29 29, Parking 37 29 27 29 30 29 26 30 29, cadence visée 30 dès la première tranche. Sans limite, en 393 × 852 : voitures neuves 49 et 45, mêlée 42 et 41 (24 ms, dont 6,6 et 6,7 de calcul), sans les triangles des voitures 50 et 55, sans les cinq autres voitures 44 et 54.
+- **Lecture.** Soixante est hors de portée en xHigh sur ce téléphone, même voitures neuves. Le jeu abandonnait 60 dans les cinq premières secondes. Résolution descendue jusqu'à 1 dans les deux arènes, voitures et herbe allégées ; à 14 h 17, le Parking restait à 2. Part de la charge et part des tentatives à 60 dans cet échauffement : non départagées.
+- **Décision du propriétaire.** Auto à 30 fixe.
+- **[docs/index.html](docs/index.html), [docs/essai.js](docs/essai.js), [tools/regression/essai_web.js](tools/regression/essai_web.js)** : rendus à l'identique de la PR 321 (`ph60`, `ph60New`, `fpA`, `phF` et la ligne « Visé » retirés). Le choix « 60 » du réglage reste.
+- **[tools/regression/cadence_web.js](tools/regression/cadence_web.js)** gardé, adapté à la limite fixe.
+- **Vérifié.** `cadence_web.js` : 8 cas OK. `essai_web.js` Stade et Parking q3 : OK. Fichiers du jeu comparés à la PR 321 : aucune différence.
+- **Prochaine action.** Tenir 30 à la résolution 2. Les triangles des voitures pèsent le plus (4,5 et 7,2 ms) ; ombres, décor, herbe et fumée ne pèsent plus rien de mesurable.

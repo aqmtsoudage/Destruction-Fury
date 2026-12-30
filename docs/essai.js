@@ -27,7 +27,7 @@ window.dfEssai=async function(k=1){
  B.ESS=t=>{if(t===undefined){if(M&&M.t)M.js+=performance.now()-t0;return}t0=performance.now();ENT(t);for(const w of wait.splice(0))w();if(!M)return;if(!M.t){M.t=M.e=t;M.n=M.js=dr=tr=0;return}M.n++;M.e=t;if(t-M.t>=M.ms&&M.n>=3){const m=M;M=null;m.ok({ms:(m.e-m.t)/m.n,js:m.js/m.n,d:dr/m.n,k:tr/m.n/1e3,at:(m.t+m.e)/2})}};
  const img=()=>new Promise(r=>wait.push(r)),pause=async(ms,jeu)=>{const e=performance.now()+ms,f=jeu?D.simT+ms/1e3:0;do{await img();if(stop||document.hidden)throw 0}while(performance.now()<e||D.simT<f)},mes=async(ms,cal)=>{await pause(cal);const r=await new Promise((ok,no)=>{M={ms,ok};const i=setInterval(()=>{if(!M)clearInterval(i);else if(stop||document.hidden){clearInterval(i);M=null;no(0)}},200)});return r};
  const u0=R.info.update,r0=R.render,hors=(L,f)=>{const v=L.filter(o=>o.visible);for(const o of v)o.visible=false;try{return f()}finally{for(const o of v)o.visible=true}};
- let out=null,err=null;const remet=[],cap=B.fpA()?3:B.fpL();
+ let out=null,err=null;const remet=[],cap=B.fpL();
  try{
   /* même grille, même casse à chaque essai */
   let s=4242;Math.random=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -57,7 +57,7 @@ window.dfEssai=async function(k=1){
   /* lots des voitures abîmées refaits d'un coup : en partie, ils le sont par petites tranches, sur plusieurs secondes à 15 images/s ; la référence bougerait pendant les mesures */
   for(let i=0;i<6;i++){B.LOTK.job=null;for(const l of B.LOTS)if(l.dirt||!i){const J=l.make(true);let v;do v=J.next();while(!v.done);l.put(v.value);l.dirt=false;l.cs=0}await pause(1200*Math.max(k,.5),1);if(![...B.LOTS].some(l=>l.dirt))break}
   /* la tenue : réglages du joueur, un choc toutes les 2 s */
-  Object.assign(QS,{ar:q0.ar,fp:q0.fp,res:q0.res});B.dpr=dpr0;B.setPR();hits=2;const tenue=[];for(let i=0;i<9;i++){say(`Essai ${++N} sur ${NB} : la tenue, ${i*5} s`);const r=await mes(5000*k,i?0:C);r.dpr=B.dpr;r.p=B.phK;r.f=B.fpL();tenue.push(r)}
+  Object.assign(QS,{ar:q0.ar,fp:q0.fp,res:q0.res});B.dpr=dpr0;B.setPR();hits=2;const tenue=[];for(let i=0;i<9;i++){say(`Essai ${++N} sur ${NB} : la tenue, ${i*5} s`);const r=await mes(5000*k,i?0:C);r.dpr=B.dpr;r.p=B.phK;tenue.push(r)}
   hits=0;Object.assign(QS,MES);B.phK=0;B.qCounts();B.dpr=1;B.setPR();await pause(2500*k,1);
   const RF='référence, tout affiché',moy=(A,c)=>A.reduce((a,r)=>a+r[c],0)/A.length,un=A=>({ms:moy(A,'ms'),js:moy(A,'js'),d:moy(A,'d'),k:moy(A,'k')});
   for(const v of V){say(`Essai ${++N} sur ${NB} : ${v[0]}`);const A=[],Z=[];for(let i=0;i<4;i++){A.push(await mes(600*k,250*k));v[1]();Z.push(await mes(600*k,250*k));v[2]()}
@@ -73,8 +73,8 @@ window.dfEssai=async function(k=1){
  if(!out)pn.innerHTML=`<div class="in"><h2>Essai interrompu</h2><p>${String(err&&err.message||err).slice(0,200)}</p><div class="bt"><button class="pri">Fermer</button></div></div>`;
  else{const m=out.ref.reduce((a,r)=>({ms:a.ms+r.ms/out.ref.length,js:a.js+r.js/out.ref.length,d:a.d+r.d/out.ref.length,k:a.k+r.k/out.ref.length}),{ms:0,js:0,d:0,k:0}),d=new Date(document.lastModified),z=v=>String(v).padStart(2,'0');out.m=m;
   const f0=out.tenue.map(r=>f1(r.ms)),der=out.tenue[8],vir=v=>String(+v.toFixed(2)).replace('.',',');
-  pn.innerHTML=`<div class="in"><h2>Essai · ${B.nom}</h2><p>${['Low','Standard','High','xHigh'][q0.mat]} · ${out.n} voitures · ${['30 images/s au plus','60 images/s au plus','sans limite','60 images/s, sinon 30'][out.cap]} · jeu du ${z(d.getDate())}/${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}</p>
-<p>Tenue en mêlée, img/s par tranche de 5 s :<br><b style="color:#f3ead8;font-size:21px;word-spacing:8px">${f0.join(' ')}</b><br>${out.cap===3?`Visé ${out.tenue.map(r=>r.f?60:30).join(' ')}<br>`:''}Résolution ${out.tenue.map(r=>vir(r.dpr)).join(' ')}${der.p?' · allégé '+der.p:''} · ${ms(der.js)} ms de calcul</p>
+  pn.innerHTML=`<div class="in"><h2>Essai · ${B.nom}</h2><p>${['Low','Standard','High','xHigh'][q0.mat]} · ${out.n} voitures · ${['30 images/s au plus','60 images/s au plus','sans limite'][out.cap]} · jeu du ${z(d.getDate())}/${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}</p>
+<p>Tenue en mêlée, img/s par tranche de 5 s :<br><b style="color:#f3ead8;font-size:21px;word-spacing:8px">${f0.join(' ')}</b><br>Résolution ${out.tenue.map(r=>vir(r.dpr)).join(' ')}${der.p?' · allégé '+der.p:''} · ${ms(der.js)} ms de calcul</p>
 <table><tr><th>Sans limite, en ${out.taille.join('×')}</th><th style="width:52px">img/s</th><th style="width:74px">gain ms</th></tr>${row('Voitures neuves',out.neuf,'',1)}${row('Mêlée abîmée (référence)',m,'',1)}${out.L.map(l=>row(l.n,l,l.sur?sg(l.g):'?')).join('')}${row('Référence après repos',out.repos,'',1)}</table>
 <p>Référence : ${out.ref.map(r=>f1(r.ms)).join(', ')} img/s.<br>Une image : ${ms(m.ms)} ms, dont ${ms(m.js)} de calcul · ${Math.round(m.d)} dessins · ${Math.round(m.k)} k triangles.</p><div class="bt"><button class="pri">Fermer</button></div></div>`;console.log('ESSAI '+JSON.stringify(out))}
  pn.querySelector('button').onclick=()=>ui.remove();return out};
