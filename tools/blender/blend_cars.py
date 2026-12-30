@@ -12821,6 +12821,17 @@ def cy_ceinture(S,mat,dos,outer,holes,proud=.003,step=.06,retrait=.012,zones=())
         for p in vs:
             r=pray(S,c+e1*p[0]+e2*p[1],d)
             P3.append(r[0] if r else c+e1*p[0]+e2*p[1]);N.append(r[1] if r else d)
+        L3=list(P3)      # doublure : bords des trous avancés de 12 mm sous les verres, sinon un regard en biais passe entre ses bords et ceux du bandeau
+        for n_,p in enumerate(vs):
+            p=Vector(p)
+            for H in LO[1:]:
+                g=next((k for k in range(len(H)) if (p-H[k-1]).length+(p-H[k]).length-(H[k]-H[k-1]).length<1e-5),None)
+                if g is None:continue
+                t=H[g]-H[g-1];q=Vector((-t.y,t.x)).normalized()*.012
+                if not dans(p+q*.1,H):q=-q
+                r=pray(S,c+e1*(p+q).x+e2*(p+q).y,d)
+                if r:L3[n_]=r[0]
+                break
         F=[[] for _ in range(len(ZO)+1)]
         for f in fs:
             i,j,k=f[:3];m_=(Vector(vs[i])+Vector(vs[j])+Vector(vs[k]))/3
@@ -12831,7 +12842,7 @@ def cy_ceinture(S,mat,dos,outer,holes,proud=.003,step=.06,retrait=.012,zones=())
             e=.0012 if r else 0.      # 1 mm d'écart : le jeu ne soude pas les morceaux entre eux
             use=sorted({i for f in G for i in f});ix={v:n for n,v in enumerate(use)};G=[tuple(ix[v] for v in f) for f in G]
             o=mesh_from('trim',[tuple(P3[i]+N[i]*(proud+e)) for i in use],G,[mat],None,True);setn(o,[N[i] for i in use])
-            o=mesh_from('trim' if r else 'coque',[tuple(P3[i]-N[i]*(.008+e)) for i in use],[f[::-1] for f in G],[dos],None,True);setn(o,[-N[i] for i in use])
+            o=mesh_from('trim' if r else 'coque',[tuple(L3[i]-N[i]*(.008+e)) for i in use],[f[::-1] for f in G],[dos],None,True);setn(o,[-N[i] for i in use])
             if r:o['entier']=1      # doublure hors de 'coque' (elle part avec la porte) : le retrait des faces cachées l'épargne
 def cy_moteur(S,m,X):
     """V8 biturbo à 90° de 3 996 cm³ (alésage et course 86 mm), en long à l'avant : turbos dans le V, admission dehors des culasses, échangeurs air-eau, boîte
