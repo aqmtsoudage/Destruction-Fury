@@ -8156,3 +8156,31 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
 
+
+## 29 décembre 2026 — Rocheuse (jp) · Coque étanche, moteur 2.0 turbo, habitacle et vue cockpit (étape 1)
+
+Claude Code · `claude/determined-knuth-sstbhf` · base [0fca0d9](https://github.com/aqmtsoudage/Destruction-Fury/commit/0fca0d9) (`main`) · Web et Godot, `jp` seul · travail en cours
+
+- **Demande du propriétaire.** Aucun trou entre habitacle et extérieur, neuf ou très abîmé ; le vrai moteur à sa place ; un intérieur propre au véhicule (vitres, porte arrachée, vue cockpit) ; 200 000 triangles en xHigh.
+- **Avant.** Pas de coque (`etancheite_web.js`, voiture neuve : 616 à 627 ‰ depuis l'habitacle en Standard), moteur commun, pas d'intérieur ni de vue cockpit propres ; 35 565 / 78 571 triangles, 67 objets, 24 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `jp` : `jp_fl`, `jp_to`, `jp_peau`, `jp_dense`, `jp_coque`, `jp_ouvrants`, `jp_moteur`, `jp_tore`, `jp_bloc`, `jp_interieur`, `jp_pilote`, `jp_caches`, `jp_habitacle`, constantes `JP_*` ; pied de rétroviseur raccourci dans `jp_x` ; fiche `jp` : `interieur`, `hidfix`, `intv`, `capot`, `gate`, `gaten`, `lat`, `hcb`, `hcr`, `tient`, `aonu`, `hidao`, `tab`, `aolis`, `aopart`, `checkw_extra`, `fusmat`. `ji_allege` : paramètre `seuls` (liste des objets à alléger ; sans lui, comportement inchangé).
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `jp`. **`TYPES.jp`** et **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Effet en jeu.** Le hayon bas devient une pièce qui s'ouvre et s'arrache (`trunk`) avec la roue de secours ; capot et portes découpés sur leurs joints. Déformation avant quasi inchangée (4/9/17/20 % contre 4/9/19/22 %, recul 4 cm contre 6).
+- **Retouches de la carrosserie cachée** (`jp_x`) : pied de rétroviseur raccourci ; dessus du longeron sous caisse (`chassis`) abaissé de 3,5 cm, il perçait le plancher après un choc avant ; dessous et silhouette inchangés.
+- **Sorties.** Paquets web et .glb de `jp`, `hab_jp`, bloc `jp` de `vehicles_meta.gd` (les 57 autres identiques). Guide [jp.md](guides/jp.md) créé.
+- **Triangles** 35 565 → 49 377 (Standard), 78 571 → 136 453 (xHigh) ; objets 67 → 55 ; matières 24 → 22. Sous les limites, sans tolérance.
+- **Sources.** Moteur : Wikipedia « FCA Global Medium Engine », page du manuel (jewrangler.com, liste du compartiment 2.0). Intérieur : descriptions de presse. Aucune photo d'habitacle ni de compartiment moteur obtenue : implantation et cotes intérieures estimées.
+- **Réussis.** `etancheite_web.js`, 13 états, Standard et xHigh, tirages 4242, 1111, 7777 : 0 écart sur les six passes (main, voiture neuve : 616 à 627 ‰). `enfoncement_web.js` et `enfoncement.tscn` (bloc à 100 %, 0,1 cm d'écart entre les jeux) ; `mains`, `miroirs`, `pilote` (Web et Godot) ; `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `echappement` (Web et Godot), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `lots_web.js` en Standard. WHEELCLASH 0.
+- **Écart.** `lots_web.js` en xHigh : 4 points (3 admis) sur les états « léger » ; main : 0.
+- **Coût.** Huit `jp`, SwiftShader : image médiane xHigh +1,4 %, Standard +5,6 % ; chargement xHigh inchangé, Standard 7,6 → 8,3 s.
+- **Non vérifié à ce stade.** Images finales (six chocs, planche avant/après) ; `lots.tscn` ; matériel réel.
+
+### Suite : étape 7, images finales et relecture indépendante (30 décembre 2026)
+
+- **Agent / branche / départ.** Claude Code, `claude/determined-knuth-sstbhf`, depuis bcf66738. Web et Godot.
+- **Défauts trouvés sur les images et par le relecteur, corrigés** (`tools/blender/blend_cars.py`, bloc `jp` ; `habitacle_ck.py`, fiche `jp`) : joint de porte rendu convexe (le cadre de vitre restait après arrachement) ; cadran du combiné sorti de derrière sa plaque, chiffres ajoutés en xHigh ; fond des aérateurs ; rétroviseur intérieur placé **devant** le pare-brise, ramené derrière avec sa platine (`miroir` x .338 → .216) ; volant relevé de 6 cm (`JP_VOL`, fiche `volant`), donc l'œil : le capot se voit et la jante ne traverse plus les cuisses ; cadre de porte en retrait de la contre-porte (liseré peint au pied du montant) ; plancher de coque blanchi par le soleil, matière `dashm` rendue mate (rugosité .55 → .92) ; assise épaissie ; bandeau rouge côté conducteur ; faisceau moteur abaissé, fils de bobines raccordés, pattes des bocaux, blocs au bout des conduites de frein.
+- **Sorties.** `jp.glb` (deux qualités), `.dfv.gz`, `hab_jp`, `vehicles_meta.gd` (bloc `jp`), fiches du menu. 49 479 / 136 863 triangles, 55 objets, 22 matières, WHEELCLASH 0.
+- **Réussis sur la géométrie finale.** `etancheite_web.js` q=1 et q=3, tirages 4242, 1111, 7777, 13 états : 0 écart sur les six passes. `mains`, `miroirs`, `pilote`, `enfoncement`, `lots`, `echappement` (Web et Godot) ; `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; VIDE 0 (Web et Godot, Low et xHigh). `lots_web` q=3 : 0 écart (l'écart noté plus haut a disparu).
+- **Réserve.** `miroirs_web.js` q=3 : dépasse le délai de 45 s du banc ; réussi avec 240 s (copie temporaire).
+- **Images.** Six chocs Low et xHigh dans les deux jeux (rendus avant les retouches ci-dessus, seules les vues concernées refaites), planche avant/après, hors dépôt.
+- **Restent.** Dents de scie au montant arrière en Godot Low ; comportements Low du code commun (portière peinte, habitacle vide derrière une vitre cassée) ; matières fusionnées sur la carrosserie fermée ; aucune photo d'habitacle ni de moteur ; matériel réel non essayé.
