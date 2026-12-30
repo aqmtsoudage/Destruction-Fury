@@ -8913,6 +8913,19 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `78c5695a`, fusion de `orig
 - **Performances** mesurées sur `1d6668b8` (avant les retouches suivantes, environ 1 % de triangles de plus) : huit Titan, SwiftShader sans GPU, 4 cœurs Xeon 2,10 GHz : image médiane xHigh 3 071 → 3 168 ms (+3 %), Standard 881 → 940 ms (+7 %).
 - **Non vérifié.** Matériel avec GPU, téléphone, export Windows/macOS ; performances sur la géométrie finale.
 
+## 30 décembre 2026 — Stade (web) · charpentes et béton : essai à valider
+
+Claude Code · `claude/focused-hamilton-36wqir` · base [2dedb1a](https://github.com/aqmtsoudage/Destruction-Fury/commit/2dedb1a8f2df95a25cb8082f1205a5707bd96fc9) · web uniquement, Stade et Stade XL
+
+- **Avant.** Poteaux, fermes, rive, pylônes et mâts en gris uni (grain de béton de `grime`) ; sous-face du toit en canvas de 256 points, posée en biais (les deux bords du balayage n'ont pas la même longueur) et étirée sur 32 m ; gradins, murs et bouches en béton lisse ; escaliers et garde-corps en canvas de 64 points.
+- **[tools/gen_structures.py](tools/gen_structures.py)** (nouveau : `acier`, `toit`, `beton`, `marches`, `garde`) — images calculées, recettes « scaling_rust », « peeling_paint », « stained_concrete » et « tread_plate » de Patina réécrites avec numpy et Pillow ; `patina/mesh/blender_worker` non utilisé.
+- **`docs/tex/struct_*.webp`** (14 fichiers, environ 790 Ko dont 183 Ko pour les tailles `_m`).
+- **[docs/index.html](docs/index.html)** — bloc après `SM` : `ST` (Stade et Stade XL, hors Low et textures « Simples », WebGL2), `sTx`, `salir`, `acier` (bande de l'image choisie au pixel : face, joint de bout, éclisse tous les 6 m), `beton` (coulures, pied sali, bullage), `mur` (cotes par sommet), `droit` (u pris sur un seul anneau). Branchés sur : girons, contremarches, murs avant et arrière ; dessus et sous-face du toit, rive ; fermes, poteaux, pylônes de l'écran ; escaliers, bouches, garde-corps ; mâts (`matT`, `toNonIndexed`, mêmes triangles) et dos des têtes de mât.
+- **[docs/licences/patina.txt](docs/licences/patina.txt)**, **[guides/agents/arenes.md](guides/agents/arenes.md)** — nouvelle reprise de Patina et nouvelles images.
+- **Inchangés.** Public, sièges, muret, géométrie, physique ; Clairière, Dôme, Casse auto, Godot.
+- **Contrôles** (Chromium SwiftShader, sans GPU). High de jour, mêmes caméras avant/après, et trois vues de nuit : aucune erreur de page. Scène figée (boucle arrêtée, voitures posées), code final : en High, dessins et triangles identiques avant et après sur 9 vues ; en Low, 7 vues sur 9 identiques au pixel, les 2 autres écartées dans des zones (coin de sol, fond) où deux passes de l'ancienne version diffèrent aussi (982 et 1 180 px entre elles, 2 516 et 1 137 px avec la nouvelle). 8 à 10 programmes et 3 textures de plus. Temps d'image (1280 × 720, High, trois passes alternées) : vue de jeu 1488 → 1534 ms, vue des poteaux 617 → 636 ms, soit environ +3 % (ancien contre ancien ±1 %), mesuré avant la dernière retouche de salissure (même nombre de lectures) ; la première version coûtait +8 % sur les poteaux, allégée (sous-face sans carte de pentes ni seconde lecture, béton une lecture de moins). Plaques nettes de `tex/macro.webp` retirées de la sous-face : elles s'y lisaient en damier.
+- **Limites.** Rien de vérifié sur GPU, iPhone ou Mac M1 ; Standard, xHigh, PC, `?mob=1` et textures « Simples » non contrôlés ; coût à remesurer sur matériel réel. En attente de l'accord du propriétaire avant Clairière, Dôme, Casse auto et Godot.
+
 ## 30 décembre 2026 — Téléphone xHigh · Moins d'ordres à la carte graphique, sol et décor plus légers à lire (étape 2, lot 3)
 
 Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0d9fcf77` · Web seulement · suite des entrées « bosses cuites » (PR 315) et PR 308
@@ -9402,3 +9415,57 @@ Claude Code · même branche · base `9585a2b9` · Web et Godot
 - **Tests du commit précédent** (avant ce changement) : `etancheite_web` 0 écart sur les six lancements ; bancs Web et Godot à code 0 sauf `lots_web` (1 écart) ; `veh_mur --check` et tests des paquets OK ; silhouettes face et dessus identiques à la base (IoU ≥ 0,999, profil 0,999).
 - **Sur ce commit.** `etancheite_web` et rendu du choc latéral en cours, résultats à consigner.
 
+## 30 décembre 2026 — Charpentes et béton : Clairière, Dôme, Casse auto, puis Godot
+
+Claude Code · `claude/focused-hamilton-36wqir` · base [361e311](https://github.com/aqmtsoudage/Destruction-Fury/commit/361e311) · web et Godot · Stade, Clairière, Dôme, Casse auto · suite de « charpentes et béton : essai à valider »
+
+- **Demande du propriétaire.** Essai du Stade accepté : « Fait maintenant pour dôme clairière et casse puis Godot ». « Stade xl n'hexiste plus » : ni adapté ni vérifié.
+- **Avant.** Clairière et Dôme : mêmes gris unis qu'au Stade ; plafond du Dôme en canvas à quadrillage, poutres en gris uni ; Casse auto : charpente et mâts en teinte unie. Godot : aucune des matières neuves.
+- **[docs/index.html](docs/index.html)** — `SX`, `ST` (arènes de `RGS`), `CH` (et charpente de la Casse), `RK` (rouille assombrie sous les toits sombres : Dôme 0,35, Casse 0,45) ; `acier` : mode 2, fût rond à cinq tôles ; teintes propres à chaque pièce selon l'arène ; plafond et poutres du Dôme ; mâts de la Casse ; les bouches du Dôme gardent leur béton sombre.
+- **[scripts/arena/structures.gd](scripts/arena/structures.gd)** (nouveau : `actif`, `tex`, `acier`, `tole`, `beton`, `marches`, `treillis`) et **`shaders/struct_*.gdshader`, `shaders/inc/struct*.gdshaderinc`, `shaders/grime_beton*.gdshader`** (nouveaux) ; **[shaders/grime.gdshaderinc](shaders/grime.gdshaderinc)** — variante `GRIME_BETON`. Portage des mêmes recettes que le web.
+- **[scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd)** — `sweep` (cotes en UV2, échelle des UV), `_roof_apply` (fondu propre à la matière, méta `fondu`), `_mur`, `_rouille` (nouveaux), `_build_stands`, `_build_roof`, `_build_dome`, pylônes de l'écran, mâts.
+- **[scripts/arena/tribune.gd](scripts/arena/tribune.gd)** — `_stairs` (relief des contremarches réduit à 0,2 au Dôme : elles y viraient au noir), `_rail`.
+- **[tools/gen_structures.py](tools/gen_structures.py)** — sans argument, écrit les mêmes images dans `docs/tex` et `assets/textures` (14 fichiers `struct_*` ajoutés côté Godot, identiques à ceux du web).
+- **[guides/agents/arenes.md](guides/agents/arenes.md)** — charpentes et béton des quatre arènes, dans les deux moteurs.
+- **Inchangés.** Public, sièges, muret, piles d'épaves, géométrie, physique. `gen_tribune_tex.py` et `gen_decor_textures.py` : leurs images servent toujours au Low et aux textures « Simples ».
+- **Bandes de reflets `cenv_*` non refaites.** Recalculées avant et après pour 0 jour et nuit, 1 jour et nuit, 3 et 5 : la lumière moyenne d'une bande bouge de 4 % au plus côté web et de 5 % au plus côté Godot à cause de ce lot. Les bandes du dépôt ont déjà dérivé davantage avant ce lot (jusqu'à +20 %, Stade de nuit) et le Low les lit.
+- **Contrôles web** (Chromium SwiftShader, sans GPU). Scène figée en High, 25 vues : dessins et triangles identiques avant et après, sauf la vue « mat » de la Casse auto (un dessin et 2 triangles de moins). En Low : identique, hors écarts également présents entre deux passes de l'ancienne version. Stade, Clairière, Dôme et Casse en Standard, High, xHigh et `?mob=1`, textures « Simples » (Stade), nuit (Stade, Clairière), vue aérienne (Stade, Dôme), par échantillon : aucune erreur de page ; le toit du Dôme s'efface toujours.
+- **Contrôles Godot** (rendu Compatibility, `--fixed-fps 60`, 1280 × 720). Low identique au pixel près sur 27 vues, mêmes dessins et triangles ; High : mêmes dessins et triangles sur les 27 vues ; Standard et xHigh sur les quatre arènes, « Simples », nuit et vue aérienne par échantillon : aucune erreur de script ni de shader.
+- **Temps d'image.** Mesure web en cours à ce commit, consignée au suivant.
+- **Limites.** Rien de vérifié sur GPU, iPhone ou Mac M1. Rendu Mobile de Godot non vérifié (rendu logiciel : partie non chargée en 15 min).
+
+## 30 décembre 2026 — Charpentes et béton : coût mesuré et allégé
+
+Claude Code · `claude/focused-hamilton-36wqir` · base [f34b2fe](https://github.com/aqmtsoudage/Destruction-Fury/commit/f34b2fe) · web et Godot · suite de « Clairière, Dôme, Casse auto, puis Godot »
+
+- **Avant.** Vue des poteaux du web, ancienne et nouvelle version dessinées à tour de rôle : Dôme +12 à 13 % ; Stade +3 à +5 % d'une prise à l'autre.
+- **[docs/index.html](docs/index.html)** — `beton` : deux lectures de `struct_beton` au lieu de trois (bullage lu avec les coulures ; girons et dessus de blocs marqués `aC.y` = -1 dans `mur` et `beton` en blocs) ; filtrage anisotrope 4× sur les `struct_*` (8× avant, ordinateur), 2× sur le béton ; au Dôme, ni relief d'acier ni relief de marches.
+- **Godot** — `shaders/grime.gdshaderinc` (mêmes deux lectures), `arena_decor.gd` (`sweep`, `Structures.relief`), `structures.gd` (`relief`, `marches()` sans `pente`), `tribune.gd`, `struct_marches.gdshader`.
+- **Guide** [arenes.md](guides/agents/arenes.md) : ces choix et la méthode de mesure.
+- **Coût** (rendu logiciel, High, 1280 × 720, images alternées ; entre parenthèses l'écart ancien contre ancien).
+
+  | Arène | Web, vue de jeu | Web, poteaux | Godot, vue de jeu | Godot, poteaux |
+  |---|---|---|---|---|
+  | Stade | +1,8 % (+0,6) | -1,3 % (+0,2) | -0,5 % (-0,8) | -3,5 % (-1,1) |
+  | Clairière | +1,2 % (+1,0) | -7,3 % (+0,7) | -0,6 % (-0,0) | -9,9 % (+0,9) |
+  | Dôme | +0,4 % (-0,6) | -0,3 % (-0,6) | +1,9 % (+2,3) | -3,5 % (+3,1) |
+  | Casse auto | -3,5 % (+0,7) | -20,9 % (-0,6) | -2,5 % (+1,2) | -19,7 % (-0,9) |
+
+  Des prises lancées l'une après l'autre variaient de 5 à 20 % : elles ne permettaient pas de trancher à 3 %.
+- **Contrôles Godot** (code final). High : mêmes dessins et triangles sur les 27 vues ; Low : identique au pixel près sur les 27 vues avec le même cache d'import (un réimport seul change le toit jusqu'à 42 niveaux, sans rapport avec le code) ; aucune erreur.
+- **Contrôles web** (code final, scène figée). Low : Stade et Dôme identiques à l'ancienne version, hors 9 points au Stade (11 entre deux passes anciennes) et des débris au sol projetés au hasard au Dôme. Images avant/après en High, scène figée : public et éclairage identiques.
+- **Limites.** Aucune mesure sur GPU, iPhone ou Mac M1. Rendu Mobile de Godot non vérifié.
+
+## 30 décembre 2026 — Charpentes et béton : fusion de main et contrôles
+
+Agent : Claude Code. Branche `claude/focused-hamilton-36wqir`, main fusionné à `82ea862` (dont barrières usées, tôle des épaves de la Casse auto, réglages téléphone).
+- **Fusion.** Seul `log.md` était en conflit : les entrées des deux branches sont gardées. Aucun code retouché à la main.
+- **Vérifié après fusion** (rendu logiciel). Syntaxe de `docs/index.html` ; web High et Low, scène figée, arènes 0, 1, 3 et 5 : aucune erreur ; Godot 4.7 Compatibility : import sans erreur, High, arènes 0, 1, 3 et 5 sans erreur de script ni de shader.
+- **Images avant/après** prises avant cette fusion. Bandes de reflets `cenv_*` non refaites : la lumière moyenne change de 4 % au plus (web) et 5 % au plus (Godot), et le Low qui les lit doit rester identique.
+- **Limites.** Coût non remesuré après fusion ; aucune mesure sur GPU, iPhone ou Mac M1 ; rendu Mobile de Godot non vérifié. Portée : web et Godot.
+
+## 30 décembre 2026 — Charpentes et béton : seconde fusion de main avant la fusion de la PR 330
+
+Agent : Claude Code. Branche `claude/focused-hamilton-36wqir`, main fusionné à `9d7929e` (Marmotte, `ra`). Fusion de la PR demandée par le propriétaire.
+- Seul `log.md` était en conflit, les deux journaux sont gardés ; aucun code retouché à la main.
+- Vérifié : syntaxe de `docs/index.html`. Pas de nouvelle prise en jeu : main ne change ici que le véhicule `ra`.
