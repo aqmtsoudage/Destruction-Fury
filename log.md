@@ -8017,6 +8017,27 @@ Claude Code · `refonte/mx-habitacle-moteur` · journal seul
 
 - `mx`, toute la série (étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK. `mains` de `g1` et `tw`, Web et Godot : OK.
 
+## 30 décembre 2026 — Éclaireur (tg) · Corrections après relecture indépendante
+
+Claude · `claude/adoring-ritchie-y28sp4` · base `bc6479c5` · web et Godot
+
+- **Avant** (défauts relevés par un relecteur sur les images de `bc6479c5`, vérifiés par mesure) : planche creuse vue porte ôtée ; cuisses du pilote dans les sièges avant (cuir à 0,65–0,70 m pour des cuisses à 0,63) ; peinture visible dans les passages de roue avant (444 et 468 points d'une sonde de 6 600 rayons par côté) ; doublure de roue visible à travers l'aile dans la baie ; dossiers arrière tout en cuir et troisième rangée haute ; montant avant en dents de scie vu du cockpit ; palettes en l'air ; compte-tours 0–60 de Diesel ; bord de hayon sans joint ; chrome de calandre et de custode changé par la fusion de matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `TG-HAB` :
+  - `tgi_demibloc` : le bas du demi-bloc descend à l'intérieur de la doublure de roue (y ≤ 0,578 m) ; dessous noir côté roue.
+  - `tgi_coque` : persiennes d'auvent (xHigh) ; joint caoutchouc le long de l'ouverture du hayon.
+  - `tgi_doublure` : habillage du montant avant sur 16 sections lissées (xHigh).
+  - `tgi_planche` : chants fermés ; combiné remonté de 1 cm ; compte-tours 0–8 avec zone rouge à 6 400 tr/min ; chiffres agrandis. `tgi_volant` : palettes tenues par une patte.
+  - `tgi_sieges` : assises avant abaissées de 64 mm, dossiers allongés d'autant ; troisième rangée à dossier court et dos en moquette noire. `tgi_malle` : niches à filet et prises 12 V (xHigh). `tgi_pilote` : cuisses 1 cm plus bas.
+  - `tgi_mats` : plastiques et moquette mats (`dashm`, rugosité 0,55 → 0,85).
+  - Standard : anneaux, graduations et zone rouge du combiné réservés au xHigh.
+- **Fiche `tg`** : `fusmat` ne fusionne plus `alusat` (calandre et custodes reprennent leur chrome) : 55 objets, 25 matières, aux limites.
+- **Exports** : `tg` seul (paquets, `.glb`, `hab_tg`, bloc `tg` de `vehicles_meta.gd`).
+- **Effets mesurés** : Standard 51 886 triangles, 530 909 octets ; xHigh 177 043 triangles, 1 663 744 octets ; `hab_tg` 20 836 triangles. WHEELCLASH 0. La sonde ne voit plus de peinture dans les arches. Jours avec la règle de Godot : 0,01 ‰ en Standard, 0 en xHigh. Surfaces confondues : 13 cm² en Standard, 15 en xHigh. Aucun sommet du moteur au-dessus du capot. Silhouette (avant la remise du volant) : un pixel de 4 mm au plus.
+- **Essai annulé** : volant abaissé de 13 mm dans `blend_cars.py` seul ; `habitacle_ck.py` garde son propre centre, les mains touchaient les branches. Remis.
+- **Étanchéité en Low** (`q=0`, graine 4242, 13 états, géométrie précédente) : aucun trou vu du dehors (0,01 ‰ au plus, percé 0). La colonne « dedans » (220 à 290 ‰) vient de l'habitacle non dessiné en Low ; `g1` donne 227 ‰ sur la voiture neuve.
+- **Bancs** : lancés sur cette géométrie, résultats à l'entrée suivante.
+- **Corrections des entrées précédentes** : les bancs web dits au code 0 à l'entrée « Silhouette » avaient tourné avant la retouche des débords ; `echappement_web.js` datait du 29 ; les sorties des tests de paquets, de la silhouette, des jours, des surfaces confondues et la relance des lots web n'avaient pas été conservées ; `miroirs_web.js` passe par une copie hors dépôt (délai porté à 400 s). Les « + 26 % » de triangles dessinés en xHigh valaient pour la géométrie du 29 (+ 31 % ensuite).
+
 ## 30 décembre 2026 — Éclaireur (tg) · Silhouette, compteur, bancs et coût
 
 Claude · `claude/adoring-ritchie-y28sp4` · base `07d715c7` · web et Godot
