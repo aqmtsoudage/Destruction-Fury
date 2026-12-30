@@ -9087,3 +9087,9 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`. Corrige les entrées « Sellerie mate et tablier noir » et « Carbone de console mat ».
 - **Faux** : l'habitacle reçoit bien les ombres (`receiveShadow`) et le soleil ne traverse pas le toit. Vue porte ôtée, mêmes pixels soleil éteint (164/157/146 → 165/156/145 sur la console).
 - **Cause réelle** : la lumière d'ambiance, sans occlusion dans l'habitacle. Code commun, non modifié.
+
+## 30 décembre 2026 — Dragon (gt) · Seuil manqué : faces vues de dos et surfaces confondues
+
+- **Mesure** sur les paquets livrés (200 000 rayons, peinture et doublures à moins de 6 mm exclues), Standard / xHigh, entre parenthèses `main` en Standard. Faces vues de dos : dehors 4,135 / 4,258 ‰ (14,143), habitacle 6,415 / 6,447 ‰ (242,419), sans capot 5,575 / 5,616 ‰ (658,325), sans hayon 0,980 / 1,200 ‰ (432,896), dessous 1,656 / 1,871 ‰ (1,700). Surfaces confondues de matières différentes : 8 / 0 cm² (808) ; de même matière : 1 646 / 1 711 cm² (173).
+- **Objectif « aucune » non atteint.** En Standard, les faces de dos sont surtout des pièces noires près du pavillon et de la ceinture (hauteur 1,0 à 1,2 m : `gt_noir`, `bumpblk`, `btrim`).
+- Moteur : 0 sommet au-dessus du capot fermé (garde 1,7 / 0,1 mm).
