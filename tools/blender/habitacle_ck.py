@@ -45,6 +45,9 @@ FICHES = {
     'x3': dict(volant=((.345, .443, 1.000), 66., .1850), bras='car', levier=((.335, .045, .752), (.312, .050, .945)), miroir=((.560, 0., 1.472), .14), noir=2.2, ciel=(1.36, 3.),
                mat={'x3_vinyle': 'ck_vinyl', 'x3_jante': 'ck_leather', 'cuirx3': 'ck_leather', 'noirlaq': 'ck_plastic', 'x3_alu': 'ck_plastic', 'chrome': 'ck_chrome', 'chromex3': 'ck_chrome',
                     'plate': 'ck_mark', 'x3_ecran': 'ck_plastic', 'suit': 'ck_red'}, curseur=1),
+    'ra': dict(volant=((.330, .385, .995), 67., .1850), bras='car', levier=((.470, -.020, .800), (.430, -.020, .945)), miroir=((.400, 0., 1.475), .12), noir=2.2, ciel=(1.40, 3.),
+               mat={'ra_vinyle': 'ck_vinyl', 'ra_cuir': 'ck_leather', 'ra_cuirf': 'ck_leather', 'argent': 'ck_alu', 'noirlaq': 'ck_plastic', 'chrome': 'ck_chrome',
+                    'plate': 'ck_mark', 'ra_ecran': 'ck_mark', 'tlrefl': 'ck_red', 'suit': 'ck_red'}),
     # Pionnier : volant à méplat (branches et moyeu du modèle, jante du kit au même méplat), boîte manuelle, combiné et écran à repères
     'dt': dict(volant=((.372, .385, .968), 67., .1840), bras='car', levier=((.350, 0., .668), (.337, .007, .843)), miroir=((.335, 0., 1.425), .13), noir=2.2, ciel=(1.38, 3.), meplat=(.1526, .0294, -40),
                mat={'dashm': 'ck_vinyl', 'trim': 'ck_plastic', 'seatm': 'ck_fabric', 'dt_denim': 'ck_fabric', 'noirlaq': 'ck_plastic', 'refl2': 'ck_plastic', 'blancsat': 'ck_mark', 'dt_bandeau': 'ck_fabric',
