@@ -323,6 +323,30 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `u3` | Contour d'ouvrant rentré de 4 mm (`u3_retrait`) : la découpe passe au bord intérieur du ruban noir du joint, qui reste entier sur la caisse. Au milieu du ruban, un triangle sur deux partait avec la porte et le joint se voyait en pointillé | joint dessiné par un ruban |
 | `u3` | Bord de l'ouverture d'une vitre d'ouvrant en matière `paint` : noir (`btrim`), le jeu ne le découpe pas et il reste en l'air, hayon parti | vitre dans un hayon ou une porte à contour tracé |
 | `u3` | Clé `aomax={(objet, matière): plafond}` : ombre calculée plafonnée sur les tôles de structure ; sinon les montants sont noirs en vue cockpit | habitacle à tôle apparente |
+| `u1` (Le Facteur) | Auvent mené jusqu'à 12 mm sous le bord arrière du capot (`u1_coque`, `U1_CAPAR`) : capot ôté, on voyait la planche d'en haut par la bande entre le capot et le tablier | capot au bord arrière creux, cabine avancée |
+| `u1` | Planche tenue à 3 cm devant le tablier et tablier à mailles de 7 cm : au choc, la tôle pliée à grosses facettes laissait passer la planche | tablier proche de la planche |
+| `u1` | Caissons de coin autour du retour d'arche du bouclier arrière, plancher mené jusqu'au coin | bouclier qui remonte dans le passage de roue |
+| `u1` | Coque mince courbe remise à l'endroit par son volume signé (`u1_endroit`) : après `loft_rings`, le recalcul des normales la retourne parfois | casquette, visière |
+| `u1` | Long joint plat sur une façade galbée coupé en tronçons : d'un seul tenant, sa corde rejoint la surface et les deux faces se confondent | joint de boîte à gants, baguette sur planche |
+| `u1` | Pied de rétroviseur posé 2 mm hors de la tôle (`u1_pose`) : confondu avec elle, il se voyait de l'habitacle (banc en xHigh seulement) | pied à bout plat |
+| `u1` | Joint de vitre, anneaux et cache triangulaire de porte dans le groupe `porte`, et bord de la découpe de vitre en tôle (matière peinte) : porte arrachée, rien ne reste en l'air (`lat` n'emporte que la tôle) | portes découpées par `lat` |
+| `u1` | Coupelle et bossage de tôle sur les combinés arrière : le ressort dessiné par `car_damage`/`cornGeo` monte 3 cm au-dessus de la voûte et déborde de la paroi. La mesure de voûte (`archTop`, `_arch_top`) compte depuis les tôles fixes peintes, à son seul point de mesure : contrôler le ressort roue partie | chargement ou coffre ouvert au-dessus des roues |
+| `u1` | Devant le dos peint du pourtour de pare-brise : ciel en haut, garnitures de montants, copie noire de la tôle au pied, rangée dans le statique (le jeu masque au poste les petits statiques de la coque) ; insonorisant sous la planche | vue cockpit |
+| `u1` | Joint de porte reculé sur le montant là où son contour tombe sur le pare-brise (`u1_jamb`, clé `ym`) : sinon il barre la vitre et épaissit le montant au poste | pare-brise enveloppant |
+| `u1` | Contour du capot mené jusque devant la face : une coupe tangente à la tôle laisse une lèvre déchiquetée capot arraché | face avant plongeante |
+| `u1` | Ouvrant tracé (`pan`) : le jeu n'y découpe que la tôle peinte ; une face noire de la carrosserie dans son contour (tôle sous un habillage) se range dans l'objet de l'ouvrant, sinon elle reste en travers de l'ouverture | bas de porte ou de vantail habillé |
+| `u1` | Copie noire contre la tôle, vue du poste : décalée le long de la tôle et jamais vers le haut, sinon elle affleure dehors en dents de scie. Contrôle : rayons venus du dehors, la copie n'est jamais la première face | liseré de peinture au pied du pare-brise |
+| `u1` | Branches basses du volant à 40° sous l'horizontale : à 24°, les doigts les traversaient volant braqué (`mains_web.js`, braquage ±0,5) | volant à trois branches modelé |
+| `u2` (Le Bricoleur) | Coins de l'auvent : bouts de la planche à 4 cm au moins du tablier, et tablier prolongé jusqu'à la tôle entre le feuillard d'auvent et le montant. Sinon le choc recule la tôle, découvre le coin et on voit dans la cabine, aile arrachée | planche large sous un auvent haut |
+| `u2` | Jour qui n'apparaît qu'après un choc : le maillage neuf ne le montre pas. Dans une copie hors dépôt de `etancheite_web.js`, noter pour chaque rayon fautif la suite des triangles traversés sur la voiture pliée | étanchéité qui n'échoue que dans les états à choc |
+| `u2` | `engar` sur un moteur avant modelé : fumée, feu et suie partent du bloc, pas du point par défaut (`L/2-.85`, au centre) | bloc décalé ou éloigné de ce point |
+| `u2` | Une coque qui remplace les puits de roue communs : silhouette avant/après sur trois plans et distance aux anciennes surfaces, en chiffres. Les anciens puits dépassaient sous le bas de caisse, les nouveaux murs ne doivent pas le faire | véhicule sans coque à fermer |
+| `u2` | Joue du cadre de porte : elle s'arrête derrière les garnitures de montant (ici 4 cm sous la tôle) et finit par le joint noir. Plus profonde, elle barre le montant d'une fente sombre en vue cockpit | cadre de porte modelé avec `tient` et `hab` |
+| `u2` | Deux battants : les contours `pan` se rejoignent sur l'axe (`y = 0`). Arrêtés chacun à 2 mm de l'axe, ils laissent un fil de tôle en travers de l'ouverture quand les deux sont partis | véhicule à portes arrière battantes |
+| `u2` | La vue cockpit masque la doublure fixe : ciel et montants avant repris dans un objet du poste (`dash`) sous `'CK_OUT' in globals()`, décalés de 3 mm vers l'habitacle, sans triangle de plus dans le véhicule (comme `pk`). Sinon le montant montre la doublure commune, à facettes | vue cockpit |
+| `u2` | La paroi noire de la découpe commune (`yar`) est dessinée des deux côtés : la joue de la voûte se place en deçà de son départ, côté soute, et la voûte à 4 cm au moins du contour. L'amortisseur commun monte 3 cm au-dessus du premier dessous de tôle et la traverse sinon | soute ou benne au-dessus des passages |
+| `u2` | Vitre d'un battant : le bord rentré de l'ouverture, en matière quelconque, devient `btrim` et reste en l'air battant parti (`cutPan` ne coupe que la peinture). Matière du bord nommée `<matière>.<clé de tient>` (`u2noir.vantail`) : il part avec le battant | battants ou hayon vitrés à contour `pan` |
+| `u2` | Barreau de moins de 3 cm (grille de cloison) : `car_lod.gd` réunit les sommets par cases de 3 et 7 cm et l'efface de loin en Godot Low (36 → 0 triangles). Code commun, à corriger à part | grilles, arceaux, tringles |
 | `bs` (Bahut) | Clé `rug={matière: rugosité}` de `FICHES` : rugosité imposée au cockpit, le reste du modèle ne change pas | cadrans noirs qui blanchissent sous le soleil |
 | `bs` | Sans pièce `hood`, le jeu n'affiche jamais l'objet `moteur` : moteur modelé en géométrie fixe (`cellule`), vu par la calandre percée et le dessous ouvert | véhicule sans capot ouvrant |
 | `bs` | Base de `levier` placée un peu sous le pied de la tige : le bout incliné d'une tige qui descend sous la base reste dans les pièces fixes et seul le pommeau bouge | levier incliné |
@@ -370,6 +394,18 @@ Venues de l'Effe-560 (`tw`), camion à capot et cabine courte :
 - **Facettes enfouies** (`tw_enfouies`) : n'enlever une facette que si ses coins et le milieu de ses bords sont couverts comme son centre. Avec le centre seul, un cerclage posé sur un panneau garde des dents.
 - **Garniture vue de dos** : porte arrachée, on voit l'envers de la garniture de montant. Sans seconde face, elle disparaît et la poignée flotte.
 - **Plaques en série** (faisceau de radiateur) : au moins 25 mm devant le fond, sinon le choc les fait passer au travers.
+
+Venues de l'Éclaireur (`tg`), SUV à sept places :
+
+- **Pieds de rétroviseur dans l'habitacle** (`tgi_caches`) : ils entraient de 4 à 10 cm (0,47 ‰ au banc). Pousser les sommets vers la peau ne suffit pas dans les baies de vitre : couper le pied au plan de la porte (`bisect_plane`).
+- **Habillage sous la tôle finie** (`tgi_caches`) : sièges, planche, garnitures et doublure du hayon qui passent devant la carrosserie sont rentrés par BVH, au minimum du voisinage.
+- **Lampes réunies par bloc** (`tgi_feux`) : un objet par groupe de lampes ; deux objets gagnés quand le moteur et la coque font dépasser 55.
+- **Commodo derrière la jante** : à 82 mm sous le moyeu, sinon le gant le traverse roues droites (`mains_web.js`, contact « levier »).
+- **Après `habitacle_ck.py`, réimporter** (`godot --headless --import`) : sinon `mains.gd` mesure l'ancien `hab_<id>.glb` et signale un écart avec le web.
+- **Face intérieure des joints** (`tgi_envers`) : copie retournée 2 mm derrière, débordant de 5 mm, pour qu'un regard en biais ne passe pas entre les deux. Débord gardé seulement là où une face le recouvre (`couvert`), sinon la silhouette grossit.
+- **Dos de la garniture noire en Godot** (`tgi_envers_vus`) : Godot ne dessine de dos que la peinture et les vitres ; des rayons tirés des places désignent les faces à doubler. Écarter de l'arbre le sol et `body_ref`, non exportés, qui masquent ces faces.
+- **Puits du combiné** (`tgi_planche`) : planche et bandeau reculés derrière la dalle côté conducteur, sinon ils cachent les instruments en vue cockpit.
+- **Coût d'une coque en Standard** : `tient` et `intv` font passer peinture et garniture noire en double face (`docs/index.html`, code commun) ; à mesurer avant et après, machine au repos.
 
 ## 10. Contrôles
 

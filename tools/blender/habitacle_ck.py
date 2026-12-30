@@ -48,6 +48,9 @@ FICHES = {
     'ra': dict(volant=((.330, .385, .995), 67., .1850), bras='car', levier=((.470, -.020, .800), (.430, -.020, .945)), miroir=((.400, 0., 1.475), .12), noir=2.2, ciel=(1.40, 3.),
                mat={'ra_vinyle': 'ck_vinyl', 'ra_cuir': 'ck_leather', 'ra_cuirf': 'ck_leather', 'argent': 'ck_alu', 'noirlaq': 'ck_plastic', 'chrome': 'ck_chrome',
                     'plate': 'ck_mark', 'ra_ecran': 'ck_mark', 'tlrefl': 'ck_red', 'suit': 'ck_red'}),
+    'u2': dict(volant=((.50, .38, 1.06), 62., .19), bras='x4', levier=((.590, .022, .612), (.497, .025, .832)), miroir=((.465, 0., 1.495), .13), noir=2.2, ciel=(1.55, 3.), jante=1,
+               mat={'dashm': 'ck_vinyl', 'u2_gris': 'ck_plastic', 'seatm': 'ck_fabric', 'u2noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
+                    'suit': 'ck_red', 'u2_cadran': 'ck_plastic', 'dark': 'ck_plastic'}),
     'u5': dict(volant=((1.330, .470, 1.420), 56., .182), bras='fourgon', levier=((1.402, .052, 1.052), (1.350, .056, 1.205)), miroir=((1.480, 0., 2.030), .16), noir=2.2, ciel=(2.10, 3.),
                mat={'dashm': 'ck_vinyl', 'u5_clair': 'ck_plastic', 'u5_noir': 'ck_plastic', 'u5_sol': 'ck_vinyl', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'seatm': 'ck_fabric', 'u5_tissu': 'ck_fabric', 'suit': 'ck_red'}),
@@ -64,6 +67,8 @@ FICHES = {
     'd1': dict(volant=((.289, .335, .838), 65., .178), bras='x4', levier=((.150, 0., .424), (.112, 0., .650)), miroir=((.262, 0., 1.168), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'d1vinyl': 'ck_vinyl', 'd1cuir': 'ck_vinyl', 'd1plast': 'ck_plastic', 'd1moq': 'ck_fabric', 'd1cloth': 'ck_fabric', 'd1quilt': 'ck_fabric', 'chrome': 'ck_chrome',
                     'd1jaune': 'ck_mark', 'suit': 'ck_red'}),
+    'jp': dict(volant=((.200, .370, 1.190), 68., .185), bras='x4', levier=((.180, 0., .860), (.125, 0., 1.045)), miroir=((.216, 0., 1.660), .11), noir=2.2, ciel=(1.45, 3.),
+               mat={'dashm': 'ck_vinyl', 'seatm': 'ck_fabric', 'dark': 'ck_plastic', 'gunm': 'ck_plastic', 'red': 'ck_red', 'ltx': 'ck_mark', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'suit': 'ck_red'}),
     'ji': dict(volant=((.185, .335, 1.095), 64., .180), bras='x4', levier=((.205, 0., .628), (.128, 0., .905)), miroir=((.375, 0., 1.520), .13), noir=2.2, ciel=(1.45, 3.),
                mat={'dashm': 'ck_vinyl', 'dark': 'ck_plastic', 'seatm': 'ck_fabric', 'tissuji': 'ck_fabric', 'ji_ciel': 'ck_fabric', 'ji_bronze': 'ck_plastic', 'ji_ecran': 'ck_plastic', 'ji_vert': 'ck_mark', 'ji_orange': 'ck_mark', 'ji_cadran': 'ck_plastic', 'chrome': 'ck_chrome',
                     'plate': 'ck_mark', 'suit': 'ck_red'}),
@@ -82,6 +87,10 @@ FICHES = {
     'cp': dict(volant=((.315, .360, .830), 65., .176), bras='x4', levier=((.3842, 0., .5260), (.3470, 0., .6893)), miroir=((.372, 0., 1.176), .13), noir=2.2, ciel=(1.10, 1.6), meplat=(.1514, .0225, -40),
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'optnoir': 'ck_plastic', 'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'joncal': 'ck_alu', 'plate': 'ck_mark',
                     'cp_ciel': 'ck_fabric', 'tlrefl': 'ck_red', 'suit': 'ck_red'}),
+    # Éclaireur : sélecteur de boîte au volant, à droite (colonne=1 : le commodo bascule avec la main)
+    'tg': dict(volant=((.500, .385, .935), 67., .1850), bras='car', levier=((0.575, 0.345, 0.903), (0.5741, 0.197, 0.925)), colonne=1, miroir=((.470, 0., 1.455), .12), noir=2.2, ciel=(1.40, 3.), curseur=1,
+               mat={'dashm': 'ck_vinyl', 'cuirtg': 'ck_leather', 'tg_tissu': 'ck_fabric', 'tg_ciel': 'ck_fabric', 'tg_vinyle': 'ck_plastic', 'noirlaq': 'ck_plastic', 'chrome': 'ck_chrome',
+                    'plate': 'ck_mark', 'suit': 'ck_red'}),
     # fourgon au volant presque horizontal (36° sur l'horizontale) : les lois de bras du jeu ne le suivent pas si bas, le volant de la vue cockpit est donc redressé comme celui des 4x4
     'u3': dict(volant=((1.505, .435, 1.260), 36., .195), bras='x4', levier=((1.450, .040, .606), (1.330, .075, 1.010)), miroir=((1.545, 0., 1.752), .16), noir=2.2, ciel=(1.62, 1.6),
                mat={'u3skai': 'ck_vinyl', 'u3noir': 'ck_plastic', 'u3tissu': 'ck_fabric', 'u3ciel': 'ck_fabric', 'plate': 'ck_mark', 'chrome': 'ck_chrome', 'u3rouge': 'ck_red'}),
@@ -102,6 +111,9 @@ FICHES = {
                miroir=((1.090, 0., 1.748), .15), noir=2.2, ciel=(1.62, 3.),
                mat={'rmnoir': 'ck_vinyl', 'rmcuir': 'ck_leather', 'rmtapis': 'ck_fabric', 'rmchamp': 'ck_plastic', 'dark': 'ck_plastic', 'dark.hl': 'ck_plastic', 'chromeb': 'ck_chrome',
                     'plate': 'ck_mark', 'rmecran': 'ck_mark', 'rmfil': 'ck_fabric', 'rmglace': 'ck_mirror', 'suit': 'ck_red'}),
+    # Le Facteur : fourgonnette, volant à branches basses, levier à soufflet sur la console ; compteur et température vivants
+    'u1': dict(volant=((.700, .360, .972), 66., .190), bras='x4', levier=((.615, 0., .590), (.570, 0., .790)), miroir=((.490, 0., 1.440), .13), noir=2.2, ciel=(1.50, 2.4),
+               mat={'u1_vinyle': 'ck_vinyl', 'u1_tissu': 'ck_fabric', 'u1_ciel': 'ck_fabric', 'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'dark': 'ck_plastic', 'suit': 'ck_red'}),
     # porteur américain : levier de boîte au volant (colonne=1)
     'tw': dict(volant=((1.150, .451, 1.745), 62., .205), bras='truck', roue='truck', levier=((1.247, .406, 1.693), (1.200, .194, 1.770)), colonne=1, miroir=((1.085, 0., 2.165), .15), noir=2.2, ciel=(2.20, 2.4),
                mat={'dashm': 'ck_vinyl', 'grisc': 'ck_vinyl', 'seatm': 'ck_vinyl', 'twtissu': 'ck_fabric', 'twtapis': 'ck_plastic', 'twargent': 'ck_alu', 'chromtw': 'ck_chrome', 'plate': 'ck_mark',
