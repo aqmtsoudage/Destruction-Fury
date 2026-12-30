@@ -9093,3 +9093,19 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Mesure** sur les paquets livrés (200 000 rayons, peinture et doublures à moins de 6 mm exclues), Standard / xHigh, entre parenthèses `main` en Standard. Faces vues de dos : dehors 4,135 / 4,258 ‰ (14,143), habitacle 6,415 / 6,447 ‰ (242,419), sans capot 5,575 / 5,616 ‰ (658,325), sans hayon 0,980 / 1,200 ‰ (432,896), dessous 1,656 / 1,871 ‰ (1,700). Surfaces confondues de matières différentes : 8 / 0 cm² (808) ; de même matière : 1 646 / 1 711 cm² (173).
 - **Objectif « aucune » non atteint.** En Standard, les faces de dos sont surtout des pièces noires près du pavillon et de la ceinture (hauteur 1,0 à 1,2 m : `gt_noir`, `bumpblk`, `btrim`).
 - Moteur : 0 sommet au-dessus du capot fermé (garde 1,7 / 0,1 mm).
+
+## 30 décembre 2026 — Le Furieux (u8) · Coque étanche, V8, habitacle et vue cockpit
+
+- **Agent** Claude Code, **branche** `claude/epic-cray-q6isyn`, **révision de départ** `2300acdf`. Web et Godot.
+- **Avant** : pas de coque (`etancheite_web.js`, sans son exigence de clés : dedans 10,6 à 14,6 ‰ dans tous les états) ; V8 réduit à son sommet, habitacle provisoire derrière une nappe de tablier, poste cockpit commun ; Standard 49 953 triangles, xHigh 132 849 ; 53 objets, 19 matières.
+- **`tools/blender/blend_cars.py`** (bloc `U8`) : `u8_coque`, `u8_doublures`, `u8_mur`, `u8_moteur`, `u8_cabin` refait, `u8_caches`, `u8_mats`, `u8_outils` ; nappes provisoires et V8 haut retirés de `u8_x`, tubes et boîte à air ajoutés ; fiche : clés `tient`, `lat`, `mur`, `aonu`, `hidao`, `hidfix`, `fusmat`.
+- **`tools/blender/habitacle_ck.py`** : fiche `FICHES['u8']`.
+- **`docs/index.html`** (`TYPES`) et **`scripts/data/vehicle_types.gd`** : clé `hab` pour `u8`. Aucun autre changement de code commun, aucun réglage de jeu.
+- **Paquets** : `u8` seul réexporté (DFV std et xq, GLB, `hab_u8`) ; dans `vehicles_meta.gd`, seule son entrée change.
+- **Sources moteur** : [Ford-Cosworth HB](https://en.wikipedia.org/wiki/Ford-Cosworth_HB_engine), [Below the Radar](https://www.below-the-radar.com/ford-transit-supervan-3/). Estimations listées dans [le guide](guides/u8.md).
+- **Budget** : Standard 51 735 (tolérance employée : 1 735 triangles, pour garder l'habitacle et le bloc lisibles) ; xHigh 153 554 (3 554 au-dessus des 150 000 visés : habitacle et bloc) ; 55 objets, 19 matières.
+- **Pièges corrigés en route** : le jeu prenait les harnais rouges pour la combinaison du pilote (matière `u8sangle`) ; le pied du pilote commun, placé d'après les jambes du modèle, entrait dans le passage de roue ; `mur` comptait comme habitacle un point au-dessus du pare-brise ; l'auvent se repliait aux coins ; six sommets à l'origine.
+- **Carrosserie visible** : mêmes triangles et mêmes encombrements qu'au départ, nœud par nœud (peinture, boucliers, vitres, feux).
+- **Tests exécutés sur la version finale**, tous à OK : `etancheite_web.js` q1 et q3 × graines 4242, 1111, 7777 (`ecarts=0 erreurs=0`) ; `enfoncement.tscn` (avant 8/17/24/27 %, arrière 8/17/23/26 %, flancs 4/8/9/18 cm, bloc 100 %, recul 0, écart 2 cm) et `enfoncement_web.js` ; `mains`, `miroirs`, `pilote` (web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` q0 et q3 ; `roof_crush` ; `echappement.gd` et `echappement_web.js` ; `test_dfv_packages.py` ; `test_web_vehicle_packages.js` ; `veh_mur.py --check` ; `lots.tscn` q0 et q3 ; VIDE 0 morceau q0 et q3 ; WHEELCLASH 0.
+- **`lots_web.js`** : q3, 0 écart sur deux passes après une passe à 4 pixels ; q0, 4 pixels sur le véhicule neuf, identiques sur `main`.
+- **Limites** : faces vues de dos de dehors 2,98 / 2,80 ‰ (Standard / xHigh ; 4,99 avant) ; surfaces confondues de matières différentes 611 / 643 cm² (4 366 avant), de même matière 901 / 646 cm² (886 avant) : « aucune » non atteint. Code commun : `pilFit` (`docs/index.html`) reconnaît la combinaison de `u8` par le nom `u8rouge`, ce qui a imposé une seconde matière rouge.
