@@ -13214,11 +13214,64 @@ def cy_pilote(S,m):
     SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);yd=.385;xh,zh=-.230,1.375;(xw,_,zw),_,_=CY_VOL
     box('drv',.22,.36,.47,(xh+.055,yd,zh-.42),SUIT,.08,(0,math.radians(-16),0),seg=1);bpy.ops.mesh.primitive_uv_sphere_add(radius=.125,location=(xh,yd,zh),segments=14,ring_count=8);o=bpy.context.object;o.name='helm';o.data.materials.append(HELM);bpy.ops.object.shade_smooth();box('visor',.06,.19,.070,(xh+.111,yd,zh+.005),m['DK'],.02,seg=1)
     for s in(1,-1):rod('arm',(xh+.035,yd+s*.17,zh-.275),(xw-.02,yd+s*.170,zw+.03),.042,SUIT,8);box('leg',.42,.12,.12,(xh+.33,yd+s*.095,.760),SUIT,.03,seg=1);box('leg',.12,.11,.30,(.590,yd+s*.095,.560),SUIT,.03,seg=1)
+def cy_decoller(groupes,tol=.0004,pas=.005,saut=.0008):
+    """clé decoller : surfaces confondues (matières différentes à moins de 0,4 mm) écartées sur les tableaux exportés. La pièce de fond (coque, garniture) recule de 0,8 mm,
+    le détail posé sur la tôle ou la vitre avance d'autant ; la caisse (genre def) ne bouge pas. Repère du jeu : y en haut, mêmes mètres que le modèle."""
+    from mathutils.bvhtree import BVHTree
+    G=[g for g in groupes if g.kind!='light' and g.P]
+    rang=lambda g:None if g.kind=='def' else 0 if g.key=='coque' else 1 if g.mat in('trim','dashm','dcard') else 2
+    P=[np.concatenate(g.P).astype(np.float64) for g in G];T=[np.concatenate(g.T) for g in G];NN=[np.concatenate(g.N) for g in G]
+    for tour in range(4):
+        V=[];F=[];I=[];N=[];n=0
+        for a,(p,t,nn) in enumerate(zip(P,T,NN)):
+            V+=[Vector(v) for v in p.tolist()]
+            u=np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]);l=np.linalg.norm(u,axis=1);u/=np.maximum(l,1e-12)[:,None]
+            u[(u*nn[t].sum(1)).sum(1)<0]*=-1                                   # sens pris sur les normales des sommets
+            for i,f in enumerate(t.tolist()):F.append([n+v for v in f]);I.append((a,f));N.append(Vector(u[i].tolist()) if l[i]>2e-8 else Vector((0,0,0)))
+            n+=len(p)
+        tree=BVHTree.FromPolygons(V,F);D=[{} for g in G];vu=0
+        for i,(f,(a,loc)) in enumerate(zip(F,I)):
+            r=rang(G[a]);m=G[a].mat
+            if r is None or N[i].length<.5:continue
+            a0,b0,c0=(V[v] for v in f);nb=min(60,max(1,int(max((b0-a0).length,(c0-b0).length,(a0-c0).length)/pas)+1));sens=0
+            for x in range(nb):
+                for y in range(nb-x):
+                    for d in((1/3,1/3),(2/3,2/3)):
+                        if d[0]>.5 and x+y>nb-2:continue
+                        s=a0+(b0-a0)*((x+d[0])/nb)+(c0-a0)*((y+d[1])/nb)
+                        for co,no,j,dist in tree.find_nearest_range(s,tol):
+                            g2=G[I[j][0]]
+                            if j==i or g2.mat==m or N[j].length<.5:continue
+                            dt=N[i].dot(N[j])
+                            if not(dt>.97 or dt<-.97 and 'paint' in(m,g2.mat)):continue
+                            r2=rang(g2)
+                            if dt<0:sens=1                                      # dos à la tôle : on s'en écarte par sa face
+                            elif r2 is None:sens=-1 if r<2 else 1               # sur la caisse : le fond recule, le détail avance
+                            elif r<r2 or r==r2 and m>g2.mat:sens=-1
+                            if sens:break
+                        if sens:break
+                    if sens:break
+                if sens:break
+            if sens:
+                vu+=1
+                for v in loc:
+                    k=tuple(np.round(P[a][v],5));D[a].setdefault(k,[]).append(N[i]*sens)
+        if not vu:break
+        for a,d in enumerate(D):
+            if not d:continue
+            for v,k in enumerate(map(tuple,np.round(P[a],5))):      # tous les sommets confondus (arêtes vives dédoublées) bougent ensemble
+                L=d.get(k)
+                if L:
+                    u=sum(L,Vector((0,0,0)))
+                    if u.length>1e-6:P[a][v]+=np.array(u.normalized())*saut
+    for g,p in zip(G,P):
+        n=0
+        for i,q in enumerate(g.P):g.P[i]=p[n:n+len(q)].astype(q.dtype);n+=len(q)
 def cy_habitacle(S,m):
     """habitacle du Cayenne Turbo GT Coupé, volant à gauche, d'après les photos presse Porsche (P21_0404, 0405, 0406, 0407, newsroom.porsche.com, 2021) ; aucune marque ni lettrage"""
     X=XQX and XQS>0;mm_(m)
     for f in(cy_ciel,cy_planche,cy_volant,cy_console,cy_sieges,cy_portes,cy_divers):f(S,m,X)
-    cy_pilote(S,m);rv_elague(S,X)
+    cy_pilote(S,m);rv_elague(S,X);S['decoller']=cy_decoller
 # CY-INT-END
 
 
@@ -39682,6 +39735,7 @@ def export(S,vid):
     mid=lambda g:(np.concatenate(g.P).min(0)+np.concatenate(g.P).max(0))/2
     for g in subs:g.host=min(lights,key=lambda l:np.linalg.norm(mid(l)-mid(g)));g.key=g.host.key   # le feu le plus proche
     allg=list(groups.values())+lights+subs
+    if S.get('decoller'):S['decoller'](allg)      # decoller : surfaces confondues écartées (propre à un véhicule)
     # ---- baked ambient occlusion per vertex (vehicle + its wheels + ground), stored as occlusion 0..1
     from mathutils.bvhtree import BVHTree
     VV=[];TT=[];off=0
