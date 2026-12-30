@@ -85,7 +85,7 @@ Huit `cy` dans le champ, arène 6, web, 960 × 540, rendu logiciel SwiftShader, 
 
 ## Limites
 
-- `enfoncement_web.js` en xHigh : la cible du flanc (8 cm au choc moyen) est dépassée ; la version de départ donne les mêmes valeurs (4 / 8 / 10 / 19 cm).
+- `enfoncement_web.js` en xHigh : la cible du flanc (8 cm au choc moyen) est dépassée de 2 mm, sur deux sommets de la peinture du flanc gauche à 0,73 m de haut (`g1` : 7,3 cm). La version de départ donne les mêmes valeurs arrondies (4 / 8 / 10 / 19 cm) ; la carrosserie n'a pas été modifiée pour le corriger.
 - Surfaces de matières différentes à moins de 0,4 mm, clé `decoller` comprise : 551 cm² en Standard (975 au départ), 340 cm² en xHigh (1 438), tous des croisements rasants ; aucune surface parallèle à moins de 1° (0 cm², contre 28 et 237 au départ).
 - Découpe des portes : les contours `lat` sont convexes, le joint peint ne l'est pas ; la tôle s'ouvre à 7 cm au plus du joint peint, à la ceinture, et s'arrête à 0,40 m, au-dessus du seuil.
 - La glace latérale arrière est en deux morceaux (porte et custode), séparés sur le montant peint déjà présent.
