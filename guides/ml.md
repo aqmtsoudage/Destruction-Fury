@@ -40,16 +40,30 @@ Vue cockpit : `hab_ml.glb`, 356 Ko sur le Web ; chargée seulement pour le véhi
 
 | Domaine | Tenu | Preuve |
 |---|---|---|
-| Étanchéité | en cours | [mesure](#étanchéité) |
+| Étanchéité | oui | [tableau](#étanchéité) |
 | Moteur | oui | bloc à 100 % après tous les chocs, recul 0 cm, 9 à 13 cm d'écart avec la tôle (`enfoncement_web.js`, `enfoncement.tscn`), 8,4 cm sous le capot fermé |
 | Intérieur | oui | `pilote`, `mains`, `miroirs`, `cockpit_fit`, `cockpit_match` réussis dans les deux jeux |
 | Dégâts | oui | `VIDE` 0 morceau |
 
 ## Étanchéité
 
-`etancheite_web.js`, en millièmes : depuis l'habitacle / depuis dehors / meuble devant la tôle. Le plus mauvais de trois tirages (`graine=4242`, `1111`, `7777`). Avant, sans coque, 13 états sur 13 en écart.
+`etancheite_web.js`, en millièmes : depuis l'habitacle / depuis dehors / meuble devant la tôle. Le plus mauvais de trois tirages (`graine=4242`, `1111`, `7777`). 0 écart sur les six lancements ; avant, sans coque, 13 états sur 13 en écart.
 
-Tableau à venir : les six lancements sur le modèle final sont en cours.
+| État | Standard | xHigh | Maximum admis |
+|---|---:|---:|---:|
+| Neuve | 0,01 / 0 / 0 | 0,01 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Capot parti | 0,01 / 0,01 / 0 | 0,03 / 0,01 / 0 | 0,05 / 0,05 / 0 |
+| Hayon parti | 0,01 / 0,01 / 0 | 0,01 / 0,01 / 0 | 0,05 / 0,05 / 0 |
+| Portes parties | 0,03 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Ailes parties | 0,01 / 0 / 0 | 0 / 0,04 / 0 | 0,05 / 0,05 / 0 |
+| Tout retiré | 0,01 / 0 / 0 | 0,01 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Choc avant | 0 / 0,01 / 0 | 0,01 / 0,04 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc arrière | 0,01 / 0,01 / 0 | 0,03 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc latéral | 0,01 / 0,04 / 0 | 0,01 / 0,01 / 0 | 0,5 / 3 / 3 |
+| Choc en coin | 0,01 / 0,05 / 0 | 0 / 0,01 / 0 | 0,3 / 0,1 / 0,1 |
+| Tonneau | 0,03 / 0,03 / 0 | 0,04 / 0 / 0 | 0,2 / 0,2 / 0,5 |
+| Gros choc | 0,01 / 0 / 0 | 0 / 0,01 / 0 | 0,2 / 0,1 / 0,1 |
+| Épave | 0,07 / 0,05 / 0 | 0,05 / 0 / 0 | 1,5 / 3 / 3,5 |
 
 ## Coût
 
