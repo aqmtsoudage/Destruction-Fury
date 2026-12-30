@@ -9,15 +9,15 @@ Jouable sur Web et Godot de Low à xHigh. Extérieur livré par la PR 197 ; coqu
 | Qualité | Triangles | Groupes | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
 | Standard, avant | 49 838 | 54 | 25 | 474 600 | 2 132 124 | 0 |
-| Standard | 51 969 | 55 | 24 | 539 651 | 2 441 488 | 0 |
+| Standard | 51 951 | 55 | 24 | 539 234 | 2 439 976 | 0 |
 | xHigh, avant | 125 821 | 54 | 25 | 1 111 226 | 4 388 876 | 0 |
-| xHigh | 173 282 | 55 | 24 | 1 604 291 | 6 569 948 | 0 |
+| xHigh | 173 026 | 55 | 24 | 1 601 815 | 6 560 412 | 0 |
 
 Standard au-delà de 50 000 (tolérance de 2 000, utilisée en entier) : la caisse comptait déjà 49 838 triangles ; habitacle, moteur, coque et face intérieure des joints de porte ajoutés sont visibles, les pièces cachées sont allégées.
 
-xHigh au-delà de 150 000 (23 282) : habitacle (27 007), moteur et parties hybrides (17 758), coque et doublures (18 340).
+xHigh au-delà de 150 000 (23 026) : habitacle (27 007), moteur et parties hybrides (17 758), coque et doublures (18 084).
 
-Vue cockpit : `hab_ra.glb`, 19 463 triangles, 407 307 octets gzip, chargé seulement pour le véhicule conduit.
+Vue cockpit : `hab_ra.glb`, 19 463 triangles, 407 310 octets gzip, chargé seulement pour le véhicule conduit.
 
 ## Références (hors dépôt)
 
@@ -46,7 +46,7 @@ Vue cockpit : fiche `ra` de `habitacle_ck.py`.
 
 Banc logiciel (SwiftShader, llvmpipe), Xeon quatre cœurs 2,60 GHz. Aucun matériel réel.
 
-Résultats ci-dessous relevés avant les dernières retouches (découpe de porte, angle d'auvent, assises, joints et feux au hayon) ; relance en cours.
+Résultats ci-dessous relevés avant le fond des garnitures de porte et la fusion de `main` ; relance en cours.
 
 - `etancheite_web.js`, 13 états, Standard et xHigh, tirages 4242, 1111 et 7777 : 0 écart sur les six lancements. Avant : 13 états sur 13 en échec (77 à 80 ‰ de fuite vers l'intérieur, voiture neuve en Standard).
 - `enfoncement_web.js`, `enfoncement.tscn` : bloc à 100 %, tôle jamais au travers.
