@@ -8227,3 +8227,6 @@ Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 6ef33b76. P
 - Fiche `rr` de `blend_cars.py` : `tient` déclare `dash`, `seat`, `stw`, `stcol`, `drv`, `helm`, `visor`, `arm`, `leg` en `('int','int','')`, comme la référence `g1`.
 Tests : sonde web après le choc latéral : largeur de la porte arrière arrachée 2,41 → 0,57 m, plus aucune pièce intérieure emportée. Triangles inchangés (51 864 / 133 105), WHEELCLASH 0.
 Non fait : bancs à rejouer ; images à refaire.
+
+## 29 décembre 2026 — Duchesse (rr) · Guide du véhicule
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de b253bbff. `guides/rr.md` créé : état, chiffres, sources du moteur, blocs du modèle. Aucun code modifié.
