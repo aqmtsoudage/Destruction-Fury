@@ -25,6 +25,7 @@ var _tip: Label
 var _logo: TextureRect
 var _box: MarginContainer
 var _arena := false
+var _safe := Vector4.ZERO         # marges de sécurité du téléphone (Phone)
 
 
 func _init(title: String, sub: String, startup := false, arena_kind := -1) -> void:
@@ -89,14 +90,15 @@ func _layout() -> void:
 	var s := size if size.x > 0.0 else Vector2(1280, 720)
 	var m := clampf(s.x * 0.04, 20.0, 56.0)
 	var mv := clampf(s.y * 0.04, 14.0, 36.0)
-	_box.add_theme_constant_override("margin_left", int(m))
-	_box.add_theme_constant_override("margin_right", int(maxf(m, s.x - m - 1100.0)))
-	_box.add_theme_constant_override("margin_top", int(mv))
-	_box.add_theme_constant_override("margin_bottom", int(mv))
+	_safe = Phone.margins()
+	_box.add_theme_constant_override("margin_left", int(_safe.x + m))
+	_box.add_theme_constant_override("margin_right", int(maxf(_safe.z + m, s.x - _safe.x - m - 1100.0)))
+	_box.add_theme_constant_override("margin_top", int(_safe.y + mv))
+	_box.add_theme_constant_override("margin_bottom", int(_safe.w + mv))
 	var pw := minf(s.x * 0.62, 420.0) if s.x <= s.y else clampf(minf(s.x * 0.3, s.y * 0.46), 190.0, 420.0)
 	_logo.visible = _arena or not KeyArt.shows_logo(s)
 	_logo.size = Vector2(pw, UiTheme.logo_height(pw))
-	_logo.position = Vector2(m, mv)
+	_logo.position = Vector2(_safe.x + m, _safe.y + mv)
 	var fs := int(clampf(s.x * 0.08, 38.0, 40.0 if s.y < 440.0 else 76.0))
 	_name.add_theme_font_size_override("font_size", fs)
 	_name.add_theme_font_override("font", UiTheme.anton_lh(fs, 1.15))
@@ -175,6 +177,8 @@ func finish() -> void:
 
 
 func _process(dt: float) -> void:
+	if Phone.app() and Phone.margins() != _safe:      # au lancement, les marges peuvent arriver après la première image
+		_layout()
 	if _shown < _fill:
 		_shown = minf(_fill, _shown + dt * 4.0)
 		_bar.queue_redraw()

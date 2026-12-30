@@ -8,10 +8,10 @@ Jouable sur Web et Godot en Low, Standard et xHigh, modes Classique, Fury et Naw
 
 | Qualité | Triangles hors roues | Maillages | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 49 344 | 46 | 24 | 457 278 | 2 244 208 | 0 |
-| xHigh | 135 530 | 46 | 24 | 1 154 440 | 5 202 212 | 0 |
+| Standard | 51 148 | 55 | 25 | 474 422 | 2 364 808 | 0 |
+| xHigh | 164 966 | 55 | 25 | 1 413 020 | 6 601 852 | 0 |
 
-L'ancien modèle comptait environ 212 000 triangles en xHigh. Échelle × 1,38 appliquée une seule fois, à l'export.
+Avant la coque, le moteur et l'habitacle : 49 344 et 135 530 triangles. Standard utilise 1 148 des 2 000 triangles tolérés : les réduire cassait les contours des baies (jours autour des glaces) ou les sièges vus par les vitres. xHigh dépasse les 150 000 visés de 14 966 : moteur (8 400) et habitacle (17 000 pour la salle, 7 900 pour le poste), seuls ajouts. Échelle × 1,38 appliquée une seule fois, à l'export.
 
 ![Planche](vehicules/bs.jpg)
 
@@ -46,10 +46,32 @@ Aucun plan coté ni vue de dessus du 311 n'a été trouvé.
 - `BsSkin` : caisse en une surface continue (faces, flancs, pavillon bombé), dont les découpes suivent la tôle.
 - `bs_geo`, `hullfix_bs` : baies, portes, trappes, calandre et passages de roue percés dans cette surface.
 - `bs_x` : baguettes et gouttières balayées sur la tôle, calandre, nacelles de phares, pare-chocs, porte à quatre vantaux, galerie, trappes de toit, échelle.
-- `bs_cabine` : treize banquettes à deux places, un siège près de la porte, banquette du fond, mains courantes, plancher, garniture, poste de conduite.
+- `bs_cellule`, `bs_salon`, `bs_capot`, `bs_moteur`, `bs_poste` (assemblés par `bs_habitacle`) : voir ci-dessous.
 - `rim_bs` : enjoliveur ajouré. `tools/blender/jante.py` en tire `rim_bs.jpg` pour les deux jeux.
 
-Garniture, plancher, banquettes et capot moteur intérieur se déforment avec la caisse. Le poste de conduite reste rigide, comme le pilote. La garniture n'a qu'une face, tournée vers l'intérieur : de l'extérieur, elle ne perce jamais une tôle enfoncée.
+## Habitacle, coque et moteur
+
+- **Coque étanche** : garniture continue sous la tôle (`bs_paroi`, déroulée en `u`, z, percée aux baies), tableaux de baie, plafond en berceau à nervures rouges, plancher, caissons de roue, marchepieds, joues et parois du compartiment moteur (`bs_cellule`, peinture de structure). Elle plie avec la caisse.
+- **Moteur** (`bs_moteur`) : Csepel D-414, quatre cylindres en ligne diesel de 5 517 cm³ (112 × 140), à chambre de précombustion, atmosphérique, longitudinal à l'avant, boîte cinq rapports accolée, propulsion. Modelés : bloc, culasses, admission et filtre à air, échappement, pompe d'injection et ses tuyaux, filtres, poulies, courroie, dynamo, ventilateur, radiateur et durites, cloche, boîte, amorce de transmission, démarreur, deux batteries. Estimés : disposition des accessoires, côté de l'échappement, ventilateur, place des batteries, cotes du moteur.
+- Le car n'a pas de pièce `hood` : le code commun n'affiche alors jamais l'objet `moteur` (`docs/index.html`, appel à `engBay` et saut de la clé `moteur`). Le moteur est donc en géométrie fixe (`cellule`), sous le capot intérieur rouge, visible par la calandre percée et par le dessous ouvert. Le bloc rigide des chocs est la boîte par défaut autour de `eng`, déplacée au centre du vrai moteur.
+- **Salle** (`bs_salon`) : treize banquettes à deux places, siège du convoyeur, banquette du fond, mains courantes, trappes, aérateurs, garniture de porte.
+- **Poste** (`bs_poste`) : planche argentée d'un montant à l'autre, compteur 0–120, combiné ovale de cinq cadrans, voyants, platine à quatre tirettes, radio, volant noir à deux branches, levier long, frein à main, pédales, pare-soleil, rétroviseur, siège sur socle.
+- **Vue cockpit** : fiche `bs` de `habitacle_ck.py`, `hab_bs.glb` (6 392 triangles), clé `hab` dans les deux jeux. Volant et lois de bras des camions (clé `roue='truck'`).
+
+Sources : [origo.hu, essai d'un 311 de 1969](https://www.origo.hu/auto/2012/07/retro-mobil-ikarus-311-1969-veteran-teszt), [musée des transports](https://www.kozlekedesimuzeum.hu/en/news/a-new-piece-of-the-collection-an-ikarus-311), [oldikarus.hu](https://oldikarus.hu/fooldal/31-311/), Wikipédia en hongrois (Ikarus 31).
+
+### Étanchéité
+
+`etancheite_web.js`, en millièmes, pire des trois tirages (4242, 1111, 7777) et des deux qualités, treize états.
+
+| | Depuis l'habitacle | Depuis dehors | Percé | États en écart |
+|---|---:|---:|---:|---:|
+| Avant | 2,7 à 3,2 | jusqu'à 0,28 | 0 | 13 sur 13 |
+| Après | 0,05 à 0,10 | jusqu'à 0,03 | 0 | 0 |
+
+### Coût
+
+Huit `bs` en xHigh, `realisme_web.js` (arène 0, vue de poursuite, 30 images, 1280 × 720), SwiftShader, quatre cœurs, sans puce graphique, deux passages alternés : temps d'image moyen 5 086 → 5 527 ms (+8,7 %), médian 5 400 → 5 708 ms (+5,7 %). Chargement de la partie 41,4 → 42,1 s (un passage). Dessins inchangés (167).
 
 ## Recouvrement
 
@@ -71,13 +93,14 @@ Garniture, plancher, banquettes et capot moteur intérieur se déforment avec la
 
 | | Véhicule réel | Jeu |
 |---|---|---|
-| Moteur | Csepel D-414, quatre cylindres diesel | six cylindres diesel |
+| Moteur | Csepel D-414, quatre cylindres diesel | six cylindres diesel (`cyl`) |
 | Puissance | 95 ch (70 kW) | 145 ch |
-| Couple | non recoupé | 490 N·m à 1 300 tr/min |
+| Couple | environ 335 N·m, non recoupé | 490 N·m à 1 300 tr/min |
 
 La correction rendrait le car plus lent et changerait son bruit. Elle touche l'équilibre du jeu : à traiter à part, sur décision du propriétaire.
 
 ## Limites
 
 - Essais en rendu logiciel seulement : ni iPhone, ni Mac, ni carte graphique réelle, ni multijoueur.
-- `tools/test_web_vehicle_packages.js` échoue, à l'identique sur `main` : il attend tous les modèles chargés d'avance.
+- Vue cockpit : le plafond garde des arêtes au raccord avec la paroi avant gauche ; l'ombre du soleil dessine des carrés sur la garniture sous la baie de droite (carte d'ombres du code commun, non touché) ; rétroviseur intérieur non visible sur les photos, placé au-dessus de la baie pour la vue cockpit.
+- Aucun coffre ni porte ne s'ouvre ou ne s'arrache : comme avant, seuls les pare-chocs et les accessoires partent.
