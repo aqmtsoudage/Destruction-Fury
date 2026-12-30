@@ -8177,3 +8177,21 @@ Claude Code · `claude/hopeful-maxwell-b4mn5v` · base [0fca0d9e](https://github
 - **Sources.** Moteur : communiqué MBUSA PR-2019 (M177 4,0 l, turbos dans le V, échangeurs air-eau, boîte 9 rapports), Wikipedia « Mercedes-Benz M176/M177/M178 engine » ; photos Commons d'un M177 (Alexander Migl CC BY-SA 4.0, Thilo Parg CC BY-SA 3.0). Intérieur : photos de presse Auto Express d'un G 63 noir et rouge. Aucune photo dans le dépôt. Estimés : place des organes annexes et des échangeurs, banquette arrière et coffre (pas de photo).
 - **Contrôles passés.** `etancheite_web.js` q=1, tirages 4242, 1111 et 7777 : 0 écart ; q=3 en cours. `enfoncement_web.js` et `enfoncement.tscn` (bloc à 100 %, recul 0 cm) ; `mains_web`, `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box` (Low et xHigh), `roof_crush`, `echappement` (Web et Godot), `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `WHEELCLASH` 0 ; `VIDE` 0 morceau en Low et xHigh.
 - **Passation — Prochaine action.** Finir q=3, mesurer le coût à huit voitures, rendus finaux et relecture indépendante.
+
+## 30 décembre 2026 — Bunker (ml) · Faces à l'envers et surfaces confondues
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `eee84531` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Avant.** Mesure sur les .glb (250 000 rayons, et triangles de matières différentes à moins de 0,4 mm, même sens) : faces vues de dos depuis l'œil et à travers les anneaux des vitres ; roue de secours à l'envers (~430 rayons, déjà sur `main`) ; 493 / 1 465 triangles confondus (Standard / xHigh), dont 327 / 1 121 déjà sur `main` (retours peints des boucliers contre le noir des passages de roue).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `ML` seul :
+  - `ml_volets` : deux anneaux de mêmes contours sous la tôle autour des vitres ; doublures des portes et du hayon reculées avec un jour de 2,5 mm.
+  - `ml_sangle` : deux faces dos à dos écartées suivant leur normale.
+  - `ml_porte_garniture`, `ml_planche`, garnitures : grilles de haut-parleur, garnitures de coffre et extrémités de la planche dégagées des pièces voisines.
+  - `ml_x` : roue de secours (`lathe` fermé) remise à l'endroit ; bande de la housse (`fin`) non allégée en Standard ; sabot avant et fond de plaque arrière décalés de 1 à 1,3 mm.
+  - `ml_jour` (nouveau) : le noir des passages de roue avance de 1,2 à 2,2 mm devant le retour peint des boucliers. Silhouette inchangée.
+  - `ml_allege` : les pièces marquées `fin` ne sont pas allégées.
+- **Effet.** Faces vues de dos : depuis dehors 29 / 30 rayons (429 / 432 sur `main`), depuis l'œil 111 / 115 dont 9 / 10 francs (le reste : liserés de bord). Triangles confondus : 31 / 38 (327 / 1 121 sur `main`), restes isolés sur les joints de porte, les sorties d'échappement, les marchepieds et les rétroviseurs.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`, vignettes du menu (`docs/fiches/ml*.webp`, `assets/ui/fiches/ml*.res`).
+- **Triangles.** Standard 50 057 → 49 906 ; xHigh 185 648 → 185 542.
+- **Contrôles passés.** `etancheite_web.js` q=1, tirages 4242, 1111 et 7777 : 0 écart ; `enfoncement_web.js`, `enfoncement.tscn`, `pilote`, `mains`, `miroirs` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box` (Low et xHigh), `roof_crush`, `echappement` (Web et Godot), `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `WHEELCLASH` 0, `VIDE` 0 morceau (Web et Godot, Low et xHigh).
+- **Passation — Prochaine action.** Finir q=3, mesurer le coût à huit voitures, rendus finaux et relecture indépendante.
