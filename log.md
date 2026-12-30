@@ -8195,3 +8195,14 @@ Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `eee84531` · Web et Godo
 - **Triangles.** Standard 50 057 → 49 906 ; xHigh 185 648 → 185 542.
 - **Contrôles passés.** `etancheite_web.js` q=1, tirages 4242, 1111 et 7777 : 0 écart ; `enfoncement_web.js`, `enfoncement.tscn`, `pilote`, `mains`, `miroirs` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box` (Low et xHigh), `roof_crush`, `echappement` (Web et Godot), `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `WHEELCLASH` 0, `VIDE` 0 morceau (Web et Godot, Low et xHigh).
 - **Passation — Prochaine action.** Finir q=3, mesurer le coût à huit voitures, rendus finaux et relecture indépendante.
+
+## 30 décembre 2026 — Bunker (ml) · Joint intérieur sous les vitres
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `eb82bf27` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Avant.** `etancheite_web.js` q=3, tirage 1111, voiture neuve : 0,06 ‰ depuis l'habitacle (0,05 admis) ; des rayons rasants passaient entre l'anneau intérieur et la tôle, au bord des vitres.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `ml_volets` : l'anneau tourné vers l'intérieur déborde de 7 mm de plus sur l'ouverture. **[guides/ml.md](guides/ml.md)** créé.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`.
+- **Triangles.** Standard 49 906 → 49 913 ; xHigh 185 542 → 185 670.
+- **Contrôles passés sur ce modèle.** q=3 tirage 1111, voiture neuve : 0,00 ‰ ; `etancheite_web.js` q=1 tirage 4242 ; `enfoncement` (Web et Godot), `pilote`, `mains`, `miroirs` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `echappement`, `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `WHEELCLASH` 0, `VIDE` 0.
+- **Non vérifié.** Les cinq autres lancements d'étanchéité sont en cours.

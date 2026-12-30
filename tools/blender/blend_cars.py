@@ -7796,7 +7796,7 @@ def ml_volets(S,m,X):
     g1_envers(kit.patch('volet',NO,kit.pts(Q,'r'),R_,-.0290,h,hole=kit.pts(np.array(poly_grow(ml_half(C['rgo']),-.0025)),'r'),skirt=-.0245,pair=False))
     for N,o,q,g_,v,d,pr in(('coque','wso',ml_half(C['wsi']),-.014,'f',ML_WD,False),('volet','rgo',ml_half(C['rgi']),-.014,'r',R_,False),('porte','dgo',ml_fil(C['dgi']),-.012,'s',Y_,True),('porte','pgo',ml_fil(C['pgi']),-.012,'s',Y_,True),('coque','qgo',np.array(poly_grow(ml_fil(C['qgo']),-.016)),-.012,'s',Y_,True)):
         c=kit.pts((rs if X else lambda c:ht_step(c,.20,28.))(np.array(poly_grow(q,g_))),v)      # deux anneaux de mêmes contours, dos à dos : aucun ne montre son envers
-        g1_envers(kit.patch(N,NO,G[o],d,-.0142,.12 if X else .24,grow=.014,pair=pr,hole=c))
+        g1_envers(kit.patch(N,NO,G[o],d,-.0142,.12 if X else .24,grow=.014,pair=pr,hole=kit.pts((rs if X else lambda c:ht_step(c,.20,28.))(np.array(poly_grow(q,g_-.007))),v)))      # vu de l'intérieur : 7 mm de plus, aucun rayon rasant ne passe
         kit.patch(N,NO,G[o],d,-.0072,.12 if X else .24,grow=.014,pair=pr,hole=kit.pts((rs if X else lambda c:ht_step(c,.20,28.))(np.array(poly_grow(q,g_+.006))),v))      # joint sous la tôle : la tôle écrasée n'ouvre pas de fente
 def ml_capot(S,m,X):
     """dessous du capot : doublure couleur caisse et cadre nervuré ; elle suit le capot"""
