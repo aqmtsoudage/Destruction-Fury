@@ -6237,7 +6237,7 @@ def jp_x(S,m):
     for sd in(1,-1):
         y=rside(S,X_(2.425),1.106,sd);box('hdl',.225,.020,.036,(X_(2.425),sd*(y+.017),1.108),TR,.009,seg=1);box('hdl',.120,.008,.058,(X_(2.410),sd*(y+.002),1.102),GB,.003,seg=1)
         for d in(2.325,2.525):box('hdl',.026,.022,.030,(X_(d),sd*(y+.008),1.108),TR,.005,seg=1)
-        box('chassis',1.36,.050,.135,(X_(2.000),sd*.725,.560),TR,.008,seg=1)          # longeron sous la caisse, derrière le marchepied
+        box('chassis',1.36,.050,.100,(X_(2.000),sd*.725,.5425),TR,.008,seg=1)          # longeron sous la caisse, derrière le marchepied
     side_glass(S,'louvre',GB,[(1.215,1.060),(1.290,1.060),(1.392,.905),(1.318,.905)],r=.008,proud=.0045,bez=FL,bw=.009)
     flap_fuel(S,X_(3.660),1.112,1,TR,r=.062);antenna(S,m,X_(1.45),-.768,1.16,.80)
     for sd in(1,-1):
@@ -6345,9 +6345,6 @@ def jp_coque(S,m,X):
     # plancher de coffre relevé (au-dessus de l'essieu), sa marche et sa fermeture sur les côtés
     g1_lame(N,[[(x,y,.800) for y in(0.,.17,.34,.515)] for x in(-.660,-.90,-1.16,-1.42,-1.712)],NO,(-1.,0,2.5),lisse=False)
     g1_lame(N,[[(-.660,y,z) for y in(0.,.17,.34,.515)] for z in(.604,.800)],NO,(1.,0,.9),lisse=False)
-    for x0,x1 in((-.66,-.56),(-1.60,-1.712)):      # marche jusqu'au flanc, devant et derrière le passage de roue
-        g1_lame(N,[[(x,.515,.800),(x,fl(x,.80,.008),.800)] for x in(x0,(x0+x1)/2,x1)],NO,(-1.,0,2.5),lisse=False)
-        g1_lame(N,[[(x0 if x0>-1 else x1,y,z) for y in(.515,fl(x0,.70,.008))] for z in(.604,.800)],NO,(1.,0,.9),lisse=False)
     # joues du compartiment : du plafond du passage de roue jusque sous le capot
     A=[]
     for x in(JP_TAB,.74,.80,.90,1.00,1.10,1.20,1.30,1.45,1.58,1.675):
@@ -6511,7 +6508,7 @@ def jp_interieur(S,m,X):
     for y,z,r in((-.178,1.205,.040),(.178,1.205,.040),(-.615,1.185,.050),(.615,1.185,.050)):
         g1_rev(NO,[(r*1.15,0),(r*1.12,.020),(r*.98,.024),(r*.90,.012),(r*.20,.008)],(.400,y,z),(-1,0,0),n(14,30),nom=D);jp_tore(D,GM,(.377,y,z),(1,0,0),r*1.04,.0045,n(16,32),n(5,8))
         for dz in(-.5,0,.5):g1_pave(GM if dz==0 else NO,(.384,y,z+dz*r-.003),(.008,r*1.6,.006),nom=D)
-    for y in(-.095,0.,.095):g1_rev(NO,[(.028,0),(.026,.022),(.022,.028),(.006,.030)],(.402,y,1.072),(-1,0,0),n(12,24),nom=D);jp_tore(D,GM,(.400,y,1.072),(1,0,0),.029,.003,n(14,28),n(4,6));g1_pave(TX,(.370,y,1.090),(.003,.004,.010),nom=D)
+    for y in(-.095,0.,.095):g1_rev(NO,[(.028,0),(.026,.022),(.022,.028),(.006,.030)],(.402,y,1.072),(-1,0,0),n(12,24),nom=D);jp_tore(D,GM,(.396,y,1.072),(1,0,0),.029,.003,n(14,28),n(4,6));g1_pave(TX,(.370,y,1.090),(.003,.004,.010),nom=D)
     for i in range(6):
         y=-.0875+.035*i;g1_pave(GM,(.398,y,1.003),(.020,.022,.030),.004,.002,nom=D);g1_pave(NO,(.388,y,1.012),(.006,.010,.012),nom=D)
     for i,y in enumerate((-.10,-.05,.0,.05,.10)):g1_pave(RD if i==2 else NO,(.395,y,1.037),(.016,.030,.018),.004,.002,nom=D)
@@ -6519,10 +6516,10 @@ def jp_interieur(S,m,X):
     # poignée de maintien du passager, boîte à gants
     g1_tuyau(NO,[(.400,-.27,1.245),(.335,-.30,1.262),(.322,-.42,1.268),(.335,-.54,1.262),(.400,-.57,1.245)],.016,n(10,24),n(7,12),nom=D);rod(D,(.394,-.20,1.10),(.394,-.60,1.10),.0025,GM,6);rod(D,(.394,-.20,1.035),(.450,-.60,1.012),.0025,GM,6);g1_pave(GM,(.392,-.40,1.075),(.010,.050,.012),nom=D)
     # console, sélecteur, levier de transfert, frein à main, gobelets, accoudoir
-    loft_rings(D,[[(x,y,z) for y,z in((-w,.720),(-w,zt-.02),(-w+.025,zt),(w-.025,zt),(w,zt-.02),(w,.720))] for x,w,zt in((.47,.135,.960),(.34,.125,.860),(.05,.125,.855),(-.09,.135,.870),(-.30,.135,.875))],NO,True,False)
-    jp_bloc(D,SE,(-.205,0,.900),(.200,.225,.060),.022,X=X)
-    bx,bz=JP_LEV[0][0],JP_LEV[0][2];g1_rev(NO,[(.052,0),(.044,.018),(.026,.060),(.014,.075)],(bx,0,bz-.008),(0,0,1),n(10,20),nom=D);rod(D,(bx,0,bz),(JP_LEV[1][0],0,JP_LEV[1][2]-.02),.011,GM,n(8,14))
-    jp_bloc(D,NO,(JP_LEV[1][0],0,JP_LEV[1][2]),(.070,.052,.062),.022,X=X);g1_pave(GM,(JP_LEV[1][0],0,JP_LEV[1][2]+.028),(.030,.026,.006),.008,.002,nom=D);g1_plat(D,TX,lambda u,v,h:(v,u,.8625+h),[[(-.060,.150+.022*i),(-.048,.150+.022*i),(-.048,.160+.022*i),(-.060,.160+.022*i)] for i in range(4)])
+    loft_rings(D,[[(x,y,z) for y,z in((-w,.720),(-w,zt-.02),(-w+.025,zt),(w-.025,zt),(w,zt-.02),(w,.720))] for x,w,zt in((.47,.135,.960),(.34,.125,.860),(.05,.125,.850),(-.09,.135,.842),(-.30,.135,.842))],NO,True,False)
+    jp_bloc(D,SE,(-.205,0,.862),(.200,.210,.050),.020,X=X)
+    bx,bz=JP_LEV[0][0],JP_LEV[0][2];g1_rev(NO,[(.048,0),(.040,.018),(.024,.060),(.014,.075)],(bx,0,bz+.001),(0,0,1),n(10,20),nom=D);rod(D,(bx-.004,0,bz+.012),(JP_LEV[1][0],0,JP_LEV[1][2]-.02),.011,GM,n(8,14))
+    jp_bloc(D,NO,(JP_LEV[1][0],0,JP_LEV[1][2]),(.046,.040,.052),.018,X=X);g1_pave(GM,(JP_LEV[1][0],0,JP_LEV[1][2]+.022),(.022,.020,.006),.006,.002,nom=D);g1_plat(D,TX,lambda u,v,h:(v,u,.8625+h),[[(-.060,.150+.022*i),(-.048,.150+.022*i),(-.048,.160+.022*i),(-.060,.160+.022*i)] for i in range(4)])
     rod(D,(.215,.082,.855),(.185,.084,.970),.009,GM,n(6,12));g1_rev(NO,[(.020,0),(.026,.016),(.020,.036),(.006,.040)],(.184,.084,.962),(-.2,0,1),n(10,18),nom=D);g1_rev(NO,[(.036,0),(.028,.016),(.012,.040)],(.215,.082,.852),(0,0,1),n(8,16),nom=D)
     g1_tuyau(NO,[(.02,-.085,.870),(-.04,-.085,.915),(-.10,-.085,.925)],.015,n(5,10),n(7,12),nom=D);V_=(-.112,-.085,.925);g1_rev(GM,[(.010,0),(.010,.012),(.004,.014)],V_,(-1,0,.1),8,nom=D)
     for y in(-.048,.048):jp_tore(D,GM,(-.035,y,.874),(0,0,1),.038,.005,n(16,30),n(5,8));g1_rev(DK,[(.034,0),(.004,.001)],(-.035,y,.872),(0,0,1),n(12,24),nom=D)
@@ -6535,11 +6532,11 @@ def jp_interieur(S,m,X):
     for a,b in((.19,.63),(-.63,-.19)):g1_plat(D,DK,lambda u,v,h:(v,u,.6125+h),[[(a,.12),(b,.12),(b,.56),(a,.56)]])
     # volant et colonne
     (xw,yw,zw),ang,R=JP_VOL;a=math.radians(ang);ax=np.array((-math.sin(a),0.,math.cos(a)));up=np.array((math.cos(a),0.,math.sin(a)));c=np.array((xw,yw,zw));lat=np.array((0.,1.,0.))
-    jp_tore('stw',NO,c,ax,R,.0215,n(30,64),n(8,14));jp_tore('stw',RD,c+ax*.0208,ax,R,.0014,n(30,64),4)
+    jp_tore('stw',NO,c,ax,R,.0185,n(30,64),n(8,14));jp_tore('stw',RD,c+ax*.0178,ax,R,.0014,n(30,64),4)
     q=lambda u,v,h:tuple(c+lat*u+up*v+ax*h)
-    for u,v,w in((-.168,.000,.052),(.168,.000,.052),(0.,-.170,.062)):
+    for u,v,w in((-.165,-.002,.040),(.165,-.002,.040),(0.,-.170,.062)):
         e=np.array((u,v))/np.linalg.norm((u,v));t=np.array((-e[1],e[0]))*w/2;rings=[]
-        for k,(f,s) in enumerate(((.30,1.25),(.65,1.),(1.04,.8))):p=np.array((u,v))*f;rings.append([q(*(p+t*s),.006),q(*(p+t*s*.8),.022),q(*(p-t*s*.8),.022),q(*(p-t*s),.006),q(*(p-t*s*.7),-.012),q(*(p+t*s*.7),-.012)])
+        for k,(f,s) in enumerate(((.30,1.25),(.65,.9),(1.04,.6))):p=np.array((u,v))*f;h0,h1,h2=((.004,.022,-.012),(.001,.007,-.010),(-.003,.000,-.008))[k] if v>-.1 else((.004,.022,-.012),(.003,.016,-.012),(.002,.011,-.012))[k];rings.append([q(*(p+t*s),h0),q(*(p+t*s*.8),h1),q(*(p-t*s*.8),h1),q(*(p-t*s),h0),q(*(p-t*s*.7),h2),q(*(p+t*s*.7),h2)])
         o=loft_rings('stw',rings,NO,True,False)
     loft_rings('stw',[[q(u*k,v*k,h) for u,v in((-.085,.045),(-.045,.062),(.045,.062),(.085,.045),(.070,-.050),(.030,-.066),(-.030,-.066),(-.070,-.050))] for k,h in((1.02,-.010),(1.,.024),(.90,.040),(.55,.046))],NO,True,True)
     jp_emblem('stw',lambda u,v,h:q(u,v,.0465+h),tuple(ax),.052,GM,NO)
@@ -6554,7 +6551,7 @@ def jp_interieur(S,m,X):
             R=[]
             for (x,z),w,b in zip(P,half,bol):R.append([(x,y-w,z-.045),(x,y-w,z+b*.6),(x,y-w*.78,z+b),(x,y-w*.56,z+.004),(x,y,z+.010),(x,y+w*.56,z+.004),(x,y+w*.78,z+b),(x,y+w,z+b*.6),(x,y+w,z-.045)])
             o=loft_rings(S_,R,mat,True,True);g1_coussin(o,62);return o
-        P=[(.075,.905),(.050,.945),(-.090,.930),(-.230,.905),(-.330,.910)];nappe(P,[.215,.225,.235,.225,.215],[.012,.040,.052,.052,.040])
+        P=[(.075,.855),(.050,.888),(-.090,.868),(-.230,.842),(-.330,.850)];nappe(P,[.200,.206,.208,.206,.202],[.004,.010,.012,.012,.010])
         t=math.radians(14);B=[(-.300,.955),(-.350,1.050),(-.392,1.200),(-.420,1.340),(-.450,1.450),(-.475,1.490)]
         R=[]
         for (x,z),w,b,th in zip(B,(.210,.225,.215,.240,.225,.130),(.030,.050,.052,.048,.030,.006),(.075,.085,.080,.070,.060,.040)):
@@ -6562,11 +6559,11 @@ def jp_interieur(S,m,X):
         o=loft_rings(S_,R,SE,True,True);g1_coussin(o,62)
         for sg in(1,-1):
             g1_tuyau(RD,[(x+.022,y+sg*w*.52,z) for (x,z),w in zip(B[:-1],(.210,.225,.215,.240,.225))],.0028,n(8,20),4,nom=S_)
-            g1_tuyau(RD,[(x,y+sg*w*.56,z+.012) for (x,z),w in zip(P,(.215,.225,.235,.225,.215))],.0028,n(8,20),4,nom=S_)
+            g1_tuyau(RD,[(x,y+sg*w*.56,z+.012) for (x,z),w in zip(P,(.200,.206,.208,.206,.202))],.0028,n(8,20),4,nom=S_)
         jp_bloc(S_,SE,(-.505,y,1.578),(.085,.250,.135),.036,(0,math.radians(8),0),X)
         for d in(-.055,.055):rod(S_,(-.482,y+d,1.475),(-.497,y+d,1.530),.008,GM,n(6,10))
         for d in(-.150,.150):jp_bloc(S_,NO,(-.135,y+d,.650),(.46,.040,.035),.006,X=X);jp_bloc(S_,NO,(-.135,y+d*.9,.755),(.34,.030,.190),.008,X=X)
-        g1_rev(NO,[(.030,0),(.028,.020),(.010,.026)],(-.33,y+sd*.215,.940),(0,sd,0),n(8,16),nom=S_);jp_bloc(S_,NO,(-.140,y-sd*.235,.900),(.040,.028,.110),.010,(0,math.radians(20),0),X);g1_pave(RD,(-.130,y-sd*.235,.956),(.020,.018,.012),nom=S_)      # molette de dossier, boucle
+        g1_rev(NO,[(.030,0),(.028,.020),(.010,.026)],(-.33,y+sd*.195,.890),(0,sd,0),n(8,16),nom=S_);jp_bloc(S_,NO,(-.140,y-sd*.212,.820),(.040,.028,.110),.010,(0,math.radians(20),0),X);g1_pave(RD,(-.130,y-sd*.212,.874),(.020,.018,.012),nom=S_)      # molette de dossier, boucle
         # ceinture
         for a_,b_ in(((-.500,sd*.660,1.560),(-.330,sd*(JP_YD+.19),1.300)),((-.330,sd*(JP_YD+.19),1.300),(-.265,sd*(JP_YD+.215),.900))):
             rod(S_,a_,b_,.009,DK,6);rod(S_,(a_[0]+.004,a_[1]-sd*.016,a_[2]),(b_[0]+.004,b_[1]-sd*.016,b_[2]),.009,DK,6)
@@ -6595,7 +6592,7 @@ def jp_interieur(S,m,X):
         g1_tuyau(NO,[(.250,sd*.665,1.540),(.215,sd*.630,1.520),(.145,sd*.625,1.630),(.150,sd*.660,1.670)],.015,n(10,20),n(7,12),nom=D)
         loft_rings(D,[[(x,sd*y,z) for y in(.10,.52)] + [(x,sd*y,z-.018) for y in(.52,.10)] for x,z in((.175,1.792),(.060,1.806),(-.010,1.810))],NO,True,False)
         g1_pave(TX,(.070,sd*.30,1.7865),(.040,.090,.002),.006,0,nom=D);rod(D,(.190,sd*.09,1.795),(.172,sd*.54,1.790),.006,NO,6)
-    rod(D,(.300,0,1.765),(.355,0,1.685),.010,NO,n(6,10));jp_bloc(D,NO,(.362,0,1.660),(.045,.245,.085),.020,X=X);g1_plat(D,GM,face(.338),[[(-.108,1.627),(.108,1.627),(.108,1.693),(-.108,1.693)]])
+    rod(D,(.300,0,1.765),(.355,0,1.685),.010,NO,n(6,10));jp_bloc(D,NO,(.362,0,1.660),(.045,.245,.085),.020,X=X);g1_plat(D,m['CH'],face(.338),[[(-.098,1.637),(.098,1.637),(.098,1.683),(-.098,1.683)]])
     jp_bloc(D,NO,(.060,0,1.820),(.130,.200,.030),.012,X=X);g1_plat(D,TX,lambda u,v,h:(v,u,1.8045-h),[[(-.055,.035),(.055,.035),(.055,.095),(-.055,.095)]])
     # coffre : rails d'arrimage, anneaux, sangle du cric, trousse à outils
     for sd in(1,-1):
@@ -39029,7 +39026,7 @@ def SPEC0(id):
             interieur=jp_habitacle,hidfix=jp_caches,intv=1,capot=JP_CAPOT,gate=(-1.600,*JP_HAYON),gaten=-2.,lat=JP_LAT,hcb=1.079,hcr=JP_GAIN,
             tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),spare=('static','roue','trunk'),sparec=('static','roue','trunk'),capot=('static','capot','hood'),porte=('int','porte','door')),
             aonu=(('coque','paint'),),hidao=('moteur',),tab=JP_TAB,aolis=.10,aopart=.45,checkw_extra=('coque','porte','volet','capot','dash','seat','stcol','stw'),
-            fusmat={('static','trim'):'dark',('static','redd'):'red',('static','lensw'):'ltx',('roue','dark'):'trim',('bumpF','trim'):'flarem',('bumpF','dark'):'flarem',('bumpR','trim'):'flarem',('bumpR','dark'):'flarem',('stepL','trim'):'flarem',('stepR','trim'):'flarem',('int','dark'):'dashm',('int','red'):'suit',('porte','red'):'dashm',('porte','gunm'):'dashm'})
+            fusmat={('static','trim'):'dark',('static','redd'):'red',('static','lensw'):'ltx',('roue','dark'):'trim',('bumpF','trim'):'flarem',('bumpF','dark'):'flarem',('bumpR','trim'):'flarem',('bumpR','dark'):'flarem',('stepL','trim'):'flarem',('stepR','trim'):'flarem',('int','dark'):'dashm',('int','red'):'suit',('porte','red'):'dashm',('porte','gunm'):'dashm',('int','chrome'):'gunm'})
     if id=='ji':   # Suzuki Jimny JB64 (2018, kei) : quatre vues du plan coté (dimensions.com) recalées sur les cotes Suzuki, roue de secours sur le hayon comprise dans L
         L=3.5855
         return V2(L,1.475,col=(.45,.66,.04),cam=37,tz=.95,camh=1.8,loftL=3.351,loftX=.0735,noglass=True,nogroove=True,rim='ji',track=(1.258,1.258),tcr=.05,flare=0.,lipw=.012,
