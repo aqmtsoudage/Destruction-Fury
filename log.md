@@ -8118,3 +8118,12 @@ Claude Code · `claude/admiring-gauss-7bctoe` · départ `3956ddaf` · Web et Go
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `u1_volant` : ces deux branches rejoignent la jante à 40° sous l'horizontale au lieu de 24°, un peu plus fines.
 - **Exports** — `u1` seul : paquets, `.glb`, `hab_u1.glb`. Triangles, objets et matières inchangés.
 - **Vérifié à ce commit.** `mains_web.js` q=1 (volant au repos) : MAINS OK ; `WHEELCLASH` 0, surfaces confondues 0, faces vues par l'envers 31 et 27. Suite complète des bancs en cours.
+
+## 29 décembre 2026 — Le Facteur (u1) · Copies noires du pied de pare-brise
+
+Claude Code · `claude/admiring-gauss-7bctoe` · départ `e31cd898` · Web et Godot
+
+- **Avant.** Image finale capot retiré : plaques sombres en dents de scie sur l'auvent jaune, vues du dehors. La copie noire ajoutée contre le liseré jaune (entrée « Corrections de la relecture ») visait l'auvent et se décalait vers le haut, à travers la tôle. Le liseré, lui, venait du dos peint du pourtour de pare-brise, découvert de quelques millimètres. Au coin de l'aile, la copie des pieds de montant affleurait déjà avant la relecture.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `u1_coque` : bande noire du pied de pare-brise remontée de 11 mm dans son plan ; copies à l'auvent et au bas des pieds (sous 1,07 m) jamais décalées vers le haut.
+- **Exports** — `u1` seul : paquets, `.glb`, `hab_u1.glb`.
+- **Vérifié à ce commit** (rayons dans Blender) : aucune des deux copies vue avant la tôle depuis le dehors (40 rayons de dessus passent par le pare-brise, au pied du montant) ; au pied du pare-brise, vu de l'œil, plus de dos peint (il reste 2 mm de capot vu par la vitre et 6 mm au bas du montant gauche) ; surfaces confondues 0, `WHEELCLASH` 0. Essai annulé : décalage vers l'œil (surfaces confondues 9 en Standard, 5 en xHigh). Suite des bancs à relancer.

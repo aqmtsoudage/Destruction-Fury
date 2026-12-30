@@ -31417,16 +31417,20 @@ def u1_coque(S,m,X):
     for vers in((0.,0.,.9),(3.,0.,3.)):L(R,vers,True,q['VI'],'seat',True)      # garnitures de montants de pare-brise
     # --- dos du pourtour de pare-brise, puis cadres des ouvrants
     w=ml_half([(0,1.575),(.530,1.558),(.668,1.522),(.718,1.360),(.748,1.200),(.768,1.058),(.740,1.038),(0,1.038)]);o=u1_pan(S,N,PA,u1_ct(w,.20 if X else .34),'w',.026,hole=S['geo']['wsi'])[0];F=[list(f_.vertices) for f_ in o.data.polygons if f_.center.z<1.128 and abs(f_.center.y)<.60 and f_.center.x<1.085];I=sorted({i_ for f_ in F for i_ in f_})
-    mesh_from('trim',np.array([tuple(o.data.vertices[i_].co) for i_ in I])-wd*.0048,[[I.index(i_) for i_ in f_] for f_ in F],[NO],None,False)      # pied du pare-brise : noir côté poste, la tôle peinte reste derrière
+    e_=np.array((.11,.36,1.32))      # œil du pilote
+    P_=np.array([tuple(o.data.vertices[i_].co) for i_ in I])-wd*.0048;P_[P_[:,2]>np.median(P_[:,2])]+=np.array((-wd[2],0.,wd[0]))*.011      # bord haut remonté dans son plan : pas de liseré vu de l'œil
+    mesh_from('trim',P_,[[I.index(i_) for i_ in f_] for f_ in F],[NO],None,False)      # pied du pare-brise : noir côté poste, la tôle peinte reste derrière
     u1_jamb(S,N,PA,U1_PORTE,.040,.004,k(.14,.30),(1,-1),ym=lambda z:np.interp(z,(1.10,1.20,1.355,1.466,1.52),(.690,.672,.645,.610,.560)));u1_jamb(S,N,PA,U1_COUL,.042,.004,k(.14,.30),(-1,),.012)
-    V=[];F=[];e_=np.array((.11,.36,1.32))      # pieds de montant, à côté de la planche : copie noire de la tôle vue du poste
+    V=[];F=[]      # pieds de montant, à côté de la planche : copie noire de la tôle vue du poste
     for o in[o_ for o_ in bpy.context.scene.objects if o_.name.split('.')[0]==N and o_.type=='MESH' and o_.data.materials and o_.data.materials[0]==PA and o_.location.length<1e-6]:
         for f_ in o.data.polygons:
             c=np.array(f_.center)
-            if not((.80<c[0]<1.02 and .60<=abs(c[1])<.80 and .99<c[2]<1.14) or(1.02<=c[0]<1.11 and abs(c[1])<.75 and 1.0<c[2]<1.07)):continue      # pieds de montant et bord d'auvent
+            au=1.02<=c[0]<1.11 and abs(c[1])<.75 and 1.0<c[2]<1.07      # bord d'auvent
+            if not(au or(.80<c[0]<1.02 and .60<=abs(c[1])<.80 and .99<c[2]<1.14)):continue      # pieds de montant
             q=[np.array(o.data.vertices[i_].co) for i_ in f_.vertices]
             n_=np.cross(q[1]-q[0],q[2]-q[0]);n_/=max(np.linalg.norm(n_),1e-12)
             if np.dot(n_,e_-c)<0:q=q[::-1];n_=-n_
+            if(au or c[2]<1.07)and n_[2]>0:continue      # auvent et bas des pieds : la copie ne va jamais vers le haut, elle percerait la tôle vue du dehors
             F.append(list(range(len(V),len(V)+len(q))));V+=[v+n_*.0045 for v in q]
     mesh_from('trim',np.array(V),F,[NO],None,False)
     H=np.array(u1_ct(U1_VG[:13]+[(-y,z) for y,z in U1_VG[1:12]][::-1],k(.12,.22)),float)
