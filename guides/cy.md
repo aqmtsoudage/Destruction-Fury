@@ -10,12 +10,12 @@ Jouable sur Web et Godot de Low à PC. Capot, hayon, portes, ailes et pare-chocs
 
 | Qualité | Triangles (avant) | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 45 445 (40 152) | 54 (64) | 24 (26) | 429 706 (345 591) | 2 124 000 (1 693 360) | 0 |
-| xHigh | 105 241 (84 424) | 55 (64) | 24 (26) | 897 721 (658 908) | 4 114 128 (3 182 308) | 0 |
+| Standard | 45 962 (40 152) | 54 (64) | 24 (26) | 435 031 (345 591) | 2 152 484 (1 693 360) | 0 |
+| xHigh | 108 031 (84 424) | 55 (64) | 24 (26) | 930 802 (658 908) | 4 329 820 (3 182 308) | 0 |
 
 Standard et xHigh sans tolérance ni réserve au-delà de 150 000.
 
-Vue cockpit : `hab_cy.glb`, 13 006 triangles, 288 Ko sur le Web ; chargée seulement pour le véhicule du joueur.
+Vue cockpit : `hab_cy.glb`, 15 328 triangles, 347 Ko sur le Web ; chargée seulement pour le véhicule du joueur.
 
 ## Références
 
@@ -51,19 +51,19 @@ Vue cockpit : `hab_cy.glb`, 13 006 triangles, 288 Ko sur le Web ; chargée seule
 
 | État | Standard | xHigh | Maximum admis |
 |---|---:|---:|---:|
-| Neuve | 0,03 / 0 / 0 | 0,03 / 0 / 0 | 0,05 / 0,05 / 0 |
-| Capot parti | 0,01 / 0,01 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Neuve | 0,05 / 0 / 0 | 0,05 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Capot parti | 0,03 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
 | Hayon parti | 0,03 / 0 / 0 | 0,04 / 0 / 0 | 0,05 / 0,05 / 0 |
-| Portes parties | 0 / 0,01 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
-| Ailes parties | 0,05 / 0 / 0 | 0,03 / 0,01 / 0 | 0,05 / 0,05 / 0 |
-| Tout retiré | 0,01 / 0 / 0 | 0,01 / 0,03 / 0 | 0,05 / 0,05 / 0 |
-| Choc avant | 0,01 / 0 / 0 | 0,01 / 0 / 0 | 0,2 / 0,1 / 0,1 |
-| Très gros choc avant | 0,01 / 0,03 / 0 | 0,03 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
-| Choc de coin | 0,01 / 0 / 0 | 0,03 / 0,05 / 0 | 0,3 / 0,1 / 0,1 |
-| Tonneau | 0,05 / 0 / 0 | 0,01 / 0 / 0 | 0,2 / 0,2 / 0,5 |
-| Choc arrière | 0,04 / 0,01 / 0 | 0,04 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
-| Choc de côté | 0,01 / 0 / 0 | 0 / 0 / 0 | 0,5 / 3 / 3 |
-| Épave, quatorze chocs | 0,56 / 0,05 / 0 | 0,01 / 0,01 / 0 | 1,5 / 3 / 3,5 |
+| Portes parties | 0,01 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Ailes parties | 0,03 / 0 / 0 | 0,03 / 0,01 / 0 | 0,05 / 0,05 / 0 |
+| Tout retiré | 0,01 / 0,01 / 0 | 0,04 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Choc avant | 0,03 / 0,01 / 0 | 0,01 / 0 / 0 | 0,2 / 0,1 / 0,1 |
+| Très gros choc avant | 0,01 / 0,01 / 0 | 0,01 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc de coin | 0,01 / 0,03 / 0 | 0,03 / 0,05 / 0 | 0,3 / 0,1 / 0,1 |
+| Tonneau | 0,09 / 0 / 0 | 0,01 / 0 / 0 | 0,2 / 0,2 / 0,5 |
+| Choc arrière | 0,01 / 0,01 / 0 | 0,04 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc de côté | 0,03 / 0 / 0 | 0 / 0 / 0 | 0,5 / 3 / 3 |
+| Épave, quatorze chocs | 0,3 / 0,03 / 0 | 0,04 / 0,03 / 0 | 1,5 / 3 / 3,5 |
 
 ## Coût
 

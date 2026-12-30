@@ -8254,3 +8254,10 @@ Claude Code · `claude/youthful-thompson-u0s9e9` · base [7fdb011](https://githu
 - **Effets.** `mur.h` de `cy` (boîte qui protège l'habitacle) : 0,911 en jeu aux cases du cache-bagages (0,909 au départ) ; aucune autre métadonnée de véhicule ne change.
 - **Sorties** : paquets web, .glb et `hab_cy` de `cy`. Standard 45 962 triangles, 54 objets ; xHigh 108 031, 55 objets ; 24 matières. 0 `WHEELCLASH`.
 - **Pas encore fait à ce commit.** Étanchéité, bancs et chocs sur cette géométrie : en cours.
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : étanchéité validée après les corrections
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `3aaa531d`. Aucun code modifié.
+- **Test.** `etancheite_web.js ids=cy`, q1 et q3, `graine=4242`, `1111`, `7777` : 6 lancements sur 6 à 0 écart (pire cas : 0,05 ‰ voiture neuve, 0,09 ‰ tonneau, 0,30 ‰ épave).
+- **[guides/cy.md](guides/cy.md)** : tableau d'étanchéité, triangles, poids et habitacle de cockpit mis à jour.
+- **Pas encore fait à ce commit.** Autres bancs et chocs sur cette géométrie : en cours.
