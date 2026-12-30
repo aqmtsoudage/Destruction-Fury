@@ -8934,3 +8934,11 @@ Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `a69fbf0e` (avec `origin/
 - **Bancs réussis.** `enfoncement_web.js` et `enfoncement.tscn` ; `pilote`, `mains`, `miroirs` (Web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` (q=0 et 3), `roof_crush` ; `lots` (Web q=0 et 3, Godot q=1 et 3) ; `echappement` (Web et Godot) ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `VIDE` 0 morceau (Web et Godot, q=0 et 3).
 - **Roue de secours**, sur l'arbre fusionné (Web et Godot, q=1 et 3) : mêmes résultats que dans l'entrée précédente.
 - **Non vérifié.** Étanchéité en Low ; coût par image non remesuré depuis cette retouche ; puce graphique, Mac et téléphone réels.
+
+## 30 décembre 2026 — Bunker (ml) · Contrôles après la fusion de la PR 317
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `14175b56` · Web, `ml` seul · suite de l'entrée précédente
+
+- Aucun code modifié. La PR 317 change `docs/index.html` : bancs web relancés.
+- **Réussis.** `etancheite_web.js` q=1 et q=3, tirage 4242 : 0 écart ; `pilote_web`, `mains_web`, `miroirs_web`, `lots_web` (q=0 et 3), `enfoncement_web`, `test_web_vehicle_packages.js`, `VIDE` (q=0 et 3) ; roue de secours (q=1 et 3) : suit le hayon, tombe seule.
+- **Non relancés.** Les deux autres tirages d'étanchéité et les bancs Godot, non touchés par la PR 317.
