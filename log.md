@@ -9190,6 +9190,19 @@ Claude Code · `claude/brave-cannon-iyui89` · départ `f2c42374` (fusion de `ma
 - **Points ouverts.** La répétition se remarque encore dans les virages (marque au milieu de presque chaque bloc, même gros éclat rouge). Skatepark et City à trancher. Aucun test sur iPhone ni Mac constaté par l'agent ; Godot Mobile et Forward+ non vérifiés.
 - **Prochaine action.** Essai sur iPhone (High et xHigh) du Stade, puis de la Clairière, sur la version publiée.
 
+## 30 décembre 2026 — Téléphone xHigh · Retour à 30 images par seconde fixes
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `06ac7b62` · Web, téléphone en xHigh seulement · annule le changement de jeu de « 60 images par seconde visées, 30 stables sinon » (PR 322)
+
+- **Relevé du propriétaire** (iPhone 16, version de 19 h 53, économie d'énergie coupée, téléphone en charge). Tenue : Stade 37 29 28 26 31 29 26 29 29, Parking 37 29 27 29 30 29 26 30 29, cadence visée 30 dès la première tranche. Sans limite, en 393 × 852 : voitures neuves 49 et 45, mêlée 42 et 41 (24 ms, dont 6,6 et 6,7 de calcul), sans les triangles des voitures 50 et 55, sans les cinq autres voitures 44 et 54.
+- **Lecture.** Soixante est hors de portée en xHigh sur ce téléphone, même voitures neuves. Le jeu abandonnait 60 dans les cinq premières secondes. Résolution descendue jusqu'à 1 dans les deux arènes, voitures et herbe allégées ; à 14 h 17, le Parking restait à 2. Part de la charge et part des tentatives à 60 dans cet échauffement : non départagées.
+- **Décision du propriétaire.** Auto à 30 fixe.
+- **[docs/index.html](docs/index.html), [docs/essai.js](docs/essai.js), [tools/regression/essai_web.js](tools/regression/essai_web.js)** : rendus à l'identique de la PR 321 (`ph60`, `ph60New`, `fpA`, `phF` et la ligne « Visé » retirés). Le choix « 60 » du réglage reste.
+- **[tools/regression/cadence_web.js](tools/regression/cadence_web.js)** gardé, adapté à la limite fixe.
+- **Vérifié.** `cadence_web.js` : 8 cas OK. `essai_web.js` Stade et Parking q3 : OK. Fichiers du jeu comparés à la PR 321 : aucune différence.
+- **Fusion de `main`** (jusqu'à `22439ac7`, barrières usées, PR 324) : conflit dans `log.md` seul, les deux côtés gardés. `cadence_web.js` et `essai_web.js` q3 Stade et Parking relancés dessus : OK.
+- **Prochaine action.** Tenir 30 à la résolution 2. Les triangles des voitures pèsent le plus (4,5 et 7,2 ms) ; ombres, décor, herbe et fumée ne pèsent plus rien de mesurable.
+
 ## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
 
 Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR
@@ -9226,3 +9239,9 @@ Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`06ac
 Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`22439ac`, barrières) · seul conflit : `log.md`, les deux côtés gardés
 
 - **Tests** (rendu logiciel, après la fusion). Web : `node --check` OK ; High ordinateur et téléphone sans erreur de page ; Low identique au pixel près à `main` sur trois vues à caméra fixe, sol masqué. Godot, High, Compatibility : arène chargée sans erreur de script.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : troisième fusion de main (PR 326)
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d8cf`, cadence web sur téléphone) · seul conflit possible : `log.md`, les deux côtés gardés
+
+- **Tests** (rendu logiciel). `node --check` OK ; captures web High ordinateur et xHigh téléphone (`?mob=1`) sans erreur de page. Godot non concerné par cette fusion.
