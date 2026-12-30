@@ -41,7 +41,7 @@ V6 à 60 degrés de 2 694 cm³ (EcoBoost « Nano »), 24 soupapes, injection, de
 
 D'après des photos d'une Outer Banks **deux portes** 2021 à volant à gauche (Capital One) : aucune photo de l'intérieur quatre portes n'a été trouvée.
 
-- Planche à dessus plat, combiné (écran central, deux cadrans à aiguilles et jauge), écran central entre deux aérateurs verticaux, bandeau argent, poignées aux deux bouts, rangée d'interrupteurs, commandes de chauffage.
+- Planche à dessus plat, combiné (compteur à aiguille et jauge, écran avec compte-tours), écran central entre deux aérateurs verticaux, bandeau argent, poignées aux deux bouts, rangée d'interrupteurs, commandes de chauffage.
 - Console haute : sélecteur à poignée, molette des modes, porte-gobelets, accoudoir, lève-vitres, poignée côté passager ; pédales, tapis, rétroviseur.
 - Sièges en vinyle noir à empiècements de cuir fauve, ceintures, pare-soleil, console de pavillon, arceau et sacoches de poignées.
 - **Estimé** : banquette 60/40 et garnitures des portes arrière.
