@@ -10,14 +10,14 @@ Jouable sur Web et Godot de Low à PC. Capot, portes, ailes, pare-chocs, aileron
 
 | Qualité | Triangles (avant) | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 51 616 (57 283) | 55 (47) | 23 (30) | 509 650 (479 706) | 2 433 724 (2 263 656) | 0 |
-| xHigh | 153 286 (162 587) | 55 (47) | 23 (30) | 1 340 888 (1 201 614) | 5 712 524 (5 455 356) | 0 |
+| Standard | 51 918 (57 283) | 55 (47) | 24 (30) | 512 041 (479 706) | 2 450 476 (2 263 656) | 0 |
+| xHigh | 154 357 (162 587) | 55 (47) | 24 (30) | 1 348 621 (1 201 614) | 5 759 684 (5 455 356) | 0 |
 
-Standard : 1 616 triangles pris sur la tolérance de 2 000, pour ne pas alléger la coque et le moteur, visibles capot et portes arrachés, ni recouper moins finement les garnitures ramenées sous la tôle.
+Standard : 1 918 triangles pris sur la tolérance de 2 000, pour ne pas alléger la coque et le moteur, visibles capot et portes arrachés, ni recouper moins finement les garnitures ramenées sous la tôle.
 
-xHigh, 3 286 triangles au-delà des 150 000 visés : moteur 20 008, intérieur 19 157, portes 5 172, coque 4 627.
+xHigh, 4 357 triangles au-delà des 150 000 visés : moteur 20 792, intérieur 19 427, portes 5 172, coque 4 715.
 
-Vue cockpit : `hab_gt.glb`, 12 700 triangles, 252 Ko sur le Web ; chargée seulement pour le véhicule du joueur.
+Vue cockpit : `hab_gt.glb`, 12 821 triangles, 249 Ko sur le Web ; chargée seulement pour le véhicule du joueur.
 
 ## Références
 
@@ -39,6 +39,8 @@ Vue cockpit : `hab_gt.glb`, 12 700 triangles, 252 Ko sur le Web ; chargée seule
 - `gt_habitacle` : planche, combiné à trois cadrans (compteur 0-340, compte-tours 0-8, jauges), écran central, quatre aérateurs, climatisation, volant à trois branches et palettes, console, sélecteur, frein à main, pédales, deux baquets et deux petites places, ceintures, portes, ciel, pare-soleil, rétroviseur, pilote.
 - Les ressorts dessinés par le jeu rentrent jusqu'à |y| 0,523 : tourelles avant élargies (x 1,23 à 1,46) et paroi arrière du coffre ramenée à 0,51, sinon on les voit capot ou coffre parti.
 - L'aileron suit le couvercle grâce à quatre platines boulonnées sous la peau (`gt_doublures`) : sans elles, la règle d'accroche du jeu le laisse en l'air.
+- Clé `FLUSH` (deux jeux) : sans elle les ouvrants découpés sont posés 12 mm au-dessus de la caisse et recouvrent la poignée de porte.
+- La boîte rigide du moteur est calculée par aire : garder le dessus du cache sous 0,75 m, sinon la tôle avant la touche (`enfoncement.tscn`).
 - `gt_rentrer`, `gt_alleger` : rien ne dépasse de la tôle ; allègement de l'extérieur à moins de 2 mm.
 - Fiche : `interieur`, `hidfix`, `intv`, `glassx`, `lid`, `lat`, `capot`, `hcr`, `hcb`, `tab`, `fixe`, `tient`, `aonu`, `hidao`, `aopart`, `aok`, `aolis`, `checkw_extra`, `fusmat`.
 - Vue cockpit : fiche `gt` de `tools/blender/habitacle_ck.py`, clé `hab` dans les deux jeux.

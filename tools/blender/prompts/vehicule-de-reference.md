@@ -334,6 +334,10 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 | `mx` | Sans capot, l'objet `moteur` reste sans `tab` (il serait masqué) et `engar` donne le bloc rigide | moteur sous cabine |
 | `mx` | `mx_tour_de_porte` : avec des portières `lat`, le jeu ne découpe que la peinture ; les faces noires du tour de vitre (`btrim`) restaient en l'air porte arrachée. Matière « nom.portg » : elles partent avec la porte | tout véhicule à `lat` dont la tôle porte des faces non peintes dans le contour de porte |
 | `mx` | Combiné : un fond incliné ou une casquette basse cache les cadrans sans qu'aucun banc ne le voie ; contrôler par un rayon de l'œil vers le haut de chaque cadran | toute vue cockpit modelée |
+| `gt` (Dragon) | La boîte rigide du moteur va du 6e au 94e centile d'aire : un grand dessus plat ajouté la remonte et la tôle la touche ; rejouer `enfoncement.tscn` | cache ou plénum rapporté |
+| `gt` | Platines sous la peau dans `spoiler` : sans elles la règle d'accroche laisse l'aileron en l'air, coffre parti | aileron sur une malle découpée |
+| `gt` | Clé `FLUSH` dans les deux jeux : sans elle la tôle découpée est posée 12 mm au-dessus de la caisse et recouvre les détails peu saillants | poignée affleurante sur un ouvrant |
+| `gt` | Le pommeau doit tenir dans le cône que la vue cockpit déplace (36 mm de rayon au centre, 29 mm au-delà), sinon la main touche ses sommets restés fixes (`mains_web.js`) | pommeau épais |
 
 ### Contrôles nouveaux
 
