@@ -10,8 +10,8 @@ Jouable sur Web et Godot de Low à PC. Capot, hayon, portes, ailes et pare-chocs
 
 | Qualité | Triangles (avant) | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 45 391 (40 152) | 54 (64) | 24 (26) | 430 653 (345 591) | 2 121 000 (1 693 360) | 0 |
-| xHigh | 105 107 (84 424) | 55 (64) | 24 (26) | 896 756 (658 908) | 4 107 780 (3 182 308) | 0 |
+| Standard | 45 445 (40 152) | 54 (64) | 24 (26) | 429 706 (345 591) | 2 124 000 (1 693 360) | 0 |
+| xHigh | 105 241 (84 424) | 55 (64) | 24 (26) | 897 721 (658 908) | 4 114 128 (3 182 308) | 0 |
 
 Standard et xHigh sans tolérance ni réserve au-delà de 150 000.
 
@@ -33,7 +33,7 @@ Vue cockpit : `hab_cy.glb`, 13 006 triangles, 288 Ko sur le Web ; chargée seule
 - `cy_ceinture` : bandeau vitré latéral percé sous les glaces et doublé.
 - `CY_AR_COUPE`, `CY_AV_COUPE`, `cy_off` : contours de découpe des portes ; `cy_decoller` : surfaces confondues écartées à l'export.
 - `cy_moteur` : bloc, culasses, turbos et tuyaux, admission, refroidisseurs, courroies et accessoires, boîte, radiateurs et ventilateur, batterie de secours, bocaux, durites, faisceaux, cache.
-- `cy_habitacle` : ciel, planche à combiné cinq cadrans et écran, volant sport, console et sélecteur à bascule, sièges baquets et banquette deux places, garnitures de porte, pédales, rétroviseur, tapis, pilote.
+- `cy_habitacle` : ciel, planche à combiné cinq cadrans et écran, volant sport, console et sélecteur à bascule, sièges baquets et banquette deux places, garnitures de porte (objet `porte` de `tient` : elles partent avec leur porte), pédales, rétroviseur, tapis, pilote.
 - Vue cockpit : fiche `cy` de `tools/blender/habitacle_ck.py`, clé `hab` dans les deux jeux.
 
 ## Attendus par domaine
@@ -85,7 +85,7 @@ Huit `cy` dans le champ, arène 6, web, 960 × 540, rendu logiciel SwiftShader, 
 ## Limites
 
 - `enfoncement_web.js` en xHigh : la cible du flanc (8 cm au choc moyen) est dépassée ; la version de départ donne les mêmes valeurs (4 / 8 / 10 / 19 cm).
-- Surfaces de matières différentes à moins de 0,4 mm, clé `decoller` comprise : 586 cm² en Standard (975 au départ), 355 cm² en xHigh (1 438) ; surtout des croisements rasants (becquet de toit avec le pavillon, joues de passage de roue sous les garnitures). Zéro n'est pas atteint.
-- Découpe des portes : les contours `lat` sont convexes, le joint peint ne l'est pas ; la tôle s'ouvre à 7 cm au plus du joint peint, à la ceinture.
+- Surfaces de matières différentes à moins de 0,4 mm, clé `decoller` comprise : 581 cm² en Standard (975 au départ), 373 cm² en xHigh (1 438) ; surtout des croisements rasants (becquet de toit avec le pavillon, joues de passage de roue sous les garnitures). Zéro n'est pas atteint.
+- Découpe des portes : les contours `lat` sont convexes, le joint peint ne l'est pas ; la tôle s'ouvre à 7 cm au plus du joint peint, à la ceinture, et s'arrête à 0,40 m, au-dessus du seuil.
 - La glace latérale arrière est en deux morceaux (porte et custode), séparés sur le montant peint déjà présent.
 - Non vérifié : puce graphique, Mac et téléphone réels ; export Web de Godot.
