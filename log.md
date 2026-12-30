@@ -8443,3 +8443,17 @@ Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `c6a14cb0` · Web et Godo
 - **Coût** (huit `ml`, arène 6, web 960 × 540, SwiftShader, Xeon quatre cœurs 2,10 GHz, médianes, en alternance avec `0fca0d9e`). xHigh 3 295 → 3 345 ms (+1,5 %). Standard 1 063 → 1 220 ms (**+14,7 %, au-delà des 10 % admis**). Chargement : xHigh 39,7 → 40,7 s, Standard 6,9 → 7,0 s. Sans toute la coque (5 700 triangles) l'image Standard ne gagne que 1,6 % : la cause est la double face de toute la carrosserie dans `docs/index.html` (`Car`, `if(TR||V.tient)`), code commun non modifié.
 - **Vues refaites** sur ce modèle : coffre, porte, poste, moteur, passage de roue, gros choc (web, q=3). Les séries de six chocs datent d'avant les retouches de la relecture.
 - **Non vérifié.** Étanchéité en Low ; puce graphique, Mac et téléphone réels.
+
+## 30 décembre 2026 — Bunker (ml) · La roue de secours tombe de nouveau seule
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `775038a8` · Web et Godot, `ml` seul · demande du propriétaire : « La roue de secours doit tomber seule »
+
+- **Avant.** Depuis l'habitacle étanche, la roue était rattachée au hayon par la clé `tient` (`static volet`) : elle le suivait, se froissait avec lui et ne tombait plus seule.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `ml` seul :
+  - fiche `ml` : `spare` et `sparec` retirés de `tient` (pièce détachable `spare`, seuil 40 inchangé ; le support `carrier` reste au hayon) ; `fusmat` : `('spare','rubber')` → `dark`, `('int','ml_ecran')` → `seatm`, pour rester à 55 objets.
+  - `ml_caches` : bord arrière gauche du pneu reculé à x = -2,182 (sommets à y > 0,50, après l'allègement). Le jeu ne rattache une pièce rigide au hayon que par contact : 259 sommets sur 1 570 le touchent (moins du quart requis), et le repli était bloqué par 3 points à moins de 5 cm de la tôle fixe.
+- **Essais écartés.** Chanfrein sur tout le tour : profil de la silhouette rogné. Recul avant l'allègement : Standard à 52 070 triangles, au-delà du plafond.
+- **Sorties** : paquets web et `.glb` de `ml`, `vehicles_meta.gd` (pièce `spare`).
+- **Vérifié** (essai de travail non commité, q=1 et q=3). Web : la roue suit le hayon ouvert (0,43 m) et arraché ; elle tombe seule après 2 chocs arrière forts ou 4 faibles, hayon en place. Godot : elle suit le hayon arraché et tombe seule au premier choc arrière. 55 objets, 21 matières, 51 916 / 186 344 triangles ; `WHEELCLASH` 0 ; silhouettes identiques à l'état précédent ; faces vues de dos 31 / 33 et 71 / 72, confondues 30 / 38, inchangées.
+- **[guides/ml.md](guides/ml.md)** : chiffres et rattachement de la roue.
+- **Passation — Prochaine action.** Relancer les bancs et l'étanchéité sur ce modèle et noter leurs résultats.

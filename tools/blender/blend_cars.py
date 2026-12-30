@@ -8549,6 +8549,10 @@ def ml_allege(S):
 def ml_caches(S):
     g1_caches(S)
     if not XQX:ml_allege(S)
+    for o in bpy.context.scene.objects:   # roue de secours : bord arrière gauche reculé, profil inchangé (après l'allègement) ; à 5 cm de la tôle fixe, le jeu ne la rattachait plus au hayon
+        if o.type=='MESH' and o.name.split('.')[0]=='spare':
+            for v in o.data.vertices:
+                if v.co.y>.50 and v.co.x>-2.182:v.co.x=-2.182
 def ml_jour():
     """le noir des passages de roue passe devant le retour peint des boucliers (faces confondues) : 1 à 2 mm vers la roue"""
     o=bpy.data.objects['body'];me=o.data;k=[i for i,m in enumerate(me.materials) if m and m.name.split('.')[0]=='trim'];V={}
@@ -40611,10 +40615,10 @@ def SPEC0(id):
          seamsx=DX(L,[1.42,2.39,3.38]),sidex=DR(L,[(1.45,2.25),(2.45,3.17),(3.30,4.30)]),screenx=DR(L,[(1.56,1.95)]),ghx=(L/2-4.30,L/2-1.40),roofx=L/2-3.0,skinned=True,hullfix=hullfix_ml,extras=[ml_x],
          interieur=ml_habitacle,glassx=('glassw','glassr','glassd','glassp','glassq'),
          capot=ML_HOOD+[(2.275,.400),(2.290,.250)],hcb=1.085,gate=(-1.900,*ML_GATE),gaten=-2.,lat=ML_LAT,tab=ML_TAB,
-         tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),spare=('static','volet','trunk'),sparec=('static','volet','trunk'),carrier=('static','volet','trunk'),capot=('static','capot','hood'),porte=('int','porte','door'),
+         tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),carrier=('static','volet','trunk'),capot=('static','capot','hood'),porte=('int','porte','door'),
              **{k:('int','int','') for k in('dash','seat','stw','stcol','drv','helm','visor','arm','leg')}),
          aonu=(('coque','paint'),),hidao=('moteur',),aopart=.45,aok=96,aolis=.10,intv=1,hidfix=ml_caches,checkw_extra=('coque','porte','volet','capot','dash','seat','stcol','stw'),
-         fusmat={('mir','dark'):'trim',('bumpF','dark'):'trim',('static','skidk'):'dark',('static','satin'):'chrome',
+         fusmat={('mir','dark'):'trim',('bumpF','dark'):'trim',('static','skidk'):'dark',('static','satin'):'chrome',('spare','rubber'):'dark',('int','ml_ecran'):'seatm',
              **{(k,a):'dashm' for k in('coque','porte','volet') for a in('seatm','ml_ecran','dark','rubber','skidk','trim')}})
     if id=='ct':   # Izouzou Citerne · porteur 6x4 citerne à eau, conduite à droite : la cabine vient de CtSkin ; les sections ci-dessous ne servent qu'aux métadonnées du jeu (guides/ct.md)
         L=CT_L;c0,c1=.04,2.057

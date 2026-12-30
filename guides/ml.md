@@ -6,12 +6,12 @@ Emblème `ml_star` sur la calandre et la roue de secours, demandé par le propri
 
 ## État
 
-Jouable sur Web et Godot de Low à PC. Capot, portes, ailes, pare-chocs, marchepieds, sorties d'échappement, rétroviseurs, calandre et porte arrière s'arrachent. Habitacle fermé, moteur, intérieur et vue cockpit modelés le 30 décembre 2026, sur la méthode de [La Gouaille](g1.md).
+Jouable sur Web et Godot de Low à PC. Capot, portes, ailes, pare-chocs, marchepieds, sorties d'échappement, rétroviseurs, calandre, porte arrière et roue de secours s'arrachent ; la roue suit la porte arrière et tombe aussi seule. Habitacle fermé, moteur, intérieur et vue cockpit modelés le 30 décembre 2026, sur la méthode de [La Gouaille](g1.md).
 
 | Qualité | Triangles (avant) | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 51 916 (48 611) | 55 (54) | 22 (20) | 499 867 (426 434) | 2 459 268 (2 091 252) | 0 |
-| xHigh | 186 344 (137 930) | 55 (55) | 22 (20) | 1 584 841 (1 127 771) | 7 105 180 (4 846 356) | 0 |
+| Standard | 51 916 (48 611) | 55 (54) | 21 (20) | 498 557 (426 434) | 2 459 900 (2 091 252) | 0 |
+| xHigh | 186 344 (137 930) | 55 (55) | 21 (20) | 1 584 437 (1 127 771) | 7 105 936 (4 846 356) | 0 |
 
 Standard : 1 916 triangles pris sur la tolérance de 2 000, pour garder entiers les rétroviseurs, le tour de calandre, les feux arrière et les marchepieds.
 
@@ -87,6 +87,6 @@ Huit `ml` dans le champ, arène 6, web, 960 × 540, rendu logiciel SwiftShader, 
 - Faces vues de dos, hors vitres, sur 250 000 rayons (Standard / xHigh) : depuis dehors 31 / 33 (432 avant), depuis l'œil 71 / 72.
 - Triangles confondus : 30 / 38 (327 et 1 121 avant), isolés : boucliers, sorties d'échappement, joints de porte, marchepieds, rétroviseurs.
 - Silhouette de la voiture fermée identique à `0fca0d9e` à 8 mm près. En Standard, les autres pièces rapportées (poignées, joncs, échappements, écussons) sont allégées.
-- La roue de secours suit le hayon et se froisse avec lui ; elle ne tombe plus seule. La garder rigide demanderait le code commun (rigidité `aRig` réservée à la peinture).
+- Roue de secours : pièce détachable `spare`, que le jeu rattache au hayon par contact. Le bord arrière gauche de son pneu est reculé de 3 cm (profil inchangé) : à 5 cm de la tôle fixe, le rattachement échouait. Toute retouche de la roue, du hayon ou de la porte arrière se vérifie (la roue suit le hayon ouvert et arraché, et tombe seule sous les chocs arrière). Pour rester à 55 objets, son pneu et sa jante noire partagent une matière, et les écrans vus de l'extérieur celle des sièges (la vue cockpit a son propre fichier).
 - En Low, une porte arrachée n'a pas de garniture (habitacle de genre `int`, comme `g1`).
 - Non vérifié : étanchéité en Low ; puce graphique, Mac et téléphone réels.
