@@ -2,7 +2,7 @@
 
 Tout-terrain de luxe 5 portes de 2018 à 2024 (Mercedes-AMG G 63, W463A) : V8 essence de 3 982 cm³ biturbo (M177), longitudinal à l'avant, boîte automatique 9 rapports, quatre roues motrices permanentes, volant à gauche. Catégorie 4x4.
 
-Aucun logo ni nom de marque sur la carrosserie, le volant, les instruments ni le moteur.
+Emblème `ml_star` sur la calandre et la roue de secours, demandé par le propriétaire (exception à la règle « aucun logo », voir [u5.md](u5.md)) ; aucun logo sur le volant, les instruments ni le moteur, aucun nom de marque.
 
 ## État
 
@@ -10,12 +10,12 @@ Jouable sur Web et Godot de Low à PC. Capot, portes, ailes, pare-chocs, marchep
 
 | Qualité | Triangles (avant) | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 49 913 (48 611) | 55 (54) | 22 (20) | 484 205 (426 434) | 2 375 948 (2 091 252) | 0 |
-| xHigh | 185 670 (137 930) | 55 (55) | 22 (20) | 1 579 839 (1 127 771) | 7 080 724 (4 846 356) | 0 |
+| Standard | 49 913 (48 611) | 55 (54) | 22 (20) | 484 278 (426 434) | 2 375 948 (2 091 252) | 0 |
+| xHigh | 185 670 (137 930) | 55 (55) | 22 (20) | 1 580 906 (1 127 771) | 7 080 724 (4 846 356) | 0 |
 
 xHigh, 35 670 triangles au-delà des 150 000 visés : moteur 17 908, coque et ouvrants 30 806, intérieur et pilote 23 638 (9 812 avant).
 
-Vue cockpit : `hab_ml.glb`, 356 Ko sur le Web ; chargée seulement pour le véhicule du joueur.
+Vue cockpit : `hab_ml.glb`, 355 Ko sur le Web ; chargée seulement pour le véhicule du joueur.
 
 ## Références
 

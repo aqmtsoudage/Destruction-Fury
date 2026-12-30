@@ -8206,3 +8206,14 @@ Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `eb82bf27` · Web et Godo
 - **Triangles.** Standard 49 906 → 49 913 ; xHigh 185 542 → 185 670.
 - **Contrôles passés sur ce modèle.** q=3 tirage 1111, voiture neuve : 0,00 ‰ ; `etancheite_web.js` q=1 tirage 4242 ; `enfoncement` (Web et Godot), `pilote`, `mains`, `miroirs` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `echappement`, `lots` (Web et Godot), `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `WHEELCLASH` 0, `VIDE` 0.
 - **Non vérifié.** Les cinq autres lancements d'étanchéité sont en cours.
+
+## 30 décembre 2026 — Bunker (ml) · Matières de l'habitacle
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `abdc0f62` · Web et Godot, `ml` seul
+
+- **Avant.** Sur le rendu final, le plancher du coffre, les pare-soleil et la planche ressortaient gris clair (plastique `dashm` à rugosité 0,55 : reflet du ciel) ; dos des sièges entièrement rouges en xHigh.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `ml_mats`, rugosité de `dashm` 0,92 pour `ml` ; `ml_sieges`, dos des coussins noirs en xHigh ; `ml_garnitures`, pare-soleil en `dashm`, lentilles du plafonnier en `ml_ecran`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)**, fiche `ml` : `noir` 2,2 → 1,5, `ciel` 3 → 1,3, `rug` des sièges 0,8. **[guides/ml.md](guides/ml.md)** : poids et mention de l'emblème `ml_star`, demandé par le propriétaire.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`, `vehicles_meta.gd` (rugosité).
+- **Triangles, matières, objets** : inchangés (49 913 et 185 670 ; 22 ; 55).
+- **Vérifié** : rendus web du coffre, de la porte et du poste ; chocs arrière Godot Low et xHigh. Bancs relancés après ce commit : résultats dans l'entrée suivante.

@@ -7914,8 +7914,9 @@ def ml_moteur(S,m,X):
 ML_YD=.365;ML_VOL=((.345,.365,1.300),64.,.180);ML_XS=-.130;ML_ZH=1.650      # conducteur : axe, volant (centre, inclinaison, rayon), siège, tête
 ML_SEG={'0':'abcdef','1':'bc','2':'abged','3':'abgcd','4':'fgbc','5':'afgcd','6':'afgedc','7':'abc','8':'abcdefg','9':'abcdfg'}
 def ml_mats():
-    return dict(CU=M('seatm',(.036,.038,.045),0,.48),PL=M('dashm',(.022,.022,.025),0,.55),AL=M('satin',(.58,.59,.61),.85,.34),SUIT=M('suit',(.55,.1,.04),0,.75),HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8),
+    q=dict(CU=M('seatm',(.036,.038,.045),0,.48),PL=M('dashm',(.022,.022,.025),0,.55),AL=M('satin',(.58,.59,.61),.85,.34),SUIT=M('suit',(.55,.1,.04),0,.75),HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8),
         RO=M('ml_rouge',(.33,.022,.016),0,.45),EC=M('ml_ecran',(.012,.016,.028),0,.12))
+    q['PL'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.92;return q      # moquette et cuir mats : à .55, le plancher du coffre renvoyait le ciel en gris clair
 def ml_nombre(Qs,u,v,txt,h=.0072):
     """chiffres à sept segments centrés en (u, v), en quadrilatères ajoutés à Qs"""
     w=h*.52;e=h*.14;pas=w+h*.22;u0=u-(len(txt)*pas-h*.22)/2
@@ -8068,7 +8069,10 @@ def ml_sieges(S,m,X):
     for s in(1,-1):
         for o_,lo,no,lg,la,ep,jo,ta,bo,bj,av in(((-.335,s*yd,.800),(.985,0,.17),(-.17,0,.985),.535,.500,.115,.048,ass,(.08,.14),((0,1.),(1,1.)),True),((-.350,s*yd,.880),a,b,.610,.510,.095,.066,dos,(.06,.13),jd,True),
             ((-1.195,s*.370,.850),(.993,0,.12),(-.12,0,.993),.500,.450,.105,.034,ass,(.08,.14),((0,1.),(1,1.)),False),((-1.205,s*.370,.940),e,f,.560,.465,.085,.044,((0,.94),(.25,1.),(.6,1.),(.85,.94),(1,.84)),(.06,.13),((0,.8),(.4,1.),(.8,.7),(1,.3)),False)):
-            if X:coussin(o_,lo,no,lg,la,ep,jo,3 if av else 2,ta,bo,bj,mat=RO,centre=CU,mi=.56);ml_piqure(o_,lo,no,lg,la,ep,3 if av else 2,RO,ta,4,2)
+            if X:
+                for p in coussin(o_,lo,no,lg,la,ep,jo,3 if av else 2,ta,bo,bj,mat=RO,centre=CU,mi=.56).data.polygons:
+                    if p.normal.dot(Vector(no))<-.5:p.material_index=1      # dos du coussin noir : le rouge reste aux flancs
+                ml_piqure(o_,lo,no,lg,la,ep,3 if av else 2,RO,ta,4,2)
             else:ml_bloc(o_,lo,no,lg,la,ep,ta,RO,CU)
         for o_,lg,la,ep,p in(((-.520,s*yd,1.500),.185,.285,.085,g),((-1.408,s*.370,1.490),.150,.250,.070,g)):
             coussin(o_,p,h,lg,la,ep,0,0,tet,(.30,.34),mat=CU) if X else ml_bloc(o_,p,h,lg,la,ep,tet,CU,CU)
@@ -8160,8 +8164,8 @@ def ml_garnitures(S,m,X):
     zr=to(.440,0,.075);box('dash',.022,.235,.066,(.475,0,zr-.050),PL,.010 if X else 0,seg=1);box('dash',.004,.210,.050,(.4625,0,zr-.050),EC,0);rod('dash',(.484,0,zr-.030),(.510,0,zr+.010),.008,PL,8 if X else 5)
     box('seat',.170,.190,.024,(.220,0,to(.220,0,.064)),PL,.008 if X else 0,(0,.04,0),seg=1)
     for s in(1,-1):
-        box('seat',.040,.060,.006,(.215,s*.042,to(.215,0,.080)),AL,0)
-        box('seat',.150,.300,.016,(.360,s*.390,to(.360,.390,.060)),CU,.006 if X else 0,(0,.03,0),seg=1)
+        box('seat',.040,.060,.006,(.215,s*.042,to(.215,0,.080)),EC,0)
+        box('seat',.150,.300,.016,(.360,s*.390,to(.360,.390,.060)),PL,.006 if X else 0,(0,.03,0),seg=1)
     g1_tige('seat',PL,[(.190,-.640,to(.19,.64,.060)),(.120,-.632,to(.12,.632,.090)),(-.030,-.632,to(-.03,.632,.090)),(-.100,-.640,to(-.10,.64,.060))],.011,8 if X else 5)
     g1_tige('seat',PL,[(.520,-.720,1.500),(.490,-.690,1.560),(.450,-.690,1.640),(.452,-.705,1.690)],.012,8 if X else 5)
 def ml_pilote(S,m,X):
