@@ -9224,3 +9224,12 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `81bb096` · Web seuleme
 - **[docs/index.html](docs/index.html), `CORNF`, `trV`.** La direction de vue vient de `mvPosition`, déjà calculée, au lieu d'un nouveau produit `modelMatrix * instanceMatrix` par sommet. Même formule.
 - **Vérifié.** Syntaxe JavaScript.
 - **Pas vérifié.** Image identique après ce changement ; nouveau coût (mesure en temps processeur du rendu en cours).
+
+## 30 décembre 2026 — Champ de maïs · Coût de l'essai et contrôles (suite)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `0005a5f` · Web, aucun changement de code
+
+- **Image.** Contre-jour allégé identique à `81bb096` (écart maximal 5 et 9 niveaux sur 255). Rafales : les feuilles bougent dans les deux versions (17,8 % des pixels changent entre deux instants avant, 21,4 % après).
+- **Coût** (SwiftShader, High, 1280 × 720 ; ancien reconstitué, à 14 niveaux sur 255 près de l'image d'origine, et nouveau dans la même page, image par image ; temps processeur / horloge) : contre-jour +8,7 / +6,7 %, transition +5,7 / +1,6 %, voiture dans les rangs +4,5 / +4,3 %, soleil dans le dos +2,4 / +3,1 % ; témoin identique −1,1 à +2,9 %. Une passe plus courte sans témoin : contre-jour +5,9 / +11,3 %, rangs +14 / +14 %, transition +0,8 / −1 %. **Au-dessus de la limite de 3 %, à alléger.**
+- **Essayé, non retenu.** Filtrage anisotrope 1 : aucun gain. Plants découpés dessinés avant tout le reste (`renderOrder` −1) : −22 à −60 % sur ce rendu, image identique, mais contraire à l'ordre qu'Apple recommande (opaque, puis découpe, puis translucide : [WWDC20, session 10602](https://developer.apple.com/videos/play/wwdc2020/10602/)). Découpe seulement à moins de 22 m : contre-jour +1,6 / +7,3 %, rangs +8,1 / +4,6 %, transition +4,3 / +4,8 %, gain trop proche du bruit.
+- **Pas vérifié.** iPhone, Mac M1, carte graphique.
