@@ -76,6 +76,100 @@ vec3 vn2d(vec2 p) {
 }
 #include "res://shaders/inc/sable.gdshaderinc"
 float rut(vec2 q) { return texture(rut_tex, (q + g_origin) / g_size).r * 0.255; }
+// Neige projetée sur les côtés. Estimation du volume déplacé dans un voisinage
+// de 64 cm. Le bourrelet s'efface en même temps que le sillon dont il provient.
+vec4 snow_banks(vec2 p) {
+	vec2 e = vec2(0.32, 0.0);
+	return vec4(rut(p + e), rut(p - e), rut(p + e.yx), rut(p - e.yx));
+}
+// Recherche du premier relief au-dessus du sol. Sous le plan, la parallaxe
+// habituelle continue de lire le profil en U, largeur de pneu comprise.
+vec2 snow_edge(vec2 p, vec2 ray, float detail, out float rim) {
+	rim = 0.0;
+	vec4 banks = snow_banks(p);
+	if (dot(banks, vec4(1.0)) < 0.001) return p;
+	float lump = vn2(p * 4.6 + 37.0);
+	float crumb = vn2(p * 13.0 + 51.0);
+	float clump = max(0.0, 0.14 + 0.74 * lump + 0.37 * (crumb - 0.5)) * detail;
+	vec2 inward = vec2(banks.x - banks.y, banks.z - banks.w);
+	float amount = length(inward);
+	float taper = smoothstep(0.0, 0.095 + 0.035 * (1.0 - lump), amount);
+	inward /= max(0.009, amount);
+	vec2 base = p + inward * ((lump - 0.5) * 0.11 + (crumb - 0.5) * 0.055) * detail * taper;
+	// Un seul voisin par couche dans la direction du sillon.
+	vec2 toward = inward * (0.22 + 0.17 * lump);
+	float top = 0.125;
+	float gap = top;
+	for (int i = 1; i <= 5; i++) {
+		float h = 0.025 * float(5 - i);
+		vec2 q = base - ray * h;
+		float d = rut(q);
+		float supply = max(0.0, rut(q + toward) - d);
+		float delta = h - min(0.12, supply * clump * taper) * (1.0 - smoothstep(0.0, 0.058, d));
+		if (delta <= 0.0) {
+			rim = mix(top, h, gap / max(gap - delta, 0.00001));
+			break;
+		}
+		top = h;
+		gap = delta;
+	}
+	return base - ray * rim;
+}
+// Pente du bourrelet en coordonnées du sol, bornée à la silhouette.
+vec2 snow_slope(vec2 dx, vec2 dy, float h) {
+	float det = dx.x * dy.y - dx.y * dy.x;
+	vec2 g = (vec2(dy.y, -dy.x) * dFdx(h) + vec2(-dx.y, dx.x) * dFdy(h)) * sign(det);
+	return g / max(max(abs(det), 0.0000001), length(g) * 0.85);
+}
+// Diffusion approchée. Les parois cachent le bas du ciel. La lumière
+// traversant une lèvre de poudre ressort plus froide du côté opposé.
+vec3 snow_light(vec3 up, vec3 eye, vec3 moon, float dusk, float depth, float rim, float wall, float shade) {
+	vec3 key = mix(moon, normalize(vec3(-0.8, 0.22, -0.6)), dusk);
+	float hollow = smoothstep(0.0, 0.14, depth);
+	float visibility = clamp(1.0 - 0.46 * hollow - 0.19 * wall - 0.36 * shade, 0.09, 1.0);
+	vec3 sky = vec3(visibility) / (vec3(1.0) - vec3(0.49, 0.67, 0.86) * (1.0 - visibility));
+	float light = dot(up, key);
+	float wrap = smoothstep(-0.45, 0.68, light);
+	float forward = pow(max(0.0, dot(-eye, key)), 4.0);
+	float thin = smoothstep(0.0, 0.064, rim);
+	vec3 cold = vec3(0.62, 0.76, 1.04);
+	vec3 warm = mix(vec3(1.1, 1.16, 1.28), vec3(1.66, 1.32, 1.01), dusk);
+	vec3 direct = mix(cold, warm, wrap * visibility);
+	return sky * (direct * (0.94 + 0.28 * forward) + thin * (0.11 + 0.52 * wrap + 0.36 * forward) * warm);
+}
+// Microfacettes immobiles. Le reflet change avec le demi-vecteur lumière/œil.
+// La taille projetée limite les scintillements au loin.
+float snow_flash(vec2 p, vec3 eye, vec3 key, float px) {
+	vec2 g = p * 17.0;
+	vec2 cell = floor(g);
+	float h = crystal_hash(cell);
+	if (h < 0.25) return 0.0;
+	vec2 rnd = vec2(crystal_hash(cell + 3.1), crystal_hash(cell + 8.7)) - 0.5;
+	vec2 f = fract(g) - 0.5 - rnd * 0.5;
+	float width = clamp(px * 15.0, 0.085, 0.25);
+	float dot_k = max(0.0, 1.0 - dot(f, f) / (width * width));
+	vec3 facet = normalize(vec3(rnd.x, 0.54, rnd.y));
+	float angle = max(0.0, dot(facet, normalize(eye + key)));
+	return dot_k * smoothstep(0.921, 0.997, angle) * (1.0 - smoothstep(0.017, 0.045, px));
+}
+// Neige vierge ondulée à deux échelles. Les mottes sont plus franches
+// au contact des roues et disparaissent sous le pixel.
+vec3 snow_powder(vec2 p, float px, float wall, float rim, float depth) {
+	float k = 1.0 - smoothstep(0.0, 0.075, depth);
+	vec3 m = vn2d(p * vec2(0.71, 1.13) + 60.0);
+	vec3 b = vn2d(p * vec2(2.4, 3.8) + m.x * 0.55);
+	vec2 slope = m.yz * vec2(0.094, 0.15) + b.yz * vec2(0.048, 0.076);
+	float fine = 1.0 - smoothstep(0.017, 0.05, px);
+	if (fine > 0.0) {
+		float rough = clamp(0.64 * wall + 10.0 * rim, 0.0, 1.0);
+		slope += vn2d(p * 14.0 + 2.0).yz * (0.051 + rough * 0.48) * fine;
+	}
+	float dust = 0.0;
+	if (px < 0.023) {
+		dust = (crystal_hash(floor(p * 68.0)) - 0.5) * (1.0 - smoothstep(0.008, 0.023, px));
+	}
+	return vec3(slope * k * (1.0 - smoothstep(0.08, 0.28, px)), dust);
+}
 vec3 lin_srgb(vec3 c) {
 	c = max(c, vec3(0.0));
 	return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));
@@ -93,11 +187,19 @@ void fragment() {
 	vec2 ddx = dFdx(p0), ddy = dFdy(p0);
 	vec3 cv = wp - CAMERA_POSITION_WORLD;
 	float dcam = length(cv);
-	float rd = 0.0;
+	float rd = 0.0, rim = 0.0;
+	float px = max(length(ddx), length(ddy));
+	bool powder = q_lv >= 2 && !sab_leger;
+	float detail = powder ? 1.0 - smoothstep(10.0, 19.0, dcam) : 0.0;
 	vec2 rg = vec2(0.0);
 	if (texture(rut_lo, (p0 + g_origin) / g_size).r > 0.0) {
+		if (detail > 0.0 && rut_steps > 0) {
+			vec2 ray = cv.xz / max(-cv.y, 0.34 * dcam) * smoothstep(0.80, 0.96, wn.y);
+			p = snow_edge(p, ray, detail, rim);
+		}
+		vec2 start = p;
 		rd = rut(p);
-		if (rut_steps > 0 && rd > 0.002 && dcam < 26.0) {
+		if (rim <= 0.0 && rut_steps > 0 && rd > 0.002 && dcam < 26.0) {
 			vec3 v = cv / dcam;
 			vec2 off = v.xz / max(-v.y, 0.07) * (1.0 - smoothstep(18.0, 26.0, dcam)) * smoothstep(0.8, 0.96, wn.y);
 			float dl = DMAX / float(rut_steps);
@@ -105,18 +207,19 @@ void fragment() {
 			for (int i = 0; i < 20; i++) {
 				if (i >= rut_steps) break;
 				l += dl;
-				dd = rut(p0 + off * l);
+				dd = rut(start + off * l);
 				if (l >= dd) break;
 				pl = l;
 				pd = dd;
 			}
 			float a = pd - pl, b = l - dd;
-			p = p0 + off * mix(pl, l, clamp(a / max(a + b, 0.00001), 0.0, 1.0));
+			p = start + off * mix(pl, l, clamp(a / max(a + b, 0.00001), 0.0, 1.0));
 			rd = rut(p);
 		}
 		float e = 1.5 / RPX;
 		rg = vec2(rut(p + vec2(e, 0.0)) - rut(p - vec2(e, 0.0)), rut(p + vec2(0.0, e)) - rut(p - vec2(0.0, e))) / (2.0 * e);
 	}
+	vec2 rim_slope = snow_slope(ddx, ddy, rim);
 	vec2 uvg = (p + g_origin) / g_size;
 	vec2 gdx = ddx / g_size, gdy = ddy / g_size;
 	vec3 c = srgb_lin(textureGrad(ground_col, uvg, gdx * exp2(gb), gdy * exp2(gb)).rgb);
@@ -169,7 +272,7 @@ void fragment() {
 	float crk = 0.0;
 	vec2 cg = vec2(0.0);
 	if (q_lv >= 2) {
-		float ck = (1.0 - ice) * (1.0 - rock) * (1.0 - 0.7 * fr_k) * (1.0 - smoothstep(0.0, 0.015, rd));
+		float ck = (1.0 - detail) * (1.0 - ice) * (1.0 - rock) * (1.0 - 0.7 * fr_k) * (1.0 - smoothstep(0.0, 0.015, rd));
 		if (ck > 0.01) {
 			// Par plaques, et les crêtes serpentent.
 			ck *= 0.35 + 0.65 * smoothstep(0.3, 0.7, vn2(p * 0.045 + 21.0));
@@ -198,6 +301,19 @@ void fragment() {
 	c = mix(c, vec3(0.77, 0.81, 0.89), fr_k * 0.62);
 	// Légère teinte froide de la neige, sans modifier la glace ni la roche.
 	c *= mix(vec3(1.0), vec3(0.97, 1.0, 1.06), (1.0 - ice) * (1.0 - rock) * 0.55);
+	// Les pentes larges portent la lumière, indépendamment du détail du scan.
+	float snow_mask = (1.0 - ice) * (1.0 - rock);
+	float wall = smoothstep(0.04, 0.4, length(rg));
+	if (powder && snow_mask > 0.01) {
+		vec3 slopes = snow_powder(pg, px, wall, rim, rd);
+		cg = cg * 0.32 + (slopes.xy + rim_slope) * snow_mask;
+		float dusk = smoothstep(0.12, 0.26, sky_lo.x);
+		vec2 tilt = rg * 1.6 - cg;
+		vec3 up = normalize(wn + vec3(tilt.x, 0.0, tilt.y));
+		vec3 flux = snow_light(up, -normalize(cv), normalize(moon_dir), dusk, rd, rim, wall, rt.b);
+		c = mix(c, vec3(0.94, 0.96, 1.0), 0.42 * dusk * snow_mask * (1.0 - rt.b));
+		c *= mix(vec3(1.0), flux * (1.0 + 0.21 * slopes.z), snow_mask);
+	}
 	// La teinte tassée et les bords s'effacent avec le creux que recouvre la neige fraîche.
 	float track_snow = (1.0 - ice) * (1.0 - rock);
 	float tk = smoothstep(0.002, 0.13, rd);
@@ -257,7 +373,13 @@ void fragment() {
 	// Neige : lueur rasante de la Lune sur la croûte, éclats cristallins près de la caméra.
 	float sn = (1.0 - ice) * (1.0 - rock);
 	em += moon_col * pow(max(dot(rw, md), 0.0), 14.0) * 0.08 * sn * (0.5 + grain);
-	float footprint = max(length(ddx), length(ddy)) * 58.0;
+	float footprint = px * 58.0;
+	if (powder && sn > 0.05 && px < 0.045) {
+		float dusk = smoothstep(0.12, 0.26, sky_lo.x);
+		vec3 key = mix(md, normalize(vec3(-0.8, 0.22, -0.6)), dusk);
+		float flash = snow_flash(pg, vw, key, px);
+		em += mix(moon_col, vec3(1.0, 0.92, 0.79), dusk) * flash * 2.4 * sn * (1.0 - 0.85 * smoothstep(0.0, 0.09, rd)) * (1.0 - rt.b);
+	}
 	if (q_lv >= 1 && sn > 0.05 && dist < 34.0 && footprint < 1.5) {
 		vec2 cell = floor(pg * 58.0);
 		float h = crystal_hash(cell);
