@@ -8217,3 +8217,21 @@ Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `abdc0f62` · Web et Godo
 - **Sorties** : paquets web et .glb de `ml`, `hab_ml`, `vehicles_meta.gd` (rugosité).
 - **Triangles, matières, objets** : inchangés (49 913 et 185 670 ; 22 ; 55).
 - **Vérifié** : rendus web du coffre, de la porte et du poste ; chocs arrière Godot Low et xHigh. Bancs relancés après ce commit : résultats dans l'entrée suivante.
+
+## 30 décembre 2026 — Bunker (ml) · Corrections de la relecture
+
+Claude Code · `claude/hopeful-maxwell-b4mn5v` · base `e689f57a` · Web et Godot, `ml` seul · suite de l'entrée précédente
+
+- **Avant.** Relecteur qui n'avait pas fait le travail : peinture de caisse visible dans l'habitacle (plancher, plancher incliné, relevé de banquette, coffre, passages de roue) ; chiffres du compteur superposés de 120 à 220 ; poignée passager rouge ; dessus de planche gris ; assises arrière rouges vues du coffre ; devant du moteur sans cache central et tablier bleu ; en Standard, carrosserie rapportée allégée.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `ML` seul :
+  - `ml_coque` : moquette `dashm` à 6 mm devant la tôle du plancher, du plancher incliné, du relevé, du coffre et des passages de roue (la peinture reste dessous pour l'étanchéité).
+  - `ml_garnitures` : anciens tapis retirés ; flancs du coffre et pieds de hayon descendus jusqu'au plancher ou au dessus de l'arche.
+  - `ml_planche` : dessus de planche en `dashm`, poignée passager sombre, compteur gradué tous les 40 km/h (échelle 0 à 330 inchangée).
+  - `ml_sieges` : bout des coussins noir comme leur dos (xHigh).
+  - `ml_moteur` : avant du cache central, habillage noir du tablier côté moteur.
+  - `ml_allege` : rétroviseurs, tour de calandre, feux arrière et marchepieds ne sont plus allégés ; `ML_TOL` moteur 5,5 mm, sièges 3,5 mm.
+- **Triangles.** Standard 49 913 → 51 916 : **tolérance de 2 000 utilisée** (52 000 au plus) pour ne pas dégrader des pièces extérieures visibles. xHigh 185 670 → 186 344. 55 objets, 22 matières.
+- **Sorties** : paquets web et .glb de `ml`, `hab_ml`.
+- **Contrôlé avant ce commit.** `WHEELCLASH` 0 ; silhouettes de la voiture fermée (côté, face, dessus) identiques à `0fca0d9e` à 8 mm près, 17 pixels de 4 mm en écart à 4 mm en Standard, aucun en xHigh ; faces vues de dos, 250 000 rayons : dehors 31 / 33, depuis l'œil 71 / 72 (Standard / xHigh) ; triangles confondus 30 / 38 ; vues web du coffre, de la porte, du poste et du moteur.
+- **Non corrigé.** La roue de secours, portée par le hayon (clé `tient`, méthode de `ji`), se froisse avec lui et ne tombe plus seule : une pièce libre resterait en l'air hayon parti. La rendre rigide demanderait le code commun (rigidité `aRig` réservée à la peinture). En Low, une porte arrachée n'a pas de garniture (habitacle de genre `int`, comme `g1`).
+- **Passation — Prochaine action.** Relancer tous les bancs sur ce modèle et noter leurs résultats.
