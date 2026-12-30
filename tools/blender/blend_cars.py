@@ -16515,7 +16515,7 @@ def gt_caisse(S,m,X):
     # tablier : tôle côté compartiment, isolant côté pieds
     ys=[0.,.17,.34,.48,.60,.68];zz=[zf-.004,.42,.62,.80,.90]
     zh=lambda y:min(.945,T(xt,y,.012))
-    R=[[(xt,y,min(z,zh(y))) for y in ys]+[(xt,fl(xt,min(z,.86),.006),min(z,.86))] for z in zz]+[[(xt,y,zh(y)) for y in ys]+[(xt,.74,.905)]];L(R,PA,(3.,0,.6));L([[(x-.006,y,z) for x,y,z in r] for r in R],NO,(-.6,0,.6))
+    R=[[(xt,y,min(z,zh(y))) for y in ys]+[(xt,fl(xt,min(z,.86),.006),min(z,.86))] for z in zz]+[[(xt,y,zh(y)) for y in ys]+[(xt,.74,.905)]];L(R,NO,(3.,0,.6));L([[(x-.006,y,z) for x,y,z in r] for r in R],NO,(-.6,0,.6))
     # auvent : du haut du tablier au bord bas du pare-brise, vu de dessous et de l'habitacle
     yb=[0.,.17,.34,.48,.60,.69];a=[[(xt,y,zh(y)) for y in yb],[(xw(y)-.045,y,T(xw(y)-.045,y,.016)) for y in yb],[(xw(y)+.006,y,T(xw(y)+.006,y,.002)) for y in yb]];L(a,NO,(-2.,0,2.));L([[(x,y,z-.004) for x,y,z in r] for r in a],NO,(.4,0,.0))
     # pied de montant : de l'auvent au joint de porte, côté habitacle
@@ -17120,7 +17120,7 @@ def gt_pilote(S,m):
     for s in(1,-1):rod('arm',(xh+.035,yd+s*.17,zh-.275),(xw-.02,yd+s*.170,zw),.042,SUIT,8);box('leg',.42,.12,.12,(xh+.31,yd+s*.095,.490),SUIT,.03,seg=1);box('leg',.12,.11,.20,(.495,yd+s*.095,.390),SUIT,.03,seg=1)
 def gt_mats():
     """matières de l'habitacle : cuir et plastiques noirs, cuir des assises et du volant, carbone, aluminium, rouge, écrans, repères blancs, moquette, ciel"""
-    NO=M('gt_noir',(.0170,.0170,.0180),0,.66);CB=M('gt_carb',(.020,.021,.024),.2,.52,coat=.25);AL=M('framegt',(.55,.56,.60),.9,.25)
+    NO=M('gt_noir',(.0170,.0170,.0180),.35,.85);CB=M('gt_carb',(.020,.021,.024),.2,.52,coat=.25);AL=M('framegt',(.55,.56,.60),.9,.25)
     return dict(NO=NO,SI=NO,CB=CB,AL=AL,RD=M('tlring',(.36,.004,.012),0,.22,coat=.6,emit=(1.,.01,.02),es=.06),EC=M('gt_ecran',(.006,.009,.016),0,.08,emit=(.08,.20,.45),es=.30),MQ=M('plate',(.82,.82,.78),0,.5),CO=CB,CI=NO)
 def gt_habitacle(S,m):
     """baies percées, coque étanche, moteur et habitacle du Dragon, sur la caisse finie"""

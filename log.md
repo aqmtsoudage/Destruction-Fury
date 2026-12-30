@@ -8199,3 +8199,11 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Avant** (bancs de l'entrée précédente). `enfoncement.tscn` en échec : la tôle arrivait à 0,4 cm du bloc après un choc avant, car la boîte rigide est calculée par aire (6e au 94e centile) et le grand dessus plat du nouveau cache la faisait monter jusqu'au bout du capot. `mains_web.js` : 2 écarts (21 et 25 contacts au passage de vitesse), le pommeau élargi sortait du cône que la vue cockpit déplace avec la main.
 - **Fichiers.** `tools/blender/blend_cars.py`, `gt_moteur` : cache 2 cm plus bas ; `gt_console` : pommeau de 29 mm de rayon, dans l'axe du levier. Paquets et .glb de `gt` et `hab_gt`. Web et Godot.
 - **Tests.** `enfoncement.tscn` OK (écart 8 cm), `mains_web.js q=1` OK, `WHEELCLASH` 0 ; Standard 51 918 triangles, xHigh 154 357, 55 objets, 24 matières. Série complète relancée après ce commit.
+
+## 30 décembre 2026 — Dragon (gt) · Sellerie mate et tablier noir
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Avant** (vues finales). Porte ôtée, console et plancher paraissaient crème ; tablier côté moteur couleur caisse, noir sur la photo du compartiment.
+- **Cause du crème.** Une capture à matières teintées montre la sellerie noire elle-même : dans le jeu web, l'habitacle ne reçoit pas les ombres (seule la peinture des pièces fixes les reçoit), le soleil l'éclaire à travers le toit. Code commun, non modifié.
+- **Fichiers.** `tools/blender/blend_cars.py` : `gt_mats` (`gt_noir` métal 0,35, rugosité 0,85), `gt_caisse` (face moteur du tablier en `gt_noir`). Paquets et .glb de `gt` et `hab_gt`.
+- **Tests.** `WHEELCLASH` 0 ; Standard 51 982 triangles, xHigh 154 468. Bancs de géométrie à rejouer après ce commit.
