@@ -8320,6 +8320,28 @@ Claude Code · `claude/admiring-gauss-7bctoe` · départ `b038527e` · `main` `f
 - **Conflits.** `log.md` et `vehicule-de-reference.md` (lignes `u1` et `u2`) : les deux côtés gardés. Entrée `u1` des métadonnées celle de la branche, les autres celles de `main`.
 - **Vérifié après fusion.** `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK. Aucun autre banc rejoué.
 
+## 29 décembre 2026 — xHigh sur téléphone : tenir 30 images/s, premier lot (web)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `b4f0868c` · suite de « Essai de performance sur téléphone » · Web, téléphone seulement (ordinateur inchangé ; Godot suivra une fois le résultat confirmé)
+
+- **Relevé du propriétaire, iPhone 16, xHigh, 8 voitures, 393 × 852 points.** Stade : 44 images/s neuves, 35 au début de la mêlée, 10 ensuite ; sans les 7 autres voitures 22 ; image deux fois moins fine 12 ; décor, sol ou herbe retirés 11 ; ombres ou public retirés 10. Parking : 42, 37, 10 ; 25 ; 12. Une image de mêlée : 81 ms, dont 15 de calcul, 1 319 k triangles pour 335 k points.
+- **Lecture.** Les voitures reçoivent plus de triangles que l'image n'a de points : c'est ce que montrent les deux premières lignes. La chute de 35 à 10 en quelques secondes, à scène égale et sans envoi de données croissant vers la puce graphique, fait penser que le téléphone ralentit sa puce sous effort soutenu : **hypothèse, non prouvée**. Le nouvel essai la tranche (repos puis reprise de la référence).
+- **`docs/index.html`.**
+  - `CARM`, `setOpp`, menu et multijoueur : 6 voitures au plus en xHigh sur téléphone. Le nombre d'adversaires enregistré pour les autres qualités n'est pas touché.
+  - `fpL`, `loop` : « Max » vaut 30 images/s dans ce cas, affiché « Auto (30) ».
+  - `lotQem` (nouveau), `LOTC`, `LOTL`, `LOTPX`, `Lot.lvl`, `Lot.make`, `wheelLod` : version de loin des voitures par fusion d'arêtes à écart borné, quatre niveaux au lieu de deux, abîmées et épaves comprises. Les grosses pièces dessinées seules (cabines de camion, pilote) en ont une aussi. Calculée au chargement du match, reprise par tranches de 3 ms après un choc.
+  - `pose` (fiche, `u8`) : écart plafonné à l'épaisseur de l'habillage bleu posé sur la caisse, que la tôle blanche perçait au loin.
+  - `adapt`, `qCounts`, `newMatch` (`phK`) : si 30 ne tient pas à la résolution la plus basse, voitures plus légères puis moitié moins d'herbe ; remis à zéro au match suivant.
+- **`docs/essai.js`.** Étape « Tenue » (45 s, réglages du joueur), coûts encadrés de deux références, voitures en gris uni et au plus léger, repos puis reprise. « Sans public », « Sans ombre des voitures », « Deux voitures de moins » et « Chocs en continu » retirés.
+- **`tools/regression/essai_web.js`.** Adapté à ces étapes.
+- **Mesuré ici (triangles, ombres comprises ; rendu logiciel, donc aucune durée).** Mêlée abîmée au Stade 1 319 k → 884 k, au Parking 1 098 k → 650 k. À nombre de voitures égal, six voitures abîmées dans la vue principale : 365 k → 178 k.
+- **Essai annulé.** `lotLod` (cases de 3, 7 et 15 cm) avec des seuils plus larges : même gain, mais bandes, numéros, logos et panneaux déchirés à moins de 12 m, visibles à la résolution 2. D'où `lotQem`.
+- **Vérifié.** Les 58 véhicules, neufs et abîmés, à 5, 10 et 22 m : version complète et version allégée comparées en image, aucune erreur ; un seul défaut, `u8`, corrigé. Au loin, de très petits lettrages (plaque de `o4`, `o6`) disparaissent. `essai_web.js` Stade q3 et Parking q3 : OK. `lots_web.js` `g1,mx,cz` q3 téléphone et `g1,tg` q3 ordinateur : 0 écart. `fx_flow_web.js q=1`, `epaves_web.js q=1` : OK. Reprise d'une voiture après un choc : tranches de 3 à 4 ms, une à 8 ms (`rm`). Match simulé à 45 ms par image : `phK` monte à 2 et revient à 0 au match suivant.
+- **Rejoué après fusion de `main` (`0fca0d9e`, Hilouxe).** `essai_web.js` Stade q3 et Parking q1, `lots_web.js` `u8` q3 téléphone, match simulé : OK. Écart antérieur, non corrigé : `lots_web.js` `pk` neuf, 15 points changés (3 admis), identique sur `main`.
+- **Rejoué après la seconde fusion de `main` (`fb0fea5c`, Le Bricoleur et Rocheuse), 30 décembre 2026.** `essai_web.js` Stade et Parking q3, version allégée de `u2`, `jp`, `pk` en image, `lots_web.js` `u2,jp` q3 téléphone : OK. Puis Le Facteur (`3de3a2c2`) : mêmes contrôles sur `u1`, essai au Stade q3, OK. PR 308.
+- **Non vérifié.** Aucune durée sur un vrai téléphone ; le mode multijoueur à 6 voitures n'a pas été joué.
+- **Suite.** Relancer l'essai sur l'iPhone 16, Stade et Parking : la ligne « Tenue » doit rester à 30. Ensuite : fumée et feu, ombres du décor fixes, herbe et décor visibles seulement, textures compressées, puis Godot.
+
 ## 30 décembre 2026 — Ressorts : la mesure de voûte compte la coque
 
 Claude Code · `claude/admiring-gauss-7bctoe` · départ `3de3a2c2` · Web et Godot · suite de la PR 307 (`u1`)
