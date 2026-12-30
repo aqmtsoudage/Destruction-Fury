@@ -15749,6 +15749,14 @@ def rr_habitacle(S,m):
     rr_coque(S,m,X);rr_doublure(S,m,X);rr_capot_dessous(S,m,X);rr_moteur(S,m,X);rr_baie(S,m,X);rr_porte_tags(S)
     pg=next((i for i,x in enumerate(S['body'].data.materials) if x.name.endswith('.portg')),None)      # envers des tours de vitre : une feuille à 1,5 mm sous le cadre noir, sans quoi un jour reste au ras du verre
     if pg is not None:rr_copie(S,'porte',rr_mats()['NO'],lambda c,n,mi:mi==pg and c.z>1.185,.0016,.0016,(2.,16.))
+    if pg is not None and XQX:      # xHigh : envers facette par facette, tourné vers l'habitacle (la copie ci-dessus laisse un jour où le cadre a deux sens)
+        me=S['body'].data;V=[];F=[]
+        for f in me.polygons:
+            if f.material_index!=pg or f.center.z<=1.185:continue
+            q=[me.vertices[i].co.copy() for i in f.vertices];d=Vector((0.,-f.center.y,1.2-f.center.z)).normalized()
+            if f.normal.dot(d)<0:q.reverse()
+            F.append(tuple(range(len(V),len(V)+len(q))));V+=[v+d*.0016 for v in q]
+        mesh_from('porte',np.array(V),F,[rr_mats()['NO']],[0]*len(F),False);print('envers des cadres',sum(len(f)-2 for f in F))
     X=XQX and XQS>0
     for f in(rr_planche,rr_volant,rr_console,rr_sieges,rr_portes,rr_divers):f(S,m,X)
     rr_pilote(S,m)

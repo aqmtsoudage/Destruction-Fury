@@ -8206,3 +8206,9 @@ Tests sur le paquet de bfa6c8e3 : `etancheite_web.js` 160 000 rayons, q1 et q3, 
 Mesures (xHigh, huit `rr`, arène City, 1280×720, SwiftShader sur 4 cœurs sans GPU, deux passes alternées) : temps d'image moyen 4 017 ms avant, 4 007 ms après ; triangles dessinés 1,01 → 1,38 million. Chargement du paquet : 12,5 → 19,5 ms (xHigh), 10 → 10 ms (Standard).
 Triangles Standard : 39 636 → 51 906, soit 1 906 dans la tolérance de 2 000 (coque, moteur et habitacle visibles par les vitres et ouvrants arrachés). xHigh : 84 354 → 132 539 environ.
 Non fait : étanchéité à rejouer après le ciel ; fiches du menu ; images finales.
+
+## 29 décembre 2026 — Duchesse (rr) · Envers des cadres de vitre en xHigh
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de b11568af. Portée : web et Godot, `rr` seul, xHigh.
+- `rr_habitacle` : en xHigh, une feuille d'envers facette par facette des cadres de vitre, tournée vers l'habitacle (1 480 triangles). La passe complète de b11568af avait un écart (hayon, q3, graine 7777 : 0,06 ‰ pour 0,05) : un jour sous le pavillon, à la vitre arrière.
+Tests : séquence neuf, capot, hayon rejouée en q3 graine 7777 : 0,05 ‰, OK. xHigh 134 085 triangles, WHEELCLASH 0. Standard inchangé.
+Non fait : passe complète à rejouer.
