@@ -8228,3 +8228,11 @@ Claude Code · `claude/youthful-thompson-u0s9e9` · base [7fdb011](https://githu
 - **Sorties** : paquets web et .glb de `cy`, ligne `cy` de `vehicles_meta.gd`. Standard 45 445 triangles, xHigh 105 241.
 - **Contrôlé.** Vues web xHigh, porte avant et porte arrière ôtées. 0 `WHEELCLASH`.
 - **Pas encore fait.** Étanchéité et autres bancs sur cette version (lancés ensuite).
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : joue sous la banquette
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `7016267e`. Web et Godot, `cy` seul. Suite de « portes ôtées, ouvertures dégagées ».
+- **Avant.** `etancheite_web.js` sur la version précédente : 9 cas en écart (`graine=4242`, q1 et q3, voiture neuve comprise, 0,6 à 0,95 ‰). Cause : le flanc du passage arrière reculé laissait ouverte la tranche de la banquette surélevée ; on voyait le sol par-dessous.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY`, `cy_coque` : joue à double face à 0,755 m de l'axe, de z 0,39 à 0,622, entre x −0,76 et −1,02.
+- **Sorties** : paquets web et .glb de `cy`. Standard 45 461 triangles, 54 objets ; xHigh 105 193, 55 objets ; 24 matières. 0 `WHEELCLASH`.
+- **Pas encore fait.** Étanchéité de cette version en cours de mesure ; non validée à ce commit.

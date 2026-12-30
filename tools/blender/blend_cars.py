@@ -12705,6 +12705,8 @@ def cy_coque(S,m,X):
     haut=lambda x:max(.93,hr(x)+.02) if x<-1.25 else max(zf(x),hr(x)+.004)
     xs=[-.87,-.92,-.98,-1.02,-1.08,-1.15,-1.23,-1.314,-1.40,-1.4475,-1.55,-1.65,-1.75,-1.82,-1.88]
     g1_lame(N,[[(x,fl(x,max(z,.40),.014),z) for z in np.linspace(hr(x),haut(x),5)] for x in xs],TR,(-1.3,0.,.8),lisse=False)
+    for dy,sens in((.758,3.),(.754,-3.)):      # tranche de la banquette, du seuil à l'assise : sans elle on voit le sol par-dessous
+        g1_lame(N,[[(x,dy,.39),(x,dy,.622)] for x in(-.76,-.83,-.92,-1.02)],TR,(0.,sens,.3),lisse=False)
     for dx,sens in((0.,3.),(-.004,-3.)):      # flanc avant du passage, vu de l'ouverture et vu de la roue
         g1_lame(N,[[(xf(z)+dx,.76,z),(xf(z)+dx,fl(xf(z),max(z,.40),.014),z)] for z in(.362,.40,.54,.70,.868,.93)],TR,(sens,0.,.7),lisse=False)
     # dessous du plancher de coffre et fond derrière le bouclier : vus d'en bas par le diffuseur
