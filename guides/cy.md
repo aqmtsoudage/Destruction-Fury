@@ -10,8 +10,8 @@ Jouable sur Web et Godot de Low à PC. Capot, hayon, portes, ailes et pare-chocs
 
 | Qualité | Triangles (avant) | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 46 037 (40 152) | 54 (64) | 24 (26) | 437 420 (345 591) | 2 154 648 (1 693 360) | 0 |
-| xHigh | 108 293 (84 424) | 55 (64) | 24 (26) | 921 341 (658 908) | 4 208 700 (3 182 308) | 0 |
+| Standard | 46 061 (40 152) | 54 (64) | 24 (26) | 437 610 (345 591) | 2 155 360 (1 693 360) | 0 |
+| xHigh | 108 329 (84 424) | 55 (64) | 24 (26) | 921 613 (658 908) | 4 209 720 (3 182 308) | 0 |
 
 Standard et xHigh sans tolérance ni réserve au-delà de 150 000.
 
