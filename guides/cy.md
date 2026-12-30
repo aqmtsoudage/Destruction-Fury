@@ -10,8 +10,8 @@ Jouable sur Web et Godot de Low à PC. Capot, hayon, portes, ailes et pare-chocs
 
 | Qualité | Triangles (avant) | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 46 061 (40 152) | 54 (64) | 24 (26) | 437 610 (345 591) | 2 155 360 (1 693 360) | 0 |
-| xHigh | 108 329 (84 424) | 55 (64) | 24 (26) | 921 613 (658 908) | 4 209 720 (3 182 308) | 0 |
+| Standard | 45 391 (40 152) | 54 (64) | 24 (26) | 430 653 (345 591) | 2 121 000 (1 693 360) | 0 |
+| xHigh | 105 107 (84 424) | 55 (64) | 24 (26) | 896 756 (658 908) | 4 107 780 (3 182 308) | 0 |
 
 Standard et xHigh sans tolérance ni réserve au-delà de 150 000.
 
@@ -31,6 +31,7 @@ Vue cockpit : `hab_cy.glb`, 13 006 triangles, 288 Ko sur le Web ; chargée seule
 
 - `CyPeau`, `cy_coque`, `cy_cadres`, `cy_trous`, `cy_arche`, `cy_baie`, `cy_capot`, `cy_volet`, constantes `CY_*` : coque étanche, ouvrants découpés sur leurs joints. Clés `tient`, `capot`, `hcr`, `hcb`, `gate`, `lat`, `tab`, `fixe`.
 - `cy_ceinture` : bandeau vitré latéral percé sous les glaces et doublé.
+- `CY_AR_COUPE`, `CY_AV_COUPE`, `cy_off` : contours de découpe des portes ; `cy_decoller` : surfaces confondues écartées à l'export.
 - `cy_moteur` : bloc, culasses, turbos et tuyaux, admission, refroidisseurs, courroies et accessoires, boîte, radiateurs et ventilateur, batterie de secours, bocaux, durites, faisceaux, cache.
 - `cy_habitacle` : ciel, planche à combiné cinq cadrans et écran, volant sport, console et sélecteur à bascule, sièges baquets et banquette deux places, garnitures de porte, pédales, rétroviseur, tapis, pilote.
 - Vue cockpit : fiche `cy` de `tools/blender/habitacle_ck.py`, clé `hab` dans les deux jeux.
@@ -50,19 +51,19 @@ Vue cockpit : `hab_cy.glb`, 13 006 triangles, 288 Ko sur le Web ; chargée seule
 
 | État | Standard | xHigh | Maximum admis |
 |---|---:|---:|---:|
-| Neuve | 0 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
-| Capot parti | 0,03 / 0,03 / 0 | 0 / 0,01 / 0 | 0,05 / 0,05 / 0 |
-| Hayon parti | 0,01 / 0 / 0 | 0,01 / 0,01 / 0 | 0,05 / 0,05 / 0 |
-| Portes parties | 0 / 0,03 / 0 | 0 / 0,03 / 0 | 0,05 / 0,05 / 0 |
-| Ailes parties | 0,01 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
-| Tout retiré | 0,01 / 0,03 / 0 | 0,01 / 0,04 / 0 | 0,05 / 0,05 / 0 |
-| Choc avant | 0 / 0 / 0 | 0 / 0,01 / 0 | 0,2 / 0,1 / 0,1 |
-| Très gros choc avant | 0,01 / 0,01 / 0 | 0 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
-| Choc de coin | 0 / 0,01 / 0 | 0 / 0,03 / 0 | 0,3 / 0,1 / 0,1 |
-| Tonneau | 0,05 / 0 / 0 | 0 / 0 / 0 | 0,2 / 0,2 / 0,5 |
-| Choc arrière | 0,01 / 0,03 / 0 | 0,01 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
-| Choc de côté | 0,03 / 0,03 / 0 | 0 / 0,01 / 0 | 0,5 / 3 / 3 |
-| Épave, quatorze chocs | 0,54 / 0,05 / 0 | 0,05 / 0,07 / 0 | 1,5 / 3 / 3,5 |
+| Neuve | 0,03 / 0 / 0 | 0,03 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Capot parti | 0,01 / 0,01 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Hayon parti | 0,03 / 0 / 0 | 0,04 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Portes parties | 0 / 0,01 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Ailes parties | 0,05 / 0 / 0 | 0,03 / 0,01 / 0 | 0,05 / 0,05 / 0 |
+| Tout retiré | 0,01 / 0 / 0 | 0,01 / 0,03 / 0 | 0,05 / 0,05 / 0 |
+| Choc avant | 0,01 / 0 / 0 | 0,01 / 0 / 0 | 0,2 / 0,1 / 0,1 |
+| Très gros choc avant | 0,01 / 0,03 / 0 | 0,03 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc de coin | 0,01 / 0 / 0 | 0,03 / 0,05 / 0 | 0,3 / 0,1 / 0,1 |
+| Tonneau | 0,05 / 0 / 0 | 0,01 / 0 / 0 | 0,2 / 0,2 / 0,5 |
+| Choc arrière | 0,04 / 0,01 / 0 | 0,04 / 0,03 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc de côté | 0,01 / 0 / 0 | 0 / 0 / 0 | 0,5 / 3 / 3 |
+| Épave, quatorze chocs | 0,56 / 0,05 / 0 | 0,01 / 0,01 / 0 | 1,5 / 3 / 3,5 |
 
 ## Coût
 
@@ -70,18 +71,21 @@ Huit `cy` dans le champ, arène 6, web, 960 × 540, rendu logiciel SwiftShader, 
 
 | Mesure | Avant | Après | Écart |
 |---|---:|---:|---:|
-| Image xHigh, médiane | 3 055 ms | 3 183 ms | +4,2 % |
-| Image xHigh, moyenne | 3 126 ms | 3 343 ms | +6,9 % |
-| Image Standard, médiane | 1 010 ms | 1 165 ms | +15,4 % |
-| Chargement jusqu'à la partie, xHigh | 41,7 s | 44,8 s | +7 % |
-| Chargement jusqu'à la partie, Standard | 7,2 s | 6,9 s | −4 % |
-| Triangles dessinés, xHigh | 953 788 | 1 178 484 | +24 % |
+| Image xHigh, médiane | 3 303 ms | 3 280 ms | −1 % |
+| Image xHigh, moyenne | 3 241 ms | 3 272 ms | +1 % |
+| Image Standard, médiane | 1 014 ms | 1 208 ms | +19 % |
+| Chargement jusqu'à la partie, xHigh | 44,5 s | 43,5 s | −2 % |
+| Chargement jusqu'à la partie, Standard | 7,3 s | 7,6 s | +4 % |
+| Triangles dessinés, xHigh | 953 788 | 1 198 876 | +26 % |
 
-- Rendu seul de la scène, sans le reste de l'image de jeu : xHigh 1 015 → 1 153 ms (+13,5 %), Standard 504 → 609 ms (+21 %).
-- Habitacle visible par les vitres en Standard (`intv`) : 603 → 609 ms, 8 dessins et 44 000 triangles de plus pour huit voitures.
+- Rendu seul de la scène, sans le reste de l'image de jeu : xHigh 1 020 → 1 226 ms (+20 %), Standard 512 → 684 ms (+34 %).
+- Habitacle visible par les vitres en Standard (`intv`) : 622 → 684 ms en rendu seul (un seul tirage sans `intv`), 8 dessins et 44 000 triangles de plus pour huit voitures.
+- Le seuil de 10 % porte sur l'image xHigh en jeu. L'image Standard le dépasse (habitacle visible, coque et moteur) ; aucune face n'a été allégée pour elle.
 
 ## Limites
 
 - `enfoncement_web.js` en xHigh : la cible du flanc (8 cm au choc moyen) est dépassée ; la version de départ donne les mêmes valeurs (4 / 8 / 10 / 19 cm).
-- Surfaces de matières différentes à moins de 0,4 mm : 1 129 cm² en Standard (975 au départ), 1 599 cm² en xHigh (1 438) ; surtout sous le bouclier avant (préexistant) et au croisement du becquet de toit avec le pavillon.
+- Surfaces de matières différentes à moins de 0,4 mm, clé `decoller` comprise : 586 cm² en Standard (975 au départ), 355 cm² en xHigh (1 438) ; surtout des croisements rasants (becquet de toit avec le pavillon, joues de passage de roue sous les garnitures). Zéro n'est pas atteint.
+- Découpe des portes : les contours `lat` sont convexes, le joint peint ne l'est pas ; la tôle s'ouvre à 7 cm au plus du joint peint, à la ceinture.
+- La glace latérale arrière est en deux morceaux (porte et custode), séparés sur le montant peint déjà présent.
 - Non vérifié : puce graphique, Mac et téléphone réels ; export Web de Godot.
