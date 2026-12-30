@@ -5975,6 +5975,41 @@ Claude Code · `refonte/renault-d12-tr` · suite de l'entrée précédente, `mai
 - **Tests** — Import Godot 0 erreur ; `cockpit_match.gd` Standard Classique et Low Fury, `crush_box.gd` Low : OK ; match web Classique Standard avec 12 s d'IA : OK ; `test_dfv_packages.py` 55 et 55.
 - **Reprise** — [PR 245](https://github.com/aqmtsoudage/Destruction-Fury/pull/245) fusionnée à la demande du propriétaire. Prochaine action : essai sur iPhone et PC.
 
+## 24 décembre 2026 — Export iPhone (application native)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [37242c5](https://github.com/aqmtsoudage/Destruction-Fury/commit/37242c5) · Godot uniquement (le jeu web n'est pas touché)
+
+- **Demande.** « Prépare l'export Godot en application iPhone », puis un export Windows (livré hors dépôt).
+- **Avant.** Pas de préréglage iOS. L'interface ne se mettait à l'échelle de l'écran que dans le navigateur, et rien dans Godot ne tenait compte de l'encoche ni de la barre d'accueil : sur un iPhone 16, boutons Retour, Pause, GAZ et compteur sortaient de la zone sûre (16 échecs du nouveau test quand on retire les marges).
+- **[export_presets.cfg](export_presets.cfg)** — Préréglage « iOS » : iPhone et iPad, projet Xcode seul, identifiant d'équipe factice (Godot refuse le champ vide ; Xcode le remplace), autorisation « réseau local » pour le multijoueur. « iOS » et « Windows » excluent `guides/` et `archive/` : leurs images étaient exportées avec le jeu, 134 Mo. iOS : 689 Mo de données avant, 554 après. « macOS » et « Web » gardent ce défaut, hors demande.
+- **[assets/branding/icon_ios.png](assets/branding/icon_ios.png)** — Icône 1024 px tirée de `icon.icns`, sans transparence (exigence d'Apple).
+- **[scripts/core/phone.gd](scripts/core/phone.gd)** (nouveau) — `Phone` : `app`, `scale`, `margins`, `inset`, `keyboard`, et `sim` pour jouer un téléphone sur ordinateur. Hors application, marges nulles.
+- **[scripts/main.gd](scripts/main.gd)** — `_ready` et `_on_web_resize` : `web_scale` sert aussi à l'application (1 unité = 1 point). `_overlay` : dans l'application, un panneau plus haut que la zone sûre est réduit ; celui de la victoire fait 425 points pour 372 disponibles.
+- **[scripts/core/quality.gd](scripts/core/quality.gd)** — `init_dpr` : l'application compte comme écran tactile (3D à 2 pixels par point, sans résolution automatique, comme dans le navigateur). Standard au premier lancement, xHigh gardée.
+- **Marges** — [hud.gd](scripts/ui/hud.gd) `_ready`, [touch_controls.gd](scripts/ui/touch_controls.gd) `_fit`, [loading_screen.gd](scripts/ui/loading_screen.gd) `_layout` et `_process`, [fps_counter.gd](scripts/ui/fps_counter.gd) `_ready`, [main_menu.gd](scripts/ui/main_menu.gd) `_layout`, `_fit`, `_home`, `_open_sheet`.
+- **Clavier** — `main_menu.gd` `_phone` (nouveau) : la page monte tant que le clavier couvrirait le champ. `_pilot` : le clavier ne s'ouvre plus tout seul au premier lancement de l'application.
+- **[tools/regression/iphone.gd](tools/regression/iphone.gd)** (nouveau) — Écran simulé : huit écrans des menus, fiche, HUD, pause, résultats, victoire, clavier, pédales et volant au doigt, pause en arrière-plan.
+- **Tests** — Export iOS sous Linux : projet Xcode écrit, `Info.plist` valide, icônes et orientation paysage présentes. `iphone.gd` : iPhone 16, iPhone 16 Pro Max et iPad, tout OK ; iPhone SE, menus et match OK. Captures relues pour l'iPhone 16. Depuis le paquet iOS exporté : `iphone.gd` OK, 55 véhicules sur 55 en Standard et en xHigh, 20 s de match (Alaska, Nawak). Depuis les paquets Windows : même contrôle, Stade xHigh Classique et Champ de maïs High Fury. Ordinateur : 494 éléments d'interface relevés en 1280 × 720 et 1920 × 1080, positions identiques à `main`.
+- **Mémoire** (12 voitures, Clairière, Nawak, OpenGL logiciel) — Vidéo 232 Mo en Standard, 276 en High, 505 en xHigh ; objets et scripts 487 à 515 Mo. En rendu Mobile logiciel, le processus dépasse 6 Go : 379 programmes graphiques gardés par le pilote logiciel, pour 257 Mo de textures et de géométrie. Ne pas en lancer plusieurs à la fois dans un conteneur.
+- **Non vérifié** — Compilation dans Xcode, installation et jeu sur un vrai iPhone, fluidité, chauffe, durée du premier chargement, multijoueur depuis iOS.
+- **Reprise** — Construire depuis un Mac en suivant [Plateformes](guides/agents/plateformes.md), puis relever le compteur d'images (cinq appuis sur « Paramètres »).
+
+## 25 décembre 2026 — Application iPhone compilée sans Mac (GitHub Actions)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · suite de l'entrée précédente, base [21e4569](https://github.com/aqmtsoudage/Destruction-Fury/commit/21e4569) · Godot uniquement
+
+- **Demande.** « Teste la voie sans avec pc Windows » : installer l'application sur l'iPhone sans Mac.
+- **Avant.** Le projet Xcode de Godot ne pouvait être compilé que sur le Mac du propriétaire ; aucun fichier `.github`.
+- **[.github/workflows/iphone.yml](.github/workflows/iphone.yml)** (nouveau) — Sur un Mac de GitHub : Godot 4.7.2 vérifié par somme SHA-512, import, export « iOS », compilation Xcode non signée, `.ipa` rendu en fichier du lancement (14 jours). Puis essai dans le simulateur d'iPhone (rendu OpenGL seulement, limite du simulateur). Lecture seule sur le dépôt, aucun secret, aucune action tierce hors `actions/*`. Lancé à la main depuis `main`, ou quand ce fichier change sur la branche de travail.
+- **[guides/agents/plateformes.md](guides/agents/plateformes.md)** — Nouvelle partie « Sans Mac, depuis un PC Windows » : récupérer le `.ipa`, le signer et l'installer avec Sideloadly, limites du compte gratuit (d'après le site de Sideloadly).
+- **Premier essai.** Annulé par GitHub au bout de 15 minutes sans avoir commencé (« Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times »). Le Mac se choisit donc au lancement (`macos-26-intel` par défaut, ou `macos-26`), et le simulateur est compilé pour l'architecture du Mac utilisé.
+- **Dépôt neuf.** Une copie neuve (sans fichiers locaux ignorés par Git) importée puis exportée sous Linux : 552,7 Mo, aucun fichier manquant par rapport au dossier de travail, 55 véhicules sur 55, un match Nawak de 20 s et `iphone.gd` « TOUT OK ».
+- **Deuxième essai, Mac Intel** (lancement 51696695945) : compilation réussie, `.ipa` de 541 Mo (programme arm64, iOS 15 minimum, SDK 26.5, paysage, non signé). Ses données, relues sous Linux : 55 véhicules sur 55, un match Nawak de 20 s, `iphone.gd` « TOUT OK ». Dans le simulateur (iPhone 17 Pro, OpenGL sans carte graphique) : application lancée, encoche respectée, pas d'arrêt, mais écran de chargement figé à 50 % pendant 6 minutes ; le même démarrage prend 92 s sous Linux avec OpenGL logiciel et va au menu.
+- **.github/workflows/essai-iphone.yml** (temporaire) — Pour savoir si ce blocage peut toucher un vrai iPhone : le jeu compilé, en Metal sur un Mac à puce Apple, et relevé de l'activité de l'application figée dans le simulateur. À supprimer après l'essai.
+- **Cause du blocage à 50 % dans le simulateur.** 22 relevés sur 20 minutes, 6 lus en détail (« sample ») : le fil principal est chaque fois dans le rendu OpenGL logiciel d'Apple (`libGLProgrammability`, `GLRendererFloat`), qui convertit les shaders du jeu pour le processeur. Aucun relevé lu ne montre d'attente ni de boucle dans le jeu. Ce code n'existe pas sur un iPhone, où Godot dessine avec Metal. Le simulateur contrôle donc l'installation, le lancement et l'encoche, pas la suite du chargement.
+- **Essai en Metal : non exécuté.** Lancement 51702113094, cinq tentatives entre 01 h 30 et 04 h 18 UTC : à chaque fois, les deux tâches (`macos-15` et `macos-26`) ont été annulées par GitHub au bout de 15 minutes, faute de Mac à puce Apple libre. Le rendu Metal de l'application n'a donc été vu nulle part. **.github/workflows/essai-iphone.yml** supprimé pour ne pas arriver sur `main` ; il reste dans le commit `2e24318` pour refaire l'essai.
+- **Reste non vérifié** : rendu Metal, signature et installation par Sideloadly, jeu sur un vrai iPhone.
+
 ## 25 décembre 2026 — Le Réveil du Volcan · Grand spectacle à 50 s
 
 Claude Code · `claude/relaxed-einstein-2glodg` · depuis `37242c5b` · Web et Godot · demande du propriétaire, suite de l'entrée « Grand spectacle à 70 s au lieu de 120 »
@@ -8059,6 +8094,68 @@ Claude Code · `claude/fervent-bell-ego59e` · main eeb990e2 · Web et Godot
 - **Rebâti** avec l'outillage fusionné : mêmes 55 pièces du car et 19 du poste (triangles, aires, boîtes), 51 148 et 164 966 triangles.
 - **Vérifié après fusion.** `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`, `mains`, `miroirs`, `pilote` (Godot q0 et q3), `pilote_web`, `miroirs_web` (q3 avec 300 s d'attente), `cockpit_fit`, `cockpit_match`, `enfoncement` web et Godot, `etancheite_web.js` q1 et q3 (un tirage, 7777) : tous réussis.
 
+## 29 décembre 2026 — Application iPhone · Fusion de `main`
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · main `eeb990e2` · Web et Godot
+
+- **Conflits.** `export_presets.cfg` : `bras.json` (main) et l'exclusion de `guides/` et `archive/` (branche) gardés ensemble ; `bras.json` ajouté aussi au préréglage « iOS », que `main` ne connaît pas (sans lui, pas de bras en vue cockpit). `quality.gd`, `init_dpr` : `touch` posé en tête comme dans `main`, avec `Phone.app()` ; l'application ne prend donc pas le suréchantillonnage de xHigh. `plateformes.md`, `validation.md`, `log.md` : les deux côtés.
+- **Reste ouvert.** `Quality._phone()` (versions allégées des sols et des décors) ne reconnaît que le navigateur : l'application iPhone garde les versions d'ordinateur. À décider pendant l'allègement du xHigh sur téléphone.
+
+## 29 décembre 2026 — Essai de performance sur téléphone (web)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `f13c5b8a` · Web seulement (outil de mesure ; Godot suivra avec l'allègement du xHigh)
+
+- **Mission.** Tenir 30 à 40 images/s en xHigh sur iPhone. Constat du propriétaire (iPhone 16, Stade, Nawak, 8 voitures) : 35 à 40 au départ, 13 en mêlée abîmée, résolution déjà au minimum (393×852). Rien ne disait quel élément coûte ce temps : d'où cet essai, à lancer sur l'appareil.
+- **Avant.** Compteur caché seul : une valeur globale, jamais la même scène.
+- **`docs/essai.js` (nouveau, `dfEssai`).** Même grille, même casse (hasard fixé), voitures immobiles, 3 épaves en feu, un moteur en feu, fumée du joueur renvoyée vers la caméra comme en roulant. Mesures de 3,4 s : voitures neuves, mêlée abîmée (quatre fois), puis sans feu ni fumée, sans ombres, sans ombre des voitures, sans les 7 autres voitures, sans herbe, sans public, sans décor, sol uni, deux voitures de moins, image deux fois moins fine, sans finition, et enfin avec des chocs en continu. Résolution fixée à 1 point, météo claire. Tableau à capturer, puis tout est remis en place.
+- **`docs/index.html`.** `ESB` : ce que l'essai lit et pilote ; `loop` l'appelle en début et en fin d'image s'il existe (deux tests par image sinon) ; `fpsSet` montre la ligne « Essai de performance » avec le compteur ; `essB` charge le fichier à l'appui.
+- **`tools/regression/essai_web.js` (nouveau).** Fichier non chargé avant l'appui, étapes complètes, dessins et triangles qui baissent quand on retire un élément, tableau sans défilement ni texte sous 15 px, réglages, sauvegarde et fonctions de rendu remis, arrêt en cours de route.
+- **Mesuré ici (rendu logiciel, dessins et triangles seulement).** Stade xHigh : neuves 228 dessins et 1 107 k triangles, abîmées 325 et 1 296 k, dont ombre des voitures 320 k. Parking : 246 et 921 k, puis 357 et 1 097 k, dont ombre des voitures 332 k.
+- **Vérifié.** `essai_web.js` : Stade q3, Parking q3, Alaska q1, Pacific q0. Étapes regardées en image au Stade q3. `fx_flow_web.js q=1`. `node --check docs/essai.js`. Godot, pour la fusion de `main` qui précède : import complet et `tools/regression/iphone.gd`, tout OK.
+- **Écart antérieur, non corrigé.** `epaves_web.js q=1` : 8 à 27 points changés au réveil d'une épave (seuil 4) selon les véhicules tirés ; vu aussi sur `f13c5b8a`, avant ce travail, deux tirages sur trois. Le reste du banc passe.
+- **Non vérifié.** Aucune durée sur un vrai téléphone : c'est l'objet de l'essai. Écran gardé allumé (`wakeLock`) non contrôlé sous Safari.
+- **Suite.** Lire le tableau de l'iPhone 16 au Stade et au Parking, puis alléger dans l'ordre des gains.
+
+## 29 décembre 2026 — Hilouxe (pk) · Habitacle étanche, moteur 3L, intérieur et vue cockpit propres
+
+Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.com/aqmtsoudage/Destruction-Fury/commit/7ca8e0e) (`main`) · Web et Godot, `pk` seul · suite de « Hilouxe (pk) · Modèle sous les limites de poids, vitrage de caisse, vrais sièges »
+
+- **Demande du propriétaire.** Aucun trou entre habitacle et extérieur, neuf ou très abîmé ; le vrai moteur à sa place ; un intérieur propre au véhicule (vitres, porte arrachée, vue cockpit) ; 200 000 triangles en xHigh.
+- **Avant.** Pas de coque : `etancheite_web.js` en écart sur tous les états (voiture neuve : 618 à 628 ‰ depuis l'habitacle en Standard). Moteur commun du jeu. Intérieur de 120 triangles en Standard, 8 092 en xHigh. Pas de vue cockpit propre.
+
+  | | Avant | Après | Limite |
+  |---|---:|---:|---:|
+  | Triangles Standard | 49 356 | 51 055 | 50 000 (tolérance 2 000) |
+  | Triangles xHigh | 136 401 | 176 920 | 200 000 (150 000 visés) |
+  | Objets | 48 | 53 | 55 |
+  | Matières | 25 | 25 | 25 |
+  | Paquet web Standard / xHigh (octets) | 448 718 / 1 141 223 | 489 962 / 1 506 445 | |
+  | .glb Standard / xHigh (octets) | 2 246 072 / 4 915 472 | 2 472 484 / 6 506 628 | |
+
+  - **Tolérance Standard (1 055 triangles).** Coque et moteur, visibles capot et portes arrachés, déjà réduits au plus juste ; les rogner encore se verrait.
+  - **Au-delà de 150 000 en xHigh (26 920).** Moteur 20 032, coque 11 550, intérieur 21 469.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `PK` seul :
+  - `pk_coque`, `PkDbl`, `pk_lect`, `pk_poly`, `pk_coupe`, `pk_baie`, `pk_cadres`, `pk_lat`, `pk_tun`, constantes `PK_*` (nouveaux) : coque étanche, ouvrants découpés sur leurs joints, cadres, doublures, passages de roue, fond de benne.
+  - `pk_moteur` (nouveau) : moteur 3L diesel longitudinal et son compartiment.
+  - `pk_habitacle` (réécrit) : intérieur complet d'après photos, pilote replacé.
+  - `pk_x`, `pk_chassis` : arrondis et subdivisions allégés en Standard seul ; raccord cabine-benne en deux prismes fermés ; disque de la roue de secours retourné (il était vu de dos par-dessous, déjà avant).
+  - Fiche `pk` : `hidfix`, `intv`, `capot`, `hcr`, `hcb`, `gate`, `gaten`, `lat`, `tab`, `fixe`, `aonu`, `hidao`, `aopart`, `aolis`, `tient`, `fusmat`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `pk` (volant, levier, miroir, matières).
+- **[docs/index.html](docs/index.html)** `TYPES.pk`, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Effet en jeu.** Le hayon devient une pièce qui s'arrache (`trunk`) ; avant, seuls capot, portes, ailes, pare-chocs et bavettes partaient.
+- **Sorties** : paquets web et .glb de `pk`, `hab_pk`, bloc `pk` de `vehicles_meta.gd`, fiches du menu. Guide [pk.md](guides/pk.md) créé.
+- **Sources.** Moteur : Wikipedia « Toyota L engine », fiche Schaeffler LN106, plaque et compartiment d'un Hilux 1990 (ottoex.com). Intérieur : Hilux SR 1990 (ottoex.com, volant à droite, inversé). Aucune photo dans le dépôt. Estimés : servofrein, émetteur d'embrayage, filtre à gazole.
+- **Étanchéité.** `etancheite_web.js`, 13 états, Standard et xHigh, tirages 4242, 1111 et 7777 : 0 écart sur les six lancements. Avant : 13 états sur 13 en échec sur les six.
+- **Tests réussis.** `enfoncement_web.js` et `enfoncement.tscn` (bloc à 100 %, 4 cm d'écart) ; `mains`, `miroirs`, `pilote` (Web et Godot), six rendus de chocs en Low et xHigh dans les deux jeux ; `cockpit_fit`, `cockpit_match` ; `crush_box` (Low et xHigh), `roof_crush`, `echappement.gd`, `lots.tscn` (rendu Mobile logiciel) ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `WHEELCLASH` 0 ; `VIDE` 0 dans les deux qualités ; aucune face confondue nouvelle (24 sur le châssis, comme avant) ; moteur à 8,8 cm sous le capot fermé.
+- **Faces vues de dos.** Rayons sur la géométrie du jeu, voiture neuve, hors vitres : 110 sur 375 000 (`g1` : 58), tranches de tôle doublées par la tôle juste derrière.
+- **`lots_web.js`.** 4 à 15 points d'écart (51 au plus sur 255), sur la ligne d'anticrénelage du bord avant du capot. Avant : 0 en Standard, 10 points en xHigh.
+- **Coût.** Huit `pk`, arène 6, 960 × 540, SwiftShader, Xeon quatre cœurs 2,60 GHz, avant et après en alternance : image xHigh 4 037 → 4 152 ms en médiane (+2,8 % ; moyenne +9,9 %), trois séries de 12 images ; image Standard 1 389 → 1 493 ms (+7,5 %), cinq séries de 40 images (une première mesure sur trois séries de 12 images donnait +15 %, dans la dispersion) ; chargement +12 % en xHigh, +8 % en Standard. Poids web +9 % en Standard, +32 % en xHigh.
+- **Non vérifié.** Puce graphique, Mac et téléphone réels ; export Web de Godot ; images cockpit avec la tête tournée à gauche et à droite.
+- **Relecture indépendante, puis corrections.** Ciel et montants repris dans le fichier du poste (la vue cockpit masque la doublure fixe) ; tablier côté cabine monté jusqu'à l'auvent (la face peinte se voyait en dents) ; découpe du hayon relevée à .805 et plis du bord des feux peints (liseré noir au plancher de benne et traces après arrachement) ; chevrons affinés ; compteurs chiffrés et dégagés ; bouton de détresse, aérateurs d'extrémité, socle de banquette, volant à branches épaisses, conduit d'admission visible, pare-soleil replacés. Les dents violettes vues sur l'aile avant (Godot xHigh, choc de côté) : envers de la doublure d'aile peinte, laissé.
+- **Code commun, signalé et non modifié.** En xHigh, `ckFit` (`docs/index.html`) et `_fit` (Godot) prennent le haut d'un pare-brise très incliné pour une vitre de toit et descendent le ciel de 35 mm au plus. Correction proposée : ne compter comme vitre de toit qu'une vitre dont la normale est à moins de 30° de la verticale.
+- **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
+- **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
+
 ## 29 décembre 2026 — Le Facteur (u1) · Coque étanche, moteur F8Q, habitacle propre et vue cockpit
 
 Claude Code · `claude/admiring-gauss-7bctoe` · base 7ca8e0e0 (`main`, PR 289) · Web et Godot · suite de la PR 188
@@ -8146,3 +8243,10 @@ Claude Code · `claude/admiring-gauss-7bctoe` · départ `b8a4e214` · Web et Go
 - **Vérifié, sur les exports de `6be73ed8`.** `etancheite_web.js` q1 et q3, graines 4242, 1111, 7777 : 0 écart ; `enfoncement_web.js` q0 et q3 et `enfoncement.tscn` q0 et q3 : bloc 100 %, jamais traversé (flanc web q3 22 cm) ; `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box` q0 et q3, `roof_crush`, `lots`, `echappement` : OK ; `VIDE` 0 morceau q0 à q3 ; tests des paquets DFV et web : OK ; six chocs Web et Godot en Low et xHigh regardés : aucun trou.
 - **Damier sur les flancs du chargement** (web, vantaux arrachés) : disparaît ombres portées coupées, donc ombre et non géométrie ; il se voyait déjà sur le bouclier avant ce chantier. Code commun, non modifié.
 - **Limites.** Huit exemplaires mesurés à 180 364 triangles, non remesurés à 181 484. Rendu logiciel seulement : puce graphique, iPhone, Mac Intel et rendu Godot Mobile non vérifiés. Motif du tissu non reproduit ; graduation 0 à 200 tirée d'un break.
+
+## 30 décembre 2026 — Le Facteur (u1) · Fusion de `main`
+
+Claude Code · `claude/admiring-gauss-7bctoe` · départ `611dd9d5` · `main` `0fca0d9e` · Web et Godot
+
+- **Conflit.** `log.md` seul : les deux côtés gardés. `blend_cars.py`, `habitacle_ck.py`, `docs/index.html`, `vehicle_types.gd`, `vehicles_meta.gd` fusionnés sans conflit ; entrée `u1` des métadonnées celle de la branche, les autres celles de `main`.
+- **Vérifié après fusion.** Export `u1` identique en nombres (51 989 et 181 484 triangles, 55 objets, `WHEELCLASH` 0), exports commités inchangés ; `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK ; `etancheite_web.js` q1 et q3 (graine 4242) : 0 écart. Les autres bancs ne sont pas rejoués après la fusion.
