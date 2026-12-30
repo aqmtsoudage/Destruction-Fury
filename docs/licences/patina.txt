@@ -5,6 +5,11 @@ Repris et modifié : l'idée de la recette « fresh_snow » (blocs cassés et bo
 l'emporte), réécrite en Python pour des mottes de sable dans tools/gen_sable.py. Dans : les images sable_mottes512.jpg et
 sable_mottes1k.jpg. Aucun fichier, aucune image et aucune ligne de code de Patina n'est copié dans le jeu.
 
+Repris et modifié aussi : l'idée des coulures du préréglage presets/stained_concrete.pat (nœud water_stains : eau qui
+descend des arêtes et des creux), réécrite avec numpy et Pillow dans tools/gen_barriere.py. Dans : les images
+barriere_{beton,bois}_u_{a,n}.webp. Même règle : rien n'est copié, et patina/mesh/blender_worker (GPL)
+n'est pas utilisé.
+
 
                                  Apache License
                            Version 2.0, January 2004
