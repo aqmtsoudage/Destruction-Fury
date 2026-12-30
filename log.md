@@ -9215,3 +9215,12 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `8f7d8cf` · Web seuleme
 - **Vérifié** (SwiftShader, caméras fixes, High) : captures avant/après en 1280 × 720 et 3840 × 2160, aucune erreur console. Luminance moyenne : soleil dans le dos +2 %, voiture dans les rangs +1 %, contre-jour +21 %, plants cartes à contre-jour +13 %. Triangles par plant identiques en Standard (29), High (56) et xHigh (68). Low sur scène figée : 431 et 329 pixels différents sur 331 776, témoin ancien contre ancien 335 et 750. Sillon de plants couchés et roseaux de la mare identiques à l'œil.
 - **Pas fait.** Godot ; téléphones (anciens plants conservés) ; `mais_carte.webp` non refait ; épis (rectangles pâles) et panicules inchangés ; guides.
 - **Pas vérifié.** Temps d'image (mesure en cours au moment de ce commit) ; rafales en image ; iPhone et Mac M1 (la découpe peut coûter sur ces puces, le rendu logiciel ne le montre pas) ; textures « Simples » et `?mob=1` en image.
+
+## 30 décembre 2026 — Champ de maïs · Contre-jour moins coûteux (essai web, suite)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `81bb096` · Web seulement ; suite de l'entrée précédente
+
+- **Mesure de l'essai `81bb096`** (SwiftShader, High, 1280 × 720, horloge, témoin ancien contre ancien entre 0 et 2,5 %) : +1,9 % soleil dans le dos, +7,7 % voiture dans les rangs, +8,9 % vue de transition, +12,9 % contre-jour. Une seconde passe sur le même code donne −4 % à +1 % : l'horloge est trop bruitée (1,8 à 6 s par image) pour juger le seuil de 3 %.
+- **[docs/index.html](docs/index.html), `CORNF`, `trV`.** La direction de vue vient de `mvPosition`, déjà calculée, au lieu d'un nouveau produit `modelMatrix * instanceMatrix` par sommet. Même formule.
+- **Vérifié.** Syntaxe JavaScript.
+- **Pas vérifié.** Image identique après ce changement ; nouveau coût (mesure en temps processeur du rendu en cours).
