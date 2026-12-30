@@ -9135,3 +9135,19 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `766a6c21` · suite d
 - **Non vérifié.** Aucun essai sur un vrai téléphone, ni web ni application. Épave d'un autre joueur en réseau. Vue cockpit d'une épave figée sur le web.
 - **Fusion de `main`** (jusqu'à `2300acdf`, Dragon `gt`) : conflit dans `log.md` seul, les deux côtés gardés. Relancés dessus : `epaves_web.js` q3 et `epaves.gd` xHigh avec `tel` au Stade, `lots_web.js` q3 `gt,g1`, `drive_web.js`, `test_web_vehicle_packages.js`, photos d'épaves de `gt` et `g1` : OK.
 - **Prochaine action.** Essai de performance sur iPhone, Stade et Parking en xHigh, à comparer au relevé de 14 h 17.
+
+## 30 décembre 2026 — Téléphone xHigh · 60 images par seconde visées, 30 stables sinon
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `2f4940a7` · Web, téléphone en xHigh seulement · suite de « Épaves : 4 500 triangles et sommeil définitif » (PR 321)
+
+- **Demande du propriétaire.** « Bloque à 60 FPS si c'est possible », après l'essai de 19 h 30 (version de 19 h 04, iPhone 16) : Stade 28 27 29 28 27 27 30 30 29, Parking 27 28 28 27 28 29 27 29 28.
+- **Lecture de l'essai.** Batterie jaune à 16 % : mode économie d'énergie, qui bloque la page à 30. Tout le tableau « sans limite » vaut donc 30 et ne mesure plus rien. Dernier relevé valable, version de 14 h 17 : 46 à 55 images/s voitures neuves, 33 à 39 en mêlée. Soixante permanentes en mêlée ne sont pas acquises ; triangles depuis : 752 000 → 473 000 au Stade, 658 000 → 452 000 au Parking.
+- **Avant.** « Auto » valait 30, quoi qu'il arrive.
+- **[docs/index.html](docs/index.html)** : `fpA`, `fpL`, `phF`, `ph60`, `ph60New`, `adapt`, `newMatch`, réglage `fp`, `ESB`. Auto vise 60 dès le départ. Sous 54 pendant une seconde : voitures plus légères, puis résolution 1,5. Sous 49 malgré cela : 30, résolution rendue, puis nouvel essai d'une seconde après 20, 40, 80 et 160 s. Aucune image en moins de 28 ms : 30 tout de suite, sans rien alléger. Menus : 30, comme avant. Choix 30 et 60 du réglage, autres qualités et ordinateur : règle inchangée.
+- **[docs/essai.js](docs/essai.js)** : la ligne « Visé » donne la cadence visée à chaque tranche. **[tools/regression/essai_web.js](tools/regression/essai_web.js)** : limite attendue en xHigh.
+- **[tools/regression/cadence_web.js](tools/regression/cadence_web.js)** (nouveau) : le code du jeu face à un téléphone simulé, sans navigateur.
+- **Pourquoi pas 60 sans repli.** À plein effort, ce téléphone ralentit sa puce au bout de 10 à 15 s et tombait à 13 à 21 images/s.
+- **Godot.** Rien à changer : aucune limite n'y est posée.
+- **Vérifié.** `cadence_web.js` : 10 cas OK. `essai_web.js` Stade q3 et q1, Parking q3 : OK. Réglage et tableau relus en 393 × 852. Menu, départ de partie et retour au garage : 30, 60, 30, résolution rendue.
+- **Non vérifié.** Aucune durée sur un vrai téléphone : ni les 60, ni le ressenti des passages de 60 à 30.
+- **Prochaine action.** Essai Stade et Parking en xHigh, économie d'énergie coupée, téléphone débranché.
