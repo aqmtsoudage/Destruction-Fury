@@ -8995,3 +8995,101 @@ Claude Code · `claude/busy-shannon-ps3vud` · base `ec10ae5` · Web et Godot ·
 - **Export non reproductible au triangle près** — deux passes de `blend_cars.py` sur `dt` donnent 51 951 à 51 988 triangles en Standard et 159 272 à 159 282 en xHigh ; l'écart existe déjà avant l'étape de recul des parois, cause non trouvée. Les paquets commités sont ceux qui ont passé les bancs.
 - **Seconde fusion de `main`** (jusqu'à `a66a174`) — conflits dans `docs/index.html` et `vehicle_types.gd` (clés `hab` de `rr` et de `dt`, les deux gardées) et dans `log.md`. Bancs web relancés : `etancheite_web.js` OK en q=1 et q=3 (tirage 4242 seul), `enfoncement_web.js`, `mains_web.js`, `miroirs_web.js`, `pilote_web.js`, `lots_web.js`, `echappement_web.js`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `VIDE` 0 morceau : passés. Bancs Godot non relancés après cette fusion.
 - **Sur les paquets commités** — surfaces confondues 486 cm² en Standard (641 au départ) et 16 en xHigh (45 au départ), dont 319 cm² en Standard entre les noirs de la caisse et ceux du bouclier avant, déjà là au départ ; rayons traversants 21 et 31 sur 300 000 (59 et 64 au départ) ; aucun volume retourné, moteur sous le capot.
+
+## 30 décembre 2026 — Dragon (gt) · Habitacle étanche, moteur VR38DETT, intérieur et vue cockpit propres
+
+Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https://github.com/aqmtsoudage/Destruction-Fury/commit/0fca0d9e) · Web et Godot, de Low à PC
+
+- **Avant.** Aucune coque modelée (`etancheite_web.js` : 13 états sur 13 en échec en xHigh, Standard refusée), moteur et intérieur communs, pas de vue cockpit propre, coffre fermé à demeure. Standard 57 283 triangles, xHigh 162 587 ; 47 objets, 30 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `GT-H` (nouveau) et fiche `gt` :
+  - `GtPeau`, `gt_percer`, `gt_cadre`, `gt_envers`, `gt_mur` : baies percées, entourages à deux faces, tôle interrogée par rayons.
+  - `gt_caisse`, `gt_demibloc`, `gt_feuillures`, `gt_coffre`, `gt_doublures` : coque étanche, passages de roue, compartiment, coffre, doublures.
+  - `gt_moteur` : V6 3,8 l biturbo longitudinal, boîte-pont arrière, admission, échappement, refroidissement, batterie, faisceaux.
+  - `gt_face_radiateur` : condenseur, traverse et échangeurs visibles calandre arrachée.
+  - `gt_habitacle` et ses fonctions : planche, combiné, volant à gauche, console, sièges, ceintures, portes, ciel, pilote.
+  - `gt_rentrer`, `gt_alleger` : rien ne dépasse de la tôle ; allègement à moins de 2 mm.
+  - Fiche : `interieur`, `hidfix`, `intv`, `glassx`, `lid`, `lat`, `capot`, `hcr`, `hcb`, `tab`, `fixe`, `tient`, `aonu`, `hidao`, `aopart`, `aok`, `aolis`, `checkw_extra`, `fusmat`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `gt` (volant, levier, miroir, glace, matières).
+- **[docs/index.html](docs/index.html)** `TYPES.gt`, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Effet en jeu.** Le couvercle de coffre devient une pièce qui s'arrache (`trunk`, avec l'aileron) ; portes et ailes découpées sur leurs joints ; habitacle visible par les vitres dès Standard (`intv`).
+- **Dernières retouches, après les premières images.** Couvercle de coffre limité au pont supérieur (la face arrière et les feux restent) ; quatre platines sous la peau (`spoiler`) pour que l'aileron suive le coffre ; face de radiateur derrière la calandre ; combiné avancé et remonté, volant remonté de 3,7 cm, casquette ouverte en bas ; gain du ciel du cockpit ramené de 3 à 1,6 ; ressorts du jeu (|y| 0,523) masqués : tourelles avant élargies (`gt_demibloc`) et paroi arrière du coffre ramenée à |y| 0,51 (`gt_coffre`). Cause trouvée en sondant la vue coffre : le ressort se dessinait devant la paroi.
+- **Sorties.** Paquets web et .glb de `gt`, `hab_gt`, bloc `gt` de `vehicles_meta.gd` (les 57 autres identiques). Guide [gt.md](guides/gt.md) créé.
+- **Sources.** Moteur : Wikipedia « Nissan GT-R » et « Nissan VR engine », fiche constructeur Nouvelle-Zélande ; batterie : gtrtech.blogspot (2014) ; photos Wikimedia Commons, hors dépôt. Estimés : côté de la batterie, place des échangeurs, cotes des pièces du moteur et de l'intérieur, coffre. Données de jeu (`cyl` 6, `drive` awd, 570 ch, 637 Nm, six rapports) conformes.
+- **Budget.** Standard 51 616 triangles : 1 616 pris sur la tolérance de 2 000 pour ne pas alléger la coque et le moteur, visibles ouvrants arrachés. xHigh 153 286 (moteur 20 008, intérieur 19 157, portes 5 172, coque 4 627). 55 objets, 23 matières. `fusmat` réunit des matières proches pour tenir ces deux limites.
+- **Coût** (mesuré avant les retouches du couvercle de coffre, de la face derrière la calandre et du combiné). Huit `gt`, stade, 960 × 540, SwiftShader, Xeon quatre cœurs 2,10 GHz, sans carte graphique : image xHigh 4 017 → 3 925 ms (−2 %), Standard 1 217 → 1 402 ms (+15 %, dont environ la moitié pour `intv`) ; chargement 46,4 → 47,1 s en xHigh, 8,0 → 8,1 s en Standard ; dessins 166 → 174 et 150 → 166.
+- **Tests.** `WHEELCLASH` 0 sur la géométrie commitée. Série complète réussie avant les retouches de ressort ; étanchéité, enfoncement, VIDE, chocs, lots et paquets en cours de rejeu.
+- **Code commun, signalé et non modifié.** Porte arrachée : le jonc de ceinture reste en travers de la baie, car `supCalc` (`docs/index.html`) range la vitre avec la caisse et le jonc la touche.
+- **Non vérifié.** Puce graphique, Mac et téléphone réels ; export Web de Godot.
+- **Passation — Prochaine action.** Finir le rejeu des bancs, refaire la vue coffre, relecture, fiches du menu, PR en brouillon.
+
+## 30 décembre 2026 — Dragon (gt) · Défauts relevés par le relecteur
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`, **départ** `26877c17` (suite de l'entrée précédente).
+- **Avant** (relecture des images, confirmée par photo ou par lancer de rayon). Plage arrière sans dessous (habitacle vu depuis le coffre) ; poignée de porte cachée par la tôle découpée, posée 12 mm au-dessus de la caisse ; feux arrière d'un rouge uni et diffuseur noir uni (matières fusionnées) ; aérateurs centraux au-dessus de l'écran ; cache d'admission petit, sans conduits, sans grand vase ; dessus d'aile couleur caisse ; tapis et console crème (carbone brillant) ; pommeau fin ; vide sous la planche ; bas de caisse vu sous les joues des roues avant ; œil de la vue cockpit 6 cm sous le haut du pare-brise ; ressorts visibles (commit précédent, retouche des tourelles incluse ici).
+- **Fichiers.** `tools/blender/blend_cars.py`, bloc `GT-H` : `gt_coffre` (dessous de plage), `gt_demibloc` (tourelles descendues, joues à 19 cm, dessus d'aile noirs), `gt_face_radiateur` (réservoirs latéraux sombres), `gt_planche` (écran en haut, aérateurs dessous, combiné 3 cm plus bas et avancé, garnitures sous la planche), `gt_volant` (volant et colonne 4 cm plus bas), `gt_console` (pommeau gros, tapis en moquette), `gt_mats` (carbone mat), `gt_divers` (pare-soleil contre le ciel), `gt_moteur` (cache en V à cadre argenté et liseré rouge, six conduits, vase d'expansion crème) ; fiche `gt`, `fusmat` (`tlrim` rendu aux feux, `dark` rendu au diffuseur, deux objets réunis ailleurs). `tools/blender/habitacle_ck.py` : volant de la fiche `gt` à 0,835 m. `docs/index.html` et `scripts/vehicle/car_damage.gd` : `gt` ajouté à la clé par véhicule `FLUSH` (tôle découpée au ras, plus de 12 mm de jeu). Web et Godot.
+- **Effet.** Poignée visible ; œil à 1,17 m (au lieu de 1,21 m) ; aucune donnée de jeu changée.
+- **Sorties.** `gt` et `hab_gt` seuls ; bloc `gt` de `vehicles_meta.gd` seul modifié. Standard 51 932 triangles (1 932 sur la tolérance de 2 000), xHigh 154 471 (4 471 au-delà des 150 000 visés : moteur et habitacle) ; 55 objets, 24 matières.
+- **Batterie.** Gardée dans le compartiment : deux pages (carcarekiosk, kit allégé STM) la placent à l'avant.
+- **Tests.** `WHEELCLASH` 0 en Standard et xHigh. Les bancs chiffrés sont relancés après ce commit (entrée suivante).
+
+## 30 décembre 2026 — Dragon (gt) · Cache moteur et pommeau après les bancs
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`, **départ** `efb4c7e2`.
+- **Avant** (bancs de l'entrée précédente). `enfoncement.tscn` en échec : la tôle arrivait à 0,4 cm du bloc après un choc avant, car la boîte rigide est calculée par aire (6e au 94e centile) et le grand dessus plat du nouveau cache la faisait monter jusqu'au bout du capot. `mains_web.js` : 2 écarts (21 et 25 contacts au passage de vitesse), le pommeau élargi sortait du cône que la vue cockpit déplace avec la main.
+- **Fichiers.** `tools/blender/blend_cars.py`, `gt_moteur` : cache 2 cm plus bas ; `gt_console` : pommeau de 29 mm de rayon, dans l'axe du levier. Paquets et .glb de `gt` et `hab_gt`. Web et Godot.
+- **Tests.** `enfoncement.tscn` OK (écart 8 cm), `mains_web.js q=1` OK, `WHEELCLASH` 0 ; Standard 51 918 triangles, xHigh 154 357, 55 objets, 24 matières. Série complète relancée après ce commit.
+
+## 30 décembre 2026 — Dragon (gt) · Sellerie mate et tablier noir
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Avant** (vues finales). Porte ôtée, console et plancher paraissaient crème ; tablier côté moteur couleur caisse, noir sur la photo du compartiment.
+- **Cause du crème.** Une capture à matières teintées montre la sellerie noire elle-même : dans le jeu web, l'habitacle ne reçoit pas les ombres (seule la peinture des pièces fixes les reçoit), le soleil l'éclaire à travers le toit. Code commun, non modifié.
+- **Fichiers.** `tools/blender/blend_cars.py` : `gt_mats` (`gt_noir` métal 0,35, rugosité 0,85), `gt_caisse` (face moteur du tablier en `gt_noir`). Paquets et .glb de `gt` et `hab_gt`.
+- **Tests.** `WHEELCLASH` 0 ; Standard 51 982 triangles, xHigh 154 468. Bancs de géométrie à rejouer après ce commit.
+
+## 30 décembre 2026 — Dragon (gt) · Carbone de console mat
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Avant.** Vue par la porte : dessus de console crème.
+- **Cause.** Plaque de carbone vernie : le soleil, non arrêté par le toit (habitacle sans ombres dans le web), s'y reflétait.
+- **Fichiers.** `tools/blender/blend_cars.py`, `gt_mats` : `gt_carb` sans vernis, métal 0,35, rugosité 0,8. Paquets et .glb de `gt` et `hab_gt`.
+- **Tests.** `WHEELCLASH` 0 ; Standard 51 947 triangles, xHigh 154 372, 55 objets, 24 matières. Bancs de géométrie à rejouer après ce commit.
+
+## 30 décembre 2026 — Dragon (gt) · Fiches du menu : habitacle rentré sous la tôle
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Avant.** Les fiches recalculées montraient des pointes noires aux feux arrière, au pied des montants et aux ailes : `fiches.py` construit sans `EXPORT`, donc sans `gt_rentrer` (appelé par `hidfix`).
+- **Fichiers.** `tools/blender/fiches.py`, `rendre` : appelle la clé facultative `fichefix` du véhicule (sans effet sur les autres). `tools/blender/blend_cars.py`, fiche `gt` : `fichefix=gt_rentrer`. `guides/gt.md` et `vehicule-de-reference.md` : la clé.
+- **Essai écarté.** `EXPORT=1` pendant les fiches : plus de pointes mais plus de roues.
+- **Tests.** Export du jeu inchangé (clé non lue à l'export). Fiches en cours de rendu, committées ensuite.
+
+## 30 décembre 2026 — Dragon (gt) · Bancs sur la géométrie finale et fusion de main
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Bancs avant fusion** (tous à OK) : `etancheite_web.js` q1 et q3 × graines 4242, 1111, 7777 (`ecarts=0 erreurs=0`) ; `enfoncement.tscn` (avant 7/12/17/20 %, arrière 9/19/25/29 %, flancs 3/7/9/17 cm, bloc 100 %, écart 8 cm) et `enfoncement_web.js` ; `crush_box.gd` q0 et q3 ; `roof_crush.gd` ; `echappement.gd` et `echappement_web.js` ; `test_dfv_packages.py` ; `test_web_vehicle_packages.js` ; `veh_mur.py --check` ; VIDE 0 morceau de q0 à q3 ; `lots_web.js` q0 et q3 ; `cockpit_fit`, `cockpit_match`, mains, pilote et miroirs (deux jeux, q0 à q3).
+- **Fusion de `main`** (`06974230`) : conflits dans `log.md`, `habitacle_ck.py` (entrées `gt` et `rr`) et `vehicule-de-reference.md`, les deux côtés gardés. `gt` réexporté : seule son entrée de `vehicles_meta.gd` diffère de `main`. Standard 51 872 triangles, xHigh 154 436.
+- **Non rejoué** : temps d'image et de chargement (mesurés avant les dernières retouches).
+
+## 30 décembre 2026 — Dragon (gt) · Bancs après la fusion de main
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`, PR 320 (brouillon).
+- **Résultats**, tous à OK : `etancheite_web.js` q1 et q3 sur les trois graines (`ecarts=0`) ; `enfoncement.tscn` (avant 7/12/17/20 %, arrière 9/19/25/29 %, flancs 3/7/9/18 cm, bloc 100 %, écart 8 cm) et `enfoncement_web.js` ; `crush_box`, `roof_crush`, `echappement` (deux jeux), paquets (deux tests), `veh_mur`, VIDE 0 morceau, `lots_web`, cockpit, mains, pilote, miroirs.
+- **Guide** : tableau d'étanchéité remis aux chiffres de ce passage.
+
+## 30 décembre 2026 — Dragon (gt) · Seconde fusion de main (PR 318)
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
+- **Fusion** de `main` (`7d7d960d`) : conflit dans `log.md` seul, les deux côtés gardés. La PR 318 ne touche que `dt` : fichiers de `gt` inchangés, seule son entrée de `vehicles_meta.gd` diffère de `main`.
+- **Tests** : syntaxe de `blend_cars.py` et `habitacle_ck.py`, réexport de `gt` à `WHEELCLASH` 0 (non gardé) ; bancs non rejoués.
+
+## 30 décembre 2026 — Dragon (gt) · Rectificatif : surfaces claires de l'habitacle
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`. Corrige les entrées « Sellerie mate et tablier noir » et « Carbone de console mat ».
+- **Faux** : l'habitacle reçoit bien les ombres (`receiveShadow`) et le soleil ne traverse pas le toit. Vue porte ôtée, mêmes pixels soleil éteint (164/157/146 → 165/156/145 sur la console).
+- **Cause réelle** : la lumière d'ambiance, sans occlusion dans l'habitacle. Code commun, non modifié.
+
+## 30 décembre 2026 — Dragon (gt) · Seuil manqué : faces vues de dos et surfaces confondues
+
+- **Mesure** sur les paquets livrés (200 000 rayons, peinture et doublures à moins de 6 mm exclues), Standard / xHigh, entre parenthèses `main` en Standard. Faces vues de dos : dehors 4,135 / 4,258 ‰ (14,143), habitacle 6,415 / 6,447 ‰ (242,419), sans capot 5,575 / 5,616 ‰ (658,325), sans hayon 0,980 / 1,200 ‰ (432,896), dessous 1,656 / 1,871 ‰ (1,700). Surfaces confondues de matières différentes : 8 / 0 cm² (808) ; de même matière : 1 646 / 1 711 cm² (173).
+- **Objectif « aucune » non atteint.** En Standard, les faces de dos sont surtout des pièces noires près du pavillon et de la ceinture (hauteur 1,0 à 1,2 m : `gt_noir`, `bumpblk`, `btrim`).
+- Moteur : 0 sommet au-dessus du capot fermé (garde 1,7 / 0,1 mm).
