@@ -4856,8 +4856,9 @@ class Car{
   const u=new THREE.Mesh(g,UBM||(UBM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.35,envMap:CENV,envMapIntensity:.4})));this.tilt.add(u);this.defOwn(u);this.corners(wx,ax)}
  /* trains roulants (car_corners.gd) : un seul maillage par voiture, un coin par roue (arbre de roue à soufflets, ou essieu, bras, disque, moyeu).
     Deux matrices par coin : la jambe va du moyeu au point d'accroche sous la caisse, le moyeu suit la roue. Roue arrachée : le coin reste */
- /* dessous de tôle (passage de roue) au-dessus de chaque point [x,z] : hauteur, ou null */
- archTop(Q,y0){const r=Q.map(()=>null);for(const m of this.tilt.children){const g=m.isMesh&&m.geometry;if(!g||m.userData.corn||g.userData.keep)continue;const p=g.attributes.position.array,I=g.index&&g.index.array,n=I?I.length:p.length/3;m.updateMatrix();const ox=m.position.x,oy=m.position.y,oz=m.position.z;
+ /* dessous de tôle (passage de roue) au-dessus de chaque point [x,z] : la plus basse des tôles, coque comprise, ou null */
+ archTop(Q,y0){const r=Q.map(()=>null),V=VEH&&VEH[this.T.id];for(const m of this.tilt.children){const g=m.isMesh&&m.geometry;if(!g||m.userData.corn)continue;
+  if(g.userData.keep){const q=V&&V.groups[parseInt(m.userData.gi)];if(!q||q.k!=='static'||q.mat!=='paint')continue}/* géométries partagées : seules comptent les tôles fixes peintes du modèle (coque sous la voûte) */const p=g.attributes.position.array,I=g.index&&g.index.array,n=I?I.length:p.length/3;m.updateMatrix();const ox=m.position.x,oy=m.position.y,oz=m.position.z;
   for(let t=0;t<n;t+=3){const a=(I?I[t]:t)*3,b=(I?I[t+1]:t+1)*3,c=(I?I[t+2]:t+2)*3;for(let k=0;k<Q.length;k++){const X=Q[k][0]-ox,Z=Q[k][1]-oz,ax=p[a]-X,bx=p[b]-X,cx=p[c]-X;if((ax>0&&bx>0&&cx>0)||(ax<0&&bx<0&&cx<0))continue;const az=p[a+2]-Z,bz=p[b+2]-Z,cz=p[c+2]-Z;if((az>0&&bz>0&&cz>0)||(az<0&&bz<0&&cz<0))continue;
     const u=bx*cz-cx*bz,v=cx*az-ax*cz,w=ax*bz-bx*az,s=u+v+w;if(!s||u*s<0||v*s<0||w*s<0)continue;const y=(u*p[a+1]+v*p[b+1]+w*p[c+1])/s+oy;if(y>y0&&(r[k]==null||y<r[k]))r[k]=y}}}return r}
  corners(wx,ax){const T=this.T,L=[];let i=0,G=CORNG[T.id];
