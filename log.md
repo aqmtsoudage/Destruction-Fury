@@ -9263,3 +9263,13 @@ Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d
 ## 30 décembre 2026 — Fulgurante (a6) · Fusion de main (PR 321 à 326)
 
 - **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`. Fusion de `origin/main` (`82ea8621`) : conflit dans `log.md` seul, les deux côtés gardés. Les PR reçues (barrières, tôles de la casse, cadence sur téléphone) ne touchent ni `blend_cars.py` ni les paquets de véhicules : `a6` n'est pas réexporté.
+
+## 30 décembre 2026 — Fulgurante (a6) · Dossiers arrière, custode, pare-chocs dans le coffre et pied de montant
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`, **base** `ed53f1e2`. Web et Godot (géométrie commune). Suite de l'entrée « Habitacle étanche, moteur 4A-GE ».
+- **Avant.** Portes parties, des rayons de l'habitacle voyaient le bout du pare-chocs arrière dans le coffre (0,06 ‰) ; aile partie, le pied du montant de baie se voyait de dos. Dessus des dossiers arrière tourné vers le bas, fente de 6 mm entre deux bandes côtelées, coins avant des assises ouverts, bande de custode visible d'un seul côté : 1,4 ‰ de faces de dos dans l'habitacle.
+- **`tools/blender/blend_cars.py`, bloc `A6C-BLOCK`** : garniture de coffre rentrée de 36 mm au-dessus de l'arche, avec sa tranche (`a6c_arriere`) ; pied de montant doublé ; `a6c_sieges` (flanc d'assise suivant le bord, dessus de dossier retourné, côtes par rangée) ; `a6c_doublure` (bande de custode à deux faces écartées de 1 mm).
+- **Exports** de `a6` seul : paquets Standard et xHigh, `.glb`, métadonnées, `hab_a6`.
+- **Effets** : Standard 46 024, xHigh 126 901 triangles ; faces de dos dans l'habitacle 0,52 et 0,40 ‰ ; surfaces confondues 920 cm² ; silhouette inchangée ; `WHEELCLASH` 0.
+- **Tests sur ces paquets, à OK** : `etancheite_web.js` q1 × graines 4242, 1111, 7777 (`ecarts=0`) ; `enfoncement_web.js` et `enfoncement.tscn` ; pilote, mains et rétroviseurs dans les deux jeux ; `cockpit_fit` ; `cockpit_match` ; `crush_box` (q0) ; `roof_crush` ; `echappement` ; lots (q1) ; `VIDE` 0 morceau, q1 et q3, web et Godot ; paquets (les deux tests).
+- **Pas terminé à ce commit** : `etancheite_web.js` q3 (en cours), temps de chargement et temps d'image, images finales, relecture, fiches du menu.

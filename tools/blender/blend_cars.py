@@ -26464,7 +26464,7 @@ def a6c_doublure(S,m,X):
     """habillage intérieur, d'un bord d'ouverture à l'autre : montants, longerons de toit, ciel"""
     B=S['a6b'];Z=S['a6m'];NO=Z['P'];N='seat';K,T,av,dos,fl=a6c_outils(S)
     def ruban(A,C,e,vers=(-.25,0.,.95),k=(0.,.5,1.),mat=NO):
-        A=np.array(A,float);C=np.array(C,float);d=np.array(vers)-(A+C)/2;t=np.gradient(A+C,axis=0);n_=np.cross(t,C-A);n_/=np.maximum(np.linalg.norm(n_,axis=1,keepdims=True),1e-9);n_*=np.sign((n_*d).sum(1,keepdims=True));g1_lame(N,np.stack([A*(1-q)+C*q+n_*e*(4*q*(1-q)) for q in k],1),mat,vers)
+        A=np.array(A,float);C=np.array(C,float);d=np.array(vers)-(A+C)/2;t=np.gradient(A+C,axis=0);n_=np.cross(t,C-A);n_/=np.maximum(np.linalg.norm(n_,axis=1,keepdims=True),1e-9);n_*=np.sign((n_*d).sum(1,keepdims=True));return g1_lame(N,np.stack([A*(1-q)+C*q+n_*e*(4*q*(1-q)) for q in k],1),mat,vers)
     def eventail(c,vers,mat=NO):
         for sd in(1,-1):
             P=[(x,sd*y,z) for x,y,z in c];q=tuple(np.mean(P,0));g1_sens(mesh_from(N,P+[q],[(i,(i+1)%len(P),len(P)) for i in range(len(P))],[mat],None,False),lambda p,n_:n_.dot(Vector((vers[0],sd*vers[1],vers[2]))-p))
@@ -26479,7 +26479,8 @@ def a6c_doublure(S,m,X):
     q_=I[top];q_=q_[np.argsort(q_[:,1])];R.append([(float(np.interp(y,q_[:,1],q_[:,0])),float(y),float(np.interp(y,q_[:,1],q_[:,2]))) for y in b]);g1_lame(N,R,Z['C'],(-.3,0.,.3));S['a6ciel']=np.array(R)
     eventail([tuple(E_[0]),tuple(B['vav'](np.float64(1.245))),tuple(B['pco'](np.float64(1.248))),tuple(av_[-1]),tuple(R[1][-1]),tuple(R_[0])],(-.25,0,.7),Z['C'])      # coin du pare-brise
     # custode : du bord haut de la vitre au ciel et au cadre du hayon
-    ruban(E_[7:],np.array([(R_[7][0],R_[7][1],R_[7][2]),(-.84,.500,1.232),(-.99,.540,1.170),(-1.16,.570,1.110),(-1.36,.615,1.035)]),.004,(-.6,0.,.7))
+    cu=np.array([(R_[7][0],R_[7][1],R_[7][2]),(-.84,.500,1.232),(-.99,.540,1.170),(-1.16,.570,1.110),(-1.36,.615,1.035)])
+    for o in ruban(E_[7:],cu,.004,(-.6,0.,.7)):crisp(mesh_from(N,[tuple(v.co-v.normal*.001) for v in o.data.vertices],[tuple(f.vertices)[::-1] for f in o.data.polygons],[NO],None,True),40)      # bande vrillée : les deux faces
     eventail([tuple(R_[7]),tuple(R[-3][-1]),tuple(R[-2][-1]),tuple(R[-1][-1]),tuple(I[top[0]]),(-.99,.540,1.170),(-.84,.500,1.232)],(-.4,0,.7),Z['C'])
     eventail([tuple(B['var'](np.float64(1.268))),tuple(E_[5]),tuple(E_[6]),tuple(E_[7]),tuple(B['cha'](np.float64(-.575))),tuple(B['cav'](np.float64(1.268)))],(-.4,0,.7))      # haut du montant milieu
 def a6c_volet(S,m,X):
@@ -26710,7 +26711,7 @@ def a6c_sieges(S,m,X):
         Y=lambda y:sd*yc+y
         # assise
         g1_lame(N,[[(x,Y(y),z+bour(y,.040)-cot(y)) for y in ys] for x,z in((-.340,.398),(-.250,.400),(-.120,.408),(.020,.424),(.100,.436),(.130,.420),(.140,.380),(.125,.330))],BR,(0.,sd*yc,3.),pair=False,lisse=True,ang=55)
-        for yb in(-.232,.232):g1_sens(mesh_from(N,[(x,Y(yb),z) for x,z in((-.340,.378),(-.120,.388),(.100,.416),(.125,.330),(-.320,.300))],[(0,1,2,3,4)],[BR],None,False),lambda c,q,yb=yb:q.y*yb)
+        for yb in(-.232,.232):g1_sens(mesh_from(N,[(x,Y(yb),z-.02) for x,z in((-.340,.398),(-.250,.400),(-.120,.408),(.020,.424),(.100,.436),(.130,.420),(.140,.380))]+[(.125,Y(yb),.310),(-.320,Y(yb),.300)],[tuple(range(9))],[BR],None,False),lambda c,q,yb=yb:q.y*yb)
         # dossier : face avant et dos en coque, dessus
         L=((-.300,.420),(-.322,.505),(-.352,.600),(-.392,.720),(-.432,.840),(-.462,.930),(-.486,.985))
         zi=lambda j:OR if 1<=j<=4 else NO
@@ -26722,7 +26723,7 @@ def a6c_sieges(S,m,X):
                 g1_lame(N,[[R[0][j],R[0][j+1]],[R[1][j],R[1][j+1]]],mat,(2.,sd*yc,.9),pair=False,lisse=True,ang=55)
         dosx=lambda x,y:x-.085-.3*bour(y,.02)
         g1_lame(N,[[(dosx(x,y),Y(y),z) for y in ys] for x,z in((-.290,.400),(-.350,.600),(-.425,.840),(-.466,.975))],NO,(-3.,sd*yc,.9),pair=False,lisse=True,ang=55)
-        for yb in(-.232,.232):g1_sens(mesh_from(N,[(x+bour(yb,.050),Y(yb),z) for x,z in L]+[(x,Y(yb),z) for x,z in((-.507,1.000),)]+[(dosx(x,yb),Y(yb),z) for x,z in((-.466,.975),(-.425,.840),(-.350,.600),(-.290,.400))],[tuple(range(len(L)+5))],[NO],None,False),lambda c,q,yb=yb:q.y*yb)
+        for yb in(-.232,.232):g1_sens(mesh_from(N,[(x+bour(yb,.050),Y(yb),z) for x,z in L]+[(x,Y(yb),z) for x,z in((-.518,1.000),)]+[(dosx(x,yb),Y(yb),z) for x,z in((-.466,.975),(-.425,.840),(-.350,.600),(-.290,.400))],[tuple(range(len(L)+5))],[NO],None,False),lambda c,q,yb=yb:q.y*yb)
         g1_lame(N,[[(-.486+bour(y,.050)+cot(y),Y(y),.985) for y in ys],[(-.512+.3*bour(y,.050),Y(y),1.000) for y in ys],[(dosx(-.466,y),Y(y),.975) for y in ys]],NO,(-.45,sd*yc,3.),pair=False,lisse=True)
         g1_lame(N,[[(-.300+bour(y,.050)+cot(y),Y(y),.420) for y in ys],[(dosx(-.290,y),Y(y),.400) for y in ys]],NO,(-.35,sd*yc,-3.),pair=False,lisse=False)
         # arrière et dessous de l'assise
@@ -26747,13 +26748,13 @@ def a6c_sieges(S,m,X):
     large=lambda y,z:y if z<.66 else y*(1+.17*min((z-.66)/.19,1.))
     for k in range(len(L)-1):
         (x0,z0,mat),(x1,z1,_)=L[k],L[k+1]
-        rib=lambda y:(.006 if X and .08<y<.43 and int(round(y/.030))%2 and mat is OR else 0.)
-        g1_lame(N,[[(x+rib(y)+(.020 if y>.45 else 0.),large(y,z),z) for y in yd] for x,z in((x0,z0),(x1,z1))],mat,(2.,.25,.9),lisse=True,ang=55)
+        rib=lambda y,i:(.006 if X and .08<y<.43 and int(round(y/.030))%2 and 1<=i<=3 else 0.)      # par rangée : deux bandes voisines partagent leur bord
+        g1_lame(N,[[(x+rib(y,k+i)+(.020 if y>.45 else 0.),large(y,z),z) for y in yd] for i,(x,z) in enumerate(((x0,z0),(x1,z1)))],mat,(2.,.25,.9),lisse=True,ang=55)
         g1_lame(N,[[(x-.055,large(y,z),z) for y in(.014,.240,.480)] for x,z in((x0,z0),(x1,z1))],BR,(-3.,.25,.9),lisse=True,ang=55)
     for y in(.014,.480):
         P=[(x+(.020 if y>.45 else 0.),large(y,z),z) for x,z,_ in L]+[(x-.055,large(y,z),z) for x,z,_ in L[::-1]]
         for sd in(1,-1):g1_sens(mesh_from(N,[(x,sd*y_,z) for x,y_,z in P],[tuple(range(len(P)))],[NO],None,False),lambda c,q,sd=sd,y=y:q.y*sd*(1 if y>.1 else -1))
-    g1_lame(N,[[(-1.150,large(y,1.0),1.000),(-1.178,large(y,1.0),1.012),(-1.205,large(y,1.0),.990)] for y in(.014,.240,.480)],NO,(-1.,.25,.4),lisse=True)
+    g1_lame(N,[[(-1.150,large(y,1.0),1.000),(-1.178,large(y,1.0),1.012),(-1.205,large(y,1.0),.990)] for y in(.014,.240,.480)],NO,(-1.17,.25,3.),lisse=True)
     for y in(-.30,-.07,.07,.30):g1_pave(NO,(-.950,y,.455),(.060,.028,.030),.006 if X else 0,.003,rot=-.35,nom=N);g1_pave(OR,(-.945,y,.485),(.022,.020,.006),rot=-.35,nom=N)
 def a6c_garnitures(S,m,X):
     """portes (haut bordeaux, bas noir à vide-poche, accoudoir, manivelle, poignée), panneaux de custode à haut-parleur, tablette à deux enceintes"""
