@@ -13,9 +13,9 @@ Jouable sur Web et Godot de Low à PC. Capot, portes, ailes, pare-chocs, aileron
 | Standard | 51 872 (57 283) | 55 (47) | 24 (30) | 511 869 (479 706) | 2 448 836 (2 263 656) | 0 |
 | xHigh | 154 436 (162 587) | 55 (47) | 24 (30) | 1 348 544 (1 201 614) | 5 761 672 (5 455 356) | 0 |
 
-Standard : 1 918 triangles pris sur la tolérance de 2 000, pour ne pas alléger la coque et le moteur, visibles capot et portes arrachés, ni recouper moins finement les garnitures ramenées sous la tôle.
+Standard : 1 872 triangles pris sur la tolérance de 2 000, pour ne pas alléger la coque et le moteur, visibles capot et portes arrachés, ni recouper moins finement les garnitures ramenées sous la tôle.
 
-xHigh, 4 357 triangles au-delà des 150 000 visés : moteur 20 792, intérieur 19 427, portes 5 172, coque 4 715.
+xHigh, 4 436 triangles au-delà des 150 000 visés : moteur 20 792, intérieur 19 427, portes 5 172, coque 4 715.
 
 Vue cockpit : `hab_gt.glb`, 12 821 triangles, 249 Ko sur le Web ; chargée seulement pour le véhicule du joueur.
 
