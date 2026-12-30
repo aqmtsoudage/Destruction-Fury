@@ -176,7 +176,7 @@ static var dpr := 0.0
 static var dpr_ceil := 1.0
 ## Résolution la plus haute de cet écran.
 static var dpr_max := 1.0
-## Écran tactile dans le navigateur (téléphone, tablette).
+## Écran tactile : téléphone ou tablette, dans le navigateur ou en application (Phone).
 static var touch := false
 ## Menu : fond 3D immobile, dessiné à la définition maximale (pas de résolution adaptative).
 static var in_menu := false
@@ -190,11 +190,11 @@ const TOUCH_MIN_PX := 1.5
 static func init_dpr() -> void:
 	var s := 1.0
 	if DisplayServer.get_name() != "headless":
-		s = DisplayServer.screen_get_scale()
+		s = Phone.scale()
 		if OS.get_name() == "Windows":
 			s = maxf(s, snappedf(DisplayServer.screen_get_dpi() / 96.0, 0.25))
 	screen_scale = clampf(s, 1.0, 4.0)
-	touch = OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true))
+	touch = Phone.app() or OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true))
 	var dmax := minf(screen_scale, 2.0)
 	var pixels := 2.5e6
 	if xq() and not touch and screen_scale < 1.5 and DisplayServer.get_name() != "headless":
