@@ -8227,3 +8227,11 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `fb16d575` · Web et Godot 
 - **Sorties** : paquets web et `.glb` de `mk` (WHEELCLASH 0, 55 objets ; Standard 36 449 et xHigh 171 154 triangles à l'export).
 - **Contrôles sur ces paquets.** `coin` seul en q=1 : 0,01 à 0,14 ‰ sur six tirages (0,14 sur 4242 et 2024) ; `check.py` sans pièce retournée ni nouvelle surface confondue.
 - **Non vérifié à ce commit.** Six bancs complets et reprise des autres bancs sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Vue cockpit régénérée
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `b15d6023` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** `hab_mk` datait d'avant les retouches des garnitures.
+- **Sorties** : `docs/veh/hab_mk.glb.gz` et `assets/vehicles/cockpit/hab_mk.glb` régénérés par `habitacle_ck.py -- mk` (volant 2 186, levier 97, fixe 7 630 triangles).
+- **Non vérifié à ce commit.** Bancs de cockpit sur ce fichier.
