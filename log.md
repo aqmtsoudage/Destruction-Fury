@@ -8205,3 +8205,14 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `4fbf775c` · Web et Godot 
 - **Sorties** : paquets web, `.glb` et `hab_mk`.
 - **Contrôles.** `coin` 0,07 ‰ et `epave` 0,60 ‰ (q=3, tirage 7777).
 - **Non vérifié à ce commit.** Six bancs complets sur ces paquets, performances (en cours), suite Godot.
+
+## 30 décembre 2026 — Titan (mk) · Recouvrements de surfaces au joint arrière et à l'auvent
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `1d6668b8` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Deux surfaces confondues ajoutées par le bloc MK : ciel de la caisse et de la porte arrière au joint (0,0003 m²), rebord d'auvent à moins de 0,6 mm de l'encadrement noir (0,0004 m²).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_doublure`, la couture du ciel au joint arrière reste dans son plan ; `mk_coque`, rebord d'auvent descendu de 1,6 mm.
+- **Sorties** : paquets web, `.glb` et `vehicles_meta.gd` de `mk` (WHEELCLASH 0, 55 objets).
+- **Contrôles sur `1d6668b8`.** Performances à huit Titan, SwiftShader sans carte graphique, 4 cœurs à 2,1 GHz, trois passes alternées avec `0fca0d9e` : temps d'image médian xHigh 3 071 → 3 168 ms (+3 %), Standard 881 → 940 ms (+7 %). Godot `mains`, `miroirs`, `pilote`, `cockpit_fit`, `cockpit_match`, `roof_crush`, `echappement`, `crush_box`, `enfoncement` à OK ; web `enfoncement_web`, `mains_web`, `miroirs_web`, `pilote_web` (q=0 à 3), `lots_web` (q=1, q=3) à OK ; `test_web_vehicle_packages.js`, `test_dfv_packages.py`, `veh_mur.py --check` à OK. `lots.tscn` : 4 stades sur 5 en écart, contre 5 sur 5 à la révision de départ (rendu logiciel).
+- **Contrôle sur ces paquets.** `check.py` : aucune pièce retournée, surface confondue totale égale à la révision de départ.
+- **Non vérifié à ce commit.** Six bancs d'étanchéité et reprise des bancs de dégâts et de cockpit sur ces paquets.

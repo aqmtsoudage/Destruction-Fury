@@ -11533,6 +11533,8 @@ def mk_doublure(S,X):
     bmesh.ops.delete(bm,geom=[f for f in bm.faces if not garde(f)],context='FACES');bm.normal_update()
     bo={v for e in bm.edges if len(e.link_faces)==1 for v in e.verts};no={v:v.normal.copy() for v in bm.verts}
     for v in bm.verts:v.co-=no[v]*(.0040 if v in bo else .0150)
+    for v in bm.verts:      # joint arrière de la porte : la couture reste dans son plan, les deux morceaux ne se recouvrent pas
+        if abs(v.co.x+1.125)<.004 and v.co.z<1.73:v.co.x=-1.125
     bmesh.ops.reverse_faces(bm,faces=bm.faces[:]);bm.normal_update()
     def lot(f):
         c=f.calc_center_median();n=f.normal
@@ -11580,7 +11582,7 @@ def mk_coque(S,X):
         R=[[(x,y,z) for y in(0.,.20,.40,.596)]+[(x,w(x,z) if x<1.0 else max(.66,w(x,max(z,.85))),z)] for z in zz]
         R.append([(x,y,ht(x,y)-d) for y in(0.,.20,.40,.596)]+[(x,w(x,1.20),ht(x,w(x,1.2))-d-.003)]);return R
     g1_lame(N,tab(MK_XT,.0015),PA,(3.,0.,.8),lisse=False);g1_lame(N,tab(MK_XT-.010,.004),NO,(-1.,0.,.8),lisse=False)
-    g1_lame(N,[[(x,y,ht(x,y)-e) for y in(0.,.20,.40,.596,.665)] for x,e in((MK_XT-.040,.0015),(MK_XT-.012,.0010),(1.040,.0020))],PA,(1.0,0.,3.),lisse=False)      # rebord sous l'auvent : ferme la fente capot ôté
+    g1_lame(N,[[(x,y,ht(x,y)-e) for y in(0.,.20,.40,.596,.665)] for x,e in((MK_XT-.040,.0022),(MK_XT-.012,.0026),(1.040,.0036))],PA,(1.0,0.,3.),lisse=False)      # rebord sous l'auvent : ferme la fente capot ôté
     # pieds : avant (auvent à la porte), milieu, arrière ; feuillure de bas de caisse
     for x0,x1,z1 in((.770,MK_XT-.004,1.285),):g1_lame(N,[[(x,fl(x,max(z,.85))-(.040 if z<1.0 else .012),z) for x in(x1,(x0+x1)/2,x0)] for z in(.520,.700,.900,1.100,1.200,z1)],PA,(.9,3.,1.),lisse=False)
     for x0,x1 in((-.165,-.255),(-1.085,-1.170)):
