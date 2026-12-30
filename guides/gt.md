@@ -54,23 +54,23 @@ Règles des clés de fiche : [Dégâts](agents/degats.md#coque-étanche-modelée
 
 ## Étanchéité
 
-`etancheite_web.js`, en millièmes : depuis l'habitacle / depuis dehors / meuble devant la tôle. Le plus mauvais de trois tirages (`graine=4242`, `1111`, `7777`). Tableau mesuré avant les trois dernières retouches (couvercle de coffre, face derrière la calandre, combiné et volant) ; nouvelle série en cours. Avant la mission, sans coque, 13 états sur 13 en échec en xHigh, et le banc refusait la Standard.
+`etancheite_web.js`, en millièmes : depuis l'habitacle / depuis dehors / meuble devant la tôle. Le plus mauvais de trois tirages (`graine=4242`, `1111`, `7777`). 0 écart sur les six lancements ; avant la mission, sans coque, 13 états sur 13 en échec en xHigh, et le banc refusait la Standard.
 
 | État | Standard | xHigh | Maximum admis |
 |---|---:|---:|---:|
 | Neuve | 0 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
 | Capot parti | 0 / 0,01 / 0 | 0 / 0,01 / 0 | 0,05 / 0,05 / 0 |
-| Coffre parti | 0 / 0,01 / 0 | 0 / 0,04 / 0 | 0,05 / 0,05 / 0 |
-| Portes parties | 0,01 / 0 / 0 | 0 / 0,05 / 0 | 0,05 / 0,05 / 0 |
+| Coffre parti | 0 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Portes parties | 0,03 / 0,01 / 0 | 0 / 0,03 / 0 | 0,05 / 0,05 / 0 |
 | Ailes parties | 0 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
-| Tout retiré | 0,03 / 0,03 / 0 | 0 / 0,05 / 0 | 0,05 / 0,05 / 0 |
+| Tout retiré | 0,03 / 0,04 / 0 | 0 / 0,03 / 0 | 0,05 / 0,05 / 0 |
 | Choc avant | 0,01 / 0 / 0 | 0 / 0,01 / 0 | 0,2 / 0,1 / 0,1 |
-| Très gros choc avant | 0 / 0,01 / 0 | 0 / 0,01 / 0 | 0,2 / 0,1 / 0,1 |
-| Choc de coin | 0 / 0 / 0 | 0 / 0,01 / 0 | 0,3 / 0,1 / 0,1 |
-| Tonneau | 0,03 / 0,01 / 0 | 0,01 / 0 / 0 | 0,2 / 0,2 / 0,5 |
-| Choc arrière | 0 / 0,01 / 0 | 0 / 0,04 / 0 | 0,2 / 0,1 / 0,1 |
+| Très gros choc avant | 0 / 0,01 / 0 | 0,01 / 0,01 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc de coin | 0,01 / 0,03 / 0 | 0 / 0,01 / 0 | 0,3 / 0,1 / 0,1 |
+| Tonneau | 0 / 0,01 / 0 | 0,01 / 0 / 0 | 0,2 / 0,2 / 0,5 |
+| Choc arrière | 0 / 0,01 / 0 | 0 / 0,01 / 0 | 0,2 / 0,1 / 0,1 |
 | Choc de côté | 0 / 0 / 0 | 0 / 0 / 0 | 0,5 / 3 / 3 |
-| Épave, quatorze chocs | 0,05 / 0,07 / 0 | 0,25 / 0,04 / 0 | 1,5 / 3 / 3,5 |
+| Épave, quatorze chocs | 0,04 / 0,03 / 0 | 0,04 / 0,01 / 0,04 | 1,5 / 3 / 3,5 |
 
 ## Coût
 
