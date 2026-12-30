@@ -9245,3 +9245,17 @@ Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`2243
 Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d8cf`, cadence web sur téléphone) · seul conflit possible : `log.md`, les deux côtés gardés
 
 - **Tests** (rendu logiciel). `node --check` OK ; captures web High ordinateur et xHigh téléphone (`?mob=1`) sans erreur de page. Godot non concerné par cette fusion.
+
+## 30 décembre 2026 — Casse auto · Rempart d'épaves à la place des gradins (essai web, en attente d'accord)
+
+Claude Code · `claude/wizardly-edison-neepws` · base `82ea862` (PR 323 fusionnée) · **web seulement** : Godot inchangé
+
+- **Avant.** Aire entourée de gradins de stade en béton (carcasses à 260 triangles et dalles sur les terrasses), bandeau publicitaire, mur du fond, toit et poteaux, mâts, panneaux, route et parkings de spectateurs. Épaves des piles : cinq carrosseries simplifiées par regroupement de sommets (900 triangles, vitres et capot peu lisibles).
+- **`tools/gen_casse_epaves.py`** (réécrit : `Carrosserie`, `loft`, `ecrit`). Épaves reconstruites depuis les carrosseries actuelles par sections reliées : capot, vitres et passages de roue lisibles. Piles : sept modèles (ajout de deux utilitaires), 728 triangles, 0,80 m de haut. Fond : dix modèles (dont un camion), 216 triangles. Même format EPV1. `docs/maps/casse_epaves.bin` et `casse_carcasses.bin` régénérés ; les fichiers `.gd` de Godot sont laissés tels quels pour l'instant.
+- **`tools/gen_casse_rempart.py`** (nouveau) → `docs/maps/casse_rempart.bin`. Tirage fixe : talus, ferraille au pied, premier rang détaillé de 3 à 6 niveaux avec deux éboulements, second plan plus haut et plus sombre. Chaque épave s'assied sur ses appuis, la tôle cédant de 24 cm au plus.
+- **`docs/index.html`.** `epvGeo` lit un bloc EPV quelconque, avec ou sans remise à l'échelle. `toleM(m,rp)` : variante rempart (braise, lueur de l'atelier, pied mouillé, brume du second plan), branche des dalles retirée. Bloc A5 : chargement du rempart (une `InstancedMesh` par modèle et par zone, talus avec la matière du sol). Bloc CN : la lumière des lampes de l'atelier devient `cn.lm` (sol et talus), terrasses retirées. Pour la Casse auto seulement : plus de gradins, bandeau, mur du fond, toit, poteaux, mâts, panneaux, route ni parkings ; collines lointaines abaissées.
+- **`tools/regression/casse_nuit_web.py`** : vues `pile`, `bord`, `bord2`, `pied`, `aerienne`.
+- **`guides/agents/arenes.md`** : section Casse auto.
+- **Effet attendu.** Plus rien du stade, un rempart d'épaves tout autour. Sans le toit, son ombre disparaît : le sol reçoit davantage le couchant (réglages de lumière inchangés). Physique, collisions, tracé et places de départ inchangés.
+- **Tests faits** (rendu logiciel). `node --check` OK. `departs_web.js arene=5` : 0 écart. High, 1280 × 720, mêmes départs et mêmes voitures, cinq vues (poursuite, large, pied, atelier, aérienne), ancien → nouveau : dessins 132→126, 228→214, 89→81, 78→73, 263→246 ; triangles 588 464→576 872, 1 019 908→998 846, 377 755→371 392, 370 034→360 660, 1 056 730→1 037 804. Temps d'image indicatif (960 × 540, une passe chacun, sans alternance ni témoin) : poursuite 1183→1133 ms, large 1133→1067, pied 667→533.
+- **Pas fait / pas vérifié.** Low, Standard, xHigh, téléphone, textures « Simples », Godot, autres arènes au pixel près, partie d'IA complète, coût en alternance, reflets `cenv_*`, aperçus `casse.webp`, iPhone et Mac M1.
