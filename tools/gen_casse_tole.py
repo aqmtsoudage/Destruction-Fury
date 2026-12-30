@@ -4,7 +4,7 @@
 Usage :
     python3 tools/gen_casse_tole.py
 Sorties (images raccordables, carreau de 1,6 m, posées par la position : pas d'UV sur les épaves) :
-    docs/tex/casse_tole1k.jpg, docs/tex/casse_tole512.jpg
+    docs/tex/casse_tole1k.jpg, docs/tex/casse_tole512.jpg (web) et les mêmes dans assets/textures/ (Godot)
 Canaux (données, pas des couleurs : jamais de conversion sRGB) :
     R  champ d'écaillage, réparti de 0 à 1 de façon égale : la peinture manque là où R < usure (l'usure vient du jeu :
        bas de caisse, arêtes, plis), si bien que la part de tôle nue vaut exactement l'usure ;
@@ -112,11 +112,12 @@ def main():
     img = np.stack([champ, np.clip(ton, 0, 1), coulures(rng)], axis=2)
     img = Image.fromarray(np.round(img * 255).astype(np.uint8), "RGB")
     for nom, im in (("1k", img), ("512", img.resize((512, 512), Image.LANCZOS))):
-        out = ROOT / "docs" / "tex" / ("casse_tole%s.jpg" % nom)
-        im.save(out, quality=88, subsampling=0, optimize=True)
-        a = np.asarray(im, dtype=np.float64) / 255
-        print(out.relative_to(ROOT), out.stat().st_size, "octets ; moyennes R V B",
-              np.round(a.reshape(-1, 3).mean(0), 3))
+        for dossier in (ROOT / "docs" / "tex", ROOT / "assets" / "textures"):
+            out = dossier / ("casse_tole%s.jpg" % nom)
+            im.save(out, quality=88, subsampling=0, optimize=True)
+            a = np.asarray(im, dtype=np.float64) / 255
+            print(out.relative_to(ROOT), out.stat().st_size, "octets ; moyennes R V B",
+                  np.round(a.reshape(-1, 3).mean(0), 3))
 
 
 if __name__ == "__main__":

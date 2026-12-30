@@ -9104,3 +9104,14 @@ Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniqueme
 - **Inchangé.** Générateur d'épaves non relancé, formes, boîtes de collision, terrasses, Godot.
 - **Tests faits** (Chromium, SwiftShader, scène figée, rendu logiciel). High 960 × 540, ancien et nouveau matériau alternés dans la même page, 30 paires : vue à 3 m +0,55 % (témoin ancien contre ancien +0,02 %), 15 m +1,14 % (-0,01 %), vue large +0,59 % (+1,45 %) ; dessins et triangles identiques (59, 69, 74). Low, quatre vues, sol masqué et voitures retirées : 0 pixel différent de l'ancienne version (témoin : 0). Sol affiché, deux chargements de l'ancienne version diffèrent déjà entre eux. `node --check` OK, aucune erreur de page en High et Low, texture non chargée en Low.
 - **Limites.** Pas testé : Standard, xHigh, PC, téléphone, textures « Simples », iPhone, Mac M1, GPU réel. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : terrasses et Godot
+
+Claude Code · `claude/dazzling-planck-58jsoy` · base `cce5b77` · Web et Godot · suite de l'entrée « Tôle des piles d'épaves, essai web », essai accepté par le propriétaire
+
+- **Avant.** Nouveau matériau sur les piles du web seulement ; terrasses web et tout Godot en rouille mate.
+- **[docs/index.html](docs/index.html)**, à partir de Standard : `toleT` (nouveau, image partagée et `TOLX`), `TVIVES` ; `toleM(m, box)` : variante pour les dalles (position et distance aux arêtes tirées du cube mis à l'échelle), échelle verticale de l'instance prise en compte, assombrissement par épave (`aTi` sur quatre canaux) ; bloc des terrasses : teinte d'origine, graine, usure et assombrissement par épave, sans tirage `R()` de plus ; dalles ternies et assombries. Low garde `rustM`.
+- **Godot.** `shaders/casse_tole.gdshader` (nouveau, mêmes calculs) ; `CasseNight.tole_mat`, `srgb_vive`, `VIVES` ; `CasseEpaves._plis` et `_cote` (nouveaux, `CUSTOM0` posé par `_decode`) ; `Arena._build_stacks` et `ArenaDecor._build_terraces` : teintes, données par épave, matériau, à partir de Standard ; les tirages de place et de modèle ne changent pas. `assets/textures/casse_tole{1k,512}.jpg`, écrites par `tools/gen_casse_tole.py`.
+- **Guide.** `guides/agents/arenes.md` : tableau des outils et section Casse auto.
+- **Tests faits** (rendu logiciel). Web : `node --check` OK ; captures High ordinateur et téléphone (`?mob=1`) des terrasses, aucune erreur de page. Godot 4.7, rendu Compatibility, High : captures avant/après des piles et des terrasses. Godot Low, trois vues : 0 pixel différent de l'ancienne version (témoin ancien contre ancien : 0).
+- **Pas encore fait à ce commit.** Autres réglages du web, coût des terrasses, rendu Mobile de Godot.
