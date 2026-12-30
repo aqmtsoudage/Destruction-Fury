@@ -321,6 +321,12 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `u3` | Contour d'ouvrant rentré de 4 mm (`u3_retrait`) : la découpe passe au bord intérieur du ruban noir du joint, qui reste entier sur la caisse. Au milieu du ruban, un triangle sur deux partait avec la porte et le joint se voyait en pointillé | joint dessiné par un ruban |
 | `u3` | Bord de l'ouverture d'une vitre d'ouvrant en matière `paint` : noir (`btrim`), le jeu ne le découpe pas et il reste en l'air, hayon parti | vitre dans un hayon ou une porte à contour tracé |
 | `u3` | Clé `aomax={(objet, matière): plafond}` : ombre calculée plafonnée sur les tôles de structure ; sinon les montants sont noirs en vue cockpit | habitacle à tôle apparente |
+| `u2` (Le Bricoleur) | Coins de l'auvent : bouts de la planche à 4 cm au moins du tablier, et tablier prolongé jusqu'à la tôle entre le feuillard d'auvent et le montant. Sinon le choc recule la tôle, découvre le coin et on voit dans la cabine, aile arrachée | planche large sous un auvent haut |
+| `u2` | Jour qui n'apparaît qu'après un choc : le maillage neuf ne le montre pas. Dans une copie hors dépôt de `etancheite_web.js`, noter pour chaque rayon fautif la suite des triangles traversés sur la voiture pliée | étanchéité qui n'échoue que dans les états à choc |
+| `u2` | `engar` sur un moteur avant modelé : fumée, feu et suie partent du bloc, pas du point par défaut (`L/2-.85`, au centre) | bloc décalé ou éloigné de ce point |
+| `u2` | Une coque qui remplace les puits de roue communs : silhouette avant/après sur trois plans et distance aux anciennes surfaces, en chiffres. Les anciens puits dépassaient sous le bas de caisse, les nouveaux murs ne doivent pas le faire | véhicule sans coque à fermer |
+| `u2` | Joue du cadre de porte : elle s'arrête derrière les garnitures de montant (ici 4 cm sous la tôle) et finit par le joint noir. Plus profonde, elle barre le montant d'une fente sombre en vue cockpit | cadre de porte modelé avec `tient` et `hab` |
+| `u2` | Deux battants : les contours `pan` se rejoignent sur l'axe (`y = 0`). Arrêtés chacun à 2 mm de l'axe, ils laissent un fil de tôle en travers de l'ouverture quand les deux sont partis | véhicule à portes arrière battantes |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
