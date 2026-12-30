@@ -9081,3 +9081,9 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`.
 - **Fusion** de `main` (`7d7d960d`) : conflit dans `log.md` seul, les deux côtés gardés. La PR 318 ne touche que `dt` : fichiers de `gt` inchangés, seule son entrée de `vehicles_meta.gd` diffère de `main`.
 - **Tests** : syntaxe de `blend_cars.py` et `habitacle_ck.py`, réexport de `gt` à `WHEELCLASH` 0 (non gardé) ; bancs non rejoués.
+
+## 30 décembre 2026 — Dragon (gt) · Rectificatif : surfaces claires de l'habitacle
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`. Corrige les entrées « Sellerie mate et tablier noir » et « Carbone de console mat ».
+- **Faux** : l'habitacle reçoit bien les ombres (`receiveShadow`) et le soleil ne traverse pas le toit. Vue porte ôtée, mêmes pixels soleil éteint (164/157/146 → 165/156/145 sur la console).
+- **Cause réelle** : la lumière d'ambiance, sans occlusion dans l'habitacle. Code commun, non modifié.
