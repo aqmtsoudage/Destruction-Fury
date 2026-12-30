@@ -8341,3 +8341,11 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `b4f0868c` · suite d
 - **Rejoué après la seconde fusion de `main` (`fb0fea5c`, Le Bricoleur et Rocheuse), 30 décembre 2026.** `essai_web.js` Stade et Parking q3, version allégée de `u2`, `jp`, `pk` en image, `lots_web.js` `u2,jp` q3 téléphone : OK. Puis Le Facteur (`3de3a2c2`) : mêmes contrôles sur `u1`, essai au Stade q3, OK. PR 308.
 - **Non vérifié.** Aucune durée sur un vrai téléphone ; le mode multijoueur à 6 voitures n'a pas été joué.
 - **Suite.** Relancer l'essai sur l'iPhone 16, Stade et Parking : la ligne « Tenue » doit rester à 30. Ensuite : fumée et feu, ombres du décor fixes, herbe et décor visibles seulement, textures compressées, puis Godot.
+
+## 30 décembre 2026 — Essai de performance : durée affichée corrigée (web)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0a8a6ee4` · suite de « xHigh sur téléphone : tenir 30 images/s, premier lot » · Web seulement
+
+- **Avant.** La ligne des réglages annonçait encore 1 min 30, durée de l'ancien essai ; le propriétaire a cru que rien n'avait changé.
+- **`docs/index.html` (`essR`).** « 2 min 15 environ », somme des étapes de `docs/essai.js` à durée réelle. Aucun autre changement.
+- **Vérifié.** `essai_web.js` Parking q1.
