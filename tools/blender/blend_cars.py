@@ -16543,7 +16543,7 @@ def gt_demibloc(S,m,X):
     if X:xs=sorted(xs+[.98,1.11,1.24,1.58,1.73,1.87])
     R=[]
     for x in xs:
-        y=yj(x);t=float(np.clip((.075-abs(x-1.385))/.02,0,1));h=zt(x,y);za=min(max(gt_za(x,xa),zb+.05),h-.05)
+        y=yj(x);t=float(np.clip((.115-abs(x-1.345))/.025,0,1));h=zt(x,y);za=min(max(gt_za(x,xa),zb+.05),h-.05)
         R.append([(x,y,zb),(x,y,za),(x,y-.075*t,za+.010),(x,y-.085*t,max(za+.02,h-.075) if t else (za+h)/2),(x,y-.045*t,h-.012 if t else h-.01),(x,y+.004,h)])
     g1_lame(N,R,PA,(1.4,0.,.6),lisse=False)
     # dessus d'aile : de la joue au joint de capot (capot parti, rien ne s'ouvre sur les phares ni les roues)
@@ -16621,7 +16621,8 @@ def gt_coffre(S,m,X):
     yw=lambda x:min(.66,fl(x,.80,.030))
     L([[(x,y,zf) for y in(0.,.20,.40,.55)] for x in(-1.215,-1.50,-1.80,-2.20)],NO,(-1.7,0.,2.))
     xs=[-1.215,-1.30,-1.40,-1.50,-1.60,-1.70,-1.81,-1.92,-2.02]
-    L([[(x,.55,zf),(x,.552,max(zf,min(za(x)+.014,.80))),(x,yw(x),max(zf,min(za(x)+.014,.80))),(x,yw(x),min(.95,T(x,yw(x),.030)))] for x in xs],NO,(-1.7,0.,1.2))
+    yb=lambda x:float(np.interp(x,[-1.50,-1.40],[.55,.51]))      # la paroi passe devant le ressort arrière du jeu (|y| .523)
+    L([[(x,yb(x),zf),(x,yb(x)+.002,max(zf,min(za(x)+.014,.80))),(x,yw(x),max(zf,min(za(x)+.014,.80))),(x,yw(x),min(.95,T(x,yw(x),.030)))] for x in xs],NO,(-1.7,0.,1.2))
     L([[(x,.55,zf),(x,.552,zf),(x,yw(-2.02),zf),(x,yw(-2.02),.775)] for x in(-2.02,-2.20)],NO,(-1.7,0.,1.2))
     ys=[0.,.20,.40,.55,.66]
     L([[(-2.20,y,z) for y in ys] for z in(zf,.62,.775)],NO,(-1.6,0.,.9));L([[(-2.204,y,z) for y in ys] for z in(zf,.62,.775)],NO,(-4.,0.,.9));L([[(x,y,z) for y in ys] for x,z in((-2.204,.775),(-2.03,.785))],NO,(-2.1,0.,3.));L([[(x,y,z) for y in ys] for x,z in((-2.03,.785),(-2.03,.90),(-2.09,.955))],NO,(0.,0.,1.6))
