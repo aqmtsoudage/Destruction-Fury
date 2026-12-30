@@ -33,6 +33,26 @@ const GROUND_LAYER := 1 << 10
 const NEAR_LAYER := 1 << 11
 const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS, ALASKA, COTE, BOIS, VOLCAN]
 
+## Dôme et Pacific Fury dès Standard (dès High sur téléphone), hors textures « Simples » : sable à mottes et à grains
+## (inc/sable_grain.gdshaderinc, tools/gen_sable.py) à la place du scan de SABLES.
+func sable_vif() -> bool:
+	return (kind == DOME or kind == COTE) and Quality.level() > 0 and Quality.value("tx") >= 1 and (Quality.hq() or not Quality._phone())
+
+
+static var _creux: Dictionary[Shader, Shader] = {}      # une seule compilation par lancement du jeu
+
+
+## Variante « CREUX » d'un shader (ground_dome, ground_cote, car_blob) pour le sable à grains : le sol écrit la profondeur
+## de ses ornières, les pneus y descendent, et l'ombre de contact ne se pose que sur le sol (pochoir). À part, parce qu'écrire
+## la profondeur coûte le test anticipé : Low et téléphone en Standard gardent le shader d'origine.
+static func creux(sh: Shader) -> Shader:
+	if not _creux.has(sh):
+		var v := Shader.new()
+		v.code = sh.code.replace("shader_type spatial;", "shader_type spatial;\n#define CREUX")
+		_creux[sh] = v
+	return _creux[sh]
+
+
 ## Place du véhicule exposé au garage.
 func show_pos() -> Vector2:
 	return MaisData.SHOW if kind == MAIS else SkateData.SHOW if kind == SKATEPARK else AlaskaData.SHOW if kind == ALASKA else CoteData.SHOW if kind == COTE else BoisData.SHOW if kind == BOIS else VolcanData.SHOW if kind == VOLCAN else Vector2.ZERO
@@ -730,7 +750,10 @@ func _build_ground() -> void:
 	# (trois paires alternées, vues « rivage » et « crête », rendu logiciel) ; en xHigh l'écart reste dans le bruit.
 	# Réveil du volcan : même choix, 5 % de moins au milieu de la caldeira en Low (13 paires sur 14), 8 % de plus sur la corniche,
 	# dont l'image coûte moitié moins.
-	mat.render_priority = 0 if kind == COTE or kind == VOLCAN else 2
+	# Sable à grains : toujours en dernier, le pochoir de l'ombre de contact l'exige (creux).
+	mat.render_priority = 0 if kind == COTE and not sable_vif() or kind == VOLCAN else 2
+	if sable_vif():
+		mat.shader = creux(mat.shader)
 	if kind == ALASKA:
 		# Neige et glace : niveau graphique, Lune, nappes des projecteurs quand les vraies lampes n'existent pas.
 		var pl: Array[Vector4] = []
@@ -817,7 +840,13 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("rl_steps", int(rl.x))
 		mat.set_shader_parameter("rl_sh", 0 if kind == CASSE else int(rl.y))      # Casse auto : des lampes, pas de soleil
 		mat.set_shader_parameter("rl_dist", rl.z)
-		if SABLES.has(kind):
+		if sable_vif():
+			var ts := "512" if tx == 1 else "1k"
+			mat.set_shader_parameter("grains", true)
+			mat.set_shader_parameter("leger", Quality._phone())
+			mat.set_shader_parameter("mottes_tex", Tribune.tex("sable_mottes%s.jpg" % ts))
+			mat.set_shader_parameter("grains_tex", Tribune.tex("sable_grains%s.jpg" % ts))
+		elif SABLES.has(kind):
 			var sb: Array = SABLES[kind]
 			mat.set_shader_parameter("sable_tex", Tribune.tex("%s%s.jpg" % [sb[0], ["", "512", "1k", "2k"][tx]]))
 			mat.set_shader_parameter("sab", Vector3(sb[1], sb[2], sb[3]))

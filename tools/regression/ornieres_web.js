@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Ornières du jeu web : la vraie physique (Car.step, Car.vert) roule dans les vraies traces (stamp, dig, rutAt), lues dans
 // docs/index.html et jouées sans navigateur, sur un sol plat de boue uniforme. Pendant Godot : ornieres.gd.
-// node tools/regression/ornieres_web.js [ids=ht,mv|all] [boue=.8] [arene=5 (boue) ou 10 (sable de Pacific Fury)] [html=docs/index.html]
+// node tools/regression/ornieres_web.js [ids=ht,mv|all] [boue=.8] [arene=5 (boue), 10 ou 3 (sable de Pacific Fury, du Dôme)] [html=docs/index.html]
 // Par véhicule :
+//  - arrêt : profondeur sous les roues (mm) une demi-seconde après la pose, sans rouler, et descente de la caisse (mm) une seconde plus tard ;
 //  - creux : profondeur sous les roues (mm) après un passage à 40 km/h, puis après cinq dans la même trace ;
 //  - départ : distance en 4 s, arrêt puis plein gaz, sur sol plat (témoin) puis en creusant ses ornières ;
-//  - sortie : à l'arrêt, roues dans deux ornières au plafond (110 mm), plein gaz et volant à fond : secondes pour s'en écarter d'un mètre ;
-//  - travers : deux tranchées de 110 mm abordées à 8 puis 18 m/s : plus forte vitesse verticale (m/s), plus forte inclinaison (°).
-// Code de sortie 1 : véhicule bloqué (moins de 60 % du témoin, ou pas sorti en 4 s), sur le toit, ou creux nul.
+//  - sortie : à l'arrêt, roues dans deux ornières au plafond (boue 110 mm, sable 160 mm), plein gaz et volant à fond : secondes pour s'en écarter d'un mètre ;
+//  - travers : deux tranchées au plafond abordées à 8 puis 18 m/s : plus forte vitesse verticale (m/s), plus forte inclinaison (°).
+// Code de sortie 1 : véhicule bloqué (moins de 60 % du témoin, ou pas sorti en 4 s), sur le toit, ou creux nul ; dans le sable : moins de 138 mm (10 cm à l'échelle 1,38) sous une roue,
+// à l'arrêt ou en roulant, ou dessous de caisse posé sur le sable.
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
@@ -44,7 +46,7 @@ const jeu = arn => new Function('META', 'ARN', `
  ${line('const DRV={')}
  ${line('const TFK=[')}
  /* terrain : le sol plat d'une arène à boue (Casse auto), 64 x 128 m, partout la même boue ; stamp, dig et rutAt sont ceux du jeu */
- const A2=false,A3=false,A4=false,A5=ARN===5,A6=false,A7=false,A8=false,A9=false,A10=ARN===10,A11=false,DIRT=A5;
+ const A2=false,A3=false,A4=ARN===3,A5=ARN===5,A6=false,A7=false,A8=false,A9=false,A10=ARN===10,A11=false,A12=false,SAT=0,DIRT=A4||A5;
  const OX=32,OZ=64,CW=64,CH=128,MUD=new Float32Array(CW*CH),CHURN=new Float32Array(CW*CH),TAR=new Float32Array(CW*CH),AKW={s:0};
  ${line('const cell=(x,z)=>')}
  ${line('const RUTK=')}
@@ -55,6 +57,7 @@ const jeu = arn => new Function('META', 'ARN', `
  ${line('const mudAt=')}
  ${line('const tarAt=')}
  const GS=12,gx={},bx={},seg=()=>{},segB=()=>{},scorch=()=>{},dirtyT=new Set(),cars=[];let gDirty=false;
+ ${src.includes('const SND=') ? line('const SND=') + '\n' + line('function sndSit(') : ''}
  ${method('function stamp(')}
  for(const k in TYPES)TYPES[k].id=k;
  class Car{constructor(id){const T=this.T=TYPES[id];
@@ -69,7 +72,7 @@ const jeu = arn => new Function('META', 'ARN', `
  ${method(' vert(dt,ftx,ftz')}}
  return{Car,TYPES,DRV,MUD,CHURN,RUT,DEP:typeof DEP==='undefined'?null:DEP,cars,stamp,dig,rutAt,rutLine,mudAt,tick:()=>{simT+=H}};`)(META, arn);
 
-const H = 1 / 120, P = jeu(+(A.arene || 5)), BOUE = +(A.boue || .8), PLAFOND = 110, bad = [];
+const H = 1 / 120, P = jeu(+(A.arene || 5)), BOUE = +(A.boue || .8), SABLE = +A.arene === 10 || +A.arene === 3, PLAFOND = SABLE ? 160 : 110, bad = [];
 let traces = true;
 /* sol vierge ; véhicule posé sur ses roues, avec les points bas de sa caisse (mkBP sans le toit) */
 function pose(id, x, z, h, v) {
@@ -88,6 +91,12 @@ const roues = c => c.wl.map(w => [c.x + w.x * Math.cos(c.h) + w.z * Math.sin(c.h
 const sous = c => roues(c).reduce((a, p) => a + P.rutAt(...p), 0) * 250;
 /* tranchée au plafond, posée par le code du jeu (carte de profondeur, ou ancienne grille de 4 cases par mètre) */
 const creuse = (x0, z0, x1, z1, hw) => { if (P.DEP) P.dig(x0, z0, x1, z1, PLAFOND, hw, .45, false); else for (let i = 0; i < 9; i++) P.rutLine(x0, z0, x1, z1, .2, PLAFOND / 1000); };
+/* véhicule posé, freiné : creux sous la roue la moins enfoncée, puis hauteur de la caisse (0 : posée sur le sable) et point le plus bas */
+function arret(id) {
+  const c = pose(id, 0, -20, 0, 0), min = () => Math.min(...roues(c).map(p => P.rutAt(...p))) * 1000;
+  for (let i = 0; i < 60; i++) pas(c, { brk: 1, hb: true }); const m = min(); for (let i = 0; i < 120; i++) pas(c, { brk: 1, hb: true });
+  return [m, -c.y * 1000, (c.y + c.T.ride + .06) * 1000];
+}
 function passages(id) {
   const c = pose(id, 0, -40, 0, 11); let un = 0;
   for (let n = 0; n < 5; n++) { if (n) remet(c, 0, -40, 0, 11); let s = 0, m = 0; for (let i = 0; i < 360; i++) { c.vz = 11; c.vx = 0; c.h = 0; c.x = 0; pas(c, {}); if (i > 180) { s += sous(c); m++; } } if (!n) un = s / m; else if (n === 4) return [un, s / m]; }
@@ -108,10 +117,11 @@ function travers(id) {
   return [vy, inc * 57.296, toit];
 }
 const ids = !A.ids || A.ids === 'all' ? Object.keys(P.TYPES) : A.ids.split(','), f = (v, d, w) => v.toFixed(d).padStart(w), T = [];
-console.log(`boue ${BOUE}, plafond ${PLAFOND} mm\nid     kg | creux 1  creux 5 | témoin départ   % | sortie | travers  vy  incl.`);
+console.log(`boue ${BOUE}, plafond ${PLAFOND} mm\nid     kg | arrêt  caisse  garde | creux 1  creux 5 | témoin départ   % | sortie | travers  vy  incl.`);
 for (const id of ids) {
-  const [a, b] = passages(id), t0 = depart(id, false), t1 = depart(id, true), so = sortie(id), [vy, inc, toit] = travers(id), r = t1 / t0 * 100; T.push([a, b, r, so, vy, inc]);
-  console.log(id, f(P.TYPES[id].mass, 0, 6), '|', f(a, 0, 7), f(b, 0, 8), '|', f(t0, 1, 6), f(t1, 1, 6), f(r, 0, 3), '|', so === 99 ? '     -' : f(so, 2, 6), '|', f(vy, 2, 11), f(inc, 1, 6));
+  const [ar, de, ga] = arret(id), [a, b] = passages(id), t0 = depart(id, false), t1 = depart(id, true), so = sortie(id), [vy, inc, toit] = travers(id), r = t1 / t0 * 100; T.push([a, b, r, so, vy, inc]);
+  console.log(id, f(P.TYPES[id].mass, 0, 6), '|', f(ar, 0, 5), f(de, 0, 7), f(ga, 0, 6), '|', f(a, 0, 7), f(b, 0, 8), '|', f(t0, 1, 6), f(t1, 1, 6), f(r, 0, 3), '|', so === 99 ? '     -' : f(so, 2, 6), '|', f(vy, 2, 11), f(inc, 1, 6));
+  if (SABLE && (ar < 137.5 || a < 137)) bad.push(`${id} : pneus enfoncés de ${Math.min(ar, a).toFixed(0)} mm seulement`); if (SABLE && ga < 20) bad.push(`${id} : dessous à ${ga.toFixed(0)} mm du sable`);
   if (!(a > 5)) bad.push(`${id} : pas de creux`); if (r < 60) bad.push(`${id} : ${r.toFixed(0)} % du témoin au départ`); if (so === 99) bad.push(`${id} : reste dans l'ornière`); if (toit) bad.push(`${id} : finit sur le toit`);
 }
 const med = i => T.map(t => t[i]).sort((x, y) => x - y)[T.length >> 1];
