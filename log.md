@@ -9107,3 +9107,159 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Tests exécutés, à OK** : `enfoncement_web.js` et `enfoncement.tscn` (avant 8/16/18/19 % et 7/14/17/18 %, arrière 9/18/24/27 % et 8/18/24/28 %, flancs 3/7/10/19 cm, bloc 100 %, recul 1 cm, écart 6 cm et 1 cm) ; `pilote_web.js` et `pilote.gd` ; `mains_web.js` et `mains.gd` ; `miroirs_web.js` et `miroirs.gd` (q1) ; `cockpit_fit.gd` ; `cockpit_match.gd` (q2, Nawak) ; `crush_box.gd` (q0) ; `roof_crush.gd` ; `echappement.gd` ; `lots_web.js` et `lots.tscn` (q1) ; `VIDE` 0 morceau (web, q1 et q3) ; `test_dfv_packages.py` ; `test_web_vehicle_packages.js`.
 - **Étanchéité** : au départ, les treize états en échec (q1 neuf, habitacle ≈ 820 ‰). Six passages (q1, q3 × graines 4242, 1111, 7777) joués pendant le travail : trois écarts de 0,01 à 0,03 ‰ au-dessus du seuil (pied de montant vu de dos aile partie ; bout du pare-chocs arrière dans le coffre portes parties), corrigés, les états touchés rejoués à OK. Série complète sur les paquets définitifs : en cours à la date de ce commit.
 - **Non exécuté à ce stade** : `VIDE` sous Godot, temps de chargement et temps d'image, images finales, relecture.
+
+## 30 décembre 2026 — Téléphone xHigh · Ombres, débris et petit décor allégés, baisse de régime plus courte (étape 2, lot 4)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `a66a1748` · Web seulement · suite de « Moins d'ordres à la carte graphique » (PR 317)
+
+- **Demande du propriétaire.** 30 images par seconde tenues en xHigh sur iPhone. Relevé de 14 h 17 : Stade 30 30 22 26 29 29 30 21 27, Parking 30 21 29 29 29 29 30 30 29. Restent chers : triangles des voitures, ombres, petit décor ; baisser la résolution ne gagne presque rien, et chaque creux durait cinq secondes.
+- **[docs/index.html](docs/index.html)**
+  - `lotOmb`, `LOTO`, `LOTK.omb`, `Lot.make`, `Lot.lod` : l'ombre d'une voiture se dessine à 24 ou 60 mm près selon le cadre, 9 mm pour la voiture suivie.
+  - `dbFin`, `dbPrep`, `dbBake`, `updDebris` : pièces au sol recopiées à 3 mm près, sommets inutiles retirés, calcul par tranches de 1,5 ms.
+  - `zDec`, `NFX.peb.pz`, `pebUpd`, miroirs : cailloux, voitures garées et sapins par zones sautées hors champ ; cailloux coupés au-delà de 60 m.
+  - `adapt` (téléphone en xHigh) : tranches de 0,5 s, voitures plus légères avant la résolution, crans de 0,5, premier retour après 40 s.
+- **[docs/essai.js](docs/essai.js)** : la résolution de chaque tranche s'affiche, plus seulement la première et la dernière. **[tools/regression/lots_web.js](tools/regression/lots_web.js)** coupe l'ombre allégée, qui n'est pas ce qu'il compare.
+- **Mesuré ici** (triangles, mêlée abîmée, xHigh téléphone). Stade : image 513 000 → 405 000, ombres 257 000 → 184 000. Parking : 383 000 → 371 000 et 257 000 → 192 000. Simulation d'`adapt` : même tenue ou mieux dans huit cas, au moins 24 images/s au lieu de 20 quand la résolution compte.
+- **Essais écartés.** Ombre de la voiture suivie à 24 mm : un filet de soleil passait sur la tôle froissée. Débris à 9 mm : la grille d'un pare-chocs disparaissait.
+- **Correction.** Les mesures et contrôles « Parking » du lot 3 faits ici portaient sur l'arène 5, la Casse auto. Refaits à l'arène 6 : filtre coupé puis remis, 0 point ; 3 800 → 2 000 ordres ; temps d'image 1 020 → 710 ms.
+- **Vérifié.** Ombre fine contre allégée, même page, résolution 2 : écart moyen 0,06 sur 255 au plus, Stade, Clairière, Skatepark, Parking, City, Maïs. Décor en zones contre entier : identique (Stade, Clairière, City, Maïs, Casse auto). `lots_web.js` q3 téléphone `g1,cz,u8,mx,tr,jp,u1,u2`, neige `g1,mx`, q1 `g1,jp`, q3 ordinateur `jp` : 0 écart. `essai_web.js` Stade q3 et q1, Parking q3 : OK. `fx_flow_web.js q=1` : OK. Pièce arrachée : pas d'ombre fantôme. Perte puis retour de la mémoire graphique (`g1`, `jp`) : OK.
+- **Écart antérieur, non corrigé.** `epaves_web.js` varie d'un lancement à l'autre : 2 échecs sur 3 avant ce lot, 1 sur 4 après, jamais le même.
+- **Non vérifié.** Aucune durée sur un vrai téléphone.
+
+## 30 décembre 2026 — Épaves : 4 500 triangles et sommeil définitif, web et Godot sur téléphone
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `766a6c21` · suite du lot 4 ci-dessus
+
+- **Demande du propriétaire.** Le moins de triangles possible par épave (4 000 à 5 000 retenus) ; une fois détruite et le feu éteint, elle s'endort pour de bon. Portée choisie : tout le web, et Godot sur téléphone (`Quality.mobile()` : navigateur de téléphone, application iPhone ou Android). Godot sur PC garde ses épaves entières et réveillables.
+- **Avant.** Une épave gardait les triangles de la voiture, 90 000 à 430 000 dans Godot, et le moindre choc la réveillait.
+- **Comportement.** L'épave éteinte et au repos devient un obstacle fixe : aucun choc ne la déplace, ne l'abîme ni ne la réveille. La voiture qui la percute perd autant qu'avant. Seuls la libèrent la glace, la lave, la vague et, en réseau, l'ordinateur de son pilote. **Une épave ne se pousse donc plus.**
+- **[docs/index.html](docs/index.html)** : `lotQem` (mode épave), `epVue`, `EPT`, `EPO`, `Lot.epv`, `Lot.make`, `Lot.lire`, `LOTK.ep`, pneu d'épave à 96 triangles ; `Car.fin`, `doze`, `hold0`, `unfix`, `hurt`, `collide`, `die`, `drown`, `vis`, `cornUp`, `voSwal`. Après une perte de la mémoire graphique, l'épave garde sa version légère.
+- **[scripts/vehicle/car_wreck.gd](scripts/vehicle/car_wreck.gd)** (nouveau, `CarWreck`) : même méthode. Tôle relevée telle qu'elle est froissée, faces cachées retirées, arêtes les moins utiles repliées, budget commun à toute la voiture. Calcul sur un autre fil dans l'application, par tranches dans le navigateur, une épave à la fois.
+- **Godot, autour** : `Car.figee`, `unfix`, `_sleep`, `hurt`, `tire`, `lose_wheel`, `die`, `drown`, `net_receive`, `set_interior_visible` ; `CarCorners.update` ; `CarLot.restless`, `rest`, `holds`, `attach` ; `WheelMesh.light` ; `main.gd _process_contacts` ; `volcan_pits.gd swallow` ; `Quality.mobile`. `CarLot.rest` vaut aussi sur PC : une pièce qui battait revient dans son lot quand l'épave s'endort.
+- **Mesuré.** Web : 3 200 à 4 516 triangles. Godot : 4 497 à 4 501, `hc` et `w2` jusqu'à 4 765. Scène Godot de `g1` en épave, xHigh : 981 292 primitives entière, 116 779 dès la destruction, 8 709 en version légère. Calcul Godot, sur cette machine : 0,25 à 1,2 s par épave en tout, 2,9 s au plus sans second fil, réparties par tranches de 3 ms (8,7 ms au pire). Chargement : 26 à 87 ms et 2 à 5 Mo par modèle de voiture (`g1`, `mx`, `cz`).
+- **Aspect** (photos avant et après d'épaves brûlées, `g1`, `hc`, `x4`, `mx`, `bs`, `u8`, `ct`) : forme et plis gardés. Perdu : l'essentiel des échelles, galeries, rambardes et rampes de feux de toit.
+- **Vérifié, Godot.** `epaves.gd` avec `tel` : plus de cent épaves, arènes 0 à 3 et 5 à 11, quatre niveaux, trois modes, dont quatre passages avec `tranches` : endormies, immobiles, intactes. Gouffre et glace, PC et téléphone : OK. PC, arène 0 : OK. `lots.tscn` q1 `g1,cz,u8,jp` : OK, sauf `jp` neuve et phares allumés en écart à un lancement sur trois. `volcan.gd trou`, règles PC puis téléphone : épave endormie engloutie. `cote.gd tsunami`, règles PC puis téléphone : épave endormie emportée. Vue cockpit d'une épave puis retour dehors : version légère remise.
+- **Vérifié, web.** `epaves_web.js` q1 arènes 0 et 5, q3 arènes 0 et 6, gouffre, glace : OK. `drive_web.js`, `ornieres_web.js`, `alaska_web.js`, `cote_web.js tsunami`, `volcan_web.js trou`, `fx_flow_web.js q=1`, `essai_web.js` (Stade q3 et q1, Parking q3) : OK. `ia_web.js`, 12 arènes : 0 écart, 5 à 6 épaves figées par match, temps à l'arrêt des ordinateurs 23 % contre 20 %.
+- **Bancs corrigés.** `epaves_web.js` : la toute première image du banc différait toujours des suivantes de 4 à 28 points, ancienne version comprise, d'où ses échecs « variables » notés au lot 4 ; une image de chauffe règle le cas. Glace, web et Godot : dix secondes d'attente ne suffisaient plus, vingt. `epaves.gd` : contrôle « Toujours » refait. `lots_web.js`, `drive_web.js`, `ornieres_web.js`, `cote_web.js`, `volcan_web.js`, `ia_web.js` : adaptés à l'épave fixe.
+- **Écarts antérieurs, identiques sur l'ancienne version, non corrigés.** `cote.gd tsunami` : 3 échecs, sur des ordinateurs. `epaves.gd` sur PC, xHigh : de temps en temps, une ou deux épaves sur onze éveillées au moment de leur mesure, poussées par la précédente.
+- **Inexpliqué.** `volcan_web.js gabarit` : 2 chargements de page bloqués sur 27, jamais reproduits (11 sur 11 sur l'ancienne version).
+- **Le banc `epaves.gd` tournait sans décor.** Pour retirer la vague de Pacific Fury, il supprimait tout nœud doté d'une fonction `sweep` ; or le décor en a une du même nom, dans toutes les arènes. Il ne retire plus que `tsunami.gd`. Refait avec le décor : arènes 0, 2, 5 à 11, règles du téléphone, OK. Arène 12 (volcan) : 5 épaves sur 5 endormies, 4 499 ou 4 500 triangles, mais 3 écarts de mesure (rochers sur la trajectoire de la voiture lancée, pièces secouées par l'éruption) ; elle se contrôle avec `volcan.gd`.
+- **Épave qui ne s'endormait pas.** Avec le décor, `ct` dans le maïs restait éveillée, immobile, une tôle agitée relançant sans fin l'attente. `Car.REST_MAX` : cinq secondes immobile suffisent, téléphone et PC.
+- **Essais écartés.** Simplificateur du moteur Godot : bloqué vers 9 000 triangles, et il efface des portières. Normales recalculées : temps doublé, rien de mieux à l'image.
+- **Non vérifié.** Aucun essai sur un vrai téléphone, ni web ni application. Épave d'un autre joueur en réseau. Vue cockpit d'une épave figée sur le web.
+- **Fusion de `main`** (jusqu'à `2300acdf`, Dragon `gt`) : conflit dans `log.md` seul, les deux côtés gardés. Relancés dessus : `epaves_web.js` q3 et `epaves.gd` xHigh avec `tel` au Stade, `lots_web.js` q3 `gt,g1`, `drive_web.js`, `test_web_vehicle_packages.js`, photos d'épaves de `gt` et `g1` : OK.
+- **Prochaine action.** Essai de performance sur iPhone, Stade et Parking en xHigh, à comparer au relevé de 14 h 17.
+
+## 30 décembre 2026 — Téléphone xHigh · 60 images par seconde visées, 30 stables sinon
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `2f4940a7` · Web, téléphone en xHigh seulement · suite de « Épaves : 4 500 triangles et sommeil définitif » (PR 321)
+
+- **Demande du propriétaire.** « Bloque à 60 FPS si c'est possible », après l'essai de 19 h 30 (version de 19 h 04, iPhone 16) : Stade 28 27 29 28 27 27 30 30 29, Parking 27 28 28 27 28 29 27 29 28.
+- **Lecture de l'essai.** Batterie jaune à 16 % : mode économie d'énergie, qui bloque la page à 30. Tout le tableau « sans limite » vaut donc 30 et ne mesure plus rien. Dernier relevé valable, version de 14 h 17 : 46 à 55 images/s voitures neuves, 33 à 39 en mêlée. Soixante permanentes en mêlée ne sont pas acquises ; triangles depuis : 752 000 → 473 000 au Stade, 658 000 → 452 000 au Parking.
+- **Avant.** « Auto » valait 30, quoi qu'il arrive.
+- **[docs/index.html](docs/index.html)** : `fpA`, `fpL`, `phF`, `ph60`, `ph60New`, `adapt`, `newMatch`, réglage `fp`, `ESB`. Auto vise 60 dès le départ. Sous 54 pendant une seconde : voitures plus légères, puis résolution 1,5. Sous 49 malgré cela : 30, résolution rendue, puis nouvel essai d'une seconde après 20, 40, 80 et 160 s. Aucune image en moins de 28 ms : 30 tout de suite, sans rien alléger. Menus : 30, comme avant. Choix 30 et 60 du réglage, autres qualités et ordinateur : règle inchangée.
+- **[docs/essai.js](docs/essai.js)** : la ligne « Visé » donne la cadence visée à chaque tranche. **[tools/regression/essai_web.js](tools/regression/essai_web.js)** : limite attendue en xHigh.
+- **[tools/regression/cadence_web.js](tools/regression/cadence_web.js)** (nouveau) : le code du jeu face à un téléphone simulé, sans navigateur.
+- **Pourquoi pas 60 sans repli.** À plein effort, ce téléphone ralentit sa puce au bout de 10 à 15 s et tombait à 13 à 21 images/s.
+- **Godot.** Rien à changer : aucune limite n'y est posée.
+- **Vérifié.** `cadence_web.js` : 10 cas OK. `essai_web.js` Stade q3 et q1, Parking q3 : OK. Réglage et tableau relus en 393 × 852. Menu, départ de partie et retour au garage : 30, 60, 30, résolution rendue.
+- **Non vérifié.** Aucune durée sur un vrai téléphone : ni les 60, ni le ressenti des passages de 60 à 30.
+- **Prochaine action.** Essai Stade et Parking en xHigh, économie d'énergie coupée, téléphone débranché.
+
+## 30 décembre 2026 — Barrières · Béton usé au Stade (essai web, en attente d'accord)
+
+Claude Code · `claude/brave-cannon-iyui89` · départ `b9007638` · Web seulement
+
+- **Demande du propriétaire.** Barrières et bétons trop propres : éclats, coulures, traces de pneus et de chocs, sans perdre en fluidité sur iPhone et Mac Intel 2016. Essai au Stade d'abord, en web, puis accord avant les autres arènes, Godot et le téléphone.
+- **Avant.** Stade : quatre blocs répétés dans l'ordre (`barriere_beton_{a,n}.webp`, 2048 × 256), écailles et frottements légers.
+- **[tools/gen_barriere.py](tools/gen_barriere.py)** — nouvelle section : `barriere_beton_u_{a,n}.webp`, 2048 × 512 (blocs courants en haut ; blocs des virages et des chocs en bas, la tête en bas). Fonctions `warp`, `shift`, `blob`, `drips`, `ribbon`, `tyres`, `paint_marks`, `scratches`, `spalls`, `edges`, `mud`, `row`. Les anciennes images sortent inchangées : le Low les garde.
+- **[docs/index.html](docs/index.html)** — bloc des murets (`TB`) : `US` (Stade dès Standard). Par bloc : variante, rangée et miroir (`aK`, `vec3`), jamais le même bloc que les trois voisins de sa couleur, usure forte dans les virages et çà et là ailleurs, teinte large le long du tour ; clé de programme `muret_u`. Low et Clairière : même code qu'avant.
+- **[tools/regression/realisme_web.js](tools/regression/realisme_web.js)** — `SPOT=x,z,cap` (place de la scène) et `SEUL=1` (autres voitures rangées derrière).
+- **[docs/licences/patina.txt](docs/licences/patina.txt)** — coulures réécrites d'après `presets/stained_concrete.pat`.
+- **Effets attendus.** Usure visible en caméra de jeu ; aucun triangle en plus, toujours deux images pour le muret.
+- **Poids des images du Stade** (ancien → nouveau) : Low 261 054 o → inchangé ; Standard (couleur seule) 57 454 → 171 058 o ; High et xHigh (couleur et relief) 261 054 → 597 054 o. Le Standard sur téléphone réduit la nouvelle image à 1024 × 256.
+- **Temps d'image de référence**, ancienne version (rendu logiciel, 1280 × 720, High, 40 images, médiane en ms) : Stade droite 1926, Stade virage 1569, Clairière 2176, Dôme 1191, Casse auto 1294, Parking 1296, Skatepark 1155, City 374, Volcan 895. Sert de repère de départ ; le coût se mesurera en alternance.
+- **Vérifié.** Images anciennes identiques à l'octet près après exécution du script. Captures High avant/après au Stade (ligne droite et virage, caméra de jeu, près, 20 m) : 0 erreur. Captures de départ des arènes 0, 1, 2, 3, 5, 6, 7, 8, 11, 12 : 0 erreur.
+- **Pas vérifié.** Low au pixel près sur scène figée ; Standard, xHigh, PC, `?mob=1`, textures « Simples » ; coût ancien/nouveau ; Godot ; aucun iPhone ni Mac. Pacific Fury : pas de capture de départ (chargement du banc dépassé deux fois).
+- **Prochaine action.** Accord du propriétaire sur les captures du Stade et sur la liste des arènes, puis Clairière et arènes retenues.
+
+## 30 décembre 2026 — Barrières · Béton et bois usés : Clairière, Dôme, Casse auto, Parking, puis Godot
+
+Claude Code · `claude/brave-cannon-iyui89` · départ `f2c42374` (fusion de `main` `2dedb1a`) · Web et Godot · suite de l'entrée « Béton usé au Stade », après l'accord du propriétaire
+
+- **[tools/gen_barriere.py](tools/gen_barriere.py)** — `barriere_bois_u_{a,n}.webp` (2048 × 512) : `fentes`, `chocs`, `bouts`, `aretes`, `madriers` (coulures et rouille sous les boulons, pneus, peinture, terre). Images béton et images du Low inchangées à l'octet près.
+- **[docs/index.html](docs/index.html)** — bloc des murets : dès Standard, aussi la Clairière, le Dôme, la Casse auto et le Parking ; ces trois-là reprennent le béton du Stade, teinté par couleur de bloc (`TN`). Low : code d'avant.
+- **Godot** — [scripts/arena/arena.gd](scripts/arena/arena.gd) `_build_wall`, `_usure_bloc`, `_tirage`, `_block` (miroir, rangée), `_wall_material(usure)` : mêmes règles, mêmes tirages ; [shaders/muret.gdshader](shaders/muret.gdshader) : commentaire seul.
+- **[tools/regression/realisme.gd](tools/regression/realisme.gd)** — `SPOT` et `SEUL`, comme le banc web.
+- **Non traités.** Skatepark et City (« à trancher », pas d'accord précis), Volcan, Champ de maïs, Pacific Fury, bois, Alaska.
+- **Poids des images** (couleur + relief). Béton usé 171 058 + 425 996 o ; bois usé 117 652 + 182 258 o. Stade et Clairière : le Low garde les anciennes (261 054 et 88 850 o). Dôme, Casse auto, Parking : aucune image avant ; + 171 058 o en Standard, + 597 054 o en High et xHigh ; rien en Low.
+- **Vérifié.** Web, muret seul en Low sur scène figée, ombres coupées : 0 pixel différent de `main` aux cinq arènes (et au Stade avec `?mob=1`), témoin compris. Web Standard (Stade, Dôme), xHigh (Stade, Clairière), PC (Stade, Casse auto), téléphone High (Stade, Clairière, Parking), xHigh et Standard (Stade), textures « Simples » (Stade, Dôme) : 0 erreur, sauf trois avertissements `toNonIndexed` au Parking, présents aussi sur `main`. Godot 4.7 Compatibility (llvmpipe) High, cinq arènes avant/après : 0 erreur de script ou de shader, mêmes appels de dessin, mémoire de texture + 4 à 8 Mo. Godot Low : murets identiques ; seuls écarts, le public animé et un bruit de 1/255 présent aussi entre deux lancements de l'ancienne version.
+- **Coût** (llvmpipe/SwiftShader, muret affiché puis masqué dans la même page, ancien, témoin ancien et nouveau en alternance, voitures retirées) : High, téléphone aux cinq arènes et PC au Stade, au Dôme et à la Clairière, deux vues chacune : nouveau de −6,1 à +2,2 % de l'image, témoin de −2,5 à +4,3 %. Une première passe PC au Stade donnait +6,4 % (témoin +5,2 %) ; deux remesures : −1,4 à +1,3 %. Une première méthode (image entière, ancien contre nouveau) était inutilisable : jusqu'à 32 % d'écart entre deux copies identiques.
+- **Pas vérifié.** Coût sur une vraie carte graphique ; Godot Mobile et Forward+ (pas de Vulkan ici) ; aucun iPhone ni Mac.
+
+## 30 décembre 2026 — Barrières · Reprise et fusion (PR 324)
+
+- **Mission.** Claude Code : usure des murets (éclats, coulures, pneus, chocs), web et Godot. Détail dans les deux entrées « Barrières » ci-dessus.
+- **État Git.** `claude/brave-cannon-iyui89`, départ `b9007638`, [PR 324](https://github.com/aqmtsoudage/Destruction-Fury/pull/324) : fusion dans `main` demandée par le propriétaire.
+- **Points ouverts.** La répétition se remarque encore dans les virages (marque au milieu de presque chaque bloc, même gros éclat rouge). Skatepark et City à trancher. Aucun test sur iPhone ni Mac constaté par l'agent ; Godot Mobile et Forward+ non vérifiés.
+- **Prochaine action.** Essai sur iPhone (High et xHigh) du Stade, puis de la Clairière, sur la version publiée.
+
+## 30 décembre 2026 — Téléphone xHigh · Retour à 30 images par seconde fixes
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `06ac7b62` · Web, téléphone en xHigh seulement · annule le changement de jeu de « 60 images par seconde visées, 30 stables sinon » (PR 322)
+
+- **Relevé du propriétaire** (iPhone 16, version de 19 h 53, économie d'énergie coupée, téléphone en charge). Tenue : Stade 37 29 28 26 31 29 26 29 29, Parking 37 29 27 29 30 29 26 30 29, cadence visée 30 dès la première tranche. Sans limite, en 393 × 852 : voitures neuves 49 et 45, mêlée 42 et 41 (24 ms, dont 6,6 et 6,7 de calcul), sans les triangles des voitures 50 et 55, sans les cinq autres voitures 44 et 54.
+- **Lecture.** Soixante est hors de portée en xHigh sur ce téléphone, même voitures neuves. Le jeu abandonnait 60 dans les cinq premières secondes. Résolution descendue jusqu'à 1 dans les deux arènes, voitures et herbe allégées ; à 14 h 17, le Parking restait à 2. Part de la charge et part des tentatives à 60 dans cet échauffement : non départagées.
+- **Décision du propriétaire.** Auto à 30 fixe.
+- **[docs/index.html](docs/index.html), [docs/essai.js](docs/essai.js), [tools/regression/essai_web.js](tools/regression/essai_web.js)** : rendus à l'identique de la PR 321 (`ph60`, `ph60New`, `fpA`, `phF` et la ligne « Visé » retirés). Le choix « 60 » du réglage reste.
+- **[tools/regression/cadence_web.js](tools/regression/cadence_web.js)** gardé, adapté à la limite fixe.
+- **Vérifié.** `cadence_web.js` : 8 cas OK. `essai_web.js` Stade et Parking q3 : OK. Fichiers du jeu comparés à la PR 321 : aucune différence.
+- **Fusion de `main`** (jusqu'à `22439ac7`, barrières usées, PR 324) : conflit dans `log.md` seul, les deux côtés gardés. `cadence_web.js` et `essai_web.js` q3 Stade et Parking relancés dessus : OK.
+- **Prochaine action.** Tenir 30 à la résolution 2. Les triangles des voitures pèsent le plus (4,5 et 7,2 ms) ; ombres, décor, herbe et fumée ne pèsent plus rien de mesurable.
+
+## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
+
+Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR
+
+- **Avant.** Piles avec `rustM` : une couleur par instance assombrie, rouille brune qui couvrait presque tout, vitres et bas de caisse seulement plus sombres ; de nuit, les trois épaves d'une pile se confondaient.
+- **[tools/gen_casse_tole.py](tools/gen_casse_tole.py)** (nouveau) — images raccordables calculées (`docs/tex/casse_tole{1k,512}.jpg`, carreau de 1,6 m) : R champ d'écaillage égalisé, V ton de la rouille, B coulures. Recettes `scaling_rust` et `peeling_paint` de Patina réécrites ; notice complétée dans [docs/licences/patina.txt](docs/licences/patina.txt).
+- **[docs/index.html](docs/index.html)**, à partir de Standard seulement : `toleM` (nouveau matériau : écailles sur sous-couche, rouille en bas, sur les arêtes et dans les plis, coulures, vitres sombres à reflet, vides entre épaves assombris, lumière de ciel propre aux épaves, pose par la position sans UV) ; `epvPlis` (nouveau : distance aux arêtes vives et matière, par sommet) appelé par `epvGeo` ; bloc des piles : teintes d'origine plus franches, jamais deux fois la même de suite dans une pile, mêmes tirages qu'en Low (mêmes places et mêmes modèles) ; `TOLX` suit le réglage Textures. Low garde `rustM` et les anciennes teintes.
+- **Inchangé.** Générateur d'épaves non relancé, formes, boîtes de collision, terrasses, Godot.
+- **Tests faits** (Chromium, SwiftShader, scène figée, rendu logiciel). High 960 × 540, ancien et nouveau matériau alternés dans la même page, 30 paires : vue à 3 m +0,55 % (témoin ancien contre ancien +0,02 %), 15 m +1,14 % (-0,01 %), vue large +0,59 % (+1,45 %) ; dessins et triangles identiques (59, 69, 74). Low, quatre vues, sol masqué et voitures retirées : 0 pixel différent de l'ancienne version (témoin : 0). Sol affiché, deux chargements de l'ancienne version diffèrent déjà entre eux. `node --check` OK, aucune erreur de page en High et Low, texture non chargée en Low.
+- **Limites.** Pas testé : Standard, xHigh, PC, téléphone, textures « Simples », iPhone, Mac M1, GPU réel. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : terrasses et Godot
+
+Claude Code · `claude/dazzling-planck-58jsoy` · base `cce5b77` · Web et Godot · suite de l'entrée « Tôle des piles d'épaves, essai web », essai accepté par le propriétaire
+
+- **Avant.** Nouveau matériau sur les piles du web seulement ; terrasses web et tout Godot en rouille mate.
+- **[docs/index.html](docs/index.html)**, à partir de Standard : `toleT` (nouveau, image partagée et `TOLX`), `TVIVES` ; `toleM(m, box)` : variante pour les dalles (position et distance aux arêtes tirées du cube mis à l'échelle), échelle verticale de l'instance prise en compte, assombrissement par épave (`aTi` sur quatre canaux) ; bloc des terrasses : teinte d'origine, graine, usure et assombrissement par épave, sans tirage `R()` de plus ; dalles ternies et assombries. Low garde `rustM`.
+- **Godot.** `shaders/casse_tole.gdshader` (nouveau, mêmes calculs) ; `CasseNight.tole_mat`, `srgb_vive`, `VIVES` ; `CasseEpaves._plis` et `_cote` (nouveaux, `CUSTOM0` posé par `_decode`) ; `Arena._build_stacks` et `ArenaDecor._build_terraces` : teintes, données par épave, matériau, à partir de Standard ; les tirages de place et de modèle ne changent pas. `assets/textures/casse_tole{1k,512}.jpg`, écrites par `tools/gen_casse_tole.py`.
+- **Guide.** `guides/agents/arenes.md` : tableau des outils et section Casse auto.
+- **Tests faits** (rendu logiciel). Web : `node --check` OK ; captures High ordinateur et téléphone (`?mob=1`) des terrasses, aucune erreur de page. Godot 4.7, rendu Compatibility, High : captures avant/après des piles et des terrasses. Godot Low, trois vues : 0 pixel différent de l'ancienne version (témoin ancien contre ancien : 0).
+- **Pas encore fait à ce commit.** Autres réglages du web, coût des terrasses, rendu Mobile de Godot.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : fusion de main et contrôles
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`06ac7b6`, PR 321 et 322) · seul conflit : `log.md`, les deux côtés gardés
+
+- **Tests faits** (rendu logiciel, avant la fusion). Web : captures en Low, Standard, High, xHigh, PC, téléphone Low, Standard, High et xHigh (`?mob=1`) et textures « Simples », aucune erreur de page ; image 1024 dès Standard, 512 en « Simples », aucune en Low. Low ordinateur : 0 pixel différent de l'ancienne version sur sept vues à caméra fixe, sol masqué et voitures retirées (témoin : 0) ; la vue de poursuite diffère déjà entre deux chargements de l'ancienne version.
+- **Coût web** (ancien et nouveau matériau alternés dans la même page, 24 paires, écart médian ; témoin ancien contre ancien entre parenthèses). High 960 × 540 : de +0,66 à +2,30 % (-0,34 à +0,30 %). Téléphone High 844 × 390 : de -1,05 à +2,09 % (-0,27 à +0,44 %). Téléphone xHigh : de -1,03 à +0,75 % (-1,54 à +2,22 %). Dessins et triangles identiques.
+- **Godot 4.7** (rendu Compatibility). Captures Standard, High, xHigh et « Simples », aucune erreur de script ; Low identique au pixel près. Coût High, matériaux alternés dans la même partie figée, 24 paires : -0,32 et -3,11 % (témoins +0,41 et +2,30 %) ; dessins identiques. Shader seul en rendu Mobile sur les vrais maillages : rendu sans erreur.
+- **Limites.** Aucun test sur iPhone, Mac M1 ni GPU réel. Le jeu entier en rendu Mobile ne tourne pas sur le rendu logiciel. Variante téléphone de Godot (un seul rang de carcasses) non lancée. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : seconde fusion de main (PR 324)
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`22439ac`, barrières) · seul conflit : `log.md`, les deux côtés gardés
+
+- **Tests** (rendu logiciel, après la fusion). Web : `node --check` OK ; High ordinateur et téléphone sans erreur de page ; Low identique au pixel près à `main` sur trois vues à caméra fixe, sol masqué. Godot, High, Compatibility : arène chargée sans erreur de script.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : troisième fusion de main (PR 326)
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d8cf`, cadence web sur téléphone) · seul conflit possible : `log.md`, les deux côtés gardés
+
+- **Tests** (rendu logiciel). `node --check` OK ; captures web High ordinateur et xHigh téléphone (`?mob=1`) sans erreur de page. Godot non concerné par cette fusion.
+
+## 30 décembre 2026 — Fulgurante (a6) · Fusion de main (PR 321 à 326)
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`. Fusion de `origin/main` (`82ea8621`) : conflit dans `log.md` seul, les deux côtés gardés. Les PR reçues (barrières, tôles de la casse, cadence sur téléphone) ne touchent ni `blend_cars.py` ni les paquets de véhicules : `a6` n'est pas réexporté.
