@@ -1,7 +1,7 @@
 // Eau réaliste, partagée par la mer (cote_mer.gdshader), la rivière (bois_eau.gdshader) et la mare (pond.gdshader).
 // Méthode et constantes du labo « Realistic water » de wobble-fx (dxu, licence MIT, texte en fin de fichier : les exports de Godot
 // ne contiennent pas docs/licences) ; images calculées par tools/gen_eau.py. Mêmes formules que EAUF (docs/index.html).
-// eau : dès Standard ; Low et téléphones gardent l'eau calculée.
+// eau : dès Standard, dès High sur téléphone ; sinon l'eau calculée.
 uniform bool eau = false;
 uniform bool eau_hq = false;                                     // frange colorée des filets de lumière (xHigh)
 uniform sampler2D eau_tex : filter_linear_mipmap_anisotropic, repeat_enable;       // pente des rides (r, g), filet de lumière (b)

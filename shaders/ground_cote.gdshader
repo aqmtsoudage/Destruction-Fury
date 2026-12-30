@@ -4,7 +4,7 @@
 //   traces, roche stratifiée ; les traces du match s'y ajoutent (GroundMarks) ;
 // - méso : rides de vent là où le sable est meuble (canal B de ground_rt), fondues avant de passer sous le pixel ;
 // - micro : sable en relief (inc/sable.gdshaderinc) ; grain procédural sur la roche et en Low ; reflets de quartz en High et xHigh ;
-// - dès Standard, hors téléphones (grains) : inc/sable_grain.gdshaderinc remplace le scan ; bords d'ornière cassés, vieilles traces
+// - dès Standard, dès High sur téléphone (grains) : inc/sable_grain.gdshaderinc remplace le scan ; bords d'ornière cassés, vieilles traces
 //   peintes en creux, ombre bleue du ciel dans les creux, éclats de quartz et voile de sable soufflé (High et xHigh) ;
 // - rivage : sable humide plus sombre et lisse (il reflète le soleil bas), nappe d'eau qui monte et redescend avec
 //   le niveau de la mer (inc/cote_mer.gdshaderinc, la même que l'océan).
@@ -238,15 +238,17 @@ void fragment() {
 	c *= mix(vec3(1.0), vec3(0.86, 0.89, 0.91), film);
 
 	// ---- traces : fond tassé plus sombre, parois de sable frais et bourrelet plus clairs, creux dans l'ombre
+	float renvoi = 0.0;
 	if (grains) {
 		// Le creux ne noircit presque pas : son ombre prend le bleu du ciel, la lumière revient chaude d'une paroi à l'autre.
 		c = mix(c, c * vec3(0.88, 0.86, 0.83), pack * 0.7);
 		float oc = 1.0 - 0.6 * smoothstep(0.0, 0.06, dm);
 		c *= vec3(oc) / (1.0 - vec3(0.6, 0.52, 0.42) * (1.0 - oc));
-		// Une paroi qui tourne le dos au soleil est déjà sombre ; celle d'en face, éclairée, lui renvoie une lumière chaude : sans elle,
-		// le creux d'une roue partie faisait un trou noir à contre-jour.
+		// Une paroi qui tourne le dos au soleil est déjà sombre ; celle d'en face, éclairée, lui renvoie sa lumière : sans elle, le creux
+		// d'une roue partie faisait un trou noir à contre-jour. La normale penche vers le soleil : à l'ombre, rien n'est renvoyé.
+		renvoi = smoothstep(0.0, 0.05, dm) * (1.0 - out_k) * max(0.0, key_dir.y - dot(normalize(vec3(gd.x * rut_gain, 1.0, gd.y * rut_gain)), key_dir));
 		float nl = clamp(dot(normalize(vec3(gd.x, 1.0, gd.y)), key_dir) / key_dir.y * 1.6, 0.0, 1.0);
-		c *= mix(vec3(1.0), vec3(0.3, 0.37, 0.52), max(sh * smoothstep(0.0, 0.05, d), ombre * 0.75) * nl) * (1.0 + vec3(1.3, 1.02, 0.72) * (1.0 - nl) * smoothstep(0.0, 0.05, dm));
+		c *= mix(vec3(1.0), vec3(0.3, 0.37, 0.52), max(sh * smoothstep(0.0, 0.05, d), ombre * 0.75) * nl);
 	} else {
 		c = mix(c, c * vec3(0.76, 0.74, 0.71), pack * 0.85);
 		c *= 1.0 + 0.1 * clamp(length(gd) * 2.0, 0.0, 1.0) * (1.0 - pack) + 0.12 * berm;
@@ -281,7 +283,7 @@ void fragment() {
 	// Creux (pente vers le fond), bourrelet (pente inverse hors du creux).
 	tn += gv * (1.0 - max(damp * 0.55, film)) + (grains ? sg_pente(gd * rut_gain * mix(1.0, -0.8, out_k), out_k) : gd * rut_gain * mix(1.0, -0.6, out_k));
 	vec3 n0 = normalize(NORMAL);
-	NORMAL = normalize(n0 + (VIEW_MATRIX * vec4(tn.x, 0.0, tn.y, 0.0)).xyz);
+	NORMAL = normalize(n0 + (VIEW_MATRIX * vec4(vec3(tn.x, 0.0, tn.y) + key_dir * renvoi, 0.0)).xyz);
 	if (grains && hq && vif > 0.01) {
 		vec3 vv = -cv / dc;
 		if (dc < 32.0) {

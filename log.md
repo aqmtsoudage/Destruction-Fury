@@ -8410,3 +8410,16 @@ Claude Code · `claude/affectionate-sagan-iraedg` · départ `5e954404` · `main
 - **Vérifié après fusion, web.** `ornieres_web.js ids=all` boue, `arene=10`, `arene=3` : 58 véhicules, conforme. `essai_web.js arena=10 q=3` : OK. Captures sans erreur : profil téléphone à Pacific Fury (Low et xHigh), au Dôme, au bois et au maïs (High) ; ordinateur à Pacific Fury et au bois (High), au Dôme (Standard).
 - **Écart antérieur, non corrigé.** `essai_web.js arena=11 q=2` : « Sans les 7 autres voitures » 1 243 k pour 1 538 k (81 %, seuil 80 %) ; même écart sur `main` seul (1 240 pour 1 527). La forêt pèse plus que les voitures dans cette arène.
 - **Limites.** Aucun essai sur un vrai iPhone, un Mac Intel ou une carte graphique.
+
+## 30 décembre 2026 — Pacific Fury · Lumière dans les creux coupée par les ombres, fond de l'eau sur téléphone (Godot)
+
+Claude Code · `claude/affectionate-sagan-iraedg` · départ `dde363d7` · Web et Godot · suite des deux entrées précédentes, après une relecture indépendante de la PR 313
+
+- **Avant.** La lumière renvoyée dans un creux éclaircissait la couleur du sable : dans l'ombre d'une voiture, l'intérieur du creux et le dos du bourrelet restaient jaunes, comme en plein soleil. Dans Godot sur téléphone en High et xHigh, le fond de la mer lisait une image absente : sans motif et trop clair.
+- **[docs/index.html](docs/index.html)** — `coteGround` : `cRb`, normale penchée vers le soleil dans la paroi à l'ombre, creux seulement ; le gain de couleur est retiré.
+- **[shaders/ground_cote.gdshader](shaders/ground_cote.gdshader)** — `renvoi` : même formule.
+- **[scripts/arena/cote_decor.gd](scripts/arena/cote_decor.gd)** — `sable_tex` et `sable_moy` donnés aussi au téléphone dès High.
+- **Commentaires** remis à jour (téléphones) : `arena.gd`, `ground_cote.gdshader`, `ground_dome.gdshader`, `eau.gdshaderinc`, `sable_grain.gdshaderinc`.
+- **Dose.** 0,5 et 1 fois la lumière du sol plat comparées face au soleil et à l'ombre ; 1 retenue : le grain de la paroi reste visible.
+- **Vérifié.** Web High, ordinateur et téléphone, creux vides au soleil et à l'ombre d'une voiture : 0 erreur, plus de jaune à l'ombre. `ornieres_web.js arene=10` : 58 véhicules, conforme. Godot Compatibilité High, profil téléphone forcé : pneu, ornières vides, bord de l'eau, aucune erreur de script ni de shader ; `ornieres.gd arene=10 ids=x4` : OK.
+- **Limites.** Temps d'image non remesuré (une normalisation en plus, un mélange de couleur en moins). Godot Mobile et Forward+ non revus après ce changement. Aucun appareil réel.

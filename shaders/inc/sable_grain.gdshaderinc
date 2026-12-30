@@ -1,7 +1,7 @@
-// Sable de Pacific Fury et du Dôme dès Standard, hors téléphones : la surface du labo « Snow » de wobble-fx (dxu, licence MIT,
+// Sable de Pacific Fury et du Dôme dès Standard, dès High sur téléphone : la surface du labo « Snow » de wobble-fx (dxu, licence MIT,
 // docs/licences/wobble-fx.txt) avec des grains de quartz à la place des cristaux. Deux images calculées (tools/gen_sable.py),
 // lues chacune à deux tailles : mottes (rouge et vert : pente changée de signe, bleu : hauteur) et grains (rouge et vert :
-// pente de la face, bleu : ton). Low et téléphones gardent inc/sable.gdshaderinc. Même calcul dans docs/index.html (SATF).
+// pente de la face, bleu : ton). Low et téléphone en Standard gardent inc/sable.gdshaderinc. Même calcul dans docs/index.html (SATF).
 // À inclure après sable.gdshaderinc (RL_R, rl_steps, rl_sh, macro_tex).
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 uniform sampler2D mottes_tex : filter_linear_mipmap, repeat_enable;      // voir ground.gdshader : points noirs de l'anisotrope

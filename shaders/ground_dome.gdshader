@@ -7,7 +7,7 @@
 //   qu'un pixel ;
 // - micro : sable en relief (inc/sable.gdshaderinc, carreau de 2 m, tools/blender/post_tex.py), ou grain
 //   procédural quand le réglage Textures vaut « Simples ».
-// - dès Standard, hors téléphones (grains) : inc/sable_grain.gdshaderinc remplace le scan (terre hersée en mottes par plaques,
+// - dès Standard, dès High sur téléphone (grains) : inc/sable_grain.gdshaderinc remplace le scan (terre hersée en mottes par plaques,
 //   bords d'ornière cassés). Salle close : ni ciel, ni voile de sable, ni éclats du soleil.
 // Ornières : rut_tex est la carte de profondeur que lit aussi la physique (GroundMarks.rut_at, 1 octet =
 // 1 mm, 12 px/m) : le creux dessiné est celui où les roues s'enfoncent.

@@ -44,7 +44,7 @@ static var _creux: Dictionary[Shader, Shader] = {}      # une seule compilation 
 
 ## Variante « CREUX » d'un shader (ground_dome, ground_cote, car_blob) pour le sable à grains : le sol écrit la profondeur
 ## de ses ornières, les pneus y descendent, et l'ombre de contact ne se pose que sur le sol (pochoir). À part, parce qu'écrire
-## la profondeur coûte le test anticipé : Low et téléphones gardent le shader d'origine.
+## la profondeur coûte le test anticipé : Low et téléphone en Standard gardent le shader d'origine.
 static func creux(sh: Shader) -> Shader:
 	if not _creux.has(sh):
 		var v := Shader.new()
