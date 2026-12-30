@@ -8216,3 +8216,14 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `1d6668b8` · Web et Godot 
 - **Contrôles sur `1d6668b8`.** Performances à huit Titan, SwiftShader sans carte graphique, 4 cœurs à 2,1 GHz, trois passes alternées avec `0fca0d9e` : temps d'image médian xHigh 3 071 → 3 168 ms (+3 %), Standard 881 → 940 ms (+7 %). Godot `mains`, `miroirs`, `pilote`, `cockpit_fit`, `cockpit_match`, `roof_crush`, `echappement`, `crush_box`, `enfoncement` à OK ; web `enfoncement_web`, `mains_web`, `miroirs_web`, `pilote_web` (q=0 à 3), `lots_web` (q=1, q=3) à OK ; `test_web_vehicle_packages.js`, `test_dfv_packages.py`, `veh_mur.py --check` à OK. `lots.tscn` : 4 stades sur 5 en écart, contre 5 sur 5 à la révision de départ (rendu logiciel).
 - **Contrôle sur ces paquets.** `check.py` : aucune pièce retournée, surface confondue totale égale à la révision de départ.
 - **Non vérifié à ce commit.** Six bancs d'étanchéité et reprise des bancs de dégâts et de cockpit sur ces paquets.
+
+## 30 décembre 2026 — Titan (mk) · Fentes au pied avant et au tablier
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `fb16d575` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Six bancs sur `fb16d575` : q=3 à OK sur les trois tirages, q=1 à OK sur 1111 et 7777 ; `coin` à 0,20 ‰ (maximum 0,1) en q=1/4242. Seul, `coin` variait de 0,00 à 0,23 ‰ selon le tirage.
+- **Cause.** Après un choc en coin, des rayons passaient aux deux bords du pied avant et entre la face peinte et l'insonorisant du tablier.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_coque`, retours du pied avant jusqu'à la tôle, tranche du tablier fermée, face peinte au moins aussi large que l'insonorisant ; `mk_portes`, bords de la garniture à 5 mm de la tôle.
+- **Sorties** : paquets web et `.glb` de `mk` (WHEELCLASH 0, 55 objets ; Standard 36 449 et xHigh 171 154 triangles à l'export).
+- **Contrôles sur ces paquets.** `coin` seul en q=1 : 0,01 à 0,14 ‰ sur six tirages (0,14 sur 4242 et 2024) ; `check.py` sans pièce retournée ni nouvelle surface confondue.
+- **Non vérifié à ce commit.** Six bancs complets et reprise des autres bancs sur ces paquets.

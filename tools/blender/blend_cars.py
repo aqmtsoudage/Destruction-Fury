@@ -11579,12 +11579,13 @@ def mk_coque(S,X):
     # tablier : tôle côté moteur, insonorisant côté pieds
     zz=[.500,.650,.800,.950,1.080]
     def tab(x,d):
-        R=[[(x,y,z) for y in(0.,.20,.40,.596)]+[(x,w(x,z) if x<1.0 else max(.66,w(x,max(z,.85))),z)] for z in zz]
-        R.append([(x,y,ht(x,y)-d) for y in(0.,.20,.40,.596)]+[(x,w(x,1.20),ht(x,w(x,1.2))-d-.003)]);return R
+        R=[[(x,y,z) for y in(0.,.20,.40,.596)]+[(x,w(x,z) if x<1.0 else max(.66,w(x,max(z,.85)),w(MK_XT-.010,max(z,.85))),z)] for z in zz]      # la face peinte va au moins aussi loin que l'insonorisant
+        R.append([(x,y,ht(x,y)-d) for y in(0.,.20,.40,.596)]+[(x,max(w(x,1.20),w(MK_XT-.010,1.20)),ht(x,w(x,1.2))-d-.003)]);return R
     g1_lame(N,tab(MK_XT,.0015),PA,(3.,0.,.8),lisse=False);g1_lame(N,tab(MK_XT-.010,.004),NO,(-1.,0.,.8),lisse=False)
+    g1_lame(N,[[a_[-1],b_[-1]] for a_,b_ in zip(tab(MK_XT,.0015),tab(MK_XT-.010,.004))],PA,(MK_XT,0.,.8),lisse=False)      # tranche du tablier : le choc écarte les deux faces, rien ne passe entre elles
     g1_lame(N,[[(x,y,ht(x,y)-e) for y in(0.,.20,.40,.596,.665)] for x,e in((MK_XT-.040,.0022),(MK_XT-.012,.0026),(1.040,.0036))],PA,(1.0,0.,3.),lisse=False)      # rebord sous l'auvent : ferme la fente capot ôté
     # pieds : avant (auvent à la porte), milieu, arrière ; feuillure de bas de caisse
-    for x0,x1,z1 in((.770,MK_XT-.004,1.285),):g1_lame(N,[[(x,fl(x,max(z,.85))-(.040 if z<1.0 else .012),z) for x in(x1,(x0+x1)/2,x0)] for z in(.520,.700,.900,1.100,1.200,z1)],PA,(.9,3.,1.),lisse=False)
+    for x0,x1,z1 in((.770,MK_XT-.004,1.285),):g1_lame(N,[[(x,fl(x,max(z,.85))-e,z) for x,e in((x1,.004),*((x_,.040 if z<1.0 else .012) for x_ in(x1,(x0+x1)/2,x0)),(x0,.004))] for z in(.520,.700,.900,1.100,1.200,z1)],PA,(.9,3.,1.),lisse=False)      # retours jusqu'à la tôle aux deux bords : ni le tablier ni la porte ne laissent de fente
     for x0,x1 in((-.165,-.255),(-1.085,-1.170)):
         g1_lame(N,[[(x,fl(x,z)-.040,z) for x in(x0,x1)] for z in(.540,.800,1.000,MK_ZS,1.450,1.720)],PA,(x0,3.,1.),lisse=False)
         g1_lame(N,[[(x,fl(x,z)-e,z) for x,e in((x0+.012,.040),(x0+.002,.075),(x1-.002,.075),(x1-.012,.040))] for z in(.540,.800,1.000,MK_ZS,1.450,1.715)],NO,((x0+x1)/2,0.,1.1),ang=50)
@@ -11643,8 +11644,8 @@ def mk_portes(S,X):
     for x0,x1,bas in((.828,-.150,lambda u:.640),(-.262,-1.085,lambda u:.640 if u<.70 else .640+(u-.70)/.30*.33)):
         P=lambda u,z,e=0.:(x0+(x1-x0)*u,fl(x0+(x1-x0)*u,min(z,1.19))-(.052+e),z)
         U=[0.,.04,.20,.40,.60,.70,.85,.96,1.]
-        rg=[(0,-.040),(.02,0.),(.20,.000),(.45,.006),(.70,.012),(.80,.020),(.90,.010),(.985,-.004),(1.,-.040)]
-        g1_lame(N,[[P(u,bas(u)+(MK_ZS-.012-bas(u))*t,e if 0<u<1 else -.040) for t,e in rg] for u in U],NO,(x0-.4,0.,.9),ang=45)
+        rg=[(0,-.047),(.02,0.),(.20,.000),(.45,.006),(.70,.012),(.80,.020),(.90,.010),(.985,-.004),(1.,-.047)]      # bords à 5 mm de la tôle : la tranche de porte ne s'ouvre pas sur l'habitacle
+        g1_lame(N,[[P(u,bas(u)+(MK_ZS-.012-bas(u))*t,e if 0<u<1 else -.047) for t,e in rg] for u in U],NO,(x0-.4,0.,.9),ang=45)
         for sd in(1,-1):
             at=lambda u,v,h,sd=sd:(u,sd*(fl(u,min(v,1.19))-(.052+h)),v)
             Q=lambda a,b,c,d,r_:[[tuple(p) for p in rpoly([(a,c),(b,c),(b,d),(a,d)],r_,3 if X else 1)]]
