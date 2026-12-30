@@ -366,6 +366,12 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 | `ra` | Levier de vitesses : tout le pommeau tient dans le gabarit de `habitacle_ck.py` (3,3 cm de rayon à sa hauteur), sinon un morceau reste fixe | `mains_web` : contact `habitacle` au passage de vitesse |
 | `ra` | Caisson caché entre la peau et la garniture de porte : il part avec sa porte par la clé `vitav` / `vitar` (renommé après l'allégement), car au seul contact celui de la porte arrière restait sur place | pièce noire debout dans l'embrasure après la porte arrachée (aucun banc ne le voit) |
 | `ra` | Passe des joints de vitre : prendre tout le cache noir du montant milieu, au-delà des 7,5 cm autour des vitres | éclats noirs en dents de scie sur le montant milieu, portes arrachées (aucun banc ne le voit) |
+| `ra` | Hayon découpé par `gate` : la découpe ne prend que la tôle peinte et le verre ; le pourtour noir de la lunette (`btrim`) passe au hayon par la clé `volet` (matière `nom.volet`) ; une pièce vue de dos de l'habitacle (becquet) reste sur la caisse ou reçoit une face intérieure | cadre de lunette en l'air après le hayon arraché (aucun banc ne le voit) |
+| `ra` | Découpe de porte : son haut passe derrière le montant de pare-brise peint ; la part de doublure qui dépasse derrière la découpe part avec la porte (objet `vitav`) | montant arraché avec la porte, filet noir en l'air dans la baie (aucun banc ne le voit) |
+| `ra` | Joints d'ouvrants : les rubans du contour d'une porte portent le nom de sa clé (`vitav`, `vitar`) | joints restés en l'air dans l'ouverture |
+| `ra` | Feu à cheval sur le joint du hayon : le couper ; la pièce lumineuse intérieure reste un feu (le contact la rattache au hayon), son boîtier passe en objet `volet` ; rester à 55 objets par `fusmat` | moitiés de feux suspendues devant le coffre ouvert |
+| `ra` | Cadrans posés par un repère dont la hauteur va vers le conducteur (comme `D` de `g1`), devant tout bandeau de la planche ; le vérifier sur la vue cockpit | combiné invisible : derrière le bandeau et tourné vers l'avant |
+| `ra` | Assise avant calée sous les cuisses du pilote commun, porte ouverte, comparée à `g1` | cuisses au travers de l'assise |
 
 ### Contrôles nouveaux
 

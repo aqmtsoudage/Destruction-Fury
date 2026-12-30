@@ -8586,3 +8586,13 @@ Claude Code · `claude/gallant-lovelace-9xafkx` · base `0fca0d9e` · Web et God
 - **Limites.** Banc logiciel seulement ; estimées : cotes du bloc sous son cache, organes arrière, dessous du capot, coffre.
 - **Code commun, signalé et non modifié** (`docs/index.html`, déjà présent sur la base) : `lotLod` lève « reading 'version' » puis `Lot.put` « reading 'S' » quand le banc vide la partie pendant qu'un lot se construit ; la géométrie libérée n'a plus d'attributs. Correction proposée : annuler `LOTK.job` dans `clearMatch`.
 
+### Suite — corrections après relecture (commit en cours de contrôle)
+
+Claude Code · même branche · base `1c996882` · Web et Godot
+
+- **Avant.** Relevés par un relecteur et par les rendus : combiné caché derrière le bandeau et tourné vers l'avant ; feux arrière non coupés au hayon (moitiés suspendues) ; dossier arrière sans liaison au plancher ; planche ouverte à ses bouts ; porte avant emportant le montant de pare-brise et ne laissant qu'un filet noir ; joints de porte restés dans l'ouverture ; pourtour de lunette restant hayon arraché ; cuisses au travers de l'assise ; câble orange trop haut ; jour de quelques millimètres à l'angle de l'auvent, ailes arrachées (0,06 ‰ pour 0,05).
+- **`tools/blender/blend_cars.py`.** `RaSkin.fin` (pourtour de lunette en `volet`) ; `ra_fendre_feux` (nouveau) et `ra_x` (joints de porte nommés `vitav` / `vitar`) ; `rh_coque` (parois d'angle d'auvent au ras de la tôle, joue du bac) ; `rh_volet` (doublure élargie en haut) ; `rh_planche` (repère du combiné, visière, flancs) ; `rh_sieges` (dossiers jusqu'au plancher, assises avant abaissées) ; `rh_moteur` (câble haute tension) ; `RH_LAT` et découpe du montant ; `fusmat` et décimations Standard de la fiche `ra`.
+- **Exports de `ra` seul.** Standard 51 969 triangles, xHigh 173 282, 55 groupes, 24 matières, WHEELCLASH 0 ; `hab_ra.glb` 19 463 triangles. La tolérance Standard (1 969 triangles) sert à garder visibles habitacle, moteur, coque et joints ; la caisse comptait déjà 49 838 triangles.
+- **Guides.** `guides/ra.md` (chiffres, comportement des ouvrants), `vehicule-de-reference.md` (cinq méthodes apprises).
+- **Tests sur ces fichiers, à ce commit.** `enfoncement_web`, `pilote_web` q1 et q3, `vitres_portes` q1 et q3, `mains_web` q1 et q3 : code 0. `etancheite_web`, miroirs, lots, échappement, `vide`, bancs Godot et paquets : en cours, résultats à consigner. Fiches du menu : rendu en cours.
+
