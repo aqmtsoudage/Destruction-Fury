@@ -12832,6 +12832,7 @@ def cy_ceinture(S,mat,dos,outer,holes,proud=.003,step=.06,retrait=.012,zones=())
             use=sorted({i for f in G for i in f});ix={v:n for n,v in enumerate(use)};G=[tuple(ix[v] for v in f) for f in G]
             o=mesh_from('trim',[tuple(P3[i]+N[i]*(proud+e)) for i in use],G,[mat],None,True);setn(o,[N[i] for i in use])
             o=mesh_from('trim' if r else 'coque',[tuple(P3[i]-N[i]*(.008+e)) for i in use],[f[::-1] for f in G],[dos],None,True);setn(o,[-N[i] for i in use])
+            if r:o['entier']=1      # doublure hors de 'coque' (elle part avec la porte) : le retrait des faces cachées l'épargne
 def cy_moteur(S,m,X):
     """V8 biturbo à 90° de 3 996 cm³ (alésage et course 86 mm), en long à l'avant : turbos dans le V, admission dehors des culasses, échangeurs air-eau, boîte
     automatique à 8 rapports sous le tunnel ; couvre-moteur, distribution, vase, borne de secours, servofrein, durites et faisceaux raccordés. Aucune marque."""

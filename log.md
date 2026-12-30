@@ -8212,3 +8212,4 @@ Claude Code · `claude/youthful-thompson-u0s9e9` · base [7fdb011](https://githu
 - **Effet attendu.** Portes et ailes partent entières, avec leur vitre et leur bandeau. Carrosserie fermée inchangée.
 - **Contrôlé.** Export d'essai hors dépôt, vues web en xHigh : porte avant, porte arrière, hayon, aile. 0 `WHEELCLASH`, 55 objets, 24 matières.
 - **Pas encore fait.** Étanchéité (en cours), autres bancs, export des paquets, `hab_cy.glb`.
+- **Correctif fuite (même étape).** `etancheite_web.js` avec les nouveaux contours : 4 écarts par tirage, dont la voiture neuve (rayons de l'habitacle sortant à la ceinture). Cause : la doublure des morceaux de porte du bandeau, hors de `coque`, était retirée par `rv_elague` comme face jamais visible. `cy_ceinture` la marque `entier`. Standard 45 343 triangles, xHigh 105 061. Étanchéité relancée, résultat pas encore lu.
