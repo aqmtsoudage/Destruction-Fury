@@ -8243,3 +8243,11 @@ Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 5d90cf38. P
 - Vu au rendu final : en vue cockpit, la jante cachait le haut des deux cadrans.
 - `rr_planche` : combiné et casquette descendus de 3,3 cm. `hab_rr` reconstruit, paquets réexportés.
 Tests : capture cockpit (cadrans, graduations et aiguilles visibles) ; sur le paquet 5d90cf38 : étanchéité 6 passes 0 écart, VIDE 0, enfoncement (web, Godot), châssis, lots, crush_box, paquets : OK ; après ce changement : mains, miroirs, pilote (web, Godot), cockpit_fit, cockpit_match : voir l'entrée suivante si écart.
+
+## 30 décembre 2026 — Duchesse (rr) · Plus rien ne dépasse la voiture fermée (relecture indépendante)
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de 3c33a09c. Portée : web et Godot, `rr` seul.
+- Vu par la relecture indépendante et les fiches du menu : garnitures au pied des montants de pare-brise, ciel aux bouts du becquet, logements d'optiques sous les phares, ancrage au montant milieu, seuil et garniture de porte arrière dans le passage de roue ; la voiture fermée n'était plus celle d'avant. Passage de roue arrière peint carrosserie dans le coffre. Aucun banc ne le voyait.
+- `rr_sous_tole` (nouveau, `rr_habitacle`) : sommets ramenés 6 mm sous la tôle (xHigh : 3 946). `rr_coque` : logements d'optiques derrière le verre (`K.nez`), seuil borné à l'arche, passage de roue arrière garni en noir. `rr_portes` : garniture arrière arrêtée au bord de l'arche.
+- Fiches du menu (Web et Godot) régénérées ; `guides/rr.md` et `vehicule-de-reference.md` complétés.
+Tests sur les paquets de ce commit : étanchéité web q1 et q3, graines 4242, 1111, 7777 : 0 écart (max 0,05 ‰) ; VIDE 0 ; enfoncement (web, Godot), châssis, mains, miroirs, pilote (web, Godot), cockpit_fit, cockpit_match, crush_box, roof_crush, échappement, lots, paquets, MUR : OK ; WHEELCLASH 0. Standard 51 888 triangles, xHigh 133 157, 55 objets, 22 matières. Comparaison par rayons avant/après : ne dépassent plus que les passages de roue, le dessous et le fond de coffre, fermés là où la voiture d'avant était ouverte.
+Non fait : écarts de fidélité mineurs listés dans `guides/rr.md`.

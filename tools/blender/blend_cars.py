@@ -15352,14 +15352,14 @@ def rr_coque(S,m,X):
     lame([[(-1.028,y,z) for y in(0.,.19,.50,.60,.76)] for z in(.36,.772)],m['DK'],(-9.,0.,.6));lame([[(x,y,.772) for y in(0.,.25,.50,.60)] for x in(-1.03,-1.80,-2.30)],m['DK'],(0.,0.,-9.))      # envers du plancher de coffre : il reste quand le pare-chocs est parti
     lame([[(-2.24,y,z) for y in(0.,.22,.44,.66)] for z in(.37,.62)],m['DK'],(-9.,0.,.5))
     # seuils : feuillure couleur caisse sous les portes, seuil garni, flanc jusqu'au plancher
-    xs=[1.00,.80,.55,.30,.05,-.14,-.40,-.62,-.86];Rv=[[(x,fl(x,.30,.006),.272),(x,fl(x,.34,.030),.335),(x,fl(x,.37,.055),.385),(x,.775,.405),(x,.745,.405),(x,.745,.325)] for x in xs]
+    xs=[1.00,.80,.55,.30,.05,-.14,-.40,-.62,-.86];Rv=[[(x,fl(max(x,-.60),.30,.012),.272),(x,fl(max(x,-.60),.34,.030),.335),(x,fl(max(x,-.60),.37,.055),.385),(x,.775,.405),(x,.745,.405),(x,.745,.325)] for x in xs]
     lame([r[:4] for r in Rv],PA,(0.,3.,4.));lame([r[3:] for r in Rv],NO,(0.,-.5,4.))
-    lame([[(x,fl(x,.30,.006),.272),(x,.55,.258)] for x in xs],m['DK'],(0.,0.,-3.))
+    lame([[(x,fl(max(x,-.60),.30,.012),.272),(x,.55,.258)] for x in xs],m['DK'],(0.,0.,-3.))
     # passages de roue : garniture noire vue de la roue, tôle vue de la baie ou de l'habitacle 14 mm au-dessus
     n=19 if X else 10
     for xa,av in((1.688,1),(-1.309,0)):
         a,b=RR_ARCH;P=[(xa+a*1.012*math.cos(t),.408+b*1.012*math.sin(t)) for t in np.linspace(0,math.pi,n)];P=[(P[0][0],.27)]+P+[(P[-1][0],.27)]
-        for ep,mat,yi,v in((0.,NO,.600,-1),(.024,PA,.586,1)):
+        for ep,mat,yi,v in((0.,NO,.600,-1),(.024,PA if av else NO,.586,1)):      # à l'arrière, coffre : garniture noire
             R=[]
             for i,(x,z) in enumerate(P):
                 d=np.array((x-xa,z-.408));d=d/max(np.linalg.norm(d),1e-6);x2,z2=(x+d[0]*ep,z+d[1]*ep) if 0<i<len(P)-1 else (x+math.copysign(ep,x-xa),z);ye=fl(x2,z2+.012,.010+ep*.5)
@@ -15379,7 +15379,7 @@ def rr_coque(S,m,X):
     lame([[(2.30,y,.93) for y in(0.,.20,.40,.62)],[(2.30,y,.86) for y in(0.,.20,.40,.62)]],PA,(9.,0.,.9))
     for sd in(1,-1):      # logement d'optique : boîte fermée derrière le verre
         R=[]
-        for x,y0,y1,z0,z1 in((2.33,.60,.80,.82,1.01),(2.21,.62,.82,.84,1.00)):R.append([(x,sd*y0,z0),(x,sd*y1,z0),(x,sd*y1,z1),(x,sd*y0,z1),(x,sd*y0,z0)])
+        for x,y0,y1,z0,z1 in((2.33,.60,.80,.82,1.01),(2.21,.62,.82,.84,1.00)):R.append([(min(x,K.nez(y,z)-.025),sd*y,z) for y,z in((y0,z0),(y1,z0),(y1,z1),(y0,z1),(y0,z0))])
         g1_lame(N,R,NO,(2.3,sd*.3,.9),False,False);g1_lame(N,[[(2.21,sd*.62,.84),(2.21,sd*.82,.84)],[(2.21,sd*.62,1.00),(2.21,sd*.82,1.00)]],NO,(9.,sd*.7,.9),False,False)
     # tourelles d'amortisseur
     for sd in(1,-1):
@@ -15705,7 +15705,14 @@ def rr_portes(S,m,X):
             h=bv.ray_cast(Vector((float(x),sd*.55,float(z))),Vector((0.,float(sd),0.)),.6)[0];y=float(K.y(x,z));return sd*((min(y,abs(h.y)) if h else y)-e)
         for x0,x1,zb,av in((.900,-.085,.455,1),(-.270,-1.010,.470,0),):
             xs=np.linspace(x0,x1,n(4,12));vis=((x0+x1)/2,0.,1.2)
-            def bande(mat,prof):g1_lame(N,[[(x,fl(x,z,e),z) for e,z in prof] for x in xs],mat,vis,False,True,50)
+            def xj(x,z,sd=sd):      # derrière, la garniture s'arrête au bord réel de l'arche : un tir de côté doit trouver la tôle
+                for k in range(60):
+                    if x>-.6 or z>1.0:break
+                    h=bv.ray_cast(Vector((float(x),sd*3.,float(z))),Vector((0.,-float(sd),0.)))[0]
+                    if h is not None and abs(h.y)>.8:return x+(.03 if k else 0.)
+                    x+=.01
+                return x
+            def bande(mat,prof):g1_lame(N,[[(xj(x,z),fl(xj(x,z),z,e),z) for e,z in prof] for x in xs],mat,vis,False,True,50)
             bande(CU,((.050,1.205),(.090,1.196),(.104,1.135),(.078,1.112)))
             bande(BO,((.078,1.112),(.082,.995)));bande(CU,((.082,.995),(.150,.978),(.160,.935),(.086,.885)));bande(CU,((.086,.885),(.073,.700),(.077,zb+.03),(.060,zb)))
             g1_tige(N,CH,[(float(x),fl(x,1.108,.086),1.108) for x in xs[::n(3,1)]],.0045,n(3,8))
@@ -15743,10 +15750,28 @@ def rr_porte_tags(S):
         bm=bmesh.new();bm.from_mesh(o.data);bm.faces.ensure_lookup_table();K_=set(k)
         n=bm.copy();n.faces.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.faces[i] for i in K_],context='FACES');bmesh.ops.delete(n,geom=[f for f in n.faces if f.index not in K_],context='FACES')
         me2=o.data.copy();n.to_mesh(me2);n.free();bm.to_mesh(o.data);bm.free();p=bpy.data.objects.new('porte',me2);link(p)
+def rr_sous_tole(K,objs):
+    """aucune pièce de l'intérieur ne dépasse la voiture fermée : un sommet qui a la tôle (vitres comprises) entre l'axe de la caisse et lui revient 6 mm dessous"""
+    n=0
+    for o in objs:
+        if o.type!='MESH':continue
+        M_=o.matrix_world.copy();Mi=M_.inverted()
+        for v in o.data.vertices:
+            p=M_@v.co;p0=Vector((min(max(p.x,-1.9),1.2),0.,1.15 if p.z>.6 else .8));d=p-p0;L=d.length
+            if L<.05:continue
+            d/=L;h=K.b.ray_cast(p0,d,L)[0]
+            if h is not None and .001<L-(h-p0).length<.25:v.co=Mi@(h-d*.006);n+=1
+            p=M_@v.co
+            if p.z<.36 and abs(p.y)>.80:      # bas de caisse : la tôle rentre sous le seuil, un tir de côté le voit
+                sd=math.copysign(1.,p.y);h=K.b.ray_cast(Vector((p.x,sd*3,max(p.z,.292))),Vector((0,-sd,0)))[0]
+                if h is not None and abs(h.y)>.85 and abs(p.y)>abs(h.y)-.004:p.y=sd*(abs(h.y)-.006);v.co=Mi@p;n+=1
+    print('sommets ramenés sous la tôle',n)
 def rr_habitacle(S,m):
     """habitacle, coque, moteur et pilote de la Duchesse"""
     X=XQX and XQS>0;mm_(m);S['rrK']=RrPeau(S['body'])
-    rr_coque(S,m,X);rr_doublure(S,m,X);rr_capot_dessous(S,m,X);rr_moteur(S,m,X);rr_baie(S,m,X);rr_porte_tags(S)
+    bpy.context.view_layer.update();av=set(bpy.context.scene.objects)
+    rr_coque(S,m,X);rr_doublure(S,m,X);rr_capot_dessous(S,m,X);rr_moteur(S,m,X);rr_baie(S,m,X)
+    faits=set(bpy.context.scene.objects)-av;rr_porte_tags(S);av=set(bpy.context.scene.objects)      # rr_porte_tags sort des pièces extérieures : hors de la passe
     pg=next((i for i,x in enumerate(S['body'].data.materials) if x.name.endswith('.portg')),None)      # envers des tours de vitre : une feuille à 1,5 mm sous le cadre noir, sans quoi un jour reste au ras du verre
     if pg is not None:      # facette par facette : chaque face du cadre qui tourne le dos à l'habitacle a son envers (une copie réduite laissait un jour)
         me=S['body'].data;V=[];F=[]
@@ -15763,6 +15788,7 @@ def rr_habitacle(S,m):
         print('envers des cadres',sum(len(f.vertices)-2 for f in o.data.polygons))
     X=XQX and XQS>0
     for f in(rr_planche,rr_volant,rr_console,rr_sieges,rr_portes,rr_divers):f(S,m,X)
+    bpy.context.view_layer.update();rr_sous_tole(S['rrK'],faits|(set(bpy.context.scene.objects)-av))
     rr_pilote(S,m)
     # le jeu ne découpe le hayon que dans la peinture : sous sa laque (invisible là), la tôle noire du bandeau redevient peinte
     from mathutils.bvhtree import BVHTree
