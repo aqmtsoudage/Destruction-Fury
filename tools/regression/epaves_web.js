@@ -31,6 +31,7 @@ async function essai() {
   const plein = () => { renderer.renderBufferDirect = () => { D++ }; renderer.render = (s, c) => window.__draw.call(renderer, s, c) }, vide = () => { renderer.renderBufferDirect = rb; renderer.render = () => { } };
   const cout = () => { F(120); D = 0; const a = performance.now(); F(400); return { ms: (performance.now() - a) / 400, dessins: D / 400 } }; plein(); F(200); part = 0; const c1 = cout(); out.bouffees = part; non(!part, `${part} bouffées en 8 s, feux éteints`);
   out.dort = W.filter(c => c.slp).length; non(out.dort === W.length, `${out.dort} épaves endormies sur ${W.length}` + W.filter(c => !c.slp).map(c => `, ${c.T.id} éteinte ${c.cold} vitesse ${[c.vx, c.vz, c.vy, c.w, c.wr, c.wp].map(v => (+v || 0).toFixed(3))} à ${c.x.toFixed(1)} ${c.z.toFixed(1)}`)); vide();
+  LOTK.cuq = 1e9; // rien n'est dessiné entre les chocs : bosses en attente calculées d'un bloc, pas par tranches pendant la première image
   /* même image, endormie et réveillée */
   const rt = new THREE.WebGLRenderTarget(480, 270), img = c => { const px = new Uint8Array(480 * 270 * 4), k = [camera.position.clone(), camera.quaternion.clone()], h = scene.children.filter(o => o.visible && !o.isLight && o !== c.root), lt = cam.mode; for (const o of h) o.visible = false;
     camera.position.set(c.x + 5.5, c.y + 2.6, c.z + 4.5); camera.lookAt(c.x, c.y + .7, c.z); camera.updateMatrixWorld(); const a0 = camera.aspect; camera.aspect = 480 / 270; camera.updateProjectionMatrix(); if (c.lot) c.lot.upd(camera);
