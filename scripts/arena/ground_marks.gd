@@ -38,6 +38,10 @@ const DQ := 12                # Dôme : pixels par mètre de la carte de profond
 const DQ_SNOW := 8            # Alaska : la même carte, à 8 pixels par mètre (aire de 204 x 160 m)
 const COTE_DQ := 8            # Pacific Fury : idem (arène 2,6 fois plus grande : même poids de carte que le Dôme)
 const LQ := 16                # pixels de dep par case de la carte grossière dlo (Dôme, Pacific Fury)
+const SNOW_TILE := 8          # cases de profondeur par côté d'une tuile de neige (1 m)
+const SNOW_FILL_RATE := 4.0   # mm/s par fortes chutes
+const SNOW_FILL_GRACE := 12   # mm de neige tombée avant de commencer à combler une trace
+const SNOW_FILL_BUDGET := 96  # tuiles examinées par pas de physique
 ## Pacific Fury, enfoncement dans le sable (mm) ; m = sable meuble de 0,05 (rivage ferme) à 1 (dune retournée).
 const COTE_EQ0 := 6.0         # profondeur d'équilibre d'un véhicule de 2 t : COTE_EQ0 + COTE_EQ1 * m
 const COTE_EQ1 := 80.0
@@ -97,6 +101,13 @@ var dlo_tex: ImageTexture
 var _dlo0 := PackedByteArray()
 var _dlo_img: Image
 var _dt := 0.0
+var _snow_cols := 0
+var _snow_tiles := PackedInt32Array()
+var _snow_touched := PackedInt32Array()
+var _snow_filled := PackedInt32Array()
+var _snow_cursor := 0
+var _snow_elapsed := 0       # neige tombée en mm entiers
+var _snow_fraction := 0.0
 
 var _mat: ShaderMaterial
 var _up: ShaderMaterial       # agrandissement bicubique des images précalculées (xHigh)
@@ -163,6 +174,13 @@ func setup(p_arena: Arena) -> void:
 		@warning_ignore("integer_division")
 		lh = dh / LQ
 		dlo.resize(lw * lh)
+		if snow:
+			@warning_ignore("integer_division")
+			_snow_cols = dw / SNOW_TILE
+			@warning_ignore("integer_division")
+			_snow_touched.resize(_snow_cols * (dh / SNOW_TILE))
+			_snow_filled.resize(_snow_touched.size())
+			_snow_filled.fill(-1)
 		if dome:
 			_dome_lines()
 		_dep0 = dep.duplicate()
@@ -229,6 +247,12 @@ func clear() -> void:
 		dlo = _dlo0.duplicate()
 		_dep_dirty = true
 		_dt = MIP_DT
+	if snow:
+		_snow_tiles.clear()
+		_snow_filled.fill(-1)
+		_snow_cursor = 0
+		_snow_elapsed = 0
+		_snow_fraction = 0.0
 	flat_img.fill(Color.BLACK)
 	flat_tex.update(flat_img)
 	_prev.clear()
@@ -278,7 +302,7 @@ func scorch(x: float, z: float, r: float) -> void:
 
 # ---------------------------------------------------------------- tampons (stamp du jeu web)
 
-func _physics_process(_dt: float) -> void:
+func _physics_process(dt: float) -> void:
 	var cars := _cars()
 	_tick += 1
 	# Ombres de contact : 60 fois par seconde suffisent (elles suivent la voiture).
@@ -290,6 +314,8 @@ func _physics_process(_dt: float) -> void:
 	for i in cars.size():
 		if (_tick + i) % per == 0 and is_instance_valid(cars[i]):
 			_stamp_car(cars[i] as Car)
+	if snow:
+		_refill_snow(dt, Weather.snow)
 
 
 func _process(dt: float) -> void:
@@ -362,8 +388,13 @@ func _stamp_car(c: Car) -> void:
 		if snow and not c.lost[k] and (not had or (sp < 0.3 and c.spin < 0.05)):
 			# À l'arrêt aussi, chaque pneu tasse la neige sous son appui ; jamais sur la glace.
 			var cell0 := clampi(floori(p.y + oz), 0, ch - 1) * cw + clampi(floori(p.x + ox), 0, cw - 1)
-			if arena.data.ice[cell0] <= 0.5 and rut_at(p.x, p.y) < 0.100:
-				_dig(p.x, p.y, p.x, p.y, 105.0, snow_half_width, 1.0)
+			if arena.data.ice[cell0] <= 0.5:
+				if rut_at(p.x, p.y) < 0.100:
+					_dig(p.x, p.y, p.x, p.y, 105.0, snow_half_width, 1.0)
+				else:
+					var ix := clampi(floori((p.x + ox) * dpx - 0.5), 0, dw - 2)
+					var iz := clampi(floori((p.y + oz) * dpx - 0.5), 0, dh - 2)
+					_touch_snow(ix, iz, ix + 1, iz + 1)
 		if not had or (sp < 0.3 and c.spin < 0.05):
 			continue
 		if wood and BoisData.no_marks(p.x, p.y, arena.height_at(p.x, p.y)):      # tablier du pont, lit de la rivière
@@ -429,11 +460,7 @@ func _stamp_car(c: Car) -> void:
 				var step := (1.6 + m * 6.5) * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0)
 				var inc := maxf(1.0, step * clampf(ln / 0.25, 0.17, 1.0)) if mv else step * 0.17 * minf(1.0, slip * 3.0)
 				_dig(pr.x, pr.y, e.x, e.y, minf(150.0, maxf(102.0 + 10.0 * m + 45.0 * fs, d0 + inc)), snow_half_width, 1.0, mv)
-			# Couleur : neige tassée bleu-gris au fond de la trace, liseré clair de neige rejetée.
-			var sa := clampf((0.06 + m * 0.1 + slip * 0.22) * mf, 0.0, 0.45) * (1.8 if lost else 1.0)
-			_add(seg, Vector4(236.0 / 255.0, 241.0 / 255.0, 248.0 / 255.0, sa * 0.5), Vector4(ww * 1.7, 0.0, 0.0, 0.0), ww * 1.7)
-			var sw := ww * (0.6 if lost else 1.0)
-			_add(seg, Vector4(150.0 / 255.0, 168.0 / 255.0, 196.0 / 255.0, sa) if m < 0.35 else Vector4(132.0 / 255.0, 152.0 / 255.0, 186.0 / 255.0, sa), Vector4(sw, 0.0, 0.0, 0.0), sw)
+			# La couleur et le liseré suivent le creux dans ground_snow.gdshader.
 			continue
 		var a := clampf((0.06 + m * 0.1 + slip * 0.22) * mf, 0.0, 0.45) * (1.8 if lost else 1.0)
 		# Profondeur des ornières ; l'adhérence et la résistance ne connaissent que m.
@@ -570,11 +597,15 @@ func _dig(x0: float, z0: float, x1: float, z1: float, dc: float, hw: float, sl: 
 			var o := dep[row + i]
 			if v > o:
 				dep[row + i] = v
+				_dep_dirty = true
 				# Touffes : couchées là où la trace dépasse 8 mm (deux ou trois passages sur l'herbe, un seul dans la boue).
 				if _flat_on and v > 8 and o <= 8:
 					@warning_ignore("integer_division")
 					flat_img.set_pixel(i * RQ / dpx, j * RQ / dpx, Color.WHITE)
 					_flat_dirty = true
+	if snow:
+		_touch_snow(i0, j0, i1, j1)
+		return
 	# Carte grossière : les cases du tampon et leurs voisines.
 	@warning_ignore("integer_division")
 	for j in range(maxi(0, j0 / LQ - 1), mini(lh - 1, j1 / LQ + 1) + 1):
@@ -582,6 +613,69 @@ func _dig(x0: float, z0: float, x1: float, z1: float, dc: float, hw: float, sl: 
 		for i in range(maxi(0, i0 / LQ - 1), mini(lw - 1, i1 / LQ + 1) + 1):
 			dlo[j * lw + i] = 255
 	_dep_dirty = true
+
+
+## Prolonge la protection des tuiles du tampon ou des quatre échantillons sous une roue immobile.
+@warning_ignore("integer_division")
+func _touch_snow(x0: int, z0: int, x1: int, z1: int) -> void:
+	if x1 < x0 or z1 < z0:
+		return
+	for z in range(z0 / SNOW_TILE, z1 / SNOW_TILE + 1):
+		for x in range(x0 / SNOW_TILE, x1 / SNOW_TILE + 1):
+			var tile := z * _snow_cols + x
+			_snow_touched[tile] = _snow_elapsed
+			if _snow_filled[tile] < 0:
+				_snow_tiles.append(tile)
+				_snow_filled[tile] = _snow_elapsed
+				_snow_tile_mask(x, z, 1)
+
+
+## En Alaska, dlo compte les tuiles actives entourant chaque case. Le shader lit seulement > 0.
+@warning_ignore("integer_division")
+func _snow_tile_mask(x: int, z: int, amount: int) -> void:
+	var mx := x * SNOW_TILE / LQ
+	var mz := z * SNOW_TILE / LQ
+	for j in range(maxi(0, mz - 1), mini(lh - 1, mz + 1) + 1):
+		for i in range(maxi(0, mx - 1), mini(lw - 1, mx + 1) + 1):
+			dlo[j * lw + i] += amount
+	_dep_dirty = true
+
+
+## Visite bornée et tournante. L'horloge en mm permet de rattraper une tuile visitée plus tard
+## sans retirer l'épaisseur des chutes tombées pendant le délai de protection.
+@warning_ignore("integer_division")
+func _refill_snow(dt: float, snowfall: float) -> void:
+	if snowfall <= 0.0 or dt <= 0.0 or _snow_tiles.is_empty():
+		return
+	_snow_fraction += dt * snowfall * SNOW_FILL_RATE
+	var whole := floori(_snow_fraction + 0.000001)
+	_snow_fraction -= whole
+	_snow_elapsed += whole
+	for _i in mini(SNOW_FILL_BUDGET, _snow_tiles.size()):
+		if _snow_tiles.is_empty():
+			break
+		_snow_cursor %= _snow_tiles.size()
+		var tile := _snow_tiles[_snow_cursor]
+		var loss := _snow_elapsed - maxi(_snow_filled[tile], _snow_touched[tile] + SNOW_FILL_GRACE)
+		if loss > 0:
+			var x := tile % _snow_cols
+			var z := tile / _snow_cols
+			var remains := false
+			for j in range(z * SNOW_TILE, (z + 1) * SNOW_TILE):
+				var start := j * dw + x * SNOW_TILE
+				for k in range(start, start + SNOW_TILE):
+					if dep[k] > 0:
+						dep[k] = maxi(0, dep[k] - loss)
+						remains = remains or dep[k] > 0
+						_dep_dirty = true
+			_snow_filled[tile] = _snow_elapsed
+			if not remains:
+				_snow_tiles[_snow_cursor] = _snow_tiles[-1]
+				_snow_tiles.resize(_snow_tiles.size() - 1)
+				_snow_filled[tile] = -1
+				_snow_tile_mask(x, z, -1)
+				continue
+		_snow_cursor += 1
 
 
 ## Dôme : lignes de course déjà creusées au départ (voir DOME_LINES et dome_lines de gen_arenas.py).
