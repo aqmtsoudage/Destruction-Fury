@@ -1,7 +1,7 @@
 /* Essai de performance, chargé à la demande par index.html (Paramètres : Compteur sur Oui, puis « Lancer »). Rien n'est chargé ni exécuté en partie normale.
    Il monte toujours la même mêlée dans l'arène choisie : 8 voitures (6 en xHigh sur téléphone), 3 épaves en feu, un moteur en feu, le joueur qui fume en roulant.
    1. Voitures neuves. 2. La tenue : mêlée abîmée, chocs réguliers, avec les réglages du joueur (images par seconde, résolution auto), relevée par tranches de 5 s : c'est le chiffre qui compte.
-   3. Le coût de chaque élément, retiré seul, comparé à la référence reprise juste avant et juste après ; si ces deux références diffèrent trop, le gain est marqué « ? ». Un objet retiré l'est du dessin seulement :
+   3. Le coût de chaque élément, retiré seul puis remis, quatre fois de suite : un téléphone qui ralentit ralentit autant les deux côtés de la comparaison. Gain marqué « ? » quand les quatre passages ne s'accordent pas. Un objet retiré l'est du dessin seulement :
    la simulation continue. 4. Repos, écran presque vide, puis la référence encore : si elle remonte, c'est l'appareil qui avait ralenti. Tout est remis en place à la fin.
    Banc : tools/regression/essai_web.js. k : durée des mesures (1 par défaut, plus court dans le banc). */
 window.dfEssai=async function(k=1){
@@ -40,7 +40,7 @@ window.dfEssai=async function(k=1){
   const G=[[0,0,0],[-3.8,7,.6,1],[3.8,9.5,-2.2,0,1],[-6.5,16,2.4],[1.5,20,1.2,1],[8,26,-.5,1],[-4,32,2.9],[3,40,-1.1]],at=(p,g)=>{const a=Math.sin(p[2]),b=Math.cos(p[2]);return[p[0]+a*g[1]+b*g[0],p[1]+b*g[1]-a*g[0]]};let best=null,bs=-1;
   for(let r=0;r<=36&&bs<NV;r+=6)for(let i=0;i<(r?12:1);i++)for(let h=0;h<12;h++){const p=[Math.sin(i*.5236)*r,Math.cos(i*.5236)*r,h*.5236];let n=-r/1e3;for(const g of G.slice(0,NV))if(B.startOk(...at(p,g)))n++;if(n>bs){bs=n;best=p}}
   S=D.cars.map((c,i)=>{const g=G[i],[x,z]=at(best,g);c.think=()=>{};c.hold=false;c.y=D.hgt(x,z);return{c,x,z,h:best[2]+g[2],w:0,p:i===0,f:g[4],q:g[3]}});
-  const T=2400*k,C=600*k,L=[],ref=[],go=async(n,a,b,cal)=>{say(`Essai ${++N} sur ${NB} : ${n}`);if(a)a();const r=await mes(T,cal||C);if(b)b();r.n=n;return r};let N=0;
+  const C=600*k,L=[],ref=[],go=async(n,a,b,cal)=>{say(`Essai ${++N} sur ${NB} : ${n}`);if(a)a();const r=await mes(2400*k,cal||C);if(b)b();r.n=n;return r};let N=0;
   const cr=S.map(s=>s.c.root),lot=new Set(B.QO.filter(o=>o.k==='gr'||o.k==='cr').map(o=>o.m)),psy=Object.values(D.PSY).map(p=>p.o),fixe=scene.children.filter(o=>!o.isLight&&!cr.includes(o)&&!lot.has(o)&&!psy.includes(o)&&o!==B.ground&&o!==D.sky&&!o.isCamera&&!B.DBP.some(p=>p.me===o)),
    qv=(c,v)=>()=>{QS[c]=v;B.qCounts()},cache=(l)=>()=>{hide=l},rien=()=>{hide=[]};
   /* voitures en gris uni : mêmes triangles, ni matières, ni lumière, ni tôle froissée à calculer ; voitures au plus léger : le dernier cran de détail pour toutes */
@@ -49,7 +49,7 @@ window.dfEssai=async function(k=1){
   const l0=[...B.LOTS][0],LP=l0&&l0.constructor.prototype,lv0=LP&&LP.lvl;if(LP)remet.push(()=>{LP.lvl=lv0});
   const n=cr.length,V=[['Sans fumée ni feu',cache(psy),rien],['Sans aucune ombre',()=>{R.shadowMap.autoUpdate=false},()=>{R.shadowMap.autoUpdate=true}],[`Sans les ${n-1} autres voitures`,cache(cr.slice(1)),rien],['Voitures en gris uni',()=>{gris=true},()=>{gris=false}],['Voitures au plus léger',()=>{LP.lvl=()=>B.crans},()=>{LP.lvl=lv0}],
    ['Sans herbe',qv('gr',0),qv('gr',q0.gr)],['Sans décor ni tribunes',cache(fixe),rien],['Sol uni, sans matières',cache([B.ground]),rien],['Image 2 fois moins fine',()=>{B.dpr=.7071;B.setPR()},()=>{B.dpr=1;B.setPR()}]];if(q0.fi)V.push(['Sans la finition',()=>{QS.fi=0;B.PFX.off()},()=>{QS.fi=q0.fi}]);if(QS.gr<1||!B.QO.some(o=>o.k==='gr'))V.splice(V.findIndex(v=>v&&v[0]==='Sans herbe'),1);
-  const NB=V.length*2+13,neuf=await go('voitures neuves',0,0,2500*k);
+  const NB=V.length+12,neuf=await go('voitures neuves',0,0,2500*k);
   /* la casse : même graine, mêmes chocs */
   s=99;for(const o of S)for(let i=0;i<6;i++){if(o.c.alive)o.c.hp=100;hit(o.c,o.q?120000:60000,5)}for(const o of S){o.d=1;if(o.q&&o.c.alive){o.w=1;o.c.hp=0;o.c.die()}else o.c.hp=30}say('Essai : la mêlée s\'installe…');await pause(3500*k,1);
   /* lots des voitures abîmées refaits d'un coup : en partie, ils le sont par petites tranches, sur plusieurs secondes à 15 images/s ; la référence bougerait pendant les mesures */
@@ -57,7 +57,9 @@ window.dfEssai=async function(k=1){
   /* la tenue : réglages du joueur, un choc toutes les 2 s */
   Object.assign(QS,{ar:q0.ar,fp:q0.fp,res:q0.res});B.dpr=dpr0;B.setPR();hits=2;const tenue=[];for(let i=0;i<9;i++){say(`Essai ${++N} sur ${NB} : la tenue, ${i*5} s`);const r=await mes(5000*k,i?0:C);r.dpr=B.dpr;r.p=B.phK;tenue.push(r)}
   hits=0;Object.assign(QS,MES);B.phK=0;B.qCounts();B.dpr=1;B.setPR();await pause(2500*k,1);
-  const RF='référence, tout affiché';ref.push(await go(RF));for(const v of V){const l=await go(v[0],v[1],v[2],v[3]);ref.push(await go(RF));const a=ref[ref.length-2].ms,b=ref[ref.length-1].ms;l.g=(a+b)/2-l.ms;l.sur=Math.max(a,b)/Math.min(a,b)<1.15;L.push(l)}
+  const RF='référence, tout affiché',moy=(A,c)=>A.reduce((a,r)=>a+r[c],0)/A.length,un=A=>({ms:moy(A,'ms'),js:moy(A,'js'),d:moy(A,'d'),k:moy(A,'k')});
+  for(const v of V){say(`Essai ${++N} sur ${NB} : ${v[0]}`);const A=[],Z=[];for(let i=0;i<4;i++){A.push(await mes(600*k,250*k));v[1]();Z.push(await mes(600*k,250*k));v[2]()}
+   const l=un(Z),g=A.map((a,i)=>a.ms-Z[i].ms);l.n=v[0];l.g=moy(A,'ms')-l.ms;l.e=Math.sqrt(g.reduce((a,x)=>a+(x-l.g)**2,0)/12)/* erreur type sur quatre écarts */;l.sur=l.e<Math.max(1.5,Math.abs(l.g)*.35);ref.push(un(A));L.push(l)}
   say(`Essai ${++N} sur ${NB} : repos`);vide=true;await pause(12000*k);vide=false;const repos=await go(RF,0,0,300*k);
   L.sort((a,b)=>b.g-a.g);out={neuf,tenue,ref,L,repos,cap,taille:[R.domElement.width,R.domElement.height],places:Math.ceil(bs),n:S.length}
  }catch(e){err=e;if(e)console.error(e)}

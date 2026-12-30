@@ -8349,3 +8349,21 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0a8a6ee4` · suite d
 - **Avant.** La ligne des réglages annonçait encore 1 min 30, durée de l'ancien essai ; le propriétaire a cru que rien n'avait changé.
 - **`docs/index.html` (`essR`).** « 2 min 15 environ », somme des étapes de `docs/essai.js` à durée réelle. Aucun autre changement.
 - **Vérifié.** `essai_web.js` Parking q1.
+
+## 30 décembre 2026 — xHigh sur téléphone : tenir 30 images/s, deuxième lot, bosses cuites (web)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0a8a9f47` · suite de « xHigh sur téléphone : tenir 30 images/s, premier lot » · Web seulement (Godot suivra une fois le résultat confirmé)
+
+- **Relevé du propriétaire, iPhone 16, application de l'écran d'accueil, xHigh, 6 voitures.** Tenue au Stade 30 30 19 14 14 13 13 13 13, au Parking 30 27 25 14 14 13 13 13 13 : l'objectif n'est pas tenu. Même scène après 12 s de repos : 42 et 39. L'hypothèse du premier lot est confirmée, le téléphone ralentit sa puce sous effort. Sans les 5 autres voitures : 29 ms de moins sur 57.
+- **Avant.** Le creux de chaque sommet de voiture, trois calculs de bruit avec la normale, était refait à chaque image alors qu'il ne change qu'au choc. Mesuré ici : 175 ms de sommets pour les voitures, 26 en gris uni.
+- **`docs/index.html`.**
+  - `CU_V`, `CU_B`, `CU_X`, `CU_R`, `CUK`, `CU_0`, `cuRt`, `cuPm`, `cuSh`, `cuMat`, `cuGe` (nouveaux), `lotCompile`, `lotLiv`, `Lot` (`cuL`, `cuire`, `cuOff`, `cuB`, `make`, `livM`, `stdM`, `warm`, `put`, `drop`, `noB`, `free`, `lod`, `upd`), `lotUpd`, `chInit` et `chApply` (`chV`) : creux calculé une fois par choc dans une texture par voiture, relu ensuite. Tous appareils. Contrôle au chargement avec repli sur l'ancien calcul (`?bosses=0` le force) ; recuisson après perte de la mémoire graphique.
+  - `TZ`, `tuftUpd`, `tuftZ` : herbe en zones de 12 m sur téléphone au lieu de 60, 16 600 touffes calculées par image au Stade → 4 700.
+  - `CORR`, `cornUp`, `vis` : suspensions dessinées jusqu'à 20 m sur téléphone au lieu de 40.
+- **`docs/essai.js`.** Chaque élément est retiré puis remis quatre fois de suite, au lieu d'une longue mesure encadrée de deux références que le ralentissement faussait (« gris uni 43 ? »). Même durée.
+- **`tools/regression`.** `lots_web.js` et `epaves_web.js` : bosses recalculées d'un bloc, ces bancs ne dessinent rien entre les chocs. `essai_web.js` : une référence par élément.
+- **Mesuré ici, sommets seuls, rendu logiciel, mêlée abîmée q3 téléphone, Stade.** Voitures 175 → 40 ms ; image principale 230 → 85 ; ombres 78 → 66 (bruit de mesure) ; total 366 → 200 (185 à la mesure précédente). Parking après : 130 au total, voitures 37 (170 avant).
+- **Essais annulés.** Creux sur 16 puis 21 bits. Normale du modèle gardée quand le creux est nul ; normale comparée après normalisation : deux sommets de `jp` à normale nulle devenaient (0, 0, 1), un triangle de 30 à 60 points changeait. Voiture recuite en trois images : « Le » de « Le Furieux » (`u8`) disparaissait pendant deux images.
+- **Vérifié.** `lots_web.js` q3 téléphone `g1,cz,u8,mx,tr,jp,u1,u2` et `g1` sous la neige d'Alaska, q3 ordinateur `jp`, q1 ordinateur `g1,u8` : aucun écart groupé ; deux états à 4 points isolés pour 3 admis (`jp` moyen ; `u8` neuve q1, identique avant ce lot). Repli : `g1,mx` 0 écart. Perte puis retour de la mémoire graphique (`g1`, `u8`, `tr`) : même image. Forme finale dès la première image après un choc. `essai_web.js` Stade q3, Parking q3 et q1, `fx_flow_web.js q=1` : OK. `epaves_web.js q=1` : première épave photographiée 1 à 82 points changés au réveil, sur les pneus seulement ; 3 à 19 avant ce lot, tirages différents ; une fois sur douze une épave (`rm`, vitesse résiduelle 0,02 m/s) ne s'est pas endormie, non rejouée sur l'ancienne version (la physique n'est pas touchée par ce lot).
+- **Non vérifié.** Aucune durée sur un vrai téléphone ; la texture entière sous Safari (d'où le contrôle et le repli) ; le multijoueur.
+- **Suite.** Relancer l'essai sur l'iPhone 16, Stade et Parking. Ensuite, selon le tableau : matières du sol, ombres du décor, fumée, textures compressées.
