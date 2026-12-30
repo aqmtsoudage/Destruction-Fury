@@ -9016,3 +9016,9 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Bancs avant fusion** (tous à OK) : `etancheite_web.js` q1 et q3 × graines 4242, 1111, 7777 (`ecarts=0 erreurs=0`) ; `enfoncement.tscn` (avant 7/12/17/20 %, arrière 9/19/25/29 %, flancs 3/7/9/17 cm, bloc 100 %, écart 8 cm) et `enfoncement_web.js` ; `crush_box.gd` q0 et q3 ; `roof_crush.gd` ; `echappement.gd` et `echappement_web.js` ; `test_dfv_packages.py` ; `test_web_vehicle_packages.js` ; `veh_mur.py --check` ; VIDE 0 morceau de q0 à q3 ; `lots_web.js` q0 et q3 ; `cockpit_fit`, `cockpit_match`, mains, pilote et miroirs (deux jeux, q0 à q3).
 - **Fusion de `main`** (`06974230`) : conflits dans `log.md`, `habitacle_ck.py` (entrées `gt` et `rr`) et `vehicule-de-reference.md`, les deux côtés gardés. `gt` réexporté : seule son entrée de `vehicles_meta.gd` diffère de `main`. Standard 51 872 triangles, xHigh 154 436.
 - **Non rejoué** : temps d'image et de chargement (mesurés avant les dernières retouches).
+
+## 30 décembre 2026 — Dragon (gt) · Bancs après la fusion de main
+
+- **Agent** Claude Code, **branche** `claude/dragon-gt-etanche-1798580784`, PR 320 (brouillon).
+- **Résultats**, tous à OK : `etancheite_web.js` q1 et q3 sur les trois graines (`ecarts=0`) ; `enfoncement.tscn` (avant 7/12/17/20 %, arrière 9/19/25/29 %, flancs 3/7/9/18 cm, bloc 100 %, écart 8 cm) et `enfoncement_web.js` ; `crush_box`, `roof_crush`, `echappement` (deux jeux), paquets (deux tests), `veh_mur`, VIDE 0 morceau, `lots_web`, cockpit, mains, pilote, miroirs.
+- **Guide** : tableau d'étanchéité remis aux chiffres de ce passage.
