@@ -8575,7 +8575,7 @@ Claude Code · `claude/affectionate-sagan-iraedg` · départ `dde363d7` · Web e
 
 ## 30 décembre 2026 — Barrières · Béton usé au Stade (essai web, en attente d'accord)
 
-Claude Code · `claude/brave-cannon-iyui89` · départ `b9007634` · Web seulement
+Claude Code · `claude/brave-cannon-iyui89` · départ `b9007638` · Web seulement
 
 - **Demande du propriétaire.** Barrières et bétons trop propres : éclats, coulures, traces de pneus et de chocs, sans perdre en fluidité sur iPhone et Mac Intel 2016. Essai au Stade d'abord, en web, puis accord avant les autres arènes, Godot et le téléphone.
 - **Avant.** Stade : quatre blocs répétés dans l'ordre (`barriere_beton_{a,n}.webp`, 2048 × 256), écailles et frottements légers.
