@@ -2,7 +2,7 @@
 // node tools/regression/lots_web.js [ids=ht,ra|all] [q=0..3] [arena=0..7] [fury=1] [vues=2] [mob=0] [seuil=24] [max=3] [size=320x200]
 //   [neige=0 à 1 : neige sur la carrosserie, avec arena=9] [out=/dossier] [docs=/chemin/docs] [three=/chemin/three.min.js] [browser=/chemin/chrome]
 // Une ligne par véhicule et par état : dessins de la voiture (sans les débris au sol) sans→avec lots, puis par vue « points au-dessus du seuil/écart maximal ».
-// La version de loin est coupée ici (elle change l'image, de moins d'un demi-pixel) : seul le regroupement est comparé.
+// La version de loin et l'ombre allégée du téléphone sont coupées ici (elles changent l'image, de moins d'un demi-pixel) : seul le regroupement est comparé.
 // Un état compte comme écart au-delà de « max » points ; ses deux images sont écrites si out est donné. Code de sortie 1 si écart.
 const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
@@ -21,7 +21,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
 // Exécuté dans la page, avec accès aux variables du jeu.
 function essai([id, fury, vues, seuil, maxp, neige]) {
   LOTK.cuq = 1e9; // bosses recalculées d'un bloc : en jeu elles le sont par tranches, quelques images après le choc
-  if (neige) SNU.value = neige;
+  LOTK.omb = false; if (neige) SNU.value = neige;
   let sd = 1234; const rn = Math.random; Math.random = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647 };
   const out = [], g = renderer.getContext();
   const lots = v => { LOTK.on = v; for (const l of LOTS) if (l.c.root.parent) l.show(v && !(l.c.ck && l.c.ck.on)) };

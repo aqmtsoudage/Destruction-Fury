@@ -73,7 +73,7 @@ Relevé du 29 décembre 2026, iPhone 16, 8 voitures, 393 × 852 points : 44 imag
 - 6 voitures au plus en xHigh (`CARM`), « Images par s » sur Max vaut 30 (`fpL`, affiché « Auto (30) ») : une image régulière plutôt que des pointes que la puce ne tient pas.
 - Version de loin des voitures : `lotQem` (fusion d'arêtes, écart de forme borné par `LOTC` : 3, 9, 24 et 60 mm) au lieu de `lotLod` (cases). Niveau choisi par `Lot.lvl` : écart toléré à l'écran `LOTPX`, selon « Voitures au loin ». La voiture suivie s'arrête à 3 mm. Une voiture passe d'environ 60 000 à 35 000, 20 000, puis 10 000 triangles. Habillage modelé posé sur la tôle (une peau de quelques millimètres, comme sur `u8`) : donner son épaisseur en mètres dans la fiche web (`pose:.003`), sinon la tôle perce l'habillage au loin.
 - Ne pas revenir aux cases pour les voitures proches : à moins de 12 m elles déchiraient bandes, numéros et logos, invisible à une résolution de 1 mais net à 2. Comparer toujours à la résolution 2.
-- `adapt` : si 30 images/s ne tiennent pas à la résolution la plus basse, `phK` passe à 1 (niveaux plus légers) puis 2 (moitié moins d'herbe), et revient à 0 au match suivant.
+- `adapt` : en xHigh, une baisse passe d'abord `phK` à 1 (voitures plus légères), puis baisse la résolution par crans de 0,5, puis `phK` à 2 (moitié moins d'herbe) ; tranches de 0,5 s. `phK` revient à 0 au match suivant. Les triangles coûtent plus que les points sur ce téléphone : ne pas remettre la résolution en premier.
 - Herbe : zones de 12 m au lieu de 60 (`TZ`). Une zone entamée passe en entier par la carte graphique, touffes derrière la caméra comprises : 16 600 touffes calculées par image au Stade, 4 700 après, même pelouse.
 - Suspensions sous la caisse dessinées jusqu'à 20 m (`CORR`), 8 000 à 11 000 sommets par voiture.
 
@@ -98,7 +98,16 @@ Relevé du 30 décembre 2026, 12 h 44, iPhone 16, 6 voitures, après les bosses 
 
 - `GLF` (avant et après la création de `renderer`) : un ordre qui redonne à la carte graphique la valeur qu'elle a déjà n'est pas envoyé (image active, tampons et attributs de sommets par VAO, tableaux de réglages). Un ordre WebGL ajouté en direct sur le contexte, sans passer par three, doit utiliser les mêmes fonctions de `gl`, jamais une copie prise avant `GLF`. Perte de la mémoire graphique : `GLF.raz()` oublie tout.
 - `uPak` : les petits réglages `u…` d'une matière de voiture partent en un seul tableau `uPK`. Il s'appelle en dernier dans `onBeforeCompile`, une fois tous les textes ajoutés. Un réglage nouveau n'a rien de spécial à faire s'il s'appelle `u` suivi d'une majuscule ou d'un chiffre et n'est pas un tableau.
-- Nombre d'ordres par image, mêlée abîmée, xHigh téléphone : environ 3 900 → 1 750 au Stade, 3 400 → 1 720 au Parking.
+- Nombre d'ordres par image, mêlée abîmée, xHigh téléphone : environ 3 900 → 1 750 au Stade, 3 400 → 1 720 à la Casse auto (notée « Parking » par erreur ce jour-là), 3 800 → 2 000 au Parking (arène 6).
 - Netteté au loin (`afSet`) : sur téléphone, 2 lectures au plus pour le sol et le décor, au lieu de 8. En rendu logiciel, un quart à un tiers du calcul de l'image en moins ; écart moyen 0,2 sur 255 au plus, vérifié aussi à hauteur de pare-brise. Les images demandées à 16 (livrée, autocollants, pneus) y restent : elles ne coûtent rien de mesurable et le dessus d'un pare-chocs vu à plat changeait de teinte.
 - Une forme découpée en anneaux pour porter des bandes de couleur ne garde que les anneaux qui bordent un changement (cônes : 1 128 → 336 triangles).
 - Pièces au sol sur téléphone : ombre dans la carte proche seulement (27 m).
+
+### Triangles des ombres, des débris et du petit décor (web, téléphone)
+
+Relevé du 30 décembre 2026, 14 h 17, iPhone 16, 6 voitures, après la PR 317 : tenue 30, 30, 22, 26, 29, 29, 30, 21, 27 au Stade ; 30, 21, 29, 29, 29, 29, 30, 30, 29 au Parking. Gagnent encore : triangles des voitures (4 à 7 ms), ombres au Stade (5), décor (2) ; le sol et la moitié des points ne gagnent plus rien.
+
+- `lotOmb` : pendant la passe du soleil (`SHF.on`), une voiture se dessine au cran de 24 mm (cadre proche) ou 60 mm (cadre large), 9 mm pour la voiture suivie. Un point d'ombre fait 2,7 cm : plus de détail ne se voit pas. `LOTK.omb = false` coupe cet allègement, pour comparer.
+- `dbPrep`, `dbBake` : une pièce posée au sol est recopiée à 3 mm près. Pas plus : à 9 mm, les barreaux d'une grille disparaissaient.
+- `zDec` : cailloux, voitures garées et sapins coupés en zones sautées hors champ. Un `InstancedMesh` entier passe toujours par la carte graphique, derrière la caméra compris. Un nouveau décor répété de plus de quelques milliers de triangles passe par là.
+- Mesuré, mêlée abîmée, image + ombres : Stade 770 000 → 589 000 triangles, Parking 640 000 → 563 000.

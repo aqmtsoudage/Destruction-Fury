@@ -713,6 +713,12 @@ const PHX=MOB&&XQ,CARM=PHX?6:MAXC,fpL=()=>PHX&&QS.fp===2?0:QS.fp;let phK=0;
 const CORR=MOB?400:LQ?600:1600;
 const qk=k=>QS[k]/100,QO=[];
 function qReg(m,k,far){if(!m)return;QO.push({m,k,n:m.count,far})}
+/* téléphone : décor répété et immobile, coupé en zones de T mètres sautées hors champ ; en un seul morceau, three dessine toutes les copies, derrière la caméra comprises. Rend les zones, ou null (à dessiner d'un bloc) */
+function zDec(m,T,k){const N=m.count,M=m.instanceMatrix.array,C=m.instanceColor&&m.instanceColor.array,Z=new Map(),g=m.geometry,R=[],b=new THREE.Box3(),v=new THREE.Vector3();if(!MOB||N<40)return null;
+ for(let i=0;i<N;i++){const q=Math.floor(M[i*16+12]/T)+','+Math.floor(M[i*16+14]/T);let L=Z.get(q);if(!L)Z.set(q,L=[]);L.push(i)}if(!g.boundingSphere)g.computeBoundingSphere();const gr=g.boundingSphere.center.length()+g.boundingSphere.radius;
+ for(const L of Z.values()){const h=new THREE.BufferGeometry(),z=new THREE.InstancedMesh(h,m.material,L.length);h.index=g.index;for(const a in g.attributes)h.setAttribute(a,g.attributes[a]);if(C)z.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(L.length*3),3);let e=0;b.makeEmpty();
+  L.forEach((i,j)=>{const o=i*16;z.instanceMatrix.array.set(M.subarray(o,o+16),j*16);if(C)z.instanceColor.array.set(C.subarray(i*3,i*3+3),j*3);for(let c=o;c<o+12;c+=4)e=Math.max(e,Math.hypot(M[c],M[c+1],M[c+2]));b.expandByPoint(v.set(M[o+12],M[o+13],M[o+14]))});
+  h.boundingSphere=b.getBoundingSphere(new THREE.Sphere());h.boundingSphere.radius+=gr*e;z.castShadow=m.castShadow;z.receiveShadow=m.receiveShadow;z.frustumCulled=true;scene.add(z);qReg(z,k);R.push(z)}return R}
 
 /* ---------- terrain maths ---------- */
 const hash=(x,y)=>{let h=(Math.imul(x,374761393)+Math.imul(y,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
@@ -1948,8 +1954,8 @@ if(!SK&&!A4&&!A9){const PEBP=[[-.42,.83,-.37,.71],[-.67,-.49,.55,.7],[.91,.22,.3
  const NP=DIRT?1400:2600,pm=new THREE.InstancedMesh(ico(0),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,envMap:ENV,envMapIntensity:.4}),NP),o3=new THREE.Object3D();let n=0,tr=0;
  while(n<NP&&tr<NP*20){tr++;const x=rnd(-AX,AX),z=rnd(-AZ,AZ);if(sdf(x,z)>-1||tarFn(x,z)>.05||A11&&boBk(x,z)>0)continue;const c=cell(x,z);if(Math.random()>(DIRT?.6:.05+MUD[c]*1.2))continue;const s=rnd(.018,.055)*(Math.random()<.1?1.7:1);
   o3.position.set(x,hgt(x,z)-s*.05,z);o3.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);o3.scale.set(s*rnd(.95,1.6),s*rnd(.6,.95),s*rnd(.95,1.6));o3.updateMatrix();pm.setMatrixAt(n,o3.matrix);const g=.028+.075*Math.random()**2,w=DIRT?1.5:1;pm.setColorAt(n++,new THREE.Color(g*w*rnd(1,1.2),g*w*.9,g*w*.7))}
- pm.count=n;pm.castShadow=false;pm.receiveShadow=true;scene.add(pm);qReg(pm,'dc');
- const nr=new THREE.InstancedMesh(ico(1),pm.material,256);nr.setColorAt(0,new THREE.Color(1,1,1));nr.count=0;nr.visible=false;nr.receiveShadow=true;nr.frustumCulled=false;scene.add(nr);NFX.peb={pm,nr,p:new THREE.Vector3(1e6,0,0),r:0,n:0}}
+ pm.count=n;pm.castShadow=false;pm.receiveShadow=true;scene.add(pm);qReg(pm,'dc');const pz=zDec(pm,25,'dc')||[];if(pz.length)pm.layers.mask=0;/* les zones le dessinent ; il garde les places pour pebUpd */
+ const nr=new THREE.InstancedMesh(ico(1),pm.material,256);nr.setColorAt(0,new THREE.Color(1,1,1));nr.count=0;nr.visible=false;nr.receiveShadow=true;nr.frustumCulled=false;scene.add(nr);NFX.peb={pm,nr,pz,p:new THREE.Vector3(1e6,0,0),r:0,n:0}}
 /* small world-space noise for concrete and painted surfaces */
 /* junkyard materials after the rain (shaders/inc/casse_wet.gdshaderinc, same numbers): k 0 wet sheet metal, 1 matt rust over what is left of the paint, 2 stained concrete; u the point on the face (m), s an upright face, h height above the ground, va tint variation. Two reads of the concrete texture, no computed noise; returns the small relief */
 const RSTG=`uniform sampler2D tCon;float rsT(float r){return clamp(.5+(r-.5)*3.2,0.,1.);}
@@ -3373,7 +3379,7 @@ vec4 c=${W2?'textureGrad(map,q,dFdx(vUv),dFdy(vUv))':'texture2D(map,q)'};c=mapTe
     const b=new THREE.BoxGeometry(w,h,d).translate(x,y,z).toNonIndexed(),pa=b.attributes.position.array,na=b.attributes.normal.array;for(let i=0;i<pa.length/3;i++){P.push(pa[i*3],pa[i*3+1],pa[i*3+2]);N.push(na[i*3],na[i*3+1],na[i*3+2]);const f=Math.floor(i/6),v=t==='w'?.05:t==='c'?(f===2?1:.1):f===3?.15:1;C.push(v,v,v)}}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g})();
   if(CP.length){const pc=new THREE.InstancedMesh(cg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.45,envMap:ENV}),CP.length),PC=[0xe8e8e8,0xb8bcc0,0x1a1a1c,0x8a1c1c,0x1f3a6e,0x5a5f66,0xc9c2b0,0x2c4a2e,0xd8d8d8,0x2a2a2e,0x9a7a2a];
-   CP.forEach(([x,z,h],i)=>{ps.set(x,OY+.02,z);e.set(0,h,0);q.setFromEuler(e);sc.set(1,1,1);mx.compose(ps,q,sc);pc.setMatrixAt(i,mx);pc.setColorAt(i,C3(pick(PC)))});pc.receiveShadow=true;scene.add(pc);qReg(pc,'dc')}
+   CP.forEach(([x,z,h],i)=>{ps.set(x,OY+.02,z);e.set(0,h,0);q.setFromEuler(e);sc.set(1,1,1);mx.compose(ps,q,sc);pc.setMatrixAt(i,mx);pc.setColorAt(i,C3(pick(PC)))});pc.receiveShadow=true;if(!zDec(pc,60,'dc')){scene.add(pc);qReg(pc,'dc')}}
   const fac=(fl,wn,lit,door)=>{const c=mkCv(128,256),x=c.getContext('2d'),e2=mkCv(128,256),ex=e2.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,256);for(let i=0;i<500;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.05})`;x.fillRect(Math.random()*128,Math.random()*256,3,3)}ex.fillStyle='#000';ex.fillRect(0,0,128,256);
    x.fillStyle='#a9a49a';x.fillRect(0,0,128,14);const fh=(256-24)/fl;for(let f=0;f<fl;f++)for(let w=0;w<wn;w++){const X=8+w*(112/wn),Y=20+f*fh,W=112/wn-10,H=fh*.55;x.fillStyle='#2b3540';x.fillRect(X,Y,W,H);x.fillStyle='rgba(255,255,255,.28)';x.fillRect(X,Y,W,2);x.fillStyle='rgba(0,0,0,.18)';x.fillRect(X-2,Y+H,W+4,3);if(Math.random()<lit){ex.fillStyle=Math.random()<.5?'#ffcf86':'#fff0c8';ex.fillRect(X,Y,W,H)}}
    if(door){x.fillStyle='#5a3a24';x.fillRect(54,196,20,60);ex.fillStyle='#000';ex.fillRect(54,196,20,60)}const t=new THREE.CanvasTexture(c),te=new THREE.CanvasTexture(e2);t.encoding=te.encoding=THREE.sRGBEncoding;t.anisotropy=4;return[t,te]};
@@ -3399,7 +3405,7 @@ vec4 c=${W2?'textureGrad(map,q,dFdx(vUv),dFdy(vUv))':'texture2D(map,q)'};c=mapTe
   const g=mergeCol(P),p=g.attributes.position.array;for(let i=0;i<p.length;i+=3){const y=p[i+1];if(y<-2.8)continue;const r=Math.hypot(p[i],p[i+2]);if(r<.05)continue;const a=Math.atan2(p[i+2],p[i]),k=1+.12*Math.sin(a*5+y*2.1)+.07*Math.sin(a*11-y*3.3);p[i]*=k;p[i+2]*=k;p[i+1]+=.18*Math.sin(a*7+y)*(r/2.6)}g.computeVertexNormals();return g})();
  const trees=new THREE.InstancedMesh(HQ?conifer:new THREE.ConeGeometry(2.6,9,7),new THREE.MeshStandardMaterial(HQ?{color:0xffffff,vertexColors:true,roughness:1}:{color:C3(0x1f3318),roughness:1}),HQ?(AS>1?420:280):80);
  for(let i=0;i<(HQ?(AS>1?420:280):80);i++){const a=Math.random()*Math.PI*2,r=rnd(AX+DB+28,AX+DB+120);ps.set(Math.cos(a)*r,4.5,Math.sin(a)*r*.8);e.set(0,0,0);q.setFromEuler(e);const s=rnd(.8,1.6);sc.set(s,s,s);ps.y=4.5*s;if(OCC.some(r=>Math.abs(ps.x-r[0])<r[2]+1&&Math.abs(ps.z-r[1])<r[3]+1))sc.set(0,0,0);mx.compose(ps,q,sc);trees.setMatrixAt(i,mx)}
- if(!A2&&!A3&&!A4&&!A6&&!A8&&!A9&&!A10&&!A11&&!A12){scene.add(trees);qReg(trees,'dc');if(HQ)sway(trees.material)}
+ if(!A2&&!A3&&!A4&&!A6&&!A8&&!A9&&!A10&&!A11&&!A12){if(!zDec(trees,90,'dc')){scene.add(trees);qReg(trees,'dc')}if(HQ)sway(trees.material)}
  if((HQ||A2&&!LQ)&&!A8&&!A3&&!A4&&!A9&&!A10&&!A11&&!A12){const hc=HQ?mkCv(2048,256):mkCv(1024,128),hx=hc.getContext('2d');if(!HQ)hx.scale(.5,.5);let sd2=5;const R=()=>(sd2=(sd2*16807)%2147483647)/2147483647;
  if(TB){/* crêtes boisées, de la plus lointaine à la plus proche, chacune noyée à son pied */for(const[ct,cb,amp,base,fr,sp]of[['#93a2b3','#b4bdc6',95,150,3,0],['#76899a','#a3afba',85,176,4,2],['#566b74','#93a1aa',70,200,5,4],['#3d5148','#7d8c8f',48,222,7,8]]){const ph=[R()*6,R()*6,R()*6,R()*6],Y=xx=>{const t=xx/2048*Math.PI*2;return base-amp*(.5+.28*Math.sin(t*fr+ph[0])+.16*Math.sin(t*(fr*2+1)+ph[1])+.07*Math.sin(t*(fr*5+2)+ph[2])+.03*Math.sin(t*(fr*13+1)+ph[3]))},g=hx.createLinearGradient(0,base-amp,0,256);g.addColorStop(0,ct);g.addColorStop(1,cb);hx.fillStyle=g;hx.beginPath();hx.moveTo(0,256);for(let xx=0;xx<=2048;){const w=2+R()*3,h=sp*(.4+.6*R());hx.lineTo(xx,Y(xx));if(sp)hx.lineTo(xx+w*.5,Y(xx)-h);xx+=w}hx.lineTo(2048,Y(2048));hx.lineTo(2048,256);hx.closePath();hx.fill()}}else for(const[col,amp,base,fr]of[['#6b7a86',110,150,3],['#4c5a52',80,185,5],['#33402f',55,215,9]]){hx.fillStyle=col;hx.beginPath();hx.moveTo(0,256);const ph=[R()*6,R()*6,R()*6];for(let xx=0;xx<=2048;xx+=8){const t=xx/2048*Math.PI*2,y=base-amp*(.55*Math.sin(t*fr+ph[0])*.5+.5)*(.6+.4*Math.sin(t*fr*2.3+ph[1]))-amp*.25*Math.abs(Math.sin(t*fr*5.7+ph[2]));hx.lineTo(xx,y)}hx.lineTo(2048,256);hx.closePath();hx.fill()}
   const ht=new THREE.CanvasTexture(hc);ht.encoding=THREE.sRGBEncoding;ht.wrapS=THREE.RepeatWrapping;const hl=new THREE.Mesh(new THREE.CylinderGeometry(300*(AS>1?1.2:1),300*(AS>1?1.2:1),64,96,1,true),new THREE.MeshBasicMaterial({map:ht,transparent:true,side:THREE.BackSide,depthWrite:false,color:NIGHT?0x1a2030:0xffffff}));hl.position.y=30;if(TB)hl.renderOrder=-1;/* avant la fumée et les rayons : sinon elles les recouvraient */scene.add(hl);NFX.hills=hl}
@@ -3710,14 +3716,19 @@ function dbPage(k,m,nv,ni){let P=DBP.find(P=>P.k===k&&P.v+nv<=P.nv&&P.i+ni<=P.ni
  const me=new THREE.Mesh(g,c);me.receiveShadow=m.receiveShadow;me.castShadow=m.castShadow;if(MOB&&m.castShadow)Object.defineProperty(me,'castShadow',{get:()=>!(SHF.on&&SHF.lg)});/* téléphone : pas d'ombre de débris au-delà du cadre proche (27 m), où elle fait un point ou deux */me.frustumCulled=false;me.matrixAutoUpdate=false;me.visible=false;scene.add(me);DBP.push(P={k,me,nv:N,ni:N*2,v:0,i:0,n:0});return P}
 /* zone à envoyer : réunie à celle qui attend déjà */
 function dbUp(a,o,n){const u=a.updateRange;if(u.count>0){const e=Math.max(o+n,u.offset+u.count);u.offset=Math.min(u.offset,o);u.count=e-u.offset}else{u.offset=o;u.count=n}a.needsUpdate=true}
-function dbBake(m){const g=m.geometry,q=m.material,k=dbKey(m),at=g.attributes,n=at.position.count,ix=g.index,t=ix?ix.count:n,dr=g.drawRange;if(!k||dr.start||dr.count<t||!t)return null;const P=dbPage(k,m,n,t);if(!P)return null;
+/* téléphone : une pièce posée se dessine à 3 mm près (lotQem, cran 0), ombre comprise ; à 9 mm, les barreaux fins d'une grille disparaissaient. Calcul par tranches avant de la recopier (dbPrep), gardé par géométrie */
+let dbJ=null;const dbFin=m=>MOB&&dbKey(m)&&(m.geometry.index||m.geometry.attributes.position).count>=600;
+function*dbPrep(d){const L=[];d.o.updateMatrixWorld(true);d.o.traverseVisible(m=>{if(m.isMesh&&!m.children.length&&dbFin(m))L.push(m)});for(const m of L)yield*lotQem(m.geometry,m.matrixWorld.getMaxScaleOnAxis())}
+function dbBake(m){const g=m.geometry,q=m.material,k=dbKey(m),at=g.attributes,ix=g.index,dr=g.drawRange;let n=at.position.count,t=ix?ix.count:n,V=null,J=ix&&ix.array;if(!k||dr.start||dr.count<t||!t)return null;
+ if(dbFin(m)){const G=lotQem(g,m.matrixWorld.getMaxScaleOnAxis());let r;do r=G.next();while(!r.done);const I=r.value[0];if(I.length&&I.length<t*.9){const M=new Int32Array(n).fill(-1);V=[];J=new Uint32Array(I.length);for(let i=0;i<I.length;i++){const a=I[i];J[i]=M[a]<0?(M[a]=V.push(a)-1):M[a]}n=V.length;t=J.length}}
+ const P=dbPage(k,m,n,t);if(!P)return null;
  const e=m.matrixWorld.elements,f=DBX[0].getNormalMatrix(m.matrixWorld).elements,fl=m.matrixWorld.determinant()<0,G=P.me.geometry,B=G.attributes,p=at.position.array,N=at.normal.array,po=B.position.array,no=B.normal.array,co=B.color.array,xa=B.aX.array,v0=P.v,sp=at.position.itemSize,sn=at.normal.itemSize,
   cl=q.vertexColors&&at.color,ca=cl&&cl.array,cs=cl&&cl.itemSize,cf=cl&&cl.normalized?1/({Uint8Array:255,Uint16Array:65535}[ca.constructor.name]||1):1,oc=/occ$/.test(q.customProgramCacheKey())&&at.aOcc,of=oc&&oc.normalized?1/255:1,U=v=>v<=0?0:v>=1?65535:v*65535+.5|0,r=U(q.roughness),mt=U(q.metalness),ei=U((q.envMap?q.envMapIntensity:0)/4),c=q.color;
- for(let i=0;i<n;i++){const a=i*sp,b=i*sn,j=(v0+i)*3,w=(v0+i)*4,x=p[a],y=p[a+1],z=p[a+2],u=N[b],v=N[b+1],s=N[b+2];po[j]=e[0]*x+e[4]*y+e[8]*z+e[12];po[j+1]=e[1]*x+e[5]*y+e[9]*z+e[13];po[j+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
+ for(let i=0;i<n;i++){const y0=V?V[i]:i,a=y0*sp,b=y0*sn,j=(v0+i)*3,w=(v0+i)*4,x=p[a],y=p[a+1],z=p[a+2],u=N[b],v=N[b+1],s=N[b+2];po[j]=e[0]*x+e[4]*y+e[8]*z+e[12];po[j+1]=e[1]*x+e[5]*y+e[9]*z+e[13];po[j+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
   const X=f[0]*u+f[3]*v+f[6]*s,Y=f[1]*u+f[4]*v+f[7]*s,Z=f[2]*u+f[5]*v+f[8]*s,l=32767/(Math.hypot(X,Y,Z)||1);no[w]=X*l;no[w+1]=Y*l;no[w+2]=Z*l;
-  co[j]=U(c.r*(ca?ca[i*cs]*cf:1));co[j+1]=U(c.g*(ca?ca[i*cs+1]*cf:1));co[j+2]=U(c.b*(ca?ca[i*cs+2]*cf:1));xa[w]=r;xa[w+1]=mt;xa[w+2]=ei;xa[w+3]=oc?U(oc.array[i]*of):0}
- if(B.uv){if(at.uv)B.uv.array.set(at.uv.array.subarray(0,n*2),v0*2);else B.uv.array.fill(0,v0*2,(v0+n)*2)}
- const I=G.index.array,i0=P.i;for(let i=0;i<t;i++)I[i0+i]=v0+(ix?ix.array[i]:i);if(fl)for(let i=i0;i+2<i0+t;i+=3){const x=I[i+1];I[i+1]=I[i+2];I[i+2]=x}
+  co[j]=U(c.r*(ca?ca[y0*cs]*cf:1));co[j+1]=U(c.g*(ca?ca[y0*cs+1]*cf:1));co[j+2]=U(c.b*(ca?ca[y0*cs+2]*cf:1));xa[w]=r;xa[w+1]=mt;xa[w+2]=ei;xa[w+3]=oc?U(oc.array[y0]*of):0}
+ if(B.uv){if(at.uv&&V)for(let i=0;i<n;i++){B.uv.array[(v0+i)*2]=at.uv.array[V[i]*2];B.uv.array[(v0+i)*2+1]=at.uv.array[V[i]*2+1]}else if(at.uv)B.uv.array.set(at.uv.array.subarray(0,n*2),v0*2);else B.uv.array.fill(0,v0*2,(v0+n)*2)}
+ const I=G.index.array,i0=P.i;for(let i=0;i<t;i++)I[i0+i]=v0+(J?J[i]:i);if(fl)for(let i=i0;i+2<i0+t;i+=3){const x=I[i+1];I[i+1]=I[i+2];I[i+2]=x}
  for(const a in B)dbUp(B[a],v0*B[a].itemSize,n*B[a].itemSize);dbUp(G.index,i0,t);
  if(!g.boundingSphere)g.computeBoundingSphere();const S=G.boundingSphere,b=DBX[1].copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld),R=g.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis();if(!P.n){S.center.copy(b);S.radius=R}else S.radius=Math.max(S.radius,S.center.distanceTo(b)+R);
  P.v+=n;P.i+=t;P.n++;G.setDrawRange(0,P.i);P.me.visible=true;return[P,i0,t,v0,n]}
@@ -4065,7 +4076,7 @@ function updDebris(dt){for(const d of debris){if(d.rest)continue;if(d.H){dbStep(
  const gy=hgt(p.x,p.z)+d.r;if(p.y<gy){p.y=gy;d.vy=d.vy<-1.5?-d.vy*.3:0;const fr=d.wheel?.99:.8;d.vx*=fr;d.vz*=fr;d.ax*=.7;d.ay*=.7;d.az*=.7;
   if(Math.hypot(d.vx,d.vz)<.3&&d.vy===0){d.rest=true;if(d.wheel){d.o.rotation.set(0,d.o.rotation.y,Math.PI/2);p.y=hgt(p.x,p.z)+.2}}}
  const s=sdf(p.x,p.z);if(s>-.5){const[nx,nz]=sdfN(p.x,p.z);p.x-=nx*(s+.5);p.z-=nz*(s+.5);const vn=d.vx*nx+d.vz*nz;if(vn>0){d.vx-=1.5*vn*nx;d.vz-=1.5*vn*nz}}}
- let n=0;for(const d of debris)if(d.rest&&!d.f){dbRest(d);if(++n>1)break}
+ let n=0;for(const d of debris)if(d.rest&&!d.f){if(MOB){if(!dbJ||dbJ.d!==d)dbJ={d,g:dbPrep(d)};const t0=performance.now();let r;do r=dbJ.g.next();while(!r.done&&performance.now()-t0<1.5);if(!r.done)break;dbJ=null}dbRest(d);if(++n>1||MOB)break}
  const L=DLIFE[QS.dl];if(!L)return;/* « Toujours » : gardées */n=debris.length-DBSOFT;for(const d of debris){if(n<=0)break;if(d.f){d.old=1;n--}}
  if(dt>0)for(let i=debris.length-1;i>=0;i--){const d=debris[i];if(d.f&&((d.t+=dt)>L||d.old)&&dbSink(d,dt))debris.splice(i,1)}}
 
@@ -4210,7 +4221,7 @@ function tuftZ(T,{gi,L}){let ch=false;
  for(let i=0,n=Math.min(L.length,gi.count);i<n;i++){const t=L[i],f=CHURN[t.c]>.1||rutAt(t.x,t.z)>(MR?.008:.006)?1:0;if(f===t.f)continue;t.f=f;ch=true;T.o3.position.set(t.x,t.y-(f?.04:0),t.z);T.o3.rotation.set(f?.9:0,t.r,0);T.o3.scale.set(t.s,t.s*t.sy*(f?.35:1),t.s);T.o3.updateMatrix();gi.setMatrixAt(i,T.o3.matrix)}
  if(ch)gi.instanceMatrix.needsUpdate=true}
 /* rayon où une pierre dépasse quelques pixels : 9 m sur téléphone, jusqu'à 18 m sur grand écran */
-function pebUpd(){const T=NFX.peb,c=camera.position,R=clamp(PSY.fire.mat.uniforms.scale.value/75,8,18),m=T.pm.visible?T.pm.count:0;if(m===T.n&&Math.abs(R-T.r)<1&&c.distanceToSquared(T.p)<1)return;T.p.copy(c);T.r=R;T.n=m;
+function pebUpd(){const T=NFX.peb,c=camera.position,R=clamp(PSY.fire.mat.uniforms.scale.value/75,8,18),m=T.pm.visible?T.pm.count:0;if(m===T.n&&Math.abs(R-T.r)<1&&c.distanceToSquared(T.p)<1)return;T.p.copy(c);T.r=R;T.n=m;for(const z of T.pz){const s=z.geometry.boundingSphere;z.layers.mask=c.distanceTo(s.center)<60+s.radius?1:0}/* plus loin, un caillou fait moins d'un point */
  const A=T.pm.instanceMatrix.array,C=T.pm.instanceColor.array,B=T.nr.instanceMatrix.array,D=T.nr.instanceColor.array,r2=(R+1)*(R+1);let k=0;
  for(let i=0;i<m&&k<256;i++){const o=i*16,x=A[o+12]-c.x,y=A[o+13]-c.y,z=A[o+14]-c.z;if(x*x+y*y+z*z>r2)continue;for(let q=0;q<16;q++)B[k*16+q]=A[o+q];for(let q=0;q<3;q++)D[k*3+q]=C[i*3+q];k++}
  T.nr.count=k;T.nr.visible=k>0;if(k)T.nr.instanceMatrix.needsUpdate=T.nr.instanceColor.needsUpdate=true}
@@ -5944,7 +5955,7 @@ class Car{
    rugosité, métal, émission, reflets). Les deux tableaux sont relus à chaque image sur les originaux : roues, bosses, feux stop et saleté suivent.
    À chaque image aussi, une pièce qui a changé (matière, triangles, sommets), qui se cache ou qui quitte la voiture sort du lot et se dessine de nouveau
    elle-même : même image qu'avant, sans rien à prévoir dans le code des dégâts. Voiture calme depuis une seconde et demie, ou abîmée depuis trois : ses lots sont refaits, par tranches. */
-const LOTN=48,LOTM=40,LOTS=new Set(),LOTV=new WeakSet()/* pièces qui bougent dans leur groupe (fils de phare) : un repère à elles */,LOTK={on:renderer.capabilities.isWebGL2&&renderer.capabilities.maxVertexUniforms>=512,job:null},LOTB=THREE.Material.prototype.onBeforeCompile.toString(),
+const LOTN=48,LOTM=40,LOTS=new Set(),LOTV=new WeakSet()/* pièces qui bougent dans leur groupe (fils de phare) : un repère à elles */,LOTK={on:renderer.capabilities.isWebGL2&&renderer.capabilities.maxVertexUniforms>=512,omb:true/* ombre allégée, coupée par lots_web.js */,job:null},LOTB=THREE.Material.prototype.onBeforeCompile.toString(),
  LOT_P=`attribute vec4 aL;uniform vec4 uLp[${LOTN*3}];
 void lotP(inout vec3 p){int i=int(aL.x+.5)*3;vec4 q=vec4(p,1.);p=vec3(dot(uLp[i],q),dot(uLp[i+1],q),dot(uLp[i+2],q));}
 void lotN(inout vec3 n){int i=int(aL.x+.5)*3;vec3 a=uLp[i].xyz,b=uLp[i+1].xyz,c=uLp[i+2].xyz,s=n/(a*a+b*b+c*c);n=vec3(dot(a,s),dot(b,s),dot(c,s));}
@@ -6038,6 +6049,10 @@ function*lotQem(g,s,pose){const pa=g.attributes.position,ix=g.index,v=pa.version
    let w=0;for(let i=0;i<t;i+=3){const a=id[T[i]],b=id[T[i+1]],c=id[T[i+2]];if(a!==b&&b!==c&&a!==c){if(w!==i)for(let k=0;k<3;k++){T[w+k]=T[i+k];nT[w+k]=nT[i+k]}w+=3}}t=w;yield;if(dn*60<t)break}
   R.push(T.slice(0,t))}
  return e.L[sk]=R}
+/* téléphone : l'ombre se contente du détail que sa carte peut montrer (2,7 cm par point dans le cadre proche, 5,5 dans le large) : crans de 24 et 60 mm, quel que soit celui de l'image ;
+   9 et 60 mm pour la voiture suivie (à 24, un filet de soleil passait sur sa tôle froissée).
+   three lit drawRange au moment du dessin : pendant la passe du soleil (SHF.on), il reçoit celui de l'ombre */
+const LOTO=[2,3,4];function lotOmb(g,lr,k,c){const d=g.drawRange,a=LOTO.map(i=>{const x=lr[Math.min(lr.length-1,i-k)];return{start:x[0],count:x[1]}});Object.defineProperty(g,'drawRange',{get:()=>SHF.on&&LOTK.omb?a[SHF.lg?2:c.isFocus?0:1]:d})}
 class Lot{
  constructor(c){this.c=c;this.on=false;this.S=[];this.G=[];this.P=new Float32Array(LOTN*12);this.C=new Float32Array(LOTM*12);this.F=new Float32Array(LOTN*2);this.nd=[];this.nr=[];this.mt=[];this.tQ=this.tD=0;this.dirt=false;this.wh=null;this.B=[];this.far=false;this.lv=0;this.cL=[];this.cT={value:null};this.cv=-1;this.cj=null;this.ch=0;LOTS.add(this)}
  /* famille d'un maillage, ou null s'il se dessine seul */
@@ -6068,11 +6083,11 @@ class Lot{
     for(const x of['uv','aD','aOcc','aRig','aMur'])if(A[x]&&at[x])D(x).set(at[x].array,o*A[x][0]);if(liv){if(at.color)D('color').set(at.color.array,o*3)}else{/* toujours une couleur par sommet, même blanche : un programme de moins */const Q=D('color'),v=r.q.vertexColors&&at.color;if(v)for(let i=0,j=o*3;i<n*3;i++,j++)Q[j]=Math.min(1,v.array[i])*65535+.5;else Q.fill(65535,o*3,(o+n)*3)}
     if(r.ix){const J=r.ix.array;for(let i=0,j=r.i0;i<r.t;i++,j++)I[j]=J[i]+o}else for(let i=0,j=r.i0;i<r.t;i++,j++)I[j]=i+o;if(r.lo)r.lo.forEach((J,k)=>{for(let i=0,j=r.i[k+1][0];i<J.length;i++,j++)I[j]=J[i]+o});yield}
    const g=new THREE.BufferGeometry();for(const a in A){const b=new THREE.BufferAttribute(D(a),A[a][0],A[a][2]===1);b.onUpload(function(){this.array=null});/* gardés par la carte graphique seule */g.setAttribute(a,b)}g.setIndex(new THREE.BufferAttribute(I,1));g.index.setUsage(THREE.DynamicDrawUsage);
-   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,c.T.ride+c.T.H*.5,0),Math.hypot(c.L,c.W)*.5+1);g.boundingBox=new THREE.Box3(new THREE.Vector3(-c.W*.5,0,-c.L*.5),new THREE.Vector3(c.W*.5,c.T.ride+c.T.H+c.T.cabH,c.L*.5));const q0=R[0].q,co={value:0},m=liv?this.livM(q0,co):this.stdM(q0,co),me=new THREE.Mesh(g,m);me.receiveShadow=liv?R[0].rs:true;me.userData.lot=1;me.customDepthMaterial=this.depM();G.push({me,q:q0,liv,lr,co,du:lr.map(()=>null)});for(const r of R){r.G=G[G.length-1];S.push(r)}yield}
+   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,c.T.ride+c.T.H*.5,0),Math.hypot(c.L,c.W)*.5+1);g.boundingBox=new THREE.Box3(new THREE.Vector3(-c.W*.5,0,-c.L*.5),new THREE.Vector3(c.W*.5,c.T.ride+c.T.H+c.T.cabH,c.L*.5));const q0=R[0].q,co={value:0},m=liv?this.livM(q0,co):this.stdM(q0,co),me=new THREE.Mesh(g,m);me.receiveShadow=liv?R[0].rs:true;me.userData.lot=1;me.customDepthMaterial=this.depM();if(MOB&&far)lotOmb(g,lr,0,c);G.push({me,q:q0,liv,lr,co,du:lr.map(()=>null)});for(const r of R){r.G=G[G.length-1];S.push(r)}yield}
   /* caisse et autres grosses pièces seules : une doublure allégée, qui partage leurs sommets, les remplace de loin */
   if(far){const u=new Set(S.map(r=>r.m));for(const m of O){const g=m.geometry,q=m.material,t=(g.index||g.attributes.position).count;if(u.has(m)||W.includes(m)||t<(MOB?1200:3000)||!q||Array.isArray(q)||q.transparent||m.isInstancedMesh||m.renderOrder||m.userData.corn||!g.attributes.normal||g.drawRange.start||g.drawRange.count<t)continue;
    const L=yield*(MOB?lotQem:lotLod)(g,m.matrixWorld.getMaxScaleOnAxis(),this.c.T.pose);if(L[MOB?LOTC.length-1:0].length>t*.8)continue;const pg=new THREE.BufferGeometry(),lr=[];let n=0;for(const x of L){lr.push([n,x.length]);n+=x.length}const I=new(g.attributes.position.count>65535?Uint32Array:Uint16Array)(n);L.forEach((x,k)=>I.set(x,lr[k][0]));for(const a in g.attributes)pg.setAttribute(a,g.attributes[a]);pg.setIndex(new THREE.BufferAttribute(I,1));
-   if(!g.boundingSphere)g.computeBoundingSphere();pg.boundingSphere=g.boundingSphere;const pm=new THREE.Mesh(pg,q);pm.matrixAutoUpdate=false;pm.userData.lot=1;pm.visible=false;B.push({m,g,ix:g.index,v:g.index?g.index.version:0,pm,lr,ge:cuGe(q,c.chU),co:{value:0},cm:null,cs:null,cr:0});yield}}
+   if(!g.boundingSphere)g.computeBoundingSphere();pg.boundingSphere=g.boundingSphere;const pm=new THREE.Mesh(pg,q);pm.matrixAutoUpdate=false;pm.userData.lot=1;pm.visible=false;if(MOB)lotOmb(pg,lr,1,c);B.push({m,g,ix:g.index,v:g.index?g.index.version:0,pm,lr,ge:cuGe(q,c.chU),co:{value:0},cm:null,cs:null,cr:0});yield}}
   return{S,G,nd,nr,mt,W,B,far:!!far}}
  loc(o){const p=o.position,q=o.quaternion,s=o.scale;return[o.parent,p.x,p.y,p.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z]}
  same(o,L){const p=o.position,q=o.quaternion,s=o.scale;return o.parent===L[0]&&p.x===L[1]&&p.y===L[2]&&p.z===L[3]&&q.x===L[4]&&q.y===L[5]&&q.z===L[6]&&q.w===L[7]&&s.x===L[8]&&s.y===L[9]&&s.z===L[10]}
@@ -6113,7 +6128,7 @@ class Lot{
  out(s){s.m.layers.mask=1;const x=s.G.me.geometry.index.array,D=s.G.du;s.i.forEach(([a,n],k)=>{x.fill(0,a,a+n);const d=D[k];if(!d)D[k]=[a,a+n];else{d[0]=Math.min(d[0],a);d[1]=Math.max(d[1],a+n)}});if(!this.dirt)this.tD=simT;this.dirt=true;this.tQ=simT}
  /* niveau de détail d'après la taille d'une case à l'écran, avec une marge pour ne pas osciller ; puis envoi des triangles changés de ce niveau */
  lod(ca){let l=this.lv;if(!this.far||!ca||!ca.isPerspectiveCamera)l=0;else l=this.lvl(ca);this.lv=l;
-  for(const g of this.G){const G=g.me.geometry,x=G.index,u=x.updateRange,d=g.du[l];G.setDrawRange(g.lr[l][0],g.lr[l][1]);if(d){g.du[l]=null;if(u.count>0){const e=Math.max(d[1],u.offset+u.count);u.offset=Math.min(u.offset,d[0]);u.count=e-u.offset}else{u.offset=d[0];u.count=d[1]-d[0]}x.needsUpdate=true}}
+  for(const g of this.G){const G=g.me.geometry,x=G.index,u=x.updateRange,d=g.du[l];G.setDrawRange(g.lr[l][0],g.lr[l][1]);if(d){g.du[l]=null;if(u.count>0){const e=Math.max(d[1],u.offset+u.count);u.offset=Math.min(u.offset,d[0]);u.count=e-u.offset}else{u.offset=d[0];u.count=d[1]-d[0]}x.needsUpdate=true}else if(MOB&&u.count<=0)for(const k of LOTO){/* crans de l'ombre : une image plus tard, un seul envoi à la fois */const e=g.du[k];if(e){g.du[k]=null;u.offset=e[0];u.count=e[1]-e[0];x.needsUpdate=true;break}}}
   let k=0;for(const b of this.B){const m=b.m,p=b.pm;if(m.geometry!==b.g||b.g.index!==b.ix||b.ix&&b.ix.version!==b.v||m.material.transparent){this.noB(b);this.far=false;this.tQ=simT;continue}this.B[k++]=b;let ok=l>0;for(let o=m;ok&&o!==this.c.root;o=o.parent)if(!o||!o.visible){ok=false;break}
    m.layers.mask=ok?2:1;p.visible=ok;if(ok){p.material=b.ge?this.cuB(b):m.material;p.castShadow=m.castShadow;p.receiveShadow=m.receiveShadow;p.matrixWorld.copy(m.matrixWorld);p.geometry.setDrawRange(b.lr[l-1][0],b.lr[l-1][1])}}this.B.length=k}
  /* cran de détail pour cette caméra */
@@ -7632,7 +7647,7 @@ function ckMirs(c,ck,E,im){ck.mir=[];const T=c.T,G=im.geometry,i=G.userData.mats
 /* place la caméra d'un miroir et le dessine ; faux s'il tourne le dos à l'œil */
 function ckMirGo(c,ck,u){const v=CKR.v,d=CKR.d,M=u.par.matrixWorld,ca=u.ca,n=ca.position;v.copy(u.C).applyMatrix4(M);d.copy(u.n0).transformDirection(M);const x=v.x,y=v.y,z=v.z;v.sub(camera.position).normalize();if(v.dot(d)>-.05)return false;v.reflect(d);
  n.set(x,y,z).addScaledVector(d,u.s?.03:0);CKR.m.lookAt(n,d.copy(n).add(v),d.clone().setFromMatrixColumn(c.tilt.matrixWorld,1));ca.quaternion.setFromRotationMatrix(CKR.m);ca.updateMatrixWorld();
- const S=renderer.shadowMap,a=S.autoUpdate,H=[ck.g];if(!u.s)H.push(c.root);else for(const o of ck.mir)if(o.me)H.push(o.me);if(NFX.peb)H.push(NFX.peb.pm,NFX.peb.nr);/* cailloux : moins d'un point dans un miroir, jusqu'au quart de ses triangles */const on=H.map(o=>o.visible),P=PVP.value,px=P.x,py=P.y,sc=PSY.fw.mat.uniforms.scale.value,f=u.rt.height/(2*Math.tan(ca.fov*Math.PI/360));
+ const S=renderer.shadowMap,a=S.autoUpdate,H=[ck.g];if(!u.s)H.push(c.root);else for(const o of ck.mir)if(o.me)H.push(o.me);if(NFX.peb)H.push(NFX.peb.pm,NFX.peb.nr,...NFX.peb.pz);/* cailloux : moins d'un point dans un miroir, jusqu'au quart de ses triangles */const on=H.map(o=>o.visible),P=PVP.value,px=P.x,py=P.y,sc=PSY.fw.mat.uniforms.scale.value,f=u.rt.height/(2*Math.tan(ca.fov*Math.PI/360));
  for(const o of H)o.visible=false;S.autoUpdate=false;scene.autoUpdate=false;P.set(u.rt.width,u.rt.height);for(const k in PSY)PSY[k].mat.uniforms.scale.value=f;
  try{renderer.setRenderTarget(u.rt);renderer.render(scene,ca)}finally{renderer.setRenderTarget(null);P.set(px,py);for(const k in PSY)PSY[k].mat.uniforms.scale.value=sc;S.autoUpdate=a;scene.autoUpdate=true;H.forEach((o,i)=>o.visible=on[i])}
  /* image de face : une direction (w = 0) suffit, sans la place de la caméra */
@@ -7860,7 +7875,8 @@ function headUpd(){const f=focusCar;if(!f||!f.alive||!f.lights.some(l=>l.front&&
  f.tilt.updateMatrixWorld(true);f.tilt.localToWorld(HEAD.position.set(0,y,z+.1));f.tilt.localToWorld(HEAD.target.position.set(0,y-1.7,z+17));HEAD.target.updateMatrixWorld();HEAD.intensity=2.9}
 /* résolution automatique, sur la durée médiane d'image par tranche de 0,75 s (un à-coup isolé ne compte pas). Deux tranches lentes : elle baisse d'un cran, puis
    d'un cran par tranche. Arrivée au plus bas sans gain (30 images/s imposées par le mode économie d'énergie, processeur à la traîne) : baisser ne sert à rien,
-   elle revient où elle était ; adC garde cette durée, qui devient la référence. Un cran trop lourd est retenté après 20 s, puis 40, 80 et 160 s au plus. */
+   elle revient où elle était ; adC garde cette durée, qui devient la référence. Un cran trop lourd est retenté après 20 s, puis 40, 80 et 160 s au plus.
+   Téléphone en xHigh (PHX) : tranches de 0,5 s, voitures plus légères (phK) avant de toucher à la résolution, crans de 0,5, premier retour après 40 s : une baisse dure une à deux secondes au lieu de cinq. */
 let phB=0,adL=[],adA=0,adT=0,adOk=0,adBad=0,adC=0,adS=null,adP=0,adUp=-99,adX=0,adW=20,adH=0;
 /* compteur caché (cinq appuis sur le titre « Paramètres ») : images par seconde, résolution de l'image 3D, dessins et triangles d'une image, ombres comprises */
 /* il compte dans renderer.info.update et laisse autoReset en place : three r128 ne renvoie les sommets modifiés (feu, fumée, boue, tôle) qu'une fois par remise à zéro.
@@ -7871,13 +7887,14 @@ $('setT').onclick=()=>{const t=performance.now();fpTap=fpTap.filter(q=>t-q<3000)
 /* essai de performance (essai.js, chargé à la demande) : ce qu'il lit et pilote. ESS n'existe que pendant l'essai : appelé au début de l'image avec l'heure, à la fin sans rien */
 const ESB={ESS:null,GLF,QS,QO,DBP,LOTS,LOTK,PFX,cam,ground,debris,qCounts,setPR,startOk,startGame,nom:ARNAMES[ARN],get dpr(){return dpr},set dpr(v){dpr=v},get phK(){return phK},set phK(v){phK=v;phB=0},max:CARM,crans:LOTC.length,fpL,ids:()=>admIds().filter(id=>arOK(id)&&arenaOk(ARN,id)),go(t,n,l){this.o=[pType,nOpp];pType=t;nOpp=n;nextPool=l},back(){if(this.o)[pType,nOpp]=this.o;nextPool=null;cam.mode=store.get('cam',0);toGarage();goSc('set')}};
 $('essB').onclick=async()=>{if(matchLoading||$('essB').disabled)return;$('essB').disabled=true;try{if(!window.dfEssai)await new Promise((ok,no)=>{const c=document.createElement('script');c.src='essai.js?'+Date.now();c.onload=ok;c.onerror=()=>no(Error('essai.js'));document.head.appendChild(c)});await window.dfEssai()}catch(e){console.error(e);$('essB').textContent='Indisponible'}$('essB').disabled=false};
-function adapt(dt){fpsTick(dt);if(!QS.ar||!['play','count','spect'].includes(state)||!(dt>0)){adL.length=adA=adBad=0;return}adL.push(dt);adA+=dt;adT+=dt;if(adA<.75)return;
+function adapt(dt){fpsTick(dt);if(!QS.ar||!['play','count','spect'].includes(state)||!(dt>0)){adL.length=adA=adBad=0;return}adL.push(dt);adA+=dt;adT+=dt;if(adA<(PHX?.5:.75))return;
  const f3=!fpL(),L=adL.sort((a,b)=>a-b);let m=L[L.length>>1];if(MOB&&f3&&L.length>4){let s=0;for(let i=0;i<L.length-1;i++)s+=L[i];m=s/(L.length-1)/* limité à 30, le milieu reste à 33 ms même si une image sur trois manque : la moyenne le voit */}adL.length=0;adA=0;if(adC&&m<adC*.85)adC=0;if(adT>=adX)dprCeil=DPRMAX;
  const fc=f3?1/30:0,slow=m>Math.max(.022,adC*1.15,fc*(MOB?1.1:1.3)),ok=m<Math.max(.0175,adC*1.06,fc*1.05);if(MOB&&(dpr<=1||adC)/* résolution au plus bas, ou sans effet */&&m>.0367&&phK<2){if(++phB>2){phB=0;phK++;qCounts()}}else phB=0;
- if(slow&&dpr>1){adOk=0;if(!adS){if(++adBad<2||adT<adH)return;adS={d:dpr,m};adW=adT-adUp<8?Math.min(160,adW*2):20;dprCeil=dpr-.01;adX=adT+adW}adP=m;dpr=Math.max(1,dpr-.25);setPR();return}
+ if(slow&&PHX&&!phK){adOk=0;if(++adBad>1){adBad=0;phK=1;qCounts()}return}/* les triangles y coûtent plus que les points : voitures plus légères d'abord (écart d'un point d'écran au plus), résolution ensuite */
+ if(slow&&dpr>1){adOk=0;if(!adS){if(++adBad<2||adT<adH)return;adS={d:dpr,m};adW=adT-adUp<8?Math.min(160,adW*2):PHX?40:20;dprCeil=dpr-.01;adX=adT+adW}adP=m;dpr=Math.max(1,dpr-(PHX?.5:.25));setPR();return}
  if(slow&&adS){if(m>adS.m*.9){adC=m;dpr=adS.d;dprCeil=DPRMAX;adH=adT+30;setPR()}else if(m>adP*.93)adC=m}
  adS=null;adBad=0;if(!ok){adOk=0;return}
- if(dpr+.25<=dprCeil+1e-6&&++adOk>=4){adOk=0;adUp=adT;dpr=Math.min(dprCeil,dpr+.25);setPR()}}
+ if(dpr+.25<=dprCeil+1e-6&&++adOk>=(PHX?6:4)){adOk=0;adUp=adT;dpr=Math.min(dprCeil,dpr+.25);setPR()}}
 function setTod(n){for(const c of cars)c.wake();NIGHT=!!(SOLE?SOLE[0]:n);if(!SOLE)store.set('night',NIGHT);if(!CEQ)skNeed();sky.material.uniforms.uN.value=NIGHT&&!SOLE?1:0;scene.fog.color.setHex(NIGHT?0x0a0c15:sky.material.uniforms.uST.value?DAYS==='cumulus'?0xc1cad0:0x86705e:0x4a3426);scene.fog.near=(NIGHT?130:150)*(AS>1?1.4:1);scene.fog.far=(NIGHT?470:430)*(AS>1?1.35:1);
  HEMI.color.setHex(NIGHT?0x5d6c98:0x9fb2e0);HEMI.groundColor.setHex(NIGHT?0x17130f:0x3b2a1a);HEMI.intensity=NIGHT?.2:.75;
  sun.color.setHex(NIGHT?0xdfe8ff:0xffcf9a);sun.intensity=NIGHT?1.15:2.3;SUNOFF.set(NIGHT?-20:-53,NIGHT?92:73,NIGHT?-13:-36);

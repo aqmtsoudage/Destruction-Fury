@@ -8820,3 +8820,21 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0d9fcf77` · Web seu
 - **Non vérifié.** Aucune durée sur un vrai téléphone ; le filtre sous Safari ; le multijoueur ; les ombres des pièces au sol n'ont pas été revues en match (le cône, si : Stade, profil téléphone).
 - **Rejoué après fusion de `main` (`2dedb1a8`, Duchesse).** Sans conflit. `essai_web.js` Stade et Parking q3, `lots_web.js` `rr,g1,mk` q3 téléphone : OK, 0 écart.
 - **Reprise.** Relancer l'essai sur l'iPhone 16, Stade et Parking. Si « Avec les ordres répétés » montre un gain nettement négatif, continuer à réduire les ordres (décor, 285 dessins par image) ; sinon revenir aux triangles, puis fumée, ombres du décor calculées une fois, textures compressées. Portage Godot à l'étape 5.
+
+## 30 décembre 2026 — Téléphone xHigh · Ombres, débris et petit décor allégés, baisse de régime plus courte (étape 2, lot 4)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `a66a1748` · Web seulement · suite de « Moins d'ordres à la carte graphique » (PR 317)
+
+- **Demande du propriétaire.** 30 images par seconde tenues en xHigh sur iPhone. Relevé de 14 h 17 : Stade 30 30 22 26 29 29 30 21 27, Parking 30 21 29 29 29 29 30 30 29. Restent chers : triangles des voitures, ombres, petit décor ; baisser la résolution ne gagne presque rien, et chaque creux durait cinq secondes.
+- **[docs/index.html](docs/index.html)**
+  - `lotOmb`, `LOTO`, `LOTK.omb`, `Lot.make`, `Lot.lod` : l'ombre d'une voiture se dessine à 24 ou 60 mm près selon le cadre, 9 mm pour la voiture suivie.
+  - `dbFin`, `dbPrep`, `dbBake`, `updDebris` : pièces au sol recopiées à 3 mm près, sommets inutiles retirés, calcul par tranches de 1,5 ms.
+  - `zDec`, `NFX.peb.pz`, `pebUpd`, miroirs : cailloux, voitures garées et sapins par zones sautées hors champ ; cailloux coupés au-delà de 60 m.
+  - `adapt` (téléphone en xHigh) : tranches de 0,5 s, voitures plus légères avant la résolution, crans de 0,5, premier retour après 40 s.
+- **[docs/essai.js](docs/essai.js)** : la résolution de chaque tranche s'affiche, plus seulement la première et la dernière. **[tools/regression/lots_web.js](tools/regression/lots_web.js)** coupe l'ombre allégée, qui n'est pas ce qu'il compare.
+- **Mesuré ici** (triangles, mêlée abîmée, xHigh téléphone). Stade : image 513 000 → 405 000, ombres 257 000 → 184 000. Parking : 383 000 → 371 000 et 257 000 → 192 000. Simulation d'`adapt` : même tenue ou mieux dans huit cas, au moins 24 images/s au lieu de 20 quand la résolution compte.
+- **Essais écartés.** Ombre de la voiture suivie à 24 mm : un filet de soleil passait sur la tôle froissée. Débris à 9 mm : la grille d'un pare-chocs disparaissait.
+- **Correction.** Les mesures et contrôles « Parking » du lot 3 faits ici portaient sur l'arène 5, la Casse auto. Refaits à l'arène 6 : filtre coupé puis remis, 0 point ; 3 800 → 2 000 ordres ; temps d'image 1 020 → 710 ms.
+- **Vérifié.** Ombre fine contre allégée, même page, résolution 2 : écart moyen 0,06 sur 255 au plus, Stade, Clairière, Skatepark, Parking, City, Maïs. Décor en zones contre entier : identique (Stade, Clairière, City, Maïs, Casse auto). `lots_web.js` q3 téléphone `g1,cz,u8,mx,tr,jp,u1,u2`, neige `g1,mx`, q1 `g1,jp`, q3 ordinateur `jp` : 0 écart. `essai_web.js` Stade q3 et q1, Parking q3 : OK. `fx_flow_web.js q=1` : OK. Pièce arrachée : pas d'ombre fantôme. Perte puis retour de la mémoire graphique (`g1`, `jp`) : OK.
+- **Écart antérieur, non corrigé.** `epaves_web.js` varie d'un lancement à l'autre : 2 échecs sur 3 avant ce lot, 1 sur 4 après, jamais le même.
+- **Non vérifié.** Aucune durée sur un vrai téléphone.
