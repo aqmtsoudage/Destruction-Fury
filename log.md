@@ -9545,3 +9545,10 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `664acc6` · Web et Godo
 - **Godot 4.7** (Compatibilité, llvmpipe) : import sans erreur ; captures Standard, High, xHigh sans erreur de script ni de shader ; Low, écarts du même ordre qu'entre deux rendus de l'ancien. Rendu Mobile : les trois shaders sur une petite scène seulement (la partie entière charge trop lentement ici).
 - **Non refait.** `mais_carte.webp` : la teinte d'ensemble ne change pas assez pour voir le passage.
 - **Pas vérifié.** iPhone, Mac M1, carte graphique ; temps d'image Godot et téléphone ; partie entière en rendu Mobile ; couchage des plants sous Godot.
+
+## 30 décembre 2026 — Champ de maïs · Plants couchés sous Godot, coût sur téléphone
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godot, aucun changement de code
+
+- **Godot** (Compatibilité, High) : la voiture lancée dans le maïs couche 175 plants ; lot proche de 386 plants ; mare et roseaux inchangés.
+- **Coût `?mob=1`, High** (SwiftShader ; processeur / horloge) : contre-jour +0,9 / +5,8 % (témoin +10,1 / +8,7), voiture dans les rangs +6,0 / −1,5 % (témoin −3,0 / −1,8). Non concluant : témoins trop variables.
