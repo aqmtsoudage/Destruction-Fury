@@ -8086,6 +8086,21 @@ Claude Code · `refonte/mx-habitacle-moteur` · journal seul
 
 - `mx`, toute la série (étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK. `mains` de `g1` et `tw`, Web et Godot : OK.
 
+## 30 décembre 2026 — Éclaireur (tg) · Passation : bancs, coût, fusion de main
+
+- **Mission / agent** : coque étanche, moteur réel, habitacle et vue cockpit du seul `tg`, Web et Godot, Low à xHigh. Claude Code.
+- **État Git** : branche `claude/adoring-ritchie-y28sp4`, départ `ec10ae5d` ; `main` (`0fca0d9e`) fusionnée en `b50179a4`, seul `log.md` en conflit (deux côtés gardés). PR en brouillon, non fusionnée.
+- **Travail** : voir les entrées `tg` des 29 et 30 décembre. Code commun : seule la clé `hab` de `tg` (`docs/index.html`, `vehicle_types.gd`).
+- **Bancs avant la retouche des dossiers** (géométrie de `69d073b4`), tous au code 0 : paquets, mains et miroirs (web, Godot, q1 et q3), enfoncement (q0, q1, q3), `crush_box` q0 et q3, `roof_crush`, échappement, lots (q1, q3), `cockpit_fit`, `cockpit_match`, pilote (q1), VIDE (q0, q3, 0 morceau), étanchéité 78 sur 78.
+- **Après la retouche** (`8fe0275d`), au code 0 : paquets, mains q1, enfoncement q3, lots q3, `cockpit_fit`, `cockpit_match`, pilote q1, VIDE q0 et q3, étanchéité 78 sur 78. Non rejoués sur cette géométrie : miroirs, mains q3, enfoncement q0 et q1, `crush_box`, `roof_crush`, échappement, lots q1 (enfoncement q1 rejoué après fusion).
+- **Après la fusion de `main`**, au code 0 : import, paquets, étanchéité q1 et q3 (graine 4242, 13 sur 13), mains q1, enfoncement q1, lots q3, `cockpit_match`. Un ré-export de `tg` avec le code fusionné donne les mêmes sommets aux mêmes places (ordre et quelques diagonales diffèrent) : paquets contrôlés gardés.
+- **Coût** (huit `tg`, forêt, web, 960 × 540, Xeon 4 cœurs, rendu logiciel) : xHigh, médiane + 6 %, moyenne + 8 %, chargement de la partie 44,5 → 51,8 s, tas 238 → 302 Mo ; Standard, médiane + 19 %, moyenne + 20 %. Détail dans `guides/tg.md`.
+- **Images** : planche avant/après et arrière q3 (web, Godot) sur la géométrie finale. Les autres chocs (Low et q3) datent d'avant les corrections de la relecture et n'ont pas été refaits.
+- **Code commun, signalé et non modifié** : (1) `docs/index.html` dessine peinture et garniture noire en double face dès qu'un modèle a `tient` ou `intv` : cause du surcoût Standard ; proposition : double face seulement après la première ouverture ou vitre cassée. (2) `car_damage.gd` / `car_part.gdshader` : la garniture noire reste en simple face sous Godot, alors que le web la double. (3) Les deux jeux ne découpent que la peinture pour les portes et le hayon.
+- **Non vérifié** : iPhone, PC et Mac réels, images par seconde sur carte graphique, temps d'image Godot, multijoueur, export Web de Godot.
+- **Points ouverts** : lettrage « 4x4 » au hayon (antérieur) alors que `tg` est une traction ; l'habitacle n'est pas dessiné en Low.
+- **Prochaine action** : validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
+
 ## 30 décembre 2026 — Éclaireur (tg) · Dossiers vus du coffre
 
 Claude · `claude/adoring-ritchie-y28sp4` · base `4e58e8b9` · web et Godot
