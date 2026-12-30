@@ -8805,7 +8805,7 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `78c5695a`, fusion de `orig
 Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0d9fcf77` · Web seulement · suite des entrées « bosses cuites » (PR 315) et PR 308
 
 - **Demande du propriétaire.** 30 images par seconde tenues en xHigh sur iPhone. Relevé de 12 h 44, iPhone 16, version installée sur l'écran d'accueil : Stade 27, 28, 25 puis 21 ; Parking 30 puis 16 à 28 (13 à 14 avant la PR 315).
-- **Avant.** Environ 3 900 ordres WebGL par image au Stade, dont un millier redonnaient une valeur déjà en place. Le sol, à 8 lectures anisotropes par image, faisait les trois quarts du calcul du sol.
+- **Avant.** Environ 3 900 ordres WebGL par image au Stade, dont un millier redonnaient une valeur déjà en place. Les photos du sol, lues jusqu'à 8 fois chacune par point, faisaient les trois quarts du calcul du sol.
 - **[docs/index.html](docs/index.html)**
   - `GLF` et le bloc `isWebGL2` après `renderer` : ordres répétés non envoyés ; `GLF.on=false` rend l'ancien comportement ; oubli complet au retour de la mémoire graphique. Exposé dans `ESB`.
   - `uPak`, `UPK` : réglages des matières de voiture groupés dans `uPK`, appelés en dernier par `livCompile`, `lotLiv`, `cuMat`, `dbFrz`, `glsPatch`, `chPatch`.
@@ -8817,5 +8817,6 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `0d9fcf77` · Web seu
 - **Essais écartés.** Livrée à 2, 4 ou 8 lectures : même temps, mais 9, 7 et 4 points changeaient sur le pare-chocs de `u8` ; laissée à 16. Première version du cône : un anneau tombait sur la limite d'une bande et l'arrondi le changeait de couleur (3,7 % des points) ; corrigé, il reste 0,1 à 1 % de points de bord lissé.
 - **Vérifié.** Filtre coupé puis remis : image identique, 0 point, dans les douze arènes, aucune erreur WebGL. Réglages groupés contre séparés, dans la même page : `g1,jp,ra,u8,tr,mx`, neuf états chacun, 0 point. `lots_web.js` : q3 téléphone `u8,g1,cz,mx,tr,jp,u1,u2`, neige en Alaska `g1,mx`, q1 `g1,jp`, q3 ordinateur `g1,u8` : 0 écart. Perte puis retour de la mémoire graphique (`g1`, `jp`) : même image. `fx_flow_web.js q=1`, `essai_web.js` Stade q3 et q1, Parking q3 : OK.
 - **Écart antérieur, non corrigé.** `epaves_web.js q=3` : selon les voitures tirées au sort, 0 à 9 points changent au réveil d'une épave (3 admis). Deux passages sur trois en écart avec ce lot, un sur deux sur la version en ligne ; `a6` 6 points avant, `hc` 7 et `pk` 9 après.
-- **Non vérifié.** Aucune durée sur un vrai téléphone ; le filtre sous Safari ; le multijoueur ; le cône et les ombres de pièces n'ont pas été revus en match.
+- **Non vérifié.** Aucune durée sur un vrai téléphone ; le filtre sous Safari ; le multijoueur ; les ombres des pièces au sol n'ont pas été revues en match (le cône, si : Stade, profil téléphone).
+- **Rejoué après fusion de `main` (`2dedb1a8`, Duchesse).** Sans conflit. `essai_web.js` Stade et Parking q3, `lots_web.js` `rr,g1,mk` q3 téléphone : OK, 0 écart.
 - **Reprise.** Relancer l'essai sur l'iPhone 16, Stade et Parking. Si « Avec les ordres répétés » montre un gain nettement négatif, continuer à réduire les ordres (décor, 285 dessins par image) ; sinon revenir aux triangles, puis fumée, ombres du décor calculées une fois, textures compressées. Portage Godot à l'étape 5.
