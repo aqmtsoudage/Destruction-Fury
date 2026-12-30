@@ -976,6 +976,15 @@ func _build_wall() -> void:
 		red = Color.hex(0x8f7f68ff).srgb_to_linear()
 		white = Color.hex(0xa39378ff).srgb_to_linear()
 	var tb := kind in Tribune.KINDS      # blocs de béton peints ou madriers (shaders/muret.gdshader)
+	# Dès Standard : images usées à deux rangées (tools/gen_barriere.py), aussi au Dôme, à la Casse auto et au Parking.
+	var usure := Quality.level() > 0 and (tb or kind == DOME or kind == CASSE or kind == PARKING)
+	var mur := tb or usure
+	var teintes: Array[Vector3] = [Vector3.ONE, Vector3.ONE]     # blocs rouges, puis clairs : ces trois arènes reprennent le béton du Stade, teinté à leurs couleurs
+	if not tb and after_rain:
+		teintes = [Vector3(0.64, 0.62, 0.62), Vector3(0.64, 0.62, 0.62)]
+	elif not tb:
+		teintes = [Vector3(1.22, 0.86, 0.8), Vector3(1.18, 1.18, 1.18)]
+	var vus := {}                             # variante déjà posée à chaque tronçon
 	var wr := RandomNumberGenerator.new()
 	wr.seed = 77
 	if kind == CITY:        # barrières de ville grises et blanches
@@ -997,12 +1006,25 @@ func _build_wall() -> void:
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 			u += seg
 			continue
-		if tb:
+		if mur:
 			var c := wr.randf_range(0.44, 0.54)
-			st.set_color(Color(c * 1.8, c * 1.65, c * 1.35) if kind == CLAIRIERE and _repaired((p0 + p1) * 0.5) else Color(c, c, c))     # planches neuves d'une réparation
-			_block(st, [Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y)], i % 4, [1.0 + (top - WALL_H - y0) / WALL_H, 1.0 + (top - WALL_H - y1) / WALL_H, 0.0, 0.0])
-			_block(st, [Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y)], i % 4, [0.02, 0.02, 0.1, 0.1])
-			_block(st, [Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y)], i % 4, [0.0, 0.0, top / WALL_H, top / WALL_H])
+			var neuf := kind == CLAIRIERE and _repaired((p0 + p1) * 0.5)     # planches neuves d'une réparation
+			var case_k := i % 4
+			var miroir := false
+			var rangee := -1
+			if not usure:
+				st.set_color(Color(c * 1.8, c * 1.65, c * 1.35) if neuf else Color(c, c, c))
+			else:
+				var u_ := _usure_bloc(pts, i, neuf, vus)
+				case_k = u_[0]
+				miroir = u_[1]
+				rangee = u_[2]
+				var w: float = u_[3]
+				var teinte := teintes[i % 2]
+				st.set_color(Color(c * 1.8, c * 1.65, c * 1.35) if neuf else Color(c * teinte.x * (1.04 - 0.2 * w), c * teinte.y * (1.04 - 0.23 * w), c * teinte.z * (1.04 - 0.28 * w)))
+			_block(st, [Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y)], case_k, [1.0 + (top - WALL_H - y0) / WALL_H, 1.0 + (top - WALL_H - y1) / WALL_H, 0.0, 0.0], miroir, rangee)
+			_block(st, [Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y)], case_k, [0.02, 0.02, 0.1, 0.1], miroir, rangee)
+			_block(st, [Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y)], case_k, [0.0, 0.0, top / WALL_H, top / WALL_H], miroir, rangee)
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 			u += seg
 			continue
@@ -1016,10 +1038,10 @@ func _build_wall() -> void:
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 		u += seg
 	st.generate_normals()
-	if tb:
+	if mur:
 		st.generate_tangents()
 	var mesh := st.commit()
-	mesh.surface_set_material(0, _wall_material() if tb else ArenaDecor.grime(0xffffff, 0.85, 1.1, 0.22, 0.85, false, true))
+	mesh.surface_set_material(0, _wall_material(usure) if mur else ArenaDecor.grime(0xffffff, 0.85, 1.1, 0.22, 0.85, false, true))
 	var mi := MeshInstance3D.new()
 	mi.name = "Mur"
 	mi.mesh = mesh
@@ -1070,17 +1092,54 @@ func _fence(st: SurfaceTool, p0: Vector2, p1: Vector2, y: float, i: int, wood: C
 			_quad(st, q[1], q[2], q[2] + up, q[1] + up, 0.0, 1.0)
 
 
+## Usure d'un tronçon (même règle que le jeu web) : [case de l'image, miroir, rangée (0 : bloc courant, 1 : virage ou choc),
+## salissure large 0 à 1]. Forte dans les virages et çà et là en ligne droite ; béton : même couleur une fois sur deux, jamais
+## le même bloc que les trois voisins de sa couleur ; bois : jamais le même que les trois voisins.
+func _usure_bloc(pts: PackedVector2Array, i: int, neuf: bool, vus: Dictionary) -> Array:
+	var n := pts.size()
+	var cap := func(j: int) -> float:
+		var d: Vector2 = pts[posmod(j + 1, n)] - pts[posmod(j, n)]
+		return atan2(d.x, d.y)
+	var virage := absf(wrapf(float(cap.call(i + 1)) - float(cap.call(i - 1)), -PI, PI)) * 0.5 > 0.04
+	var dur := not neuf and _tirage(i, 1) < (0.85 if virage else 0.16)
+	var bois := kind == CLAIRIERE
+	var c := 0
+	for essai in 9:
+		c = int(_tirage(i, 2 + essai) * (8 if bois else 4))
+		var cle := c + (8 if dur else 0)
+		if (([1, 2, 3] if bois else [2, 4, 6]) as Array).all(func(o: int) -> bool: return vus.get(i - o, -1) != cle):
+			break
+	vus[i] = c + (8 if dur else 0)
+	var s := i * 2.0
+	var w := clampf(0.5 + 0.34 * sin(s * 0.273 + 1.3) + 0.22 * sin(s * 0.648 + 4.2) + (0.2 if virage else 0.0), 0.0, 1.0)
+	return [(c & 3) if bois else i % 2 + 2 * (c & 1), (c & (4 if bois else 2)) != 0, 1 if dur else 0, w]
+
+
+## Tirage fixe de 0 à 1 (h1 du jeu web).
+static func _tirage(i: int, j: int) -> float:
+	var v := sin(i * 12.9898 + j * 78.233) * 43758.5453
+	return v - floorf(v)
+
+
 ## Un bloc du muret texturé : case k (0 à 3) de l'image en largeur, v (0 en haut, 1 au pied du bloc) à chaque sommet.
-func _block(st: SurfaceTool, q: Array, k: int, v: Array) -> void:
-	var uv := [Vector2(k * 0.25, v[0]), Vector2((k + 1) * 0.25, v[1]), Vector2((k + 1) * 0.25, v[2]), Vector2(k * 0.25, v[3])]
+## rangee : -1 pour les images à une rangée ; 0 ou 1 pour les images usées (rangée du bas rangée la tête en bas).
+func _block(st: SurfaceTool, q: Array, k: int, v: Array, miroir := false, rangee := -1) -> void:
+	var u0 := (k + (1 if miroir else 0)) * 0.25
+	var u1 := (k + (0 if miroir else 1)) * 0.25
+	var t: Array = v
+	if rangee == 0:
+		t = v.map(func(x: float) -> float: return x * 0.5)
+	elif rangee == 1:
+		t = v.map(func(x: float) -> float: return 1.0 - x * 0.5)
+	var uv := [Vector2(u0, t[0]), Vector2(u1, t[1]), Vector2(u1, t[2]), Vector2(u0, t[3])]
 	for i in [0, 2, 1, 0, 3, 2]:
 		st.set_uv(uv[i])
 		st.add_vertex(q[i])
 
 
-func _wall_material() -> ShaderMaterial:
+func _wall_material(usure := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	var n := "barriere_" + ("bois" if kind == CLAIRIERE else "beton")
+	var n := "barriere_" + ("bois" if kind == CLAIRIERE else "beton") + ("_u" if usure else "")
 	m.shader = preload("res://shaders/muret.gdshader")
 	m.set_shader_parameter("image", Tribune.tex(n + "_a"))
 	m.set_shader_parameter("relief", Quality.hq())
