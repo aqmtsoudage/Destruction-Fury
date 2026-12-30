@@ -9202,3 +9202,16 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `06ac7b62` · Web, t�
 - **Vérifié.** `cadence_web.js` : 8 cas OK. `essai_web.js` Stade et Parking q3 : OK. Fichiers du jeu comparés à la PR 321 : aucune différence.
 - **Fusion de `main`** (jusqu'à `22439ac7`, barrières usées, PR 324) : conflit dans `log.md` seul, les deux côtés gardés. `cadence_web.js` et `essai_web.js` q3 Stade et Parking relancés dessus : OK.
 - **Prochaine action.** Tenir 30 à la résolution 2. Les triangles des voitures pèsent le plus (4,5 et 7,2 ms) ; ombres, décor, herbe et fumée ne pèsent plus rien de mesurable.
+
+## 30 décembre 2026 — Champ de maïs · Feuilles en image et contre-jour (essai web, en attente d'accord)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `8f7d8cf` · Web seulement ; ordinateur, Standard et au-dessus
+
+- **Demande.** Sur les plants proches : nervures, bords secs, lumière à travers la feuille, sans perdre en fluidité sur iPhone et Mac M1. Essai web d'abord, puis accord du propriétaire avant Godot et téléphone.
+- **Avant.** Couleur par sommet, ni UV ni image ; feuilles en polygones plats à coude vif ; même lumière des deux côtés, aucune transparence.
+- **[tools/gen_mais_feuille.py](tools/gen_mais_feuille.py) → docs/tex/mais_feuille.webp** (nouveau, 512 × 512, 111 Ko). Image entièrement calculée, ni photo ni scan : trois feuilles (nervure centrale, nervures fines, bords et pointe secs, trous, déchirures, bords ondulés) et une colonne pleine pour tige, épi et panicule. Rouge : clarté ; vert : part sèche ; bleu : lumière traversante ; alpha : découpe.
+- **[docs/index.html](docs/index.html), `CORNF`.** Drapeau `FL` (ordinateur, au-dessus de Low, textures autres que « Simples »). `mk()` accepte des UV et des normales par sommet : la feuille se cambre sans triangle en plus ; aucun tirage `rr()` ajouté, donc même semis. Feuilles élargies de 35 % (la découpe reprend la surface), pointes un peu moins jaunes. Matériau `matN` pour le plant proche (a2c). Contre-jour `trV`, calculé au sommet selon le soleil, mis à jour dans `lod()`, nul la nuit et sur les plants couchés, repris à moitié force sur les cartes lointaines ; ni lampe ni passe. Roseaux et plants lointains pleins inchangés.
+- **Référence.** RezAIT00/backyard, `world/src/FLORA` (feuilles d'arbres, pas de licence) : méthodes seulement, aucune copie.
+- **Vérifié** (SwiftShader, caméras fixes, High) : captures avant/après en 1280 × 720 et 3840 × 2160, aucune erreur console. Luminance moyenne : soleil dans le dos +2 %, voiture dans les rangs +1 %, contre-jour +21 %, plants cartes à contre-jour +13 %. Triangles par plant identiques en Standard (29), High (56) et xHigh (68). Low sur scène figée : 431 et 329 pixels différents sur 331 776, témoin ancien contre ancien 335 et 750. Sillon de plants couchés et roseaux de la mare identiques à l'œil.
+- **Pas fait.** Godot ; téléphones (anciens plants conservés) ; `mais_carte.webp` non refait ; épis (rectangles pâles) et panicules inchangés ; guides.
+- **Pas vérifié.** Temps d'image (mesure en cours au moment de ce commit) ; rafales en image ; iPhone et Mac M1 (la découpe peut coûter sur ces puces, le rendu logiciel ne le montre pas) ; textures « Simples » et `?mob=1` en image.
