@@ -3,7 +3,7 @@ extends Node3D
 ## Décor de l'arène Alaska (« Sous les aurores ») : tout ce qui entoure l'aire de jeu, lu dans
 ## assets/arenas/alaska_decor_data.gd (fichier AKD1 de tools/gen_alaska.py, mêmes données que le jeu web, AKD) :
 ##  - lointain (vallée, grand lac gelé, glacier, montagnes, station d'altitude) : un maillage dont la lumière est
-##    calculée en couleur affichée (shaders/alaska_far.gdshader), identique à tous les niveaux de qualité ;
+##    calculée en couleur affichée (shaders/alaska_far.gdshader), avec le scan de roche sur ordinateur en High et xHigh ;
 ##  - constructions (barrière de rondins, arche, pont, chalet, paddock, ancienne station, mâts) : lumière du moteur ;
 ##  - fenêtres et lampes, nappes de lumière chaude sur la neige, halos, panneaux à texte (alaska_atlas.webp) ;
 ##  - sapins en instances : ceux de l'aire (lumière du moteur, ombres), ceux des alentours (shader du lointain) ;
@@ -13,7 +13,7 @@ extends Node3D
 
 const ICE_TEX := "res://assets/arenas/alaska_glace.webp"      # fissures de la glace fragile
 const K_FAR := 0
-const K_NEAR := 1
+const K_NEAR := 1                              # variante 1 pour la paroi sud
 const K_ROCK := 9                              # rochers de l'aire : variante 0 à facettes (Low, Standard), 1 détaillée (High et au-delà)
 const K_LIT := 2
 const K_TREE := 3
@@ -40,6 +40,7 @@ const LIGHT := [{
 }]
 
 var decor: ArenaDecor
+var _cliff_color: Texture2D
 var _far_mats: Array[ShaderMaterial] = []
 var _flakes: ShaderMaterial
 var _add_mats: Array[ShaderMaterial] = []     # lumières ajoutées à l'image (lampes, halos, flocons)
@@ -81,6 +82,16 @@ func _ready() -> void:
 	panel_mat.emission_enabled = true
 	panel_mat.emission_texture = panel_mat.albedo_texture
 	panel_mat.emission_energy_multiplier = 0.12
+	var wall: Material = near_mat
+	if ql >= 2 and not Quality._phone() and not Phone.app():
+		var scan := ShaderMaterial.new()
+		scan.shader = preload("res://shaders/alaska_cliff.gdshader")
+		_cliff_color = _cliff_map("color")
+		scan.set_shader_parameter("cliff_color", _cliff_color)
+		scan.set_shader_parameter("cliff_normal", _cliff_map("normal"))
+		scan.set_shader_parameter("cliff_ao", _cliff_map("ao"))
+		_tree_mats.append(scan)   # neige fraîche
+		wall = scan
 	var far_mat := _far_material(0.0)
 	var tree_far_mat := _far_material(1.0 if ql >= 1 else 0.0)
 	var tree_mat := ShaderMaterial.new()
@@ -169,7 +180,7 @@ func _ready() -> void:
 			K_FAR:
 				mi.material_override = far_mat
 			K_NEAR:
-				mi.material_override = near_mat
+				mi.material_override = wall if variant == 1 else near_mat
 			K_ROCK:
 				mi.material_override = rock_mat if variant == 1 else near_mat
 			K_LIT:
@@ -205,9 +216,24 @@ static func _tris(raw: PackedByteArray, o: int, n: int) -> PackedInt32Array:
 	return out
 
 
+## Éviter le scintillement des strates avec l’import par défaut sans mipmaps.
+static func _cliff_map(channel: String) -> Texture2D:
+	var tex := load("res://assets/arenas/alaska_cliff_" + channel + ".webp") as Texture2D
+	var img := tex.get_image()
+	if img == null or img.has_mipmaps():
+		return tex
+	if img.is_compressed():
+		img.decompress()
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 func _far_material(sway: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/alaska_far.gdshader")
+	if _cliff_color:
+		m.set_shader_parameter("cliff_color", _cliff_color)
+		m.set_shader_parameter("scan_rock", true)
 	m.set_shader_parameter("moon_dir", AlaskaData.MOON)
 	m.set_shader_parameter("q_lv", Quality.level())
 	m.set_shader_parameter("sway", sway)

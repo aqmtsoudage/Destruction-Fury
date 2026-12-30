@@ -54,7 +54,7 @@ func _init(p_arena: Arena) -> void:
 	_hq = hq
 	fire = ParticlePool.new(2200 if hq else 1400, preload("res://shaders/fx_fire.gdshader"), 1.2, tex)
 	smoke = ParticlePool.new(1100 if hq else 700, preload("res://shaders/fx_smoke.gdshader"), 0.9, tex)
-	if arena.kind == Arena.ALASKA and hq and not Quality._phone():
+	if arena.kind == Arena.ALASKA and hq and not Quality._phone() and not Phone.app():
 		powder = ParticlePool.new(256, preload("res://shaders/alaska_powder.gdshader"), 2.5)
 		powder.arena = arena
 		add_child(powder)

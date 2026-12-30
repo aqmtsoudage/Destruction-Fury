@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Décor de l'arène Alaska (« Sous les aurores ») : tout ce qui entoure l'aire de jeu, calculé une fois pour les deux
-versions du jeu. Aucune ressource externe : formes et couleurs viennent de ce script.
+versions du jeu. Formes et couleurs de base calculées ici. Le matériau des falaises est chargé en jeu.
 
 Usage :
     python3 tools/gen_alaska.py              (depuis la racine du projet)
@@ -696,7 +696,7 @@ def cliff_wall(m):
     contour le traverse) et rejoint le relief du lointain 7 m derrière le contour."""
     S = [-.3, .25, .95, 1.35, 2.5, 2.95, 4.3, 4.9, 7.2]
     F = [0, .15, .21, .41, .47, .67, .73, .93, 1.0]
-    az = np.radians(np.arange(98.0, 225.01, 1.45))
+    az = np.radians(np.linspace(98.0, 224.15, 175))
     rw = wall_radius(az)
     ox, oz = np.sin(az) * rw, np.cos(az) * rw
     gx = P.sdf(ox + .5, oz) - P.sdf(ox - .5, oz)
@@ -708,22 +708,32 @@ def cliff_wall(m):
     inn = 1.4 * (1 - smooth(-.5, 1.5, P.gorge_d(ox, oz)))
     y0 = np.minimum(P.height(ox - nx * (.6 + inn), oz - nz * (.6 + inn)), P.height(ox, oz)) - .7 - inn
     y1 = out_h(ox + nx * S[-1], oz + nz * S[-1]) + .35
-    u = np.arange(len(az))
+    u = np.arange(len(az)) * .5
     # Gradins irréguliers : chaque replat ondule le long de la paroi (strates penchées), s'élargit, se pince et
     # disparaît par endroits ; aucune ligne horizontale ne court d'un bout à l'autre.
     n = len(S)
     sj = np.zeros((n, len(az)))
     fj = np.zeros((n, len(az)))
     sj[0] = S[0] - inn
+    # Les replats se terminent en biseau. Leur pente suit la paroi là où la roche
+    # est fracturée, plutôt que de former trois rubans de neige continus.
+    ribs = (vnoise(u * .81, 5.2) - .5) * 1.25 + (vnoise(u * 1.87, 2.4) - .5) * .52
+    shift = (vnoise(u * .18, 19.3) - .5) * .23
     for j in range(1, n):
         step = S[j] - S[j - 1]
-        if j in (2, 4, 6):                                       # replat : largeur de 15 % à 135 % selon l'endroit
-            step = step * (.15 + 1.2 * smooth(.3, .62, vnoise(u * .17 + j * 5.1, 7.3 + j)))
-        sj[j] = sj[j - 1] + step * (1 + (.5 * (vnoise(u * .43 + j * 3.7, j * 1.9 + 5.0) - .5) if j < n - 1 else 0))
-        fj[j] = F[j] + ((.16 * (vnoise(u * .09 + 2.0, j * .9) - .5) + .07 * (vnoise(u * .31 + 9.0, j * 2.7) - .5)) if j < n - 1 else 0)
+        if j in (2, 4, 6):
+            shelf = smooth(.43, .69, vnoise(u * .31 + j * 5.1, 7.3 + j))
+            step *= .045 + 1.33 * shelf
+        sj[j] = sj[j - 1] + step * (.66 + .66 * vnoise(u * .43 + j * 3.7, j * 1.9 + 5.0))
+        pair = (j + 1) // 2
+        fj[j] = F[j] + shift + .20 * (vnoise(u * .27 + 2.0, pair * 3.9) - .5) + .09 * (vnoise(u * .67 + 9.0, j * 2.7) - .5)
+    for j in range(1, n - 1):
+        sj[j] += ribs * np.sin(np.pi * F[j])
     sj[-1] = np.maximum(sj[-1], S[-1])
     fj = np.sort(np.clip(fj, 0, 1), axis=0)
     fj[0], fj[-1] = 0.0, 1.0
+    # Empêcher deux rangs de coïncider quand la veine arrive en bas ou en haut.
+    fj = .89 * fj + .11 * np.array(F)[:, None]
     rows = np.array([np.stack([ox + nx * sj[j], y0 + (y1 - y0) * fj[j], oz + nz * sj[j]], 1) for j in range(n)])   # (rangée, colonne, 3)
     tris = []
     for j in range(len(S) - 1):
@@ -846,7 +856,8 @@ def main():
             continue
         rr = rng.uniform(.9, 2.6)
         rock(M["near" if i % 2 else "hi"], x, float(hh[0]), z, rr, rr * rng.uniform(.6, 1.1), 20 + i, 1)
-    cliff_wall(M["near"])
+    cliff = Mesh()
+    cliff_wall(cliff)
     icefall(M["far_b"])
     p, n, c, e, idx = M["far_b"].arrays()
     if len(p):
@@ -854,6 +865,7 @@ def main():
     chunks += split(far, FAR, 0, 5)
     chunks += split(M["near"], NEAR, 0, 6)
     chunks += split(M["hi"], NEAR, 1, 6)
+    chunks += split(cliff, NEAR, 0, 6, 1)  # variante 1, matériau de falaise uniquement
     chunks += split(rk_lo, ROCK, 0, 6, 0)
     chunks += split(rk_hi, ROCK, 2, 6, 1)
     chunks += split(M["lit"], GLOW, 0, 6)

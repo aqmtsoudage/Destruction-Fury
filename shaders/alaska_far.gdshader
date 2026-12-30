@@ -1,7 +1,7 @@
 // Lointain de l'arène Alaska (scripts/arena/alaska_decor.gd, données de tools/gen_alaska.py) : vallée, lac gelé,
 // glacier, montagnes, sapins des alentours, chalets de la station. Tout est calculé en couleur affichée, sans les
-// lumières du moteur : même image dans Godot et dans le jeu web (AKF dans docs/index.html), même coût à tous les
-// niveaux. COLOR.a : ombre portée de la Lune (calculée) ; UV.x : dernier soleil du crépuscule sur les hauteurs
+// lumières du moteur : même image dans Godot et dans le jeu web (AKF dans docs/index.html), scan de roche sur ordinateur
+// en High et xHigh. COLOR.a : ombre portée de la Lune (calculée) ; UV.x : dernier soleil du crépuscule sur les hauteurs
 // (calculé) ; UV.y : matière. 0 terrain : neige ou roche décidée ici, au pixel, selon la pente (COLOR.r : penchant
 // pour la roche, g : teinte de la neige, b : ombre du sous-bois) ; 2 glace du lac ; 3 glacier ; 4 sapin ;
 // 5 construction ; 6 fenêtre allumée (pour 2 à 6, COLOR.rgb est la couleur de la matière) ; 7 glace fragile du lac,
@@ -24,6 +24,8 @@ uniform float aurora_k = 1.0;
 uniform float fresh = 0.0;                            // neige fraîche (Weather.snow) : roche, glace et sapins blanchissent
 uniform int q_lv = 3;
 uniform sampler2D ice_tex : filter_linear_mipmap_anisotropic, repeat_enable;      // fissures de la glace fragile (alaska_glace.webp)
+uniform bool scan_rock = false;
+uniform sampler2D cliff_color : filter_linear_mipmap, repeat_enable;
 uniform float sway = 0.0;                             // sapins : branches que le vent fait à peine bouger (0 : immobile)
 global uniform vec4 df_sky;
 
@@ -83,6 +85,12 @@ void fragment() {
 			float st = vn2(vec2(v_w.y * 0.31 + n1 * 3.4, dot(v_w.xz, vec2(0.021, 0.013))));
 			float run = vn2(vec2(dot(v_w.xz, vec2(0.61, 0.37)), v_w.y * 0.035));
 			vec3 rk = mix(vec3(0.27, 0.255, 0.30), vec3(0.42, 0.385, 0.395), st) * (0.72 + 0.34 * run + 0.22 * n2);
+			if (scan_rock) {
+				vec2 face = vec2(dot(v_w.xz, vec2(0.78, 0.63)), -v_w.y) / 32.0;
+				float tone = texture(cliff_color, face).g - 0.69;
+				rk *= clamp(1.0 + tone * 1.65, 0.40, 1.42);
+				rock = clamp(rock - tone * 0.64 * rock, 0.0, 1.0);
+			}
 			rk = mix(rk, snow * 0.92, smoothstep(0.55, 0.78, n3 * 0.6 + st * 0.4) * smoothstep(0.62, 0.36, steep) * 0.75);
 			alb = mix(snow, rk, rock * (1.0 - fresh * 0.55 * smoothstep(0.85, 0.45, steep)));
 		} else if (v_mat > 2.5 && v_mat < 3.5) {
