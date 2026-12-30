@@ -104,7 +104,7 @@ FICHES = {
                mat={'dashm': 'ck_vinyl', 'grisc': 'ck_vinyl', 'seatm': 'ck_vinyl', 'twtissu': 'ck_fabric', 'twtapis': 'ck_plastic', 'twargent': 'ck_alu', 'chromtw': 'ck_chrome', 'plate': 'ck_mark',
                     'twbrillant': 'ck_plastic', 'twecran': 'ck_mark', 'twaiguille': 'ck_needle', 'twrouge': 'ck_red', 'twjaune': 'ck_mark', 'twmiroir': 'ck_mirror', 'trim': 'ck_plastic', 'dark': 'ck_plastic', 'suit': 'ck_red'}),
     # Dragon : sélecteur court à grille de la boîte à double embrayage, combiné à trois cadrans sous casquette
-    'gt': dict(volant=((.215, .370, .875), 66., .1830), bras='x4', levier=((.205, -.004, .570), (.172, -.004, .722)), miroir=((.206,0.,1.212),.12), glace='framegt', noir=2.2, ciel=(1.17,1.6),
+    'gt': dict(volant=((.215, .370, .835), 66., .1830), bras='x4', levier=((.205, -.004, .570), (.172, -.004, .722)), miroir=((.206,0.,1.212),.12), glace='framegt', noir=2.2, ciel=(1.17,1.6),
                mat={'gt_noir': 'ck_vinyl', 'gt_carb': 'ck_plastic', 'framegt': 'ck_alu', 'tlring': 'ck_red', 'gt_ecran': 'ck_plastic', 'plate': 'ck_mark', 'suit': 'ck_red'}),
 }
 
