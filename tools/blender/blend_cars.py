@@ -12700,15 +12700,16 @@ def cy_coque(S,m,X):
             g1_lame(N,R,TR,(xc,0.,1.6),ang=35)
     # revers des élargisseurs arrière (tôle noire à simple face) : devant le passage et au-dessus, jusqu'à la garniture de custode
     hr=lambda x:(cy_arche(x,-1.4475)+.002) if x<-1.0155 else .362
-    # rien devant le joint arrière de la porte : porte ôtée, l'ouverture reste libre
-    zf=lambda x:float(np.interp(x,[-1.245,-1.11,-.98,-.87],[.868,.70,.54,.40]));xf=lambda z:float(np.interp(z,[.40,.54,.70,.868,.93],[-.87,-.98,-1.11,-1.245,-1.255]))
-    haut=lambda x:max(.93,hr(x)+.02) if x<-1.25 else max(zf(x),hr(x)+.004)
-    xs=[-.87,-.92,-.98,-1.02,-1.08,-1.15,-1.23,-1.314,-1.40,-1.4475,-1.55,-1.65,-1.75,-1.82,-1.88]
+    # revers jusqu'au bord avant de l'élargisseur, qui dépasse le joint de 7 cm au plus ; rien devant : porte ôtée, l'ouverture reste libre
+    BX,BZ=[-1.25,-1.12,-1.01,-.945,-.898,-.865],[.89,.81,.71,.61,.51,.40]
+    zf=lambda x:float(np.interp(x,BX,BZ));xf=lambda z:float(np.interp(z,BZ[::-1]+[.93],BX[::-1]+[-1.26]))
+    haut=lambda x:max(.93,hr(x)+.02) if x<-1.255 else max(zf(x),hr(x)+.004)
+    xs=[-.865,-.898,-.945,-1.01,-1.07,-1.12,-1.18,-1.25,-1.314,-1.40,-1.4475,-1.55,-1.65,-1.75,-1.82,-1.88]
     g1_lame(N,[[(x,fl(x,max(z,.40),.014),z) for z in np.linspace(hr(x),haut(x),5)] for x in xs],TR,(-1.3,0.,.8),lisse=False)
     for dy,sens in((.758,3.),(.754,-3.)):      # tranche de la banquette, du seuil à l'assise : sans elle on voit le sol par-dessous
         g1_lame(N,[[(x,dy,.39),(x,dy,.622)] for x in(-.76,-.83,-.92,-1.02)],TR,(0.,sens,.3),lisse=False)
     for dx,sens in((0.,3.),(-.004,-3.)):      # flanc avant du passage, vu de l'ouverture et vu de la roue
-        g1_lame(N,[[(xf(z)+dx,.76,z),(xf(z)+dx,fl(xf(z),max(z,.40),.014),z)] for z in(.362,.40,.54,.70,.868,.93)],TR,(sens,0.,.7),lisse=False)
+        g1_lame(N,[[(xf(z)+dx,.76,z),(xf(z)+dx,fl(xf(z),max(z,.40),.014),z)] for z in(.362,.40,.51,.61,.71,.81,.89,.93)],TR,(sens,0.,.7),lisse=False)
     # dessous du plancher de coffre et fond derrière le bouclier : vus d'en bas par le diffuseur
     g1_lame(N,[[(x,y,.690) for y in(0.,.33,.66)] for x in(-1.875,-2.12,-2.36)],DK,(-2.,0.,-5.),lisse=False)
     g1_lame(N,[[(P.dos(y,z)+.035,y,z) for y in(0.,.20,.40,.55,.66)] for z in(.318,.45,.56,.69)],DK,(5.,0.,.6),lisse=False)

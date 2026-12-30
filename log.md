@@ -8236,3 +8236,11 @@ Claude Code · `claude/youthful-thompson-u0s9e9` · base [7fdb011](https://githu
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY`, `cy_coque` : joue à double face à 0,755 m de l'axe, de z 0,39 à 0,622, entre x −0,76 et −1,02.
 - **Sorties** : paquets web et .glb de `cy`. Standard 45 461 triangles, 54 objets ; xHigh 105 193, 55 objets ; 24 matières. 0 `WHEELCLASH`.
 - **Pas encore fait.** Étanchéité de cette version en cours de mesure ; non validée à ce commit.
+
+## 30 décembre 2026 — Claude Code — Panthère (cy) : revers de l'élargisseur arrière
+
+- **Branche et départ.** `claude/youthful-thompson-u0s9e9`, depuis `207e2650`. Web et Godot, `cy` seul. Suite de « joue sous la banquette ».
+- **Avant.** `etancheite_web.js` sur `207e2650` : toujours 9 cas en écart (`graine=4242`). La joue n'y changeait rien. Cause mesurée (banc de diagnostic hors dépôt) : les rayons sortaient par le dos de l'élargisseur noir arrière, à une seule face, qui avance de 7 cm devant le joint de porte et avait perdu son revers.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `CY`, `cy_coque` : revers et flanc avant du passage reportés sur le bord avant mesuré de l'élargisseur (z −0,865 à 0,40 m ; −1,26 à 0,93 m). La joue sous la banquette est gardée : elle ferme un jour réel entre seuil et assise.
+- **Sorties** : paquets web et .glb de `cy`. Standard 45 489 triangles, 54 objets ; xHigh 105 213, 55 objets ; 24 matières. 0 `WHEELCLASH`.
+- **Pas encore fait.** Étanchéité de cette version en cours de mesure ; non validée à ce commit.
