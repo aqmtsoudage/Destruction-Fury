@@ -8245,3 +8245,14 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base `f5634e52` · Web et Godot 
 - **Sorties** : paquets web et `.glb` de `mk` (55 objets ; Standard 36 254, xHigh 163 971 triangles). Guide à jour.
 - **Contrôles sur `f5634e52`.** Six bancs d'étanchéité à OK, `check.py`, tous les bancs de dégâts et de cockpit à OK.
 - **Non vérifié à ce commit.** Ces bancs sur les nouveaux paquets (relancés).
+
+## 30 décembre 2026 — Titan (mk) · Défauts trouvés au rendu : passages de roue, vitres en xHigh, rétroviseurs, instruments
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base `64871684` · Web et Godot · suite des deux entrées précédentes
+
+- **Avant.** Roue retirée, la joue et les retours de l'avant apparaissaient bleus. En xHigh, la garniture de porte (groupe `int`) bouchait les vitres avant. En vue cockpit, les glaces des rétroviseurs étaient cachées par leur coque (matières fondues), les cadrans n'avaient pas de chiffres et les écrans étaient des aplats bleu clair.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mk_coque` pose des plastiques noirs devant la tôle peinte dans les passages de roue ; fiche `mk`, `porte=('static',…)` dans les deux qualités ; `mk_x`, face arrière des coques de rétroviseur ouverte en cadre ; `mk_texte` (chiffres à sept segments), graduations des cadrans, affichage des deux écrans ; `mk_mats`, écran plus sombre.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `mk`, matière `helmet` (chiffres) en marquage.
+- **Sorties** : paquets web, `.glb`, métadonnées et cockpit de `mk`. Standard 36 374, xHigh 164 622 triangles, 55 objets, 24 matières. Guide à jour.
+- **Contrôles sur `64871684`.** Vitres sondées par tirs (nappe de porte disparue ; restent des liserés de montants, comme à la base). Vues roue et cockpit regardées.
+- **Non vérifié à ce commit.** Bancs chiffrés sur les nouveaux paquets (relancés).

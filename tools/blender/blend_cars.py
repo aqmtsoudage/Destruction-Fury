@@ -11443,7 +11443,10 @@ def mk_x(S,m):
     # --- flancs : poignées (d=2,38 et 3,29, z=1,07), rétroviseurs (y=±.91, z=1,34), marchepieds
     handles_all(S,m,[X_(2.36),X_(3.27)],1.07,PA,ln=.15)
     for sd in(1,-1):
-        yb=rside(S,X_(1.60),1.28,sd) or .70;mirror_unit(S,m,X_(1.63),yb,1.32,sd,TR,1.8,max(.04,.776-yb))
+        yb=rside(S,X_(1.60),1.28,sd) or .70;sh=mirror_unit(S,m,X_(1.63),yb,1.32,sd,TR,1.8,max(.04,.776-yb))[0]
+        bm=bmesh.new();bm.from_mesh(sh.data);x0=min(v.co.x for v in bm.verts)      # face arrière de la coque en cadre : la coque et la glace ont la même matière, le jeu doit prendre la glace
+        dos=[f for f in bm.faces if all(v.co.x<x0+1e-4 for v in f.verts)];bmesh.ops.inset_individual(bm,faces=dos,thickness=.022,use_even_offset=True)
+        bmesh.ops.delete(bm,geom=dos,context='FACES_ONLY');bm.to_mesh(sh.data);bm.free()
         box('step',2.00,.17,.06,(X_(2.58),sd*.865,.41),TR,.015,seg=2)
     side_glass(S,'trim',TR,[(1.45,.53),(1.45,.63),(3.05,.63),(3.05,.53)],r=.02,proud=.004)   # bas de caisse noir entre les passages de roue
     # --- arrière (plan coté, vues arrière et profil) : face de la caisse à d = 4,525 ; feux verticaux en coin (y .70-.82, z .86-1.21), visibles
@@ -11515,7 +11518,7 @@ def mk_k(S):
     return dict(fl=lambda x,z:r((x,6.,z),(0,-1,0),1,.602),ht=lambda x,y:r((x,max(abs(y),.0005),6.),(0,0,-1),2,1.2),ar=lambda y,z:r((-6.,max(abs(y),.0005),z),(1,0,0),0,-2.05))
 def mk_mats():
     return (M('seatm',(.022,.022,.024),0,.55),M('dashm',(.022,.022,.024),0,.62),M('mkcuir',(.150,.052,.022),0,.52),M('chrome',(.9,.9,.92),1,.08),
-            M('ciel',(.052,.052,.056),0,.90),M('mkecran',(.10,.20,.34),0,.30,emit=(.10,.20,.34),es=.55),M('suit',(.55,.1,.04),0,.75),M('helmet',(.8,.79,.75),.1,.22,coat=.8))
+            M('ciel',(.052,.052,.056),0,.90),M('mkecran',(.014,.028,.052),0,.30,emit=(.018,.040,.075),es=.6),M('suit',(.55,.1,.04),0,.75),M('helmet',(.8,.79,.75),.1,.22,coat=.8))
 def mk_dans(C,u,v):
     k=False
     for (a,b),(c,e) in zip(C,C[1:]+C[:1]):
@@ -11576,6 +11579,15 @@ def mk_coque(S,X):
         g1_lame(N,[[(xa+.565*math.cos(a),.596,z) for z in(.420,.480+.500*math.sin(a)**.6)] for a in np.linspace(0.,math.pi,15 if X else 9)],PA,(xa,0.,.7),lisse=False)
         for a in(0.,math.pi):
             x=xa+.565*math.cos(a);g1_lame(N,[[(x,y,z) for y in(.596,w(x,.60))] for z in(.420,.480)],PA,(xa,.7,.5),lisse=False)
+    # plastiques noirs des passages de roue : devant la tôle peinte, vers la roue (vue capot fermé, roue ou aile parties)
+    for xa,sens in((S['axles'][0],1),(S['axles'][1],-1)):
+        Q=[]
+        for a in np.linspace(0.,math.pi,15 if X else 9):
+            x=xa+.560*math.cos(a);z=.480+.495*math.sin(a)**.6;Q.append([(x,.608,.420),(x,.608,z)])
+        g1_lame(N,Q,NO,(xa,3.,.7),lisse=False)
+        for a in(0.,math.pi):
+            x=xa+.560*math.cos(a);g1_lame(N,[[(x,y,z) for y in(.608,w(x,.60)-.004)] for z in(.420,.480)],NO,(xa,.65,.45),lisse=False)
+    x_=MK_XT+.004;g1_lame(N,[[(x_,fl(MK_XT-.004,max(z,.85))-e,z) for e in(.042,.005)] for z in(.520,.700,.900,1.000)],NO,(S['axles'][0],.7,.6),lisse=False)      # retour du pied avant, vu dans le passage de roue
     # tablier : tôle côté moteur, insonorisant côté pieds
     zz=[.500,.650,.800,.950,1.080]
     def tab(x,d):
@@ -11828,6 +11840,15 @@ def mk_sieges(S,X):
     g1_lame(N,[[(-1.150-z*.0,y,v) for y in(0.,.625)] for v,z in((.820,0),(1.000,0))],NO,(3.,0.,.9),lisse=False)
     u,w=np.array(e),np.array(f);o=np.array((-1.150,0,.960));bk=lambda p,v,q:tuple(o+u*v+np.array((0,1.,0))*p-w*q)
     g1_relief(N,NO,[[(-.580,-.14),(.580,-.14),(.600,.540),(-.600,.540)]],bk,-.030,.0095,.006)      # dos de banquette, côté coffre
+def mk_texte(N,mat,at,u,v,txt,ht,h):
+    """chiffres à sept segments, hauteur ht, lus par le conducteur (u croît vers sa gauche), centrés en (u, v)"""
+    w=ht*.55;e=ht*.14;pas=w+e*1.6;x0=-(len(txt)-1)*pas/2
+    seg=dict(a=(0,ht/2,w,e),g=(0,0,w,e),d=(0,-ht/2,w,e),f=(-w/2,ht/4,e,ht/2),b=(w/2,ht/4,e,ht/2),e=(-w/2,-ht/4,e,ht/2),c=(w/2,-ht/4,e,ht/2))
+    for i,c in enumerate(txt):
+        P=[]
+        for k in('abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcfgd')[int(c)]:
+            x,y,a,b=seg[k];cx=x0+i*pas+x;P.append([(u-cx-a/2*s_,v+y+b/2*t_) for s_,t_ in((-1,-1),(1,-1),(1,1),(-1,1))])
+        g1_plat(N,mat,at,P,h)
 def mk_planche(S,X):
     """planche à dessus plat : casquette du combiné, écran central entre deux aérateurs verticaux, bandeau argent, poignées aux deux bouts, commandes et interrupteurs"""
     KH,NO,BR,AL,CI,EC,SU,HE=mk_mats();fl=S['mkk']['fl'];N='dash';yd=.388;n=lambda a,b:b if X else a
@@ -11844,6 +11865,14 @@ def mk_planche(S,X):
     g1_plat(N,EC,at,[q4(-.052,.052,-.048,.050,.006)],.0072)
     for u,g_,mx,tr in((.107,'kmh',240.,13),(-.107,'rpm',7000.,8)):
         g1_cadran(N,lambda a_,b_,h:at(a_,b_,h+.0125),u,.000,.047,n(10,32),X,-.004,tr=n(7,tr),ai=.02 if g_=='kmh' else .12,mats=(NO,NO,AL,SU),larg=.0022,src=(g_,mx))
+    if X:      # graduations chiffrées des deux cadrans et affichage de l'écran du combiné
+        PL=HE      # blanc cassé du casque : matière déjà dans l'habitacle, aucun objet de plus
+        for u,L_ in((.107,[str(k) for k in range(0,241,40)]),(-.107,[str(k) for k in range(8)])):
+            for i,t_ in enumerate(L_):
+                w_=math.radians(225.-270.*i/(len(L_)-1));R_=.047*(.54 if len(L_[-1])>1 else .60)
+                mk_texte(N,PL,at,u-math.cos(w_)*R_,.000+math.sin(w_)*R_,t_,.0062,.0100)
+        mk_texte(N,PL,at,0.,.026,'0',.016,.0082)
+        for v_,l_ in((.044,.070),(.006,.050),(-.002,.070)):g1_bloc(N,PL,at,0.,v_,l_/2,.0007,.0073,.0080)
     g1_cadran(N,lambda a_,b_,h:at(a_,b_,h+.0125),0.,-.028,.015,n(6,18),X,-.003,150.,30.,3,.5,mats=(NO,NO,AL,SU),larg=.0014,src=('temp',1.))
     S['ckw']=[[tuple(at(-.040+.0100*i+a_*.0070,.030+b_*.0070,.0130)) for a_,b_ in((0,1),(1,1),(1,0),(0,0))] for i in range(8)]
     # écran central et aérateurs verticaux
@@ -11851,7 +11880,10 @@ def mk_planche(S,X):
     g1_relief(N,NO,[q4(-.170,.170,-.098,.100,.012)],ae,-.020,.016,.003 if X else 0.)
     g1_plat(N,EC,ae,[q4(-.156,.156,-.084,.086,.006)],.0172)
     if X:
-        for u,v,a_,b_ in((-.090,.050,.050,.022),(.020,.050,.050,.022),(.112,.050,.030,.022),(-.090,-.020,.050,.038),(.045,-.020,.072,.038)):g1_bloc(N,NO,ae,u,v,a_,.0020,.0180,.0188)
+        for u,v,a_,b_ in((-.090,.050,.050,.022),(.020,.050,.050,.022),(.112,.050,.030,.022),(-.090,-.020,.050,.038),(.045,-.020,.072,.038)):
+            g1_bloc(N,NO,ae,u,v,a_,b_,.0172,.0180)      # tuiles de l'écran, avec leur titre et leur pictogramme
+            g1_bloc(N,HE,ae,u,v+b_*.55,a_*.70,.0012,.0180,.0186);g1_bloc(N,HE,ae,u,v-b_*.20,min(a_,b_)*.30,min(a_,b_)*.30,.0180,.0186)
+        mk_texte(N,HE,ae,.110,.078,'1030',.009,.0178)
     for u in(-.212,.212,-.585):
         g1_relief(N,NO,[q4(u-.030,u+.030,-.088,.092,.012)],ae,-.016,.014,.003 if X else 0.)
         g1_plat(N,KH,ae,[q4(u-.021,u+.021,-.078,.080,.008)],.0145)
@@ -39313,7 +39345,7 @@ def SPEC0(id):
          seamsx=DX(L,[1.56,2.62,3.54]),sidex=DR(L,[(1.53,2.42),(2.73,3.35),(3.47,4.32)]),screenx=DR(L,[(1.42,1.95)]),ghx=(L/2-4.40,L/2-1.50),roofx=L/2-3.2,extras=[mk_x],interieur=mk_habitacle,hidfix=mk_cache,
          fusmat={('volet','ciel'):'dashm',('porte','ciel'):'dashm',('int','dark'):'dashm',('int','trim'):'dashm',('coque','mkalu'):'dashm',('coque','mkvase'):'ciel',('coque','dark'):'dashm',('volet','trim'):'dashm',**{('',a):b for a,b in(('trim','dark'),('grillef','dark'),('grillep','gunm'),('chromemk','chrome'),('ltrmk','chrome'),('fogmk','drl'),('pocket','rubber'),('capm','gunm'),('bumpblk','flarem'),('seatm','dashm'),('red','suit'))}},intv=1,lat=MK_LAT,capot=MK_CAPOT,hcb=MK_HB,
          gate=(-1.93,(.8000,.6600),(1.3000,.6600),(1.7200,.5900),(1.7850,.5200)),gaten=-2.,tab=MK_XT,hidao=('moteur',),aonu=(('coque','paint'),),aolis=.10,aopart=.45,fixe=('grille',),
-         tient=dict(coque=('static','coque',''),capot=('static','capot','hood'),volet=('static','volet','trunk'),porte=('int' if XQX else 'static','porte','door'),dash=('int','',''),seat=('int','',''),stw=('int','',''),stcol=('int','',''),drv=('int','',''),helm=('int','',''),visor=('int','',''),arm=('int','',''),leg=('int','','')))
+         tient=dict(coque=('static','coque',''),capot=('static','capot','hood'),volet=('static','volet','trunk'),porte=('static','porte','door'),dash=('int','',''),seat=('int','',''),stw=('int','',''),stcol=('int','',''),drv=('int','',''),helm=('int','',''),visor=('int','',''),arm=('int','',''),leg=('int','','')))
     if id=='mx':   # Renaud Touille · porteur 6x4 à cabine courte et malaxeur 7 m³ : la cabine vient de MxSkin ; les sections ci-dessous ne servent qu'aux métadonnées du jeu (guides/mx.md)
         L=MX_L;c0,c1=.04,1.772
         return V2(L,2.55,col=(.462,.008,.014),cam=36,tz=1.6,camh=2.9,loftL=c1-c0,loftX=L/2-(c0+c1)/2,noglass=True,rim='mx',track=(2.05,1.86),archx=[(.158,.158)],

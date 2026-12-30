@@ -9,24 +9,24 @@ Jouable sur Web et Godot de Low à xHigh. Extérieur fermé : [journal](../log.m
 | Qualité | Triangles | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
 | Standard, avant | 29 955 | 69 | 31 | 237 037 | 1 413 464 | 0 |
-| Standard | 36 254 | 55 | 24 | 332 296 | 1 952 440 | 0 |
+| Standard | 36 374 | 55 | 24 | 333 142 | 1 958 924 | 0 |
 | xHigh, avant | 133 453 | 69 | 31 | 883 672 | 4 553 232 | 0 |
-| xHigh | 163 971 | 55 | 24 | 1 206 070 | 6 078 580 | 0 |
+| xHigh | 164 622 | 55 | 24 | 1 214 120 | 6 146 756 | 0 |
 
-Vue cockpit : `hab_mk.glb`, 9 913 triangles (206 597 octets en gzip pour le web).
+Vue cockpit : `hab_mk.glb`, 10 869 triangles (214 936 octets en gzip pour le web).
 
 Répartition des triangles exportés (paquet DFV, avant → après) :
 
 | Partie | Standard | xHigh |
 |---|---:|---:|
-| Caisse | 3 881 → 3 881 | 81 248 → 81 248 |
-| Détails extérieurs et anciennes doublures | 23 354 → 19 621 | 47 145 → 40 120 |
+| Caisse | 3 881 → 3 764 | 81 248 → 79 788 |
+| Détails extérieurs et anciennes doublures | 23 354 → 19 649 | 47 145 → 40 148 |
 | Feux | 1 144 → 1 144 | 2 864 → 2 864 |
-| Habitacle et garnitures de porte | 1 140 → 4 285 | 2 196 → 19 232 |
-| Coque étanche, capot et porte de coffre | 0 → 4 389 | 0 → 9 917 |
+| Habitacle et garnitures de porte | 1 140 → 4 285 | 2 196 → 19 715 |
+| Coque étanche, capot et porte de coffre | 0 → 4 616 | 0 → 11 551 |
 | Moteur | 0 → 2 916 | 0 → 10 556 |
 
-En xHigh, les 13 900 triangles environ au-delà de 150 000 vont à l'habitacle, au moteur et à la coque ; la caisse n'a pas changé.
+En xHigh, les 14 600 triangles environ au-delà de 150 000 vont à l'habitacle, au moteur et à la coque ; la caisse visible n'a pas changé (le noir du bas de la face arrière compte avec le hayon).
 
 ## Moteur
 
@@ -54,6 +54,8 @@ D'après des photos d'une Outer Banks **deux portes** 2021 à volant à gauche (
 - `mk_portes`, `mk_sieges`, `mk_planche`, `mk_console`, `mk_volant`, `mk_plafond`, `mk_pilote` : habitacle.
 - `mk_moteur` : V6 (objet `moteur`) ; radiateur, ventilateurs, échangeur, filtre, batterie et vases (coque, ils s'écrasent).
 - `mk_bas_volet` : le noir du bas de la face arrière passe au hayon au-dessus du joint (le découpage du jeu ne prend que la peinture).
+- Rétroviseurs : la coque et la glace ont la même matière, la face arrière de la coque reste un cadre pour que le jeu prenne la glace.
+- Garnitures de porte en groupe `static` dans les deux qualités : un groupe `int` n'est pas percé aux vitres (`tools/open_windows.py`).
 - `mk_cache` : retrait des doublures communes, pieds des barres de toit arasés sous la tôle, ressorts arrière, `mur` mesuré à part (toit en vinyle noir).
 
 Vue cockpit : fiche `mk` de `tools/blender/habitacle_ck.py`, clé `hab` dans les deux jeux.
