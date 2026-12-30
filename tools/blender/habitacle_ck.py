@@ -104,6 +104,9 @@ FICHES = {
                miroir=((1.090, 0., 1.748), .15), noir=2.2, ciel=(1.62, 3.),
                mat={'rmnoir': 'ck_vinyl', 'rmcuir': 'ck_leather', 'rmtapis': 'ck_fabric', 'rmchamp': 'ck_plastic', 'dark': 'ck_plastic', 'dark.hl': 'ck_plastic', 'chromeb': 'ck_chrome',
                     'plate': 'ck_mark', 'rmecran': 'ck_mark', 'rmfil': 'ck_fabric', 'rmglace': 'ck_mirror', 'suit': 'ck_red'}),
+    # Le Facteur : fourgonnette, volant à branches basses, levier à soufflet sur la console ; compteur et température vivants
+    'u1': dict(volant=((.700, .360, .972), 66., .190), bras='x4', levier=((.615, 0., .590), (.570, 0., .790)), miroir=((.490, 0., 1.440), .13), noir=2.2, ciel=(1.50, 2.4),
+               mat={'u1_vinyle': 'ck_vinyl', 'u1_tissu': 'ck_fabric', 'u1_ciel': 'ck_fabric', 'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'dark': 'ck_plastic', 'suit': 'ck_red'}),
     # porteur américain : levier de boîte au volant (colonne=1)
     'tw': dict(volant=((1.150, .451, 1.745), 62., .205), bras='truck', roue='truck', levier=((1.247, .406, 1.693), (1.200, .194, 1.770)), colonne=1, miroir=((1.085, 0., 2.165), .15), noir=2.2, ciel=(2.20, 2.4),
                mat={'dashm': 'ck_vinyl', 'grisc': 'ck_vinyl', 'seatm': 'ck_vinyl', 'twtissu': 'ck_fabric', 'twtapis': 'ck_plastic', 'twargent': 'ck_alu', 'chromtw': 'ck_chrome', 'plate': 'ck_mark',
