@@ -15764,6 +15764,15 @@ def rr_habitacle(S,m):
     X=XQX and XQS>0
     for f in(rr_planche,rr_volant,rr_console,rr_sieges,rr_portes,rr_divers):f(S,m,X)
     rr_pilote(S,m)
+    # le jeu ne découpe le hayon que dans la peinture : sous sa laque (invisible là), la tôle noire du bandeau redevient peinte
+    from mathutils.bvhtree import BVHTree
+    me=S['body'].data;C=S['rrband'].data;T=BVHTree.FromPolygons([v.co.copy() for v in C.vertices],[tuple(q.vertices) for q in C.polygons])
+    bt={i for i,x in enumerate(me.materials) if x.name.split('.')[0]=='trim' and not x.name.endswith('.portg')};n_=0
+    for f in me.polygons:
+        if f.material_index in bt and f.center.x<-1.9 and abs(f.center.y)<.719:
+            h=T.find_nearest(f.center,.006)
+            if h[0] is not None:f.material_index=0;n_+=1
+    print('bandeau du hayon : faces repeintes',n_)
 def rr_pilote(S,m):
     """place du pilote commun (à gauche) : ce volume simple donne aux deux jeux la tête, le dos, les mains et les pieds (pilFit, car_pilot.gd)"""
     if not EXPORT and not os.environ.get('JEU'):return
@@ -15805,6 +15814,16 @@ def rr_lin(S,name,mat,P,w,h=.001,th=.004,kind='A',closed=False,sides='sym',step=
 def rr_cover(S,name,mat,key,labs,h=.0012):
     """vernis : reprend les triangles des régions labs de la peau, h au-dessus (montants laqués, bandeau arrière) ; les joints restent en creux"""
     V,T,l,Q,N=S['rk'][key];t=T[np.isin(l.astype(str),labs)];u,i=np.unique(t.ravel(),return_inverse=True);B=SkM();N=N[u].copy();N[np.abs(Q[u,1])<1e-4,1]=0;B.add(Q[u]+N*h,i.reshape(-1,3),0);return B.obj(name,[mat])
+def rr_fendre(o,w,mat=None):
+    """joint du hayon dans la laque du bandeau (2 mm à |y| = w) : d'un seul tenant, elle touchait les ailes et restait en l'air, lettres comprises, quand le hayon partait"""
+    bm=bmesh.new();bm.from_mesh(o.data)
+    for sd in(1,-1):
+        g=[f for f in bm.faces if f.calc_center_median().x<-1.9 and (f.material_index==mat if mat is not None else f.calc_center_median().z<1.25)];g=list({x for f in g for x in[f,*f.verts,*f.edges]})
+        r=bmesh.ops.bisect_plane(bm,geom=g,plane_co=(0,sd*w,0),plane_no=(0,sd,0),dist=1e-5);cut=[e for e in r['geom_cut'] if isinstance(e,bmesh.types.BMEdge)]
+        bmesh.ops.split_edges(bm,edges=cut)
+        for v in bm.verts:
+            if abs(v.co.y-sd*w)<2e-5 and v.link_faces:v.co.y+=sd*(.001 if sum(abs(f.calc_center_median().y) for f in v.link_faces)/len(v.link_faces)>w else -.001)
+    bm.to_mesh(o.data);bm.free();return o
 # bouclier arrière de rr : lignes de la section (z) par abscisse s de la peau (queue axe -> passage de roue) ; relevé sur les vues arrière et trois quarts arrière
 RR_BS=[4.985,5.21,5.36,5.42,5.50,5.583,5.64,5.765,6.08,6.387]
 RR_BZ=[[.528,.571,.602,.611,.613,.611,.609,.609,.609,.609],[.527,.570,.601,.609,.604,.592,.588,.588,.588,.588],[.526,.569,.600,.604,.590,.572,.567,.567,.567,.567],[.525,.568,.599,.601,.582,.562,.557,.556,.556,.556],
@@ -15868,7 +15887,7 @@ def rr_x(S,m):
     LHB=M('lampbk',(.010,.012,.018),.2,.08,coat=1.);PJ=M('projl',(.075,.085,.11),.9,.08,coat=1.);PJB=M('projb',(.022,.025,.032),.6,.22)
     SK=M('skidrr',(.50,.49,.46),.85,.30);LIP=M('liprr',(.075,.078,.085),.6,.28);RF=M('reflr',(.42,.012,.012),0,.12,coat=1.)
     # ================= laques noires : montants et encadrements de vitres, bandeau et cadre des feux =================
-    rr_cover(S,'trim',M('montant',(.008,.008,.009),0,.22,coat=.25),'triG',['noir']);rr_cover(S,'trim',PB,'tri',['bandeau'],.0016)
+    rr_cover(S,'trim',M('montant',(.008,.008,.009),0,.22,coat=.25),'triG',['noir']);S['rrband']=rr_fendre(rr_cover(S,'trim',PB,'tri',['bandeau'],.0016),.719)
     # ================= phares : fond laqué, deux projecteurs, feu de jour en L et bloc intérieur blanc =================
     lt=lambda s,g=.0045:np.interp(s,G['s'],G['zl'])-g
     rr_pat(S,'bezel',LHB,'A',rk['phare'],-.012,.004)

@@ -8230,3 +8230,10 @@ Non fait : bancs à rejouer ; images à refaire.
 
 ## 29 décembre 2026 — Duchesse (rr) · Guide du véhicule
 Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de b253bbff. `guides/rr.md` créé : état, chiffres, sources du moteur, blocs du modèle. Aucun code modifié.
+
+## 29 décembre 2026 — Duchesse (rr) · Le bandeau arrière part avec le hayon
+Agent : Claude Code. Branche `claude/nice-goldberg-55kdao`, suite de c6c5de2e. Portée : web et Godot, `rr` seul.
+- Vu au rendu final : hayon arraché, le bandeau noir et « RANCE ROVER » restaient en travers de l'ouverture. La laque était d'une seule pièce jusqu'aux ailes, et la tôle noire dessous n'est jamais découpée avec le hayon (`supCalc`, masque `ab`, code commun).
+- `rr_fendre` (nouveau) : la laque est coupée au joint du hayon (2 mm à 0,719 m de l'axe) ; `rr_habitacle` : la tôle noire cachée sous la laque, entre les deux joints, passe en peinture.
+Tests : capture web du hayon arraché : bandeau et lettres partis. Standard 51 888 triangles, xHigh 133 157, WHEELCLASH 0.
+Non fait : étanchéité et bancs à rejouer ; images à refaire.
