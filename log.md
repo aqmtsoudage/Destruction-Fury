@@ -2,6 +2,16 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 30 décembre 2026 — Marmotte (ra) : résultats sur le code fusionné
+
+Claude Code · `claude/gallant-lovelace-9xafkx` · PR 329 fusionnée · Web et Godot · journal et guide seuls
+
+- **`etancheite_web.js`.** 0 écart sur les six lancements (q1 et q3, tirages 4242, 1111, 7777).
+- **Web.** `enfoncement`, `pilote`, `vitres_portes`, `mains`, `miroirs`, `echappement`, `vide` (0 morceau) : code 0. `lots_web` : 1 écart en q1 (5 points sur 49) et en q3 (7 sur 49), voiture neuve.
+- **Godot.** `pilote`, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `mains`, `miroirs`, `echappement`, `vitres_portes`, `enfoncement`, `lots` : code 0, sans erreur de script (`lots` rejoué après réimport).
+- **Choc latéral Godot xHigh.** Rendu refait après réimport : plus de bandes noires sur les portes. Ce qui les a fait disparaître n'est pas établi. La paroi du caisson de porte n'était pas leur seule cause : elles restaient après son retrait.
+- **Non rejoué après fusion.** Coût avec huit exemplaires, `veh_mur.py`, tests des paquets, les cinq autres chocs des planches.
+
 ## 30 décembre 2026 — Marmotte (ra) : fusion de main
 
 Claude Code · `claude/gallant-lovelace-9xafkx` · `dc7fa5b3` + `origin/main` (`82ea8621`) · Web et Godot
@@ -9220,6 +9230,19 @@ Claude Code · `claude/dragon-gt-etanche-1798580784` · base [`0fca0d9e`](https:
 - **Objectif « aucune » non atteint.** En Standard, les faces de dos sont surtout des pièces noires près du pavillon et de la ceinture (hauteur 1,0 à 1,2 m : `gt_noir`, `bumpblk`, `btrim`).
 - Moteur : 0 sommet au-dessus du capot fermé (garde 1,7 / 0,1 mm).
 
+## 30 décembre 2026 — Le Chantier (u4) · Coque étanche, moteur F9Q, habitacle et vue cockpit
+
+- **Agent** Claude Code, **branche** `claude/sleepy-ramanujan-2tq2ym`, **base** `main` `2300acdf`. Web et Godot.
+- **Avant.** Étanchéité en ÉCART sur les 13 états (q1 et q3, trois graines ; neuf : 6,84 ‰ dedans ; arrière : 306 ‰). Moteur commun, habitacle réduit aux sièges, poste cockpit commun. Standard 49 478 triangles, xHigh 146 215.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc u4** — `u4_coque`, `u4_charge`, `u4_capot` (coque étanche, contreplaqué, dessous de capot), `u4_moteur` (F9Q 760), `u4_portes`, `u4_planche`, `u4_volant`, `u4_siege`, `u4_sieges`, `u4_divers`, `u4_pilote`, `u4_cabine`, `u4_caches` ; `u4_soute` retirée ; `SPEC0` u4 : clés `tient`, `lat`, `tab`, `capot`, `intv`, `verres`, `fusmat`. `rv_elague` : arguments `yeux`, `dis`, `clairs`, `hors`, valeurs par défaut inchangées pour `rv`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** — fiche `u4` ; nouvelle clé `cone` (rayons du cône qui prend le levier), défaut inchangé.
+- **[docs/index.html](docs/index.html), [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd)** — clé `hab` de `u4`.
+- **Exports** (`u4` seul) : paquets, `.glb`, `hab_u4.glb`, entrée `u4` de `vehicles_meta.gd`. Standard 51 878 triangles, xHigh 165 731, 55 objets, 25 matières. Standard : 1 878 des 2 000 de tolérance, pour garder la carrosserie d'origine sans amincir coque ni moteur. xHigh au-delà de 150 000 : le moteur (15 706).
+- **Effets.** Habitacle, moteur et coffre finis, vus par les vitres et les ouvertures ; vue cockpit propre au fourgon. Carrosserie fermée : moins de 0,06 % des rayons du dehors changent (comparaison avant/après, avant les dernières retouches du ciel). La caisse cède un peu plus qu'avant autour du moteur modelé (`enfoncement`, bloc 99 à 100 %, recul 3 cm).
+- **Tests à OK** : `mains` et `mains_web`, `miroirs` (deux jeux), `pilote` (deux jeux), `cockpit_fit`, `cockpit_match`, `enfoncement` (deux jeux), `lots` (deux jeux), `crush_box`, `roof_crush`, `echappement.gd`, `veh_mur`, paquets (deux tests), VIDE 0 morceau (deux jeux, Low et xHigh), WHEELCLASH 0, moteur sous le capot fermé. Banc des mains et bancs Godot passés avant les trois dernières retouches (ciel, joints de porte, joue avant), non rejoués depuis.
+- **Faces vues de dos** (100 000 rayons) : 283 / 292 (Standard / xHigh) contre 630 / 628 sur `main`, dont 212 / 214 sur la garniture extérieure d'origine. Surfaces confondues : 115 / 245 contre 117 / 243, paires d'origine.
+- **En cours ou non fait** : `etancheite_web.js` six passes sur ces exports (aucun écart sur les états déjà passés), temps d'image et de chargement avant/après, images finales, relecture indépendante. Aucun appareil réel.
+
 ## 30 décembre 2026 — Téléphone xHigh · Ombres, débris et petit décor allégés, baisse de régime plus courte (étape 2, lot 4)
 
 Claude Code · `claude/beautiful-darwin-3kydvx` · départ `a66a1748` · Web seulement · suite de « Moins d'ordres à la carte graphique » (PR 317)
@@ -9469,6 +9492,24 @@ Agent : Claude Code. Branche `claude/focused-hamilton-36wqir`, main fusionné à
 Agent : Claude Code. Branche `claude/focused-hamilton-36wqir`, main fusionné à `9d7929e` (Marmotte, `ra`). Fusion de la PR demandée par le propriétaire.
 - Seul `log.md` était en conflit, les deux journaux sont gardés ; aucun code retouché à la main.
 - Vérifié : syntaxe de `docs/index.html`. Pas de nouvelle prise en jeu : main ne change ici que le véhicule `ra`.
+
+## 30 décembre 2026 — Le Chantier (u4) · Bandes d'ombre dans le chargement (rendu final)
+
+- **Agent** Claude Code, **branche** `claude/sleepy-ramanujan-2tq2ym`, **base** `44d04c39`. Web et Godot.
+- **Avant.** Au rendu final, bandes en diagonale sur la tôle peinte du chargement et des battants : occlusion par sommet étalée sur de longues facettes.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc u4** — `aomax` à 0,30 pour `('coque','paint')` et `('vantail','paint')`. Aucun triangle en plus (51 878 / 165 731), WHEELCLASH 0.
+- **Effet.** Aplats propres dans le chargement. Paquets et `.glb` de `u4` réexportés.
+- **Mesures jointes au guide** : temps d'image à huit `u4` xHigh +3,5 % (rendu logiciel), chargement 42,2 → 44,3 s, mémoire 255 → 274 Mo ; bancs rejoués sur l'arbre fusionné, tous à OK ; `lots_web` : 2 écarts sur une prise sur sept.
+
+## 30 décembre 2026 — Le Chantier (u4) · Corrections après relecture indépendante
+
+- **Agent** Claude Code, **branche** `claude/sleepy-ramanujan-2tq2ym`, **base** dernier commit de la branche. Web et Godot.
+- **Avant.** Deux joues de tablier dépassaient de la planche en vue cockpit ; plancher de charge en tôle peinte, pavillon sans nervures ; autoradio sous les aérateurs ; bout de planche nu ; tablette profonde au-dessus du pare-brise ; volant à trois branches ; six bouts de durites ou de câbles dans le vide.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc u4** — `u4_coque` (joues arrêtées à 1,258), `u4_charge` (plancher en contreplaqué, quatre nervures), `u4_planche` (autoradio entre les aérateurs, aérateur rond ; instruction morte retirée), `u4_portes` (tablette remplacée par un bandeau), `u4_volant` (quatre branches), `u4_moteur` (bouts raccordés, traverse de berceau).
+- **Exports** (`u4` seul) : paquets, `.glb`, `hab_u4.glb`, entrée de `vehicles_meta.gd`, fiches du menu (`docs/fiches`, `assets/ui/fiches`). Standard 51 992 triangles (tolérance : 1 992 sur 2 000), xHigh 165 960, 55 objets, 25 matières, cockpit 9 568.
+- **Tests** : WHEELCLASH 0 ; premier impact vu de dehors différent de la base sur 128 rayons sur 257 152. **Non vérifié à ce commit** : étanchéité et autres bancs, relancés sur ces exports et encore en cours.
+- **Retouche** : branches basses du volant à -74° et -106° (`mains_web` : une main les touchait à braquage maximal ; MAINS OK ensuite). xHigh 165 958 triangles.
+- **Fin de chantier** : bancs et six passes d'étanchéité à OK sur les fichiers définitifs (WHEELCLASH 0, VIDE 0), planche `guides/vehicules/u4-details.jpg` refaite avec les rendus actuels, trois méthodes ajoutées à la consigne de référence. **Non vérifié** : matériel réel, Godot Mobile, multijoueur, étanchéité Godot et Low, chargement avec compilation des shaders.
 
 ## 30 décembre 2026 — Pelouse dense et usure au passage, Stade seul
 
