@@ -147,6 +147,10 @@ FICHES = {
     'rr': dict(volant=((.450, .430, 1.100), 68., .180), bras='x4', levier=((.452, .030, .750), (.452, .030, .852)), miroir=((.365, 0., 1.640), .14), noir=2.2, rug={'rr_ecran': .9}, ciel=(1.60, 2.5), jante=1,
                mat={'rr_cuir': 'ck_leather', 'rr_ebene': 'ck_vinyl', 'rr_bois': 'ck_plastic', 'rr_ciel': 'ck_fabric', 'rr_ecran': 'ck_plastic', 'pianob': 'ck_plastic',
                     'chromes': 'ck_chrome', 'plate': 'ck_mark', 'tail': 'ck_red', 'suit': 'ck_red'}),
+    # Le Furieux : fourgon de course à conduite à droite, gros boudin noir à trois branches, levier à gauche du pilote sur le caisson central
+    'u8': dict(volant=((.845, -.360, 1.045), 66., .158), bras='x4', levier=((.720, -.070, .460), (.690, -.090, .690)), miroir=((.970, 0., 1.405), .13), glace='mirrorg', noir=2.2, ciel=(1.35, 3.),
+               mat={'dark': 'ck_vinyl', 'steel': 'ck_alu', 'u8gris': 'ck_plastic', 'u8bleu': 'ck_fabric', 'u8rouge': 'ck_red', 'u8sangle': 'ck_red', 'u8or': 'ck_mark', 'mirrorg': 'ck_mirror',
+                    'plate': 'ck_mark', 'stripe': 'ck_mark', 'trim': 'ck_plastic', 'suit': 'ck_red'}),
 }
 
 
