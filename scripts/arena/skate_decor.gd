@@ -51,7 +51,10 @@ func _ready() -> void:
 	_boxes(_f(d, "bg"), _lines, false)
 	_floods = _unlit()
 	_boxes(_f(d, "bw"), _floods, false)
-	_facades(_f(d, "quad"), ATLAS_A, ATLAS_E)
+	var fac := _f(d, "quad")
+	if usee(ATLAS_A):
+		fac.append_array(_f(d, "side"))      # murs latéraux des immeubles proches ; Low garde les boîtes unies
+	_facades(fac, ATLAS_A, ATLAS_E)
 	_roofs(_f(d, "roof"))
 	_cylinders(_f(d, "cyl"))
 	if Quality.level() > 0 and not Quality._phone():

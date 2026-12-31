@@ -10030,3 +10030,16 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `644334d` + fusion de `m
 - Limite : les murs latéraux sans image gardent leur brun-rouge uni (`side` de `gen_skate.py`, hors périmètre).
 - Pas vérifié : iPhone, Mac M1, carte graphique, export Godot, rendu Mobile de Godot.
 - Prochaine action : essai du propriétaire, puis City.
+
+## 31 décembre 2026 — Skatepark : murs latéraux des immeubles proches, web et Godot
+
+- Agent : Claude Code. Branche `claude/funny-darwin-r171so`, départ `e7a35cda` (suite de l'entrée précédente, dont ceci lève la limite des murs unis). Demande du propriétaire : tous les murs de chaque immeuble proche, même méthode.
+- Avant : pignons, frise de l'entrepôt, soubassement de la halle et côtés de l'avenue ouest en aplat (`side` de `STY`).
+- `tools/gen_skate.py` : `MURS`, `build_sides` (nouveaux), clé `side`, `build_decor`, `main`. Tuiles de l'atlas par travée et par étage, posées seulement si elles se voient depuis l'aire ; tirage à part. Toutes les autres listes de `skatepark.json` ressortent identiques.
+- `tools/facade_matieres.py` : `voile` (nouvelle), `beton` (paramètres `reprises`, `trous`, `suies`) ; `tools/gen_skate_atlas.py` : tuile (6,7) refaite pour se répéter sans trait. `_a`, `_a1k` et `_e` identiques à l'octet.
+- `docs/index.html`, `cityBuild` : `usee`, `d.side` ajouté au maillage des façades. `scripts/arena/city_decor.gd` : `usee` (nouvelle), `atlas` ; `scripts/arena/skate_decor.gd` : `_ready`.
+- Coût : 527 tuiles, 1 054 triangles, aucun dessin de plus ; `skatepark.json` 398 → 436 Ko ; images de même poids. Low et téléphone en Standard gardent les boîtes unies.
+- Contrôles (rendu logiciel, Chromium SwiftShader et Godot 4.7.1 OpenGL llvmpipe) : Low avant et après, 0 pixel différent (web téléphone et ordinateur ; Godot, deux vues) ; Standard téléphone, 0 pixel. Bon fichier lu, aucune erreur de script : web Low, Standard, High, xHigh sur téléphone et PC ; Godot Low, Standard, High, xHigh, PC, Simples.
+- Temps d'image web en High, scène figée, avec et sans ces murs, alterné : +1,1 % (avenue, témoin −0,1 %), +0,7 % (angle, témoin +0,2 %), −0,3 % (nord, témoin −0,2 %). Une première mesure à +3,5 %, faite pendant un autre chargement, est écartée.
+- Pas mesuré : temps d'image Godot, bandes `cenv_2_*` après cet ajout. Pas vérifié : iPhone, Mac M1, carte graphique, export Godot, rendu Mobile de Godot. City inchangée.
+- Capture : `guides/audit-corrections/skatepark-murs-lateraux.jpg`.

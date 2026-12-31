@@ -533,9 +533,12 @@ def dessine():
     t = Tile(A, E, 6, 7)
     cc = concrete(TP, tone=138, tuile=95)
     cc *= (1 - .3 * np.linspace(0, 1, TP)[:, None, None] ** 3)
+    if C.NEUF:                                                                   # murs latéraux des immeubles contemporains
+        cc = C.M.beton(C.M.voile(150), 95, reprises=((3.17, 1.3, .3),), trous=((.4, 1.2, 2.0, 2.8), (.8, 2.4)), suies=.09)      # peu de taches : la tuile se répète
     t.base(cc)
-    t.streak(.7, 3.2, .5, 2.6, .8)
-    t.streak(2.2, 3.2, .35, 1.8, .84)
+    if not C.NEUF:
+        t.streak(.7, 3.2, .5, 2.6, .8)
+        t.streak(2.2, 3.2, .35, 1.8, .84)
     t = Tile(A, E, 7, 7)
     g = noise((TP, TP), 1.0, 2.5) + noise((TP, TP), 26, 8.0) + 10 * np.sin(np.arange(TP) / TP * 3.2 / .5 * 2 * np.pi)[None, :]
     t.base(np.array([52, 66, 92], np.float32)[None, None, :] + g[..., None])

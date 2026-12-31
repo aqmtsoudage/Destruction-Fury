@@ -134,28 +134,40 @@ def brique(tuile, suies=.26, pied=0.0, h=3.2, clair=0.0):
     return pied_sali(a, tuile, pied, h) if pied else a
 
 
-def beton(a, tuile):
+def voile(ton=150):
+    """Mur de béton banché qui se répète sans trait : joints au bord de la tuile et au milieu, trous de serrage alignés."""
+    a = np.full((TP, TP, 3), ton, np.float32)
+    x, y = _x / TP * 3.2, (TP - _x) / TP * 3.2
+    j = np.minimum(np.abs(x % 1.6), 1.6 - x % 1.6)
+    a *= (1 - .3 * np.exp(-(j / .012) ** 2))[None, :, None]
+    j = np.minimum(y, 3.2 - y)
+    a *= (1 - .26 * np.exp(-(j / .014) ** 2))[:, None, None]
+    d = np.hypot(np.abs(x[None, :] % .8 - .4), np.abs(y[:, None] % 1.6 - .8))
+    return a * (1 - .42 * lisse(-d, -.036, -.024))[..., None]
+
+
+def beton(a, tuile, reprises=((3.2 * .67, .95, .8), (3.2 * .32, .7, .6)), trous=([k * 1.25 + .62 for k in range(3)], (.5, 1.6, 2.7)), suies=.2):
     """Béton taché (idées de stained_concrete.pat) sur un voile déjà dessiné : bullage, teinte par levée, eau sous les reprises et les trous de serrage."""
     y = (TP - _x) / TP * 3.2
     g = 1 + .022 * champ(tuile, 60, 1.0) + .035 * champ(tuile, 61, 20) + .02 * champ(tuile, 64, 5)
     a = a * g[..., None]
     eau = np.zeros((TP, TP), np.float32)
     fil = lisse(.6 * bruit(900 + tuile, 2.0)[7] + .7 * bruit(901 + tuile, 8)[7], .1, 1.9) * _b
-    for y0, ln, k in ((3.2 * .67, .95, .8), (3.2 * .32, .7, .6)):                    # sous les deux reprises de coulage
+    for y0, ln, k in reprises:                                                  # sous les reprises de coulage
         d = (y0 - y)[:, None] / (ln * (.3 + .9 * fil[None, :]))
         eau = np.maximum(eau, k * fil[None, :] * np.clip(1 - d, 0, 1) * (d > 0))
-    for k in range(3):                                                              # sous les trous de serrage
-        for yt in (.5, 1.6, 2.7):
-            dx = (_x / TP * 3.2 - (k * 1.25 + .62) - .012 * bruit(910, 9)[k * 40]) / .035
+    for k, xt in enumerate(trous[0]):                                               # sous les trous de serrage
+        for yt in trous[1]:
+            dx = (_x / TP * 3.2 - xt - .012 * bruit(910, 9)[k * 40]) / .035
             d = (yt - y)[:, None] / .3
             eau = np.maximum(eau, .55 * np.exp(-dx ** 2)[None, :] * np.clip(1 - d, 0, 1) * (d > 0))
     eau = eau * np.clip(.8 + .25 * champ(tuile, 65, 2), 0, 1)
     a = mele(a, a * np.array([.50, .47, .43], np.float32), eau)
-    trous = lisse(champ(tuile, 62, 1.1), 2.35, 2.8)
-    a = a * (1 - .5 * trous)[..., None] + 10 * (np.roll(trous, (1, 1), (0, 1)) * (1 - trous))[..., None]
+    bulles = lisse(champ(tuile, 62, 1.1), 2.35, 2.8)
+    a = a * (1 - .5 * bulles)[..., None] + 10 * (np.roll(bulles, (1, 1), (0, 1)) * (1 - bulles))[..., None]
     laitance = lisse(champ(tuile, 66, 16) + .4 * champ(tuile, 67, 3), 1.0, 2.2)
     a = mele(a, np.array([178, 177, 172], np.float32), .28 * laitance)
-    return a * (1 - .2 * suie(tuile)[..., None] * np.array([.92, 1.0, 1.1], np.float32))
+    return a * (1 - suies * suie(tuile)[..., None] * np.array([.92, 1.0, 1.1], np.float32))
 
 
 def rouille(tuile):
