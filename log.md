@@ -9827,3 +9827,12 @@ Claude Code · `claude/wizardly-edison-neepws` · fusion de `origin/main` (`1516
 - **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`. Fusion de `origin/main` (`fc149d66`) : conflits dans `log.md`, `habitacle_ck.py` (fiches `u8` et `a6`, clés `cone` et `curseur`) et `vehicule-de-reference.md` (lignes `a6` et `u4`), les deux côtés gardés.
 - **Code commun reçu** : textures de tôle, décors, fiches d'autres véhicules ; aucune fonction de dégâts, de moteur ou de cockpit modifiée dans le jeu.
 - **Vérification** : syntaxe de `docs/index.html`, `blend_cars.py` et `habitacle_ck.py` ; réexport de `a6` et bancs sur le code fusionné en cours à la date de ce commit.
+
+## 31 décembre 2026 — Fulgurante (a6) · Série sur le code fusionné et passation
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`, **base** `789b8656` (main `fc149d66` fusionné). Aucun changement de code.
+- **Réexport de `a6`** sur le code fusionné : mêmes triangles (positions, normales, occlusion) en Standard et xHigh, seul l'ordre change dans `btrim` et le casque ; `hab_a6.glb` identique. Les paquets commités sont gardés.
+- **Bancs** : `etancheite_web.js` six passages sans écart (q1 au plus 0,04 ‰ dedans et 0,03 ‰ dehors, q3 0,01 et 0,04, percé 0) ; `crush_box`, `roof_crush`, `pilote`, `cockpit_fit`, `cockpit_match`, `echappement`, `lots`, `mains`, `miroirs`, `enfoncement` (web et Godot), `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK ; `VIDE` 0 morceau en q1 et q3 dans les deux jeux ; `WHEELCLASH` 0.
+- **Images** : planche avant/après complétée (vue du passage de roue) et revue par temps clair. Le zigzag clair du montant, porte arrachée, vient de `smoothN` (code commun, non modifié) : cause et correction proposée dans `guides/a6.md`.
+- **Passation** — mission : habitacle fermé, moteur 4A-GE, intérieur propre, limite xHigh à 200 000 ; départ `2300acdf` ; PR en brouillon, non fusionnée. **Non vérifié** : appareils réels, rendu Godot Mobile, multijoueur, arènes autres que le Stade, fluidité avec une carte graphique, temps d'image après les 562 et 1 950 derniers triangles. **Prochaine action** : relecture par le propriétaire.
+
