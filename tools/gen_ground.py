@@ -22,6 +22,7 @@ Sorties dans assets/arenas/ground/ :
     detail_g.webp    détail procédural du sol (GDET : R brins, G herbe sèche, B cailloux), 1024²
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (512 x 256, avec transparence ; docs/tex/touffe.webp dans le jeu web)
+    tuft_dense.webp, pelouse.webp  pelouse dense : touffes larges et tapis posé dessous (docs/tex/touffe_dense.webp, pelouse.webp)
 Images en WebP sans perte.
 Pour le Dôme, City, le Champ de maïs, le Skatepark, l'Alaska et Pacific Fury, la même peinture est aussi écrite
 pour le jeu web dans docs/maps/<arène>_sol_{c,b,r}.webp (WebP avec perte). Alaska : dans <arène>_rt.webp, G est le
@@ -2732,10 +2733,13 @@ def main():
         t = gen_tuft(np.random.default_rng(78))
         save(t, OUT / "tuft.webp", "RGBA")
         Image.fromarray(t, "RGBA").save(ROOT / "docs" / "tex" / "touffe.webp", quality=88, alpha_quality=95, method=6, exact=True)
-        # Pelouse dense (Stade, au-delà de Low) : touffes larges et tapis posé dessous.
+        # Pelouse dense (Stade, Clairière, bois, au-delà de Low) : touffes larges et tapis posé dessous.
         t = gen_tuft_dense(np.random.default_rng(79))
+        save(t, OUT / "tuft_dense.webp", "RGBA")
         Image.fromarray(t, "RGBA").save(ROOT / "docs" / "tex" / "touffe_dense.webp", quality=88, alpha_quality=95, method=6, exact=True)
-        Image.fromarray(gen_tapis(np.random.default_rng(80)), "RGB").save(ROOT / "docs" / "tex" / "pelouse.webp", quality=86, method=6)
+        t = gen_tapis(np.random.default_rng(80))
+        save(t, OUT / "pelouse.webp", "RGB")
+        Image.fromarray(t, "RGB").save(ROOT / "docs" / "tex" / "pelouse.webp", quality=86, method=6)
 
 
 if __name__ == "__main__":
