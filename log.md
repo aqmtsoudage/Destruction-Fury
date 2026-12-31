@@ -9607,3 +9607,11 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godo
 - **Mesuré** : porte et aile arrachées en jeu web (q1, q3), aucun sommet partagé entre aile, porte et caisse dans le noir bas ; faces vues de dos 0,13 / 0,07 ‰ dehors, 0,48 / 0,38 ‰ habitacle (Standard / xHigh) ; surfaces confondues 834 / 869 cm² ; moteur à travers le capot 0.
 - **Limites** : le joint de lunette (hayon parti) et le cadre noir de vitre de porte en xHigh restent en place, cause dans le code commun (`guides/a6.md`). Les bancs de l'étape 6 sont à rejouer sur ces paquets (entrée suivante).
 - **Documentation** : `guides/agents/degats.md` et `tools/blender/prompts/vehicule-de-reference.md` décrivent le découpage du noir bas aux joints et les rangées sous la porte. `main` fusionnée (PR 328 à 331 : seul `log.md` en conflit) ; réexport de `a6` après fusion : mêmes triangles, ordre seul différent.
+
+## 31 décembre 2026 — Fulgurante (a6) · Bout du bas de caisse rendu à la caisse
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`, **base** `c114b94f`. Web et Godot (géométrie commune). Suite de l'entrée « Noir bas solidaire ».
+- **Avant.** Ailes arrachées, `etancheite_web.js` voyait le pilote de dehors : 0,10 ‰ en q1 et 0,07 puis 0,11 ‰ (coin) en q3, trois écarts sur les six passages. Le noir sous 0,262 m, devant le joint de porte, partait avec l'aile et découvrait le bord du plancher.
+- **`tools/blender/blend_cars.py`, `a6_teintes`** : l'aile n'emporte plus ce bout (z ≤ 0,2615 et x ≤ 0,80), qui reste au bas de caisse.
+- **Exports** de `a6` seul : paquets Standard et xHigh, `.glb` (`hab_a6` et métadonnées identiques).
+- **Mesuré** : `etancheite_web.js` q1, graine 4242, ailes : dehors 0,03 ‰, OK. Série complète et bancs rejoués sur ces paquets : en cours à la date de ce commit.

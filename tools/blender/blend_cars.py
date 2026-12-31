@@ -27431,7 +27431,7 @@ def a6_teintes(body):
     cut((0,0,.262),(0,0,1),lambda c:-.65<c.x<.80 and abs(c.y)>.55)
     for zc in(.466,.492):cut((0,0,zc),(0,0,1),lambda c:-.62<c.x<.78 and .40<c.z<.53 and abs(c.y)>.70)      # rangées sous le bas de la porte : sans elles la tranche arrière du noir reste à la caisse (contacts, supSlice)
     bmesh.ops.dissolve_degenerate(bm,dist=4e-4,edges=bm.edges[:])      # éclats des coupes : déplacés par le jour, ils se retourneraient
-    def aile(q):c=q.calc_center_median();return q.material_index==2 and c.z<.75 and abs(c.y)>.70 and xj(0,min(c.z,.9))<c.x<1.95      # élargisseur avant compris
+    def aile(q):c=q.calc_center_median();return q.material_index==2 and c.z<.75 and abs(c.y)>.70 and xj(0,min(c.z,.9))<c.x<1.95 and(c.z>.2615 or c.x>.80)      # élargisseur avant compris ; le bout du bas de caisse reste (il ferme le plancher)
     def porte(q):c=q.calc_center_median();return bas(q) and .2615<c.z<.500 and xj(1,c.z)-.0006<c.x<xj(0,c.z)+.0006 and abs(c.y)>.70      # éclats posés sur le joint compris
     from mathutils.kdtree import KDTree
     for test,e in((aile,.0015),(porte,.0030)):      # bord découpé décollé vers le dehors (1,5 et 3 mm) : le jeu soude les sommets au mm, et on ne voit pas à travers
