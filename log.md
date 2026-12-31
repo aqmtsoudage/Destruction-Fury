@@ -9623,6 +9623,59 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godo
 - **Godot** (Compatibilité, High) : la voiture lancée dans le maïs couche 175 plants ; lot proche de 386 plants ; mare et roseaux inchangés.
 - **Coût `?mob=1`, High** (SwiftShader ; processeur / horloge) : contre-jour +0,9 / +5,8 % (témoin +10,1 / +8,7), voiture dans les rangs +6,0 / −1,5 % (témoin −3,0 / −1,8). Non concluant : témoins trop variables.
 
+## 31 décembre 2026 — Pelouse dense et usure au passage, Clairière
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `a916985` (`main` après la PR 331) · jeu web seulement · suite de l'entrée « Pelouse dense et usure au passage, Stade seul »
+
+- **Demande** — le propriétaire veut la Clairière au même niveau que le Stade (herbe et gazon, mêmes exigences).
+- **Avant** — plaques d'herbe en bouquets isolés sur la peinture ; au passage, touffes couchées d'un coup.
+- **`docs/index.html`** — `PEL` et `USU` s'appliquent à la Clairière (`A2`) comme au Stade : tapis, touffes larges, semis R2, pente, usure par paliers. Peinture propre à la Clairière : l'herbe pâle du long du mur et la poussière des bosses ramenées à 30 % sous `PEL`, sinon elles trouent le tapis. Disposition enrobé / herbe / boue, `MUD`, adhérence et nombre de touffes (30 000) inchangés.
+- **`guides/agents/arenes.md`** — pelouse dense et usure : Stade et Clairière.
+- **Coût** — même banc que le Stade (scène figée, ancien, témoin, nouveau), 960 × 540, rendu logiciel, à 1 m puis en caméra de jeu : Standard +1,5 et +3,3 % ; High +1,5 et −0,2 % ; xHigh +0,1 et −4,6 % (témoin de −3,6 à +0,1 %).
+- **Tests** — captures avant et après aux mêmes caméras (à 1 m, boue, de loin, après 1, 3 et 10 passages). Scène figée en Low (Stade, Clairière, Parking, Bois) : shader, géométrie et touffes identiques à `main`, écarts d'image dans le bruit entre lancements (Clairière et Bois identiques au pixel). Standard, High, xHigh, `?mob=1`, textures « Simples » : aucune erreur console ; 15 textures au plus sur le sol.
+- **Reste** — Parking (herbe et haies), Bois, Godot, essai sur iPhone et Mac M1.
+
+## 31 décembre 2026 — Parking : pelouse des îlots et haie qui s'arrache
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `4b03ecd` · jeu web seulement · suite de « Pelouse dense et usure au passage, Clairière » ; reprend la haie du commit `a81ba8c`
+
+- **Demande** — mêmes exigences qu'au Stade sur les zones d'herbe du Parking ; une haie aérée, asset indépendant, dont des morceaux s'arrachent quand on roule dedans (pas une haie qui rapetisse).
+- **Avant** — gazon plat vert vif, environ 400 touffes éparses couchées d'un coup ; haies en blocs, écrasés d'un coup.
+- **`docs/index.html`** — `PKP` (Parking au-delà de Low) ; `PELT` chargé aussi au Parking, avec filtrage anisotrope ; `pkHerbe` (tapis des îlots et des bandes plantées, usure) ; îlots en éventail suivant la bordure ; `TUS`, `TUW`, `TUT`, `TUC` déclarés plus haut ; au lieu des touffes à trois cartes, trois fois plus de cartes simples (mêmes triangles), pied déchiqueté ; `pkUsure`, `pkUsureStep` (usure sous les roues, texture 256 × 128) ; `haieMk` (haie par îlot, hors champ non dessinée, éclairage par sommet) ; boîtes de haie gardées en Low ; remise à neuf dans `clearMatch`. Ralentissement, collisions et adhérence inchangés.
+- **`tools/gen_haie.py`, `docs/maps/haie.glb`** — bouquets de 90 triangles (132 avant) : brindilles plates, 35 rameaux un peu plus longs. Scan LeafSet002 d'ambientCG (CC0).
+- **`guides/agents/arenes.md`** — pelouse des îlots et haie.
+- **Coût** — scène figée, ancien, témoin, nouveau, 960 × 540, rendu logiciel, à 1 m d'un îlot puis en caméra de jeu : Standard +4,8 et +2,6 % ; High +6,5 et +4,8 % ; xHigh +3,6 et +3,0 % (témoin de −1,0 à +1,0 %). High dépasse les +4 % acceptés par le propriétaire. Premier essai à +12 % ; allégé par les bouquets à 90 triangles, le groupe par îlot et les ombres reçues coupées sur la haie et les cartes (différence invisible). L'éclairage par sommet et des cartes plus petites n'ont rien gagné à 1 m.
+- **Tests** — captures avant et après (à 1 m, bout d'îlot, haie et pelouse après 1, 2, 3, 4 et 10 passages : 0, 23, 40 puis 45 morceaux arrachés sur 45). Low (Parking, Stade) : identique à `main` au bruit entre lancements près. Standard, High, xHigh, `?mob=1`, textures « Simples » : aucune erreur console ; 11 textures au plus sur le sol. Remise à neuf vérifiée à la partie suivante (haie, touffes, usure).
+- **Constaté, non corrigé** — après une nouvelle partie au Parking, avertissements WebGL « Mismatch between texture format and sampler type » sur les découpes de carrosserie (`uCuT`, `cT` encore `null`) : présents aussi sur `main` (141, 48, 48 sur trois essais).
+- **Reste** — Bois, Godot, essai sur iPhone et Mac M1.
+
+## 31 décembre 2026 — Parking : bas des cartes d'herbe et densité
+
+- **Agent / branche / départ** — Claude Code · `claude/relaxed-thompson-02yc4e` · `20f3d89` · jeu web seulement. Complète l'entrée « Parking : pelouse des îlots et haie qui s'arrache ».
+- **Avant** — sur les images 3840 × 2160, le bas des cartes, fondu vers une couleur unie, formait des aplats à bords droits, le bout arrondi des îlots restait nu et le tapis, plus pâle, se lisait comme un sol nu.
+- **Fichiers** — `docs/index.html` (carte et semis `PKP` des îlots, `pkHerbe`), `guides/agents/arenes.md`.
+- **Changement** — cartes de 0,95 m au lieu de 0,72, bouts effilés et pied en dents inégales, sans fondu de couleur ; semis jusqu'à 20 cm des extrémités, cartes plus petites le long de la bordure, haie exclue sur ±0,45 m au lieu de ±0,72, plus de désordre ; tapis à la teinte des brins, moins mélangé à l'aplat, sans reflet du ciel. Même nombre de triangles d'herbe.
+- **Essais écartés** — touffe clairsemée `touffe.webp` (étoiles isolées) ; cartes couchées (brins étirés).
+- **Coût** — scène figée, ancien, témoin, nouveau, 960 × 540, rendu logiciel, à 1 m puis en caméra de jeu : Standard +4,8 et +1,2 % (témoin −1,2 et +2,7 %) ; High +6,3 et +3,3 % (témoin +0,2 et −1,9 %) ; xHigh +3,1 et +1,7 % (témoin +0,4 et −0,9 %). High à 1 m reste au-dessus des +4 % acceptés.
+- **Tests** — captures à 1 m, en jeu, vue haute et après 2 passages (haie 40 morceaux arrachés sur 45, touffes usées) : aucune erreur console. `?mob=1` en High : seuls les trois avertissements `toNonIndexed` déjà présents sur `main`. Low au Parking : même image que `main`, au pixel près.
+- **Limites** — à 1 m, le bout arrondi laisse encore voir le tapis entre des rangs de cartes : à nombre de triangles égal, la densité reste en dessous de celle du Stade. Aucun essai sur iPhone ni Mac M1.
+
+## 31 décembre 2026 — Pelouse dense aux Bois, bouts d'îlots, avertissement WebGL, portage Godot
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `f055526` (`main` `0eba1b2` intégrée) · web et Godot · suite des trois entrées précédentes
+
+- **Demande** — corriger ce qui restait « pas fait » (Bois, Godot, bouts d'îlots, avertissements WebGL) sans casser le code, puis PR et fusion.
+- **Avant** — Bois et Godot sans pelouse dense ; Godot : haies en blocs ; bouts d'îlots où le tapis restait visible ; après une nouvelle partie, erreurs WebGL « Mismatch between texture format and sampler type » sur les carrosseries (aussi sur `main`).
+- **`docs/index.html`** — `Lot.cuL` : la texture de cuisson est créée sur la carte graphique aussitôt (`this.cuire(1e9)`), un rétroviseur pouvant dessiner la voiture avant `upd`. Bois (`A11`) : `PEL`, `USU` et `MR` l'incluent ; `tufMk` : deux cartes de 0,7 m par touffe, aucune touffe sur la terre peinte (image du sol lue au sommet, `tGp`) ; semis de 15 700 touffes, teinte proche du tapis ; seuils de vert du tapis et de l'usure abaissés (herbe peinte olive). Parking : une carte sur cinq sous les haies, les autres aux bouts, plus larges de 40 % (`hk`), même nombre.
+- **Godot, pelouse** — `ArenaGrass.pelouse`, `seche`, semis R2 et `tuft_dense.webp` (`grass.gd`) ; tapis et usure dans `ground.gdshader` (`pel_on`, `pel_vert`, UV2 posé par `arena.gd`) ; paliers d'usure, pied, `sur_vert` et `pied_dechire` dans `grass_tuft.gdshader`. `tools/gen_ground.py touffe` écrit aussi `tuft_dense.webp` et `pelouse.webp`.
+- **Godot, Parking** — `parking_haie.gd` et `haie.gdshader` (haie qui s'arrache, `assets/arenas/parking/haie.glb`, copie écrite par `tools/gen_haie.py`) ; `ilot_pelouse.gdshader`, semis dense et usure sous les roues dans `parking_zone.gd`. Low et téléphones gardent l'ancien code. Ralentissement des voitures inchangé.
+- **Aspect seul** — aucune physique, aucun équilibrage, aucune géométrie d'arène ni de véhicule.
+- **Tests web** (Chromium, SwiftShader) — Low contre `main`, arènes 0, 1, 6, 11 : semis, géométrie, shader du sol et touffes identiques, image identique (3 pixels à moins de 8 niveaux au Stade) ; High en `?mob=1`, xHigh et textures « Simples » sans erreur console, 15 textures au plus sur le sol ; erreurs WebGL après trois nouvelles parties au Parking : 0.
+- **Tests Godot** (4.7, Compatibilité, rendu logiciel) — import sans erreur ; captures avant et après au Stade, à la Clairière, aux Bois ; Parking : deux à quatre traversées d'un îlot (bouquets arrachés et au sol, traces de terre sous les roues), aucune erreur de script ; Low au Stade et au Parking identique au pixel près, aux Bois le même bruit qu'entre deux passages de l'ancien code.
+- **Coût** — scène figée, ancien, témoin, nouveau, 960 × 540, rendu logiciel, écart des médianes (témoin entre parenthèses). Bois contre `main`, High : à 1 m −0,7 % (−1,7), en jeu +3,3 (+0,9) puis, sur 10 tours, +5,2 (+6,2) ; Standard : à 1 m +3,1 (+1,2), en jeu +2,5 (−1,5). Parking contre `main`, High : à 1 m +6,0 (−0,3), en jeu +7,6 (+2,6) ; contre la version précédente de la PR (cartes élargies seules) : −2,7 (−0,1) et 0 (0). Le Parking en High reste au-dessus des +4 % acceptés.
+- **Pas vérifié** — iPhone, Mac M1, carte graphique ; rendu Mobile (Vulkan) de Godot : le rendu logiciel se bloque ; coût sous Godot.
+- **Limites** — au bout arrondi des îlots, à 1 m, un peu de tapis reste visible le long de la bordure.
+
 ## 30 décembre 2026 — Le Furieux (u8) · Coque étanche, V8, habitacle et vue cockpit
 
 - **Agent** Claude Code, **branche** `claude/epic-cray-q6isyn`, **révision de départ** `2300acdf`. Web et Godot.
@@ -9763,7 +9816,6 @@ Claude Code · `claude/wizardly-edison-neepws` · fusion de `origin/main` (`1516
 - Conflits avec `main` : ligne des anciennes crêtes (version de `main` gardée, collines basses de la Casse auto), tableau du guide des arènes, journal (les deux côtés gardés).
 - Contrôles (Chromium, SwiftShader, image figée) : Low en `?mob=1` identique au pixel près à `main` ; Standard identique au second passage (le premier différait par des ombres de voitures retirées) ; High, xHigh, textures « Simples » et High en `?mob=1` chargés sans erreur ; syntaxe du script vérifiée.
 - Pas fait : Godot, bandes `cenv_*` (Low et Standard inchangés), aperçu de l'arène. Pas vérifié : iPhone, Mac M1, carte graphique ; pluie et brouillard non rejoués.
-
 ## 31 décembre 2026 — Casse auto · Rempart d'épaves sous Godot
 
 Claude Code · `claude/wizardly-edison-neepws`, départ `fc149d6` (`main`, PR 338 fusionnée) · Godot seulement (le web est inchangé)
