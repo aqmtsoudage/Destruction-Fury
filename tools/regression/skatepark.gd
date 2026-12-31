@@ -3,7 +3,7 @@ extends SceneTree
 ## partie d'IA et temps d'image, avec la même caméra, la même graine et les mêmes voitures avant et après un
 ## changement. Pendant web : skatepark_web.js.
 ## Usage (affichage virtuel, rendu logiciel) :
-##   xvfb-run -a godot --rendering-driver opengl3 --path . --script tools/regression/skatepark.gd -- <qualité 0-3> <préfixe> <vues> [images_mesurées] [voiture] [largeur]
+##   xvfb-run -a godot --rendering-driver opengl3 --path . --script tools/regression/skatepark.gd -- <qualité 0-3, 4 : PC> <préfixe> <vues> [images_mesurées] [voiture] [largeur]
 ## Vues, séparées par des virgules : une clé de POSES (voiture posée, une demi-seconde de roulage, caméra de poursuite),
 ## une clé de CAMS (caméra libre), « parcours » (la voiture suit PARCOURS au pilote automatique : hauteur au-dessus
 ## du sol, temps en l'air, assiette), « essais » (ESSAIS : la voiture est lancée plein gaz sur chaque module, sous
@@ -12,7 +12,7 @@ extends SceneTree
 ## ou retournées, sorties, trajectoires dans <préfixe>_partie.csv).
 ## « parcours », « essais », « saut » et « partie » abîment la voiture : à lancer à part des poses.
 ## TRACE=<nom> : ne joue que les essais dont le nom contient ce texte et imprime la trajectoire (10 lignes par seconde).
-## NUIT=1, TEMPS=rain|cloudy|fog : nuit et météo, avec ARENE=0, 1 ou 6 seulement (lumière unique ailleurs). FIGE=1 : temps d'image avec les voitures à l'arrêt.
+## TX=0 : textures « Simples ». NUIT=1, TEMPS=rain|cloudy|fog : nuit et météo, avec ARENE=0, 1 ou 6 seulement (lumière unique ailleurs). FIGE=1 : temps d'image avec les voitures à l'arrêt.
 ## Huit voitures, graine 4242, temps « clear », jour. Temps d'image : llvmpipe, valable en relatif seulement.
 
 ## Voiture du joueur : [x, z, cap, vitesse m/s] ; cap 0 = vers +z (le village), PI = vers la fresque.
@@ -28,6 +28,8 @@ const POSES := {
 	"rampe": [20.0, -59.0, -PI * 0.5, 12.0],
 }
 const CAMS := {
+	"reprise": [Vector3(54, 3, -39), Vector3(42, 0, -48)],
+	"sol": [Vector3(-47, 1, 51), Vector3(-33, 0, 33)],
 	"ensemble": [Vector3(80.0, 46.0, 104.0), Vector3(-4.0, 0.0, -6.0)],
 	"dessus": [Vector3(0.0, 150.0, -0.1), Vector3(0.0, 0.0, 0.0)],
 	"village": [Vector3(4.0, 5.0, 30.0), Vector3(30.0, 4.0, 76.0)],
@@ -92,6 +94,8 @@ func run() -> void:
 	var save := load("res://scripts/core/save_game.gd")
 	save.load_game()
 	save.data["quality"] = load("res://scripts/core/quality.gd").preset(quality)
+	if OS.get_environment("TX") != "":      # TX=0 : textures « Simples », les autres réglages gardés
+		save.data["quality"]["tx"] = int(OS.get_environment("TX"))
 	save.data["prefs"]["night"] = OS.get_environment("NUIT") == "1"
 	save.data["prefs"]["weather"] = OS.get_environment("TEMPS") if OS.get_environment("TEMPS") != "" else "clear"
 	var main := load("res://scripts/main.gd")
