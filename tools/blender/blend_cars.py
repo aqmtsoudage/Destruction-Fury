@@ -19544,6 +19544,10 @@ def ts_coque(S,m,X):
     # bac d'auvent jusqu'au bord arrière du capot, dessous du verre, pied de montant
     fr=lambda y:max(tx+.03,xh(y)-.006);ya=[0.,.18,.36,.52,.62,.70]
     L(N,[[(tx,y,zt),(fr(y),y,zt+.012),(fr(y),y,min(T(fr(y),y)-.006,zt+.09))] for y in ya],VI,(3.,0.,1.0),lisse=False);L(N,[[(tx,y,zt),(fr(y),y,zt+.016)] for y in ya],VI,(1.1,0.,3.),lisse=False)
+    if S['id']=='my':      # auvent : lèvre sous la tôle peinte et face arrière de la paroi ; sans elles, des rayons plongeants passent entre les deux, capot arraché
+        hb=lambda x,y:min(T(x,y)-.006,zt+.09);bk=lambda y:max(fr(y)-.09,xg(y)-.012)
+        L(N,[[(fr(y),y,hb(fr(y),y)),(bk(y),y,hb(bk(y),y))] for y in ya],VI,(0.,0.,3.),lisse=False)
+        L(N,[[(fr(y)-.002,y,zt+.012),(fr(y)-.002,y,hb(fr(y),y))] for y in ya],VI,(-1.,0.,1.5),lisse=False)
     ug=lambda y:min(xg(y),tx+.002)
     for e,v in((0.,(-.6,0.,.7)),(.0025,(1.6,0.,2.6))):L(N,[[(tx-.005,y,zt+e),(ug(y),y,T(ug(y),y)-.008+e)] for y in ya],VI,v,lisse=False)
     L(N,[[(tx-.004,.70,zt),(tx-.004,fl(tx,zt,.012),zt)],[(tx-.19,.72,T(tx-.19,.72)-.010),(tx-.16,.77,T(tx-.16,.77)-.014)]],VI,(-.6,0.,.7),lisse=False)

@@ -9146,3 +9146,14 @@ Claude · `claude/gifted-carson-vzze24` · base `7e8af6bf` · Web et Godot. Suit
 - **[docs/fiches](docs/fiches)**, **[assets/ui/fiches](assets/ui/fiches)** — planches et vignettes de `mu` et `my` refaites.
 - **Tests effectués** : planches regardées à côté de celles de départ. Sur les modèles de `7e8af6bf`, bancs web (`mains_web.js`, `miroirs_web.js`, `pilote_web.js`, `enfoncement_web.js`, `VIDE` en Low et xHigh, `test_dfv_packages.py`, `test_web_vehicle_packages.js`) et Godot (`mains`, `miroirs`, `pilote`, `cockpit_fit`, `cockpit_match`, `enfoncement`, `roof_crush`, `echappement`, `lots`) : OK ; `crush_box.gd` : échec au départ par défaut (mu, mur), réussi à 8, 10 et 12 m.
 - **En cours** : `etancheite_web.js` sur ces modèles, non vérifié à ce commit.
+
+## 31 décembre 2026 — Sillage (my) · Fente au pied du pare-brise, capot arraché
+
+Claude · `claude/gifted-carson-vzze24` · base `09069ed3` · Web et Godot. Corrige un écart du banc lancé sur les modèles de `7e8af6bf`.
+
+- **Avant.** `etancheite_web.js`, `mu` : 6 passes sur 6 OK. `my` q1 graine 4242, capot arraché : 0,06 ‰ pour 0,05 de maximum (écart). Des rayons plongeants partis de l'habitacle passaient entre la paroi du bac d'auvent, arrêtée 6 mm sous la tôle, et l'auvent peint.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `ts_coque`, `my` seul : lèvre de 9 cm au plus sous la tôle peinte, face vers le haut, et face arrière à la paroi du bac. Un premier essai (lèvre tournée vers le bas) était sans effet : le jeu ignore les dos.
+- **[docs/veh/std/my.dfv.gz](docs/veh/std/my.dfv.gz)**, **[docs/veh/xq/my.dfv.gz](docs/veh/xq/my.dfv.gz)**, **[assets/vehicles/my.glb](assets/vehicles/my.glb)**, **[assets/vehicles/xq/my.glb](assets/vehicles/xq/my.glb)** — réexportés : 49 186 et 117 097 triangles. **[guides/my.md](guides/my.md)** — chiffres.
+- **Effets attendus.** Plus de jour au pied du pare-brise, capot arraché ; rien de visible de l'extérieur ; `mu` inchangé.
+- **Tests effectués** : export (`WHEELCLASH` 0) ; contrôle des faces (2 arêtes à sens contraire, déjà connues ; aucune surface confondue).
+- **En cours** : bancs d'étanchéité, web et Godot sur ces paquets, non vérifiés à ce commit. Les images finales datent d'avant cette lèvre, cachée sous la tôle.

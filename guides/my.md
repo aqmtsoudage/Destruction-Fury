@@ -10,8 +10,8 @@ Jouable sur Web et Godot de Low à PC. Coque étanche, motorisation, intérieur 
 
 | Qualité | Triangles (avant) | Objets (avant) | Matières (avant) | DFV gzip, octets (avant) | GLB, octets (avant) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 49 146 (40 429) | 51 (36) | 25 (21) | 471 108 (387 191) | 2 015 348 (1 532 868) | 0 |
-| xHigh | 117 057 (92 445) | 51 (36) | 25 (21) | 1 075 011 (848 874) | 4 141 400 (3 048 436) | 0 |
+| Standard | 49 186 (40 429) | 51 (36) | 25 (21) | 471 570 (387 191) | 2 017 508 (1 532 868) | 0 |
+| xHigh | 117 097 (92 445) | 51 (36) | 25 (21) | 1 075 670 (848 874) | 4 143 560 (3 048 436) | 0 |
 
 xHigh reste sous les 150 000 visés. Matières à la limite. Vue cockpit : `hab_my.glb`, chargée seulement pour le véhicule du joueur.
 
