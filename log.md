@@ -9624,3 +9624,12 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godo
 - **Exports** de `a6` seul : paquets Standard et xHigh, `.glb`, `hab_a6`.
 - **Effets** : Standard 46 718, xHigh 127 107 triangles ; 25 matières, `WHEELCLASH` 0.
 - **Mesuré** : `etancheite_web.js` q3, graine 4242, coin : dehors 0,00 ‰. Série complète et bancs sur ces paquets : en cours à la date de ce commit.
+
+## 31 décembre 2026 — Fulgurante (a6) · Haut du noir des portes
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`, **base** `53158e95`. Web et Godot (géométrie commune). Suite de l'entrée « Noir bas solidaire ».
+- **Avant.** En Standard, porte arrachée : quatre triangles du noir bas (z 0,54 à 0,60, x −0,60 à −0,37) restaient en l'air devant le joint arrière. La tranche avait 11 contacts avec la caisse et 15 avec la porte, sous les 1,5 fois demandées par `supSlice`. Présent depuis `c114b94f` ; la mesure de porte notée alors ne le signalait pas.
+- **`tools/blender/blend_cars.py`, `a6_teintes`** : une colonne de sommets à x = −0,48 entre z 0,52 et 0,61 ; la tranche compte 21 contacts avec la porte.
+- **Exports** de `a6` seul : paquets Standard et xHigh, `.glb` (`hab_a6` identique).
+- **Effets** : Standard 46 758, xHigh 127 159 triangles ; 25 matières, `WHEELCLASH` 0.
+- **Mesuré** : porte arrachée de chaque côté, Standard et xHigh : il ne reste que le bas de caisse (et en xHigh l'encadrement de vitre, code commun). Série complète et bancs sur ces paquets : en cours à la date de ce commit.
