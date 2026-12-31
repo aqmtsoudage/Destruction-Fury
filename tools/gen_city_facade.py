@@ -20,16 +20,22 @@ tuiles d'enduit et de pierre sont donc neutres et claires, la brique porte sa pr
     rangée 5  enseigne verticale (colonne 0, sur trois rangées), brisis d'ardoise avec et sans
               lucarne, zinc, puis deux tuiles de quatre enseignes de commerce et deux d'affiches
 Aucune marque réelle : enseignes et affiches inventées. Pas d'éclairage cuit, albédo sous 0,8.
-Sorties (les mêmes pour Godot et le Web) :
-    assets/textures/city_fac_a.jpg et docs/tex/city_fac_a.jpg       couleur, 2048 x 2048
-    assets/textures/city_fac_a4k.jpg et docs/tex/city_fac_a4k.jpg   la même, 4096 x 4096 (préréglage PC)
-    docs/tex/city_fac_a1k.jpg                                        couleur, 1024 x 1024 (téléphones)
-    assets/textures/city_fac_e.jpg et docs/tex/city_fac_e.jpg       lumières, 1024 x 1024
+Sorties (mêmes fenêtres et mêmes lumières dans toutes) :
+    assets/textures/ et docs/tex/ city_fac_a_u.jpg      couleur, matières usées (facade_matieres.py), 2048 x 2048
+    assets/textures/ et docs/tex/ city_fac_a_u4k.jpg    la même, 4096 x 4096 (préréglage PC)
+    docs/tex/city_fac_a_u1k.jpg                          la même, 1024 x 1024 (téléphones, High et xHigh)
+    assets/textures/city_fac_a.jpg (2048)                couleur d'origine, Godot en Low
+    docs/tex/city_fac_a1k.jpg (1024)                     couleur d'origine, web en Low et téléphone en Standard
+    assets/textures/ et docs/tex/ city_fac_e.jpg        lumières, 1024 x 1024
 """
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import facade_matieres as M  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SS = 2                    # sur-échantillonnage
@@ -38,6 +44,7 @@ S = TP * 8
 ANTON = str(ROOT / "assets" / "fonts" / "Anton-Regular.ttf")
 BARLOW = str(ROOT / "assets" / "fonts" / "BarlowCondensed-Bold.ttf")
 rng = np.random.default_rng(1947)
+NEUF = False             # vrai : matières usées de facade_matieres.py (images _a_u). Les tirages d'origine restent consommés : fenêtres et lumières ne bougent pas
 
 
 def noise(shape, blur, amp):
@@ -82,6 +89,11 @@ class Tile:
 
     def streak(self, x, y, wd, ln, k=.82):
         """Coulure sombre sous un appui ou une descente : assombrit vers le bas en s'effaçant."""
+        if NEUF:
+            ln = min(ln, y - .05)                     # finit dans la tuile : pas de coupure sur l'étage du dessous
+            xa, xb = max(self.x0, int(self.X(x - wd * .8))), min(self.x0 + self.W, int(self.X(x + wd * .8)))
+            M.coulure(self.im, xa, int(self.Y(y)), xb, int(self.Y(y - ln)), k, int(self.X(x) * 7 + self.Y(y)))
+            return
         x0, x1 = int(self.X(x - wd / 2)), int(self.X(x + wd / 2))
         y0, y1 = int(self.Y(y)), int(self.Y(max(0, y - ln)))
         if x1 <= x0 or y1 <= y0:
@@ -95,13 +107,13 @@ class Tile:
 
 # ---------------------------------------------------------------- matières
 
-def plaster(n=TP):
+def plaster(n=TP, tuile=0, **opt):
     """Enduit clair et neutre : grain, grandes taches, bas de mur plus sale."""
     g = 212 + noise((n, n), 1.2, 3.0) + noise((n, n), 22, 7.0) + noise((n, n), 60, 5.0)
-    return np.stack([g, g - 1, g - 3], -1)
+    return M.enduit(tuile, **opt) if NEUF else np.stack([g, g - 1, g - 3], -1)
 
 
-def stone(n=TP, bh=.4, bw=.86, h=3.2):
+def stone(n=TP, bh=.4, bw=.86, h=3.2, tuile=0):
     """Pierre de taille : assises de 40 cm, joints fins, ton qui varie d'une pierre à l'autre."""
     g = 206 + noise((n, n), 1.0, 2.5) + noise((n, n), 30, 5.0)
     a = np.stack([g, g - 2, g - 7], -1)
@@ -119,10 +131,10 @@ def stone(n=TP, bh=.4, bw=.86, h=3.2):
             x += bw
         if 0 <= y < n:
             a[max(0, y - SS):y] -= 30
-    return a
+    return M.patine(a, tuile) if NEUF else a
 
 
-def brick(n=TP, h=3.2):
+def brick(n=TP, h=3.2, tuile=None, **opt):
     """Brique : 22 x 6,5 cm, joint clair, teintes inégales, quelques briques noircies."""
     ppm = n / h
     a = np.zeros((n, n, 3), np.float32)
@@ -147,7 +159,7 @@ def brick(n=TP, h=3.2):
         r += 1
     a += noise((n, n), 1.0, 5.0)[..., None]
     a += noise((n, n), 40, 9.0)[..., None]
-    return a
+    return M.brique(tuile, **opt) if NEUF and tuile is not None else a
 
 
 def slate(n=TP, h=2.5):
@@ -243,6 +255,8 @@ def window(t, cx, y0, w, h, lit=None, shutters="open", rail=False, frame=FRAME, 
     t.rect(x0 - .12, y0 - .11, x1 + .12, y0 - .04, (176, 170, 158))          # appui
     t.streak(x0 - .08, y0 - .11, .1, .9, .84)
     t.streak(x1 + .08, y0 - .11, .1, 1.1, .82)
+    if NEUF:
+        t.streak(cx, y0 - .11, w, .55, .9)
     if rail:
         t.rect(x0 - .06, y0 + .9, x1 + .06, y0 + .95, (30, 30, 32), (0, 0, 0))
         x = x0 - .04
@@ -291,7 +305,14 @@ def torn_poster(t, x, y, w, h, col, word=None):
 
 # ---------------------------------------------------------------- atlas
 
-def main():
+# Usure de chaque tuile d'enduit (NEUF) : fissures (x, y, longueur), reprises (x0, y0, x1, y1, ton), en mètres.
+ENDUIT = {1: dict(fissures=[(.35, 2.9, 1.0)]), 2: dict(reprises=[(.25, .5, .8, 1.5, .94)]),
+          3: dict(suies=.24, fissures=[(2.1, 2.95, 1.7), (.5, 1.5, .9)], reprises=[(1.15, .45, 2.0, 1.25, .93)]),
+          4: dict(fissures=[(.6, 3.0, 1.1)]), 5: dict(reprises=[(.2, .25, .75, .8, 1.05)]), 7: dict(suies=.12)}
+
+
+def dessine():
+    """Atlas de couleur (4096) et de lumières. NEUF choisit les matières, rien d'autre."""
     A = Image.new("RGB", (S, S), (128, 128, 128))
     E = Image.new("RGB", (S, S), (0, 0, 0))
     warm, warm2, cool = (255, 196, 120), (255, 222, 160), (214, 226, 255)
@@ -299,7 +320,7 @@ def main():
     # ---- rangée 0 : enduit
     for c in range(8):
         t = Tile(A, E, c, 0)
-        p = plaster()
+        p = plaster(tuile=c + 1, **ENDUIT.get(c, {}))
         # Bas d'étage un peu plus sale, grandes coulures claires et sombres.
         p *= (1 - .05 * np.clip(1 - np.linspace(1.6, 0, TP) / .5, 0, 1))[:, None, None]
         t.base(p)
@@ -332,7 +353,7 @@ def main():
     # ---- rangée 1 : brique
     for c in range(8):
         t = Tile(A, E, c, 1)
-        t.base(brick())
+        t.base(brick(tuile=20 + c, suies=.36 if c in (5, 7) else .26))
         steel = (52, 58, 60)
         if c in (0, 4):
             lit = cool if c == 4 else None
@@ -341,6 +362,8 @@ def main():
             t.rect(.45, .6, 2.75, .7, (150, 144, 134))
             t.rect(.5, 2.75, 2.7, 2.9, (128, 116, 104))          # linteau
             t.streak(.6, .6, .12, .6, .8)
+            if NEUF:
+                t.streak(1.6, .6, 1.9, .5, .84)
         elif c == 2:
             t.rect(.9, .6, 2.3, 2.2, steel, (0, 0, 0))
             t.d.pieslice([t.X(.9), t.Y(2.9), t.X(2.3), t.Y(1.5)], 180, 360, fill=steel)
@@ -349,10 +372,12 @@ def main():
             t.d.arc([t.X(.8), t.Y(3.0), t.X(2.4), t.Y(1.4)], 180, 360, fill=(120, 70, 52), width=int(.1 / 3.2 * TP))
         elif c == 3:
             # Baie murée : briques plus claires, appui resté en place.
-            sub = np.clip(brick(TP) * 1.12 + 8, 0, 255).astype(np.uint8)
+            sub = np.clip(brick(TP, tuile=29, clair=.6) * (1.02 if NEUF else 1.12) + 8, 0, 255).astype(np.uint8)
             m = Image.fromarray(sub).crop((int(TP * .28), int(TP * .2), int(TP * .72), int(TP * .78)))
             A.paste(m, (t.x0 + int(TP * .28), t.y0 + int(TP * .2)))
             t.rect(.82, .62, 2.38, .7, (150, 144, 134))
+            if NEUF:
+                t.streak(1.6, .62, 1.3, .5, .84)
         elif c == 5:
             t.rect(1.52, 0, 1.64, 3.2, (70, 74, 76))
             for y in (.5, 1.7, 2.9):
@@ -370,7 +395,7 @@ def main():
     # ---- rangée 2 : pierre
     for c in range(8):
         t = Tile(A, E, c, 2)
-        t.base(stone())
+        t.base(stone(tuile=30 + c))
         sur = (222, 218, 206)
         if c in (0, 4):
             window(t, 1.6, .18, 1.2, 2.55, warm2 if c == 4 else None, "none", rail=True, surround=sur)
@@ -388,10 +413,13 @@ def main():
             t.rect(1.87, 0, 1.9, 3.2, (176, 172, 160))
         t.rect(0, 3.1, 3.2, 3.2, (188, 184, 172))              # bandeau d'étage
         t.rect(0, 3.08, 3.2, 3.1, (150, 146, 134))
+        if NEUF:                                               # eau du bandeau, de part et d'autre de la fenêtre
+            t.streak(.38, 3.08, .4, 1.3, .84)
+            t.streak(2.84, 3.08, .36, 1.0, .86)
     # ---- rangée 3 : rez-de-chaussée (3,2 m x 4 m)
     for c in range(8):
         t = Tile(A, E, c, 3, 3.2, 4.0)
-        p = plaster()
+        p = plaster(tuile=40 + c, pied=1.05, h=4.0, suies=.2, fissures=[(.12, 3.7, .8)] if c in (4, 7) else ([(.5, 3.8, 1.6)] if c == 6 else []))
         p[int(TP * (1 - .62 / 4)):] *= .8                        # soubassement
         p += noise((TP, TP), 14, 4.0)[..., None]
         t.base(p)
@@ -463,7 +491,7 @@ def main():
     for c in range(4):
         t = Tile(A, E, c, 4)
         g = noise((TP, TP), 1.2, 3.0) + noise((TP, TP), 28, 6.0)
-        t.base(np.stack([stucco[0] + g, stucco[1] + g, stucco[2] + g], -1))
+        t.base(M.enduit(50 + c, stucco, suies=.14, fissures=[(1.5, 3.0, 1.2)] if c == 0 else []) if NEUF else np.stack([stucco[0] + g, stucco[1] + g, stucco[2] + g], -1))
         if c == 0:
             t.streak(.8, 3.2, .5, 2.6, .9)
             t.streak(2.3, 3.2, .7, 3.0, .92)
@@ -562,6 +590,13 @@ def main():
         t.rect(0, k * .3, 3.2, k * .3 + .03, (96, 98, 100))
 
     # Tuiles au-delà du plan : gris moyen (jamais échantillonnées).
+    return A, E
+
+
+def main():
+    global NEUF, rng
+    # Images d'origine : _a (Godot en Low), _a1k (web : Low, et Standard sur téléphone), _e (lumières, partout).
+    A, E = dessine()
     A = A.filter(ImageFilter.GaussianBlur(.6))
     a2 = A.resize((2048, 2048), Image.LANCZOS)
     arr = np.asarray(a2, np.float32)
@@ -569,13 +604,25 @@ def main():
     arr = np.minimum(arr, 231.0)
     a2 = Image.fromarray(arr.astype(np.uint8))
     e2 = E.filter(ImageFilter.GaussianBlur(2.2)).resize((1024, 1024), Image.LANCZOS)
-    a4 = Image.fromarray(np.minimum(np.asarray(A), 231))          # niveau PC : l'image de travail entière, 4096 x 4096
     for d in (ROOT / "assets" / "textures", ROOT / "docs" / "tex"):
-        a4.save(d / "city_fac_a4k.jpg", quality=86, subsampling=1, optimize=True)
-        a2.save(d / "city_fac_a.jpg", quality=88, subsampling=1, optimize=True)
         e2.save(d / "city_fac_e.jpg", quality=84, optimize=True)
+    a2.save(ROOT / "assets" / "textures" / "city_fac_a.jpg", quality=88, subsampling=1, optimize=True)
     a2.resize((1024, 1024), Image.LANCZOS).save(ROOT / "docs" / "tex" / "city_fac_a1k.jpg", quality=86, optimize=True)
-    print("ok city_fac_a4k 4096, city_fac_a 2048, city_fac_a1k 1024, city_fac_e 1024")
+    # Matières usées : mêmes tirages, donc mêmes fenêtres et mêmes lumières.
+    NEUF, rng = True, np.random.default_rng(1947)
+    ecrit_usees("city", dessine()[0], np.full((2048, 2048, 1), 231, np.uint8))
+
+
+def ecrit_usees(nom, A, lim):
+    """Écrit _a_u (2048), _a_u4k (préréglage PC) et _a_u1k (téléphone, High et xHigh). lim : albédo maximal, en 2048."""
+    A = A.filter(ImageFilter.GaussianBlur(.45))
+    a2 = Image.fromarray(np.minimum(np.asarray(A.resize((2048, 2048), Image.LANCZOS)), lim))
+    a4 = Image.fromarray(np.minimum(np.asarray(A), lim.repeat(2, 0).repeat(2, 1)))
+    for d in (ROOT / "assets" / "textures", ROOT / "docs" / "tex"):
+        a4.save(d / f"{nom}_fac_a_u4k.jpg", quality=80, subsampling=2, optimize=True)
+        a2.save(d / f"{nom}_fac_a_u.jpg", quality=84, subsampling=2, optimize=True)
+    a2.resize((1024, 1024), Image.LANCZOS).save(ROOT / "docs" / "tex" / f"{nom}_fac_a_u1k.jpg", quality=84, optimize=True)
+    print(f"ok {nom}_fac : a, a1k, e, puis a_u 2048, a_u1k 1024, a_u4k 4096")
 
 
 if __name__ == "__main__":

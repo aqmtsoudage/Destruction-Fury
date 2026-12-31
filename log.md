@@ -10002,3 +10002,14 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `644334d` + fusion de `m
 - Contrôles (rendu logiciel) : web `?mob=1` High et xHigh au Stade, High à la Clairière, sans erreur ; web de nuit au Stade ; Godot 4.7.1 (lavapipe, Forward+) au Stade et à la Clairière, High, de jour.
 - Pas vérifié : iPhone, Mac M1, carte graphique, coût en temps sous Godot et sur téléphone, pluie et brouillard, nuit sous Godot, export Godot.
 
+
+## 31 décembre 2026 — Façades usées du Skatepark : essai web (en attente d'accord)
+
+- Agent : Claude Code. Branche `claude/funny-darwin-r171so`, départ `662b9f87` (`main`, PR 345 fusionnée). Jeu web, Skatepark seulement ; City et Godot inchangés à ce stade.
+- Avant : brique rouge presque unie, joints peu lisibles, bord des tuiles visible.
+- `tools/facade_matieres.py` (nouveau) : `brique`, `enduit`, `patine`, `coulure`, `pied_sali`, `fissure`, `reprise`, `champ` (raccord entre tuiles) ; idées de Patina (`old_brick_wall`, `red_brick_wall`) réécrites avec numpy.
+- `tools/gen_city_facade.py`, `tools/gen_skate_atlas.py` : `dessine` (sortie de `main`), `NEUF`, `ecrit_usees`. Les tirages d'origine restent consommés : fenêtres, fresque, enseignes et panneaux au même endroit.
+- `docs/index.html`, chargement `_fac_` : au Skatepark, `_a_u` (ordinateur), `_a_u4k` (PC), `_a_u1k` (téléphone, High et xHigh) ; `_a1k` reste lu en Low et par le téléphone en Standard.
+- Contrôles : `skate_fac_a` (Godot), `_a1k` et `_e` régénérées identiques à l'octet près ; fresque, enseignes et panneaux identiques au pixel avant compression ; deux vues avant et après en High (Chromium, SwiftShader).
+- Pas fait : City, Godot, retrait des anciennes images, contrôles de Low à PC, temps d'image, `cenv_*`, notice Patina, guides, PR. Pas vérifié : iPhone, Mac M1.
+- Prochaine action : accord du propriétaire sur le Skatepark, puis City (tuiles déjà décrites dans `gen_city_facade.py`, jamais regardées).
