@@ -12,6 +12,7 @@ Sorties : assets/vehicles/cockpit/hab_<id>.glb et la même en docs/veh/hab_<id>.
   levier    levier de vitesses (soufflet, tige, pommeau), repère du véhicule : la main du jeu le déplace en le cisaillant depuis sa
             base ; extras : base et centre du pommeau
   aig_*     aiguilles vivantes (rpm, kmh, temp) dans leur cadran ; extras : fin d'échelle, angles
+  chf_R_D   vitesse chiffrée (facultative, S['ckn']) : le chiffre D du rang R (0 unités) ; les jeux en montrent un par rang
 Matières : nom de la matière du kit (ck_*), couleur et rugosité du modèle dans le fichier. Occlusion par sommet (COLOR_0). Les
 triangles tournés à l'opposé de l'œil, où que soit la tête, sont retirés.
 
@@ -28,11 +29,17 @@ CK = os.path.join(ROOT, 'assets', 'vehicles', 'cockpit')
 WEB = os.path.join(ROOT, 'docs', 'veh')
 VSC = 1.38                                       # échelle des véhicules en jeu
 KIT_R, KIT_r, KIT_rz = .180, .0155, .019         # volant du kit (mains.py, WHEELS['car'])
+JANTE_CAMION = .235, .0135, .015                 # le même pour la catégorie « truck » (WHEELS['truck']), clé roue='truck'
 FIXE = ('dash', 'seat', 'stcol')
 PILOTE = ('drv', 'helm', 'visor', 'arm', 'leg')
 
-# Fiche d'un véhicule : volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
-# (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire) et correspondance matière du modèle -> matière du kit.
+# Fiche d'un véhicule : glace (facultatif) : matière qui, près du miroir, reçoit l'image arrière (écran de caméra d'un camion) ; volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
+# (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), rug (rugosité imposée par matière du modèle : cadrans mats sous le soleil), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire), jante=1 (garder la jante du modèle : volant à méplat), auto=1 (sélecteur immobile : la main s'y pose, rien ne bouge), meplat=(distance du centre au plat, rayon de raccord, place la plus basse des mains en degrés ; repère du kit) : la jante refaite suit ce méplat et les mains s'arrêtent avant son coin, et correspondance matière du modèle -> matière du kit, curseur=1 (instruments à écran : un repère remplace l'aiguille).
+# roue='truck' (facultatif, avec bras='truck') : catégorie camion du jeu ; ses mains serrent la grande jante fine du kit, pas celle des voitures.
+# cone (facultatif) : rayons (.072, .036) du cône qui prend le levier (base, baisse au pommeau) ; élargi pour un pommeau gros ou un levier très couché.
+# curseur (facultatif) : 1 = repère mobile à la place des aiguilles ; (demi-largeur, longueur) en mètres de Blender pour un repère de taille fixe sur un grand rayon (combiné numérique en arc).
+# colonne=1 (facultatif) : levier de boîte au volant, pris dans la colonne (« stcol ») : les morceaux tenus tout entiers autour du trait base-pommeau.
+# molette (facultatif) : commande de boîte ronde à la place du levier : centre sur le panneau, axe vers le conducteur, rayon, avancées mini et maxi.
 FICHES = {
     'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', levier=((.245, 0., .338), (.250, .005, .606)), miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'g1_vinyle': 'ck_vinyl', 'g1_simili': 'ck_leather', 'g1_noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
@@ -40,6 +47,44 @@ FICHES = {
     'o3': dict(volant=((.115, .340, .775), 68., .200), bras='car', levier=((.190, 0., .385), (.052, .004, .602)), miroir=((.205, 0., 1.205), .13), noir=2.2, ciel=(1.13, 2.4),
                mat={'seatm': 'ck_vinyl', 'dashm': 'ck_vinyl', 'dark': 'ck_plastic', 'trim': 'ck_rubber', 'carpet': 'ck_fabric', 'o3_ciel': 'ck_fabric', 'chrome': 'ck_chrome',
                     'alumsp': 'ck_alu', 'plate': 'ck_mark', 'o3_vert': 'ck_mark', 'tlred': 'ck_red', 'suit': 'ck_red'}),
+    'x3': dict(volant=((.345, .443, 1.000), 66., .1850), bras='car', levier=((.335, .045, .752), (.312, .050, .945)), miroir=((.560, 0., 1.472), .14), noir=2.2, ciel=(1.36, 3.),
+               mat={'x3_vinyle': 'ck_vinyl', 'x3_jante': 'ck_leather', 'cuirx3': 'ck_leather', 'noirlaq': 'ck_plastic', 'x3_alu': 'ck_plastic', 'chrome': 'ck_chrome', 'chromex3': 'ck_chrome',
+                    'plate': 'ck_mark', 'x3_ecran': 'ck_plastic', 'suit': 'ck_red'}, curseur=1),
+    'ra': dict(volant=((.330, .385, .995), 67., .1850), bras='car', levier=((.470, -.020, .800), (.430, -.020, .945)), miroir=((.400, 0., 1.475), .12), noir=2.2, ciel=(1.40, 3.),
+               mat={'ra_vinyle': 'ck_vinyl', 'ra_cuir': 'ck_leather', 'ra_cuirf': 'ck_leather', 'argent': 'ck_alu', 'noirlaq': 'ck_plastic', 'chrome': 'ck_chrome',
+                    'plate': 'ck_mark', 'ra_ecran': 'ck_mark', 'tlrefl': 'ck_red', 'suit': 'ck_red'}),
+    # Pionnier : volant à méplat (branches et moyeu du modèle, jante du kit au même méplat), boîte manuelle, combiné et écran à repères
+    'dt': dict(volant=((.372, .385, .968), 67., .1840), bras='car', levier=((.350, 0., .668), (.337, .007, .843)), miroir=((.335, 0., 1.425), .13), noir=2.2, ciel=(1.38, 3.), meplat=(.1526, .0294, -40),
+               mat={'dashm': 'ck_vinyl', 'trim': 'ck_plastic', 'seatm': 'ck_fabric', 'dt_denim': 'ck_fabric', 'noirlaq': 'ck_plastic', 'refl2': 'ck_plastic', 'blancsat': 'ck_mark', 'dt_bandeau': 'ck_fabric',
+                    'dt_ecran': 'ck_plastic', 'suit': 'ck_red', 'helmet': 'ck_plastic'}, curseur=1),
+    'u2': dict(volant=((.50, .38, 1.06), 62., .19), bras='x4', levier=((.590, .022, .612), (.497, .025, .832)), miroir=((.465, 0., 1.495), .13), noir=2.2, ciel=(1.55, 3.), jante=1,
+               mat={'dashm': 'ck_vinyl', 'u2_gris': 'ck_plastic', 'seatm': 'ck_fabric', 'u2noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
+                    'suit': 'ck_red', 'u2_cadran': 'ck_plastic', 'dark': 'ck_plastic'}),
+    'u5': dict(volant=((1.330, .470, 1.420), 56., .182), bras='fourgon', levier=((1.402, .052, 1.052), (1.350, .056, 1.205)), miroir=((1.480, 0., 2.030), .16), noir=2.2, ciel=(2.10, 3.),
+               mat={'dashm': 'ck_vinyl', 'u5_clair': 'ck_plastic', 'u5_noir': 'ck_plastic', 'u5_sol': 'ck_vinyl', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
+                    'seatm': 'ck_fabric', 'u5_tissu': 'ck_fabric', 'suit': 'ck_red'}),
+    'u4': dict(volant=((.735, .425, 1.165), 56., .190), bras='fourgon', levier=((.858, .140, .885), (.742, .140, .995)), cone=(.090, .032), miroir=((1.060, 0., 1.655), .16), noir=2.2, ciel=(1.70, 3.), glace='u4chr',
+               mat={'dashm': 'ck_vinyl', 'u4gris': 'ck_plastic', 'seatm': 'ck_fabric', 'u4tissu': 'ck_fabric', 'noirsat': 'ck_plastic', 'plate': 'ck_mark', 'u4chr': 'ck_chrome',
+                    'u4amb': 'ck_mark', 'tlrouge': 'ck_red', 'suit': 'ck_red', 'dark': 'ck_plastic'}),
+    'wg': dict(volant=((.465, .375, .820), 64., .188), bras='x4', levier=((.392, 0., .440), (.358, .004, .615)), miroir=((.372, 0., 1.262), .13), noir=2.2, ciel=(1.13, 3.),
+               mat={'wg_vinyle': 'ck_vinyl', 'wg_sol': 'ck_fabric', 'tissuwg': 'ck_fabric', 'wg_ciel': 'ck_leather', 'wg_noir': 'ck_plastic', 'chrome': 'ck_chrome',
+                    'plate': 'ck_mark', 'suit': 'ck_red', 'wg_ecran': 'ck_plastic', 'dark': 'ck_plastic'}),
+    'w2': dict(volant=((.245, .365, .800), 64., .192), bras='x4', levier=((.195, 0., .4285), (.180, 0., .570)), miroir=((.430, 0., 1.198), .13), noir=2.2, ciel=(1.13, 3.),
+               mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'dark': 'ck_plastic', 'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'moquette': 'ck_fabric',
+                    'cielw2': 'ck_fabric', 'boisw2': 'ck_bakelite', 'aiguille': 'ck_needle', 'suit': 'ck_red'}),
+    # Savane : volant à méplat, dont la jante du modèle est gardée (clé jante) ; sélecteur court à volet rouge en guise de levier
+    'rv': dict(volant=((.235, .385, 1.030), 66., .1755), bras='x4', levier=((.350, 0., .690), (.335, 0., .842)), miroir=((.455, 0., 1.480), .20), noir=1.8, ciel=(1.45, 2.4), jante=1, auto=1,
+               mat={'seatm': 'ck_vinyl', 'tissurv': 'ck_vinyl', 'noirv': 'ck_vinyl', 'dashm': 'ck_plastic', 'pianob': 'ck_bakelite', 'alurv': 'ck_alu', 'chromes': 'ck_chrome',
+                    'ecranb': 'ck_mark', 'rougerv': 'ck_red', 'trim': 'ck_plastic'}),
+    # Panthère : combiné à cinq cadrans, compte-tours à fond or ; jante du kit, gainée ; sélecteur court à bascule (Tiptronic)
+    'cy': dict(volant=((.235, .385, 1.030), 66., .183), bras='x4', levier=((.336, 0., .735), (.302, 0., .830)), miroir=((.400, 0., 1.455), .13), noir=2.0, ciel=(1.45, 2.4),
+               mat={'seatm': 'ck_leather', 'dashm': 'ck_vinyl', 'cyor': 'ck_leather', 'cyalu': 'ck_alu', 'gloss': 'ck_bakelite', 'dark': 'ck_plastic', 'red': 'ck_red', 'plate': 'ck_mark',
+                    'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'suit': 'ck_red', 'cyjaune': 'ck_marker'}),
+    'd1': dict(volant=((.289, .335, .838), 65., .178), bras='x4', levier=((.150, 0., .424), (.112, 0., .650)), miroir=((.262, 0., 1.168), .13), noir=2.2, ciel=(1.13, 3.),
+               mat={'d1vinyl': 'ck_vinyl', 'd1cuir': 'ck_vinyl', 'd1plast': 'ck_plastic', 'd1moq': 'ck_fabric', 'd1cloth': 'ck_fabric', 'd1quilt': 'ck_fabric', 'chrome': 'ck_chrome',
+                    'd1jaune': 'ck_mark', 'suit': 'ck_red'}),
+    'jp': dict(volant=((.200, .370, 1.190), 68., .185), bras='x4', levier=((.180, 0., .860), (.125, 0., 1.045)), miroir=((.216, 0., 1.660), .11), noir=2.2, ciel=(1.45, 3.),
+               mat={'dashm': 'ck_vinyl', 'seatm': 'ck_fabric', 'dark': 'ck_plastic', 'gunm': 'ck_plastic', 'red': 'ck_red', 'ltx': 'ck_mark', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'suit': 'ck_red'}),
     'ji': dict(volant=((.185, .335, 1.095), 64., .180), bras='x4', levier=((.205, 0., .628), (.128, 0., .905)), miroir=((.375, 0., 1.520), .13), noir=2.2, ciel=(1.45, 3.),
                mat={'dashm': 'ck_vinyl', 'dark': 'ck_plastic', 'seatm': 'ck_fabric', 'tissuji': 'ck_fabric', 'ji_ciel': 'ck_fabric', 'ji_bronze': 'ck_plastic', 'ji_ecran': 'ck_plastic', 'ji_vert': 'ck_mark', 'ji_orange': 'ck_mark', 'ji_cadran': 'ck_plastic', 'chrome': 'ck_chrome',
                     'plate': 'ck_mark', 'suit': 'ck_red'}),
@@ -48,12 +93,72 @@ FICHES = {
                     'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
     'rd': dict(volant=((.455, .400, 1.275), 64., .186), bras='x4', levier=((.490, .088, 1.066), (.479, .088, 1.172)), miroir=((.560, 0., 1.688), .16), noir=2.2, ciel=(1.60, 3.),
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'alu': 'ck_plastic', 'chrome': 'ck_chrome', 'ecran': 'ck_mark', 'ciel': 'ck_fabric', 'suit': 'ck_red'}),
+    # Titan : sélecteur à poignée de la console, volant à trois branches à la jante du kit
+    'mk': dict(volant=((.385, .388, 1.205), 66., .188), bras='x4', levier=((.440, .040, .880), (.400, .040, .985)), miroir=((.560, 0., 1.690), .13), glace='mirg', noir=2.2, ciel=(1.62, 3.),
+               mat={'seatm': 'ck_vinyl', 'dashm': 'ck_plastic', 'mkcuir': 'ck_leather', 'chrome': 'ck_alu', 'mkecran': 'ck_mark', 'helmet': 'ck_mark', 'ciel': 'ck_fabric', 'mirg': 'ck_mirror', 'suit': 'ck_red'}),
     # boîte à touches, sans levier : la pièce « levier » est la touche D de la console (moins de 2 mm de course)
     'sp': dict(volant=((.050, .375, .740), 68., .172), bras='car', levier=((.150, .034, .5215), (.150, .034, .5765)), miroir=((.140, 0., 1.085), .14), noir=2.2, ciel=(1.09, 3.),
                mat={'spcuir': 'ck_vinyl', 'sptissu': 'ck_fabric', 'alumsp': 'ck_alu', 'chrome': 'ck_mirror', 'pianosp': 'ck_plastic', 'spbleu': 'ck_stitch', 'spblanc': 'ck_mark',
                     'reflsp': 'ck_red', 'dark': 'ck_plastic', 'bare': 'ck_plastic', 'dcard': 'ck_plastic'}),
+    'sd': dict(volant=((.235, .385, .880), 66., .1780), bras='x4', levier=((.225, 0., .566), (.214, 0., .708)), miroir=((.300, 0., 1.262), .13), noir=2.2, ciel=(1.17, 3.), meplat=(.1560, .0225, -40),
+               mat={'sd_vinyle': 'ck_vinyl', 'sd_simili': 'ck_leather', 'sd_cuir': 'ck_leather', 'logo': 'ck_alu', 'sd_graph': 'ck_alu', 'noirlaq': 'ck_plastic', 'plate': 'ck_mark',
+                    'suit': 'ck_red'}),
+    'cp': dict(volant=((.315, .360, .830), 65., .176), bras='x4', levier=((.3842, 0., .5260), (.3470, 0., .6893)), miroir=((.372, 0., 1.176), .13), noir=2.2, ciel=(1.10, 1.6), meplat=(.1514, .0225, -40),
+               mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'optnoir': 'ck_plastic', 'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'joncal': 'ck_alu', 'plate': 'ck_mark',
+                    'cp_ciel': 'ck_fabric', 'tlrefl': 'ck_red', 'suit': 'ck_red'}),
+    # Éclaireur : sélecteur de boîte au volant, à droite (colonne=1 : le commodo bascule avec la main)
+    'tg': dict(volant=((.500, .385, .935), 67., .1850), bras='car', levier=((0.575, 0.345, 0.903), (0.5741, 0.197, 0.925)), colonne=1, miroir=((.470, 0., 1.455), .12), noir=2.2, ciel=(1.40, 3.), curseur=1,
+               mat={'dashm': 'ck_vinyl', 'cuirtg': 'ck_leather', 'tg_tissu': 'ck_fabric', 'tg_ciel': 'ck_fabric', 'tg_vinyle': 'ck_plastic', 'noirlaq': 'ck_plastic', 'chrome': 'ck_chrome',
+                    'plate': 'ck_mark', 'suit': 'ck_red'}),
+    # fourgon au volant presque horizontal (36° sur l'horizontale) : les lois de bras du jeu ne le suivent pas si bas, le volant de la vue cockpit est donc redressé comme celui des 4x4
+    'u3': dict(volant=((1.505, .435, 1.260), 36., .195), bras='x4', levier=((1.450, .040, .606), (1.330, .075, 1.010)), miroir=((1.545, 0., 1.752), .16), noir=2.2, ciel=(1.62, 1.6),
+               mat={'u3skai': 'ck_vinyl', 'u3noir': 'ck_plastic', 'u3tissu': 'ck_fabric', 'u3ciel': 'ck_fabric', 'plate': 'ck_mark', 'chrome': 'ck_chrome', 'u3rouge': 'ck_red'}),
+    # autocar au grand volant presque à plat (28° sur l'horizontale), redressé à l'inclinaison des camions ; volant et lois de bras des camions
+    'bs': dict(volant=((3.440, .620, 1.735), 28., .245), bras='truck', roue='truck', levier=((3.3935, .34, .88), (3.32, .345, 1.4)), miroir=((3.885, .140, 2.340), .085), noir=0.4, rug={'dark': .95}, ciel=(2.33, 1.8),
+               mat={'vinylb': 'ck_vinyl', 'rubber': 'ck_vinyl', 'dark': 'ck_plastic', 'alub': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'vertbs': 'ck_mark', 'amber': 'ck_mark',
+                    'sealr': 'ck_red', 'lining': 'ck_fabric', 'suit': 'ck_red'}),
+    # porteur à cabine avancée : volant presque à plat (36°), redressé comme celui du fourgon ; sélecteur à droite du siège, la main s'y pose sans le déplacer
+    'mx': dict(volant=((3.430, .500, 2.135), 36., .222), bras='x4', levier=((3.22, .18, 1.76), (3.22, .18, 1.86)), miroir=((3.690, .020, 2.245), .09), glace='ecran', noir=2.2, ciel=(2.95, 2.5), auto=1,
+               mat={'dashm': 'ck_vinyl', 'noirp': 'ck_plastic', 'garni': 'ck_fabric', 'seatm': 'ck_leather', 'alubr': 'ck_alu', 'ecran': 'ck_mark', 'plate': 'ck_mark', 'ceint': 'ck_red'}),
+    # Tribu (mv) : volant à méplat (jante du kit au même méplat), boîte manuelle, dalle unique (deux cadrans à aiguilles vivantes)
+    'mv': dict(volant=((.215, .385, .865), 67., .1810), bras='x4', levier=((.285, 0., .578), (.252, 0., .737)), miroir=((.170, 0., 1.240), .13), noir=2.2, ciel=(1.17, 3.), meplat=(.1537, .0225, -40),
+               mat={'mv_vinyle': 'ck_vinyl', 'mv_cuir': 'ck_leather', 'mv_carbone': 'ck_plastic', 'mv_alu': 'ck_alu', 'noirlaq': 'ck_plastic', 'mv_ecran': 'ck_plastic', 'plate': 'ck_mark',
+                    'mv_fil': 'ck_mark', 'drlyel': 'ck_mark', 'chrome': 'ck_chrome', 'suit': 'ck_red', 'helmet': 'ck_plastic'}),
+    # G 63 : volant AMG à méplat, sélecteur au volant (pas de levier au plancher), double écran
+    'ml': dict(volant=((.345, .365, 1.300), 64., .180), bras='x4', levier=((.428, .325, 1.254), (.433, .158, 1.205)), miroir=((.462, 0., 1.780), .12), glace='ml_ecran', noir=1.5, ciel=(1.75, 1.3), rug={'seatm': .8}, meplat=(.140, .0225, -40), auto=1,
+               mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'satin': 'ck_alu', 'ml_rouge': 'ck_red', 'ml_ecran': 'ck_mark', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
     'x4': dict(volant=((.180, .355, 1.275), 65., .176), bras='x4', levier=((.145, -.015, .930), (.100, -.015, 1.100)), miroir=((.450, 0., 1.690), .13), noir=2.2, ciel=(1.66, 1.),
                mat={'dashm': 'ck_vinyl', 'tissux4': 'ck_vinyl', 'silver': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'ciel': 'ck_fabric', 'bois': 'ck_plastic', 'suit': 'ck_red'}),
+    # Bouseux : volant à quatre branches dont la jante du modèle est gardée (grise, pas de jante du kit), levier de boîte au plancher
+    'pk': dict(volant=((.445, .370, 1.115), 58., .190), bras='x4', levier=((.605, .015, .700), (.470, .045, 1.010)), miroir=((.515, 0., 1.610), .13), noir=2.2, ciel=(1.62, 3.), jante=1,
+               mat={'dashm': 'ck_dark', 'seatm': 'ck_vinyl', 'dark': 'ck_rubber', 'trim': 'ck_rubber', 'plate': 'ck_mark', 'satin': 'ck_alu', 'suit': 'ck_red'}),
+    # Balèze : pas de levier, une molette au tableau ; la main s'y pose (pommeau, devant la molette) et la bascule à peine (base au milieu)
+    'rm': dict(volant=((1.035, .420, 1.300), 65., .185), bras='x4', levier=((1.150, .219, 1.128), (1.056, .216, 1.202)), molette=((1.1588, .220, 1.1301), (-.991, -.080, .100), .034, (.0045, .040)),
+               miroir=((1.090, 0., 1.748), .15), noir=2.2, ciel=(1.62, 3.),
+               mat={'rmnoir': 'ck_vinyl', 'rmcuir': 'ck_leather', 'rmtapis': 'ck_fabric', 'rmchamp': 'ck_plastic', 'dark': 'ck_plastic', 'dark.hl': 'ck_plastic', 'chromeb': 'ck_chrome',
+                    'plate': 'ck_mark', 'rmecran': 'ck_mark', 'rmfil': 'ck_fabric', 'rmglace': 'ck_mirror', 'suit': 'ck_red'}),
+    # Le Facteur : fourgonnette, volant à branches basses, levier à soufflet sur la console ; compteur et température vivants
+    'u1': dict(volant=((.700, .360, .972), 66., .190), bras='x4', levier=((.615, 0., .590), (.570, 0., .790)), miroir=((.490, 0., 1.440), .13), noir=2.2, ciel=(1.50, 2.4),
+               mat={'u1_vinyle': 'ck_vinyl', 'u1_tissu': 'ck_fabric', 'u1_ciel': 'ck_fabric', 'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'dark': 'ck_plastic', 'suit': 'ck_red'}),
+    # porteur américain : levier de boîte au volant (colonne=1)
+    'tw': dict(volant=((1.150, .451, 1.745), 62., .205), bras='truck', roue='truck', levier=((1.247, .406, 1.693), (1.200, .194, 1.770)), colonne=1, miroir=((1.085, 0., 2.165), .15), noir=2.2, ciel=(2.20, 2.4),
+               mat={'dashm': 'ck_vinyl', 'grisc': 'ck_vinyl', 'seatm': 'ck_vinyl', 'twtissu': 'ck_fabric', 'twtapis': 'ck_plastic', 'twargent': 'ck_alu', 'chromtw': 'ck_chrome', 'plate': 'ck_mark',
+                    'twbrillant': 'ck_plastic', 'twecran': 'ck_mark', 'twaiguille': 'ck_needle', 'twrouge': 'ck_red', 'twjaune': 'ck_mark', 'twmiroir': 'ck_mirror', 'trim': 'ck_plastic', 'dark': 'ck_plastic', 'suit': 'ck_red'}),
+    # Dragon : sélecteur court à grille de la boîte à double embrayage, combiné à trois cadrans sous casquette
+    'gt': dict(volant=((.215, .370, .835), 66., .1830), bras='x4', levier=((.205, -.004, .570), (.172, -.004, .722)), miroir=((.206,0.,1.212),.12), glace='framegt', noir=2.2, ciel=(1.17,1.6),
+               mat={'gt_noir': 'ck_vinyl', 'gt_carb': 'ck_plastic', 'framegt': 'ck_alu', 'tlring': 'ck_red', 'gt_ecran': 'ck_plastic', 'plate': 'ck_mark', 'suit': 'ck_red'}),
+    # Duchesse : jante claire à bande extérieure du modèle gardée (clé jante) ; sélecteur court sur la console
+    'rr': dict(volant=((.450, .430, 1.100), 68., .180), bras='x4', levier=((.452, .030, .750), (.452, .030, .852)), miroir=((.365, 0., 1.640), .14), noir=2.2, rug={'rr_ecran': .9}, ciel=(1.60, 2.5), jante=1,
+               mat={'rr_cuir': 'ck_leather', 'rr_ebene': 'ck_vinyl', 'rr_bois': 'ck_plastic', 'rr_ciel': 'ck_fabric', 'rr_ecran': 'ck_plastic', 'pianob': 'ck_plastic',
+                    'chromes': 'ck_chrome', 'plate': 'ck_mark', 'tail': 'ck_red', 'suit': 'ck_red'}),
+    # Le Furieux : fourgon de course à conduite à droite, gros boudin noir à trois branches, levier à gauche du pilote sur le caisson central
+    'u8': dict(volant=((.845, -.360, 1.045), 66., .158), bras='x4', levier=((.720, -.070, .460), (.690, -.090, .690)), miroir=((.970, 0., 1.405), .13), glace='mirrorg', noir=2.2, ciel=(1.35, 3.),
+               mat={'dark': 'ck_vinyl', 'steel': 'ck_alu', 'u8gris': 'ck_plastic', 'u8bleu': 'ck_fabric', 'u8rouge': 'ck_red', 'u8sangle': 'ck_red', 'u8or': 'ck_mark', 'mirrorg': 'ck_mirror',
+                    'plate': 'ck_mark', 'stripe': 'ck_mark', 'trim': 'ck_plastic', 'suit': 'ck_red'}),
+    # La Fulgurante : conduite à droite, combiné électronique (compte-tours en arc parcouru par un repère, vitesse chiffrée en direct)
+    'a6': dict(volant=((.272, -.360, .792), 68., .188), bras='car', levier=((.120, 0., .399), (.109, 0., .566)), miroir=((.124, 0., 1.216), .08), noir=2.2, ciel=(1.19, 2.), curseur=(.0045, .018),
+               mat={'noirsat': 'ck_vinyl', 'dashm': 'ck_vinyl', 'seatm': 'ck_fabric', 'a6velours': 'ck_fabric', 'a6ciel': 'ck_fabric', 'a6lcd': 'ck_mark', 'a6lcdoff': 'ck_plastic',
+                    'tlfume': 'ck_red', 'chrome': 'ck_chrome', 'noirlaq': 'ck_plastic', 'plate': 'ck_mark', 'amber': 'ck_mark'}),
 }
 
 
@@ -74,7 +179,7 @@ def export(S,vid):
         if o.type!='MESH' or o.name.startswith('Plane'):continue
         P,N,UV,T,FM,FC=odata(o,dg,30,False)
         if len(T):O.append([o.name.split('.')[0],[dict(matinfo(s.material),n=s.material.name.split('.')[0]) if s.material else dict(n='dark',c=[.02]*3,m=0,r=.6) for s in o.material_slots],P,N,T,FM,o.get('aig')])
-    CK_OUT.update(O=O,aig=CK_AIG,temoins=S.get('ckw'))
+    CK_OUT.update(O=O,aig=CK_AIG,temoins=S.get('ckw'),chiffres=S.get('ckn'))
 ''' + code[i:], src, 'exec'), g)
     sys.argv = argv
     return out
@@ -104,10 +209,28 @@ class Piece:
         return sum(len(q[4]) for q in s.L)
 
 
-def tore(R, r, rz, nu=72, nv=12):
-    """Jante du kit : même section que les mains. UV en mètres, x le long, y autour."""
+def tore(R, r, rz, nu=72, nv=12, meplat=None):
+    """Jante du kit : même section que les mains. UV en mètres, x le long, y autour. meplat (distance, raccord) : bas de la jante aplati."""
     P, N, UV, T = [], [], [], []
-    for i in range(nu + 1):
+    if meplat:
+        zc, k = meplat[:2]
+        nu = 120
+        a = np.linspace(0, math.tau, nu + 1)
+        C = np.stack([R * np.cos(a), R * np.sin(a)], 1)
+        y = C[:, 1]
+        C[:, 1] = np.where(y < k - zc, k - zc - k * np.tanh((k - zc - y) / k), y)
+        D = np.roll(C[:-1], -1, 0) - np.roll(C[:-1], 1, 0)
+        D = np.vstack([D, D[:1]]) / np.linalg.norm(np.vstack([D, D[:1]]), axis=1)[:, None]
+        E = np.stack([D[:, 1], -D[:, 0]], 1)                                # normale sortante, dans le plan du volant
+        lg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+        for i in range(nu + 1):
+            for j in range(nv + 1):
+                b = math.tau * j / nv
+                P.append((*(C[i] + E[i] * r * math.cos(b)), rz * math.sin(b)))
+                n = np.array((*(E[i] * math.cos(b) / r), math.sin(b) / rz))
+                N.append(n / np.linalg.norm(n))
+                UV.append((lg[i], b * r))
+    for i in range(0 if meplat else nu + 1):
         a = math.tau * i / nu
         for j in range(nv + 1):
             b = math.tau * j / nv
@@ -133,6 +256,16 @@ def aiguille(l):
     M = [(0, 0, h * 2.6)] + [(r * math.cos(math.tau * i / n), r * math.sin(math.tau * i / n), z) for z in (h * 2.6, 0) for i in range(n)]
     m = [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)] + [t for i in range(n) for t in ((1 + i, 1 + (i + 1) % n, 1 + n + i), (1 + (i + 1) % n, 1 + n + (i + 1) % n, 1 + n + i))]
     return (np.array(P, float), np.array(q)), (np.array(M, float), np.array(m))
+
+
+def curseur(l, taille=None):
+    """Afficheur à branche (clé curseur) : repère lumineux qui court sur la graduation, sans moyeu. taille (demi-largeur, longueur) :
+    repère de taille fixe centré sur le rayon l, au lieu d'une taille proportionnelle au rayon."""
+    w, h, a, b = .045 * l, -.02 * l, .80 * l, 1.10 * l
+    if taille:
+        w, h, a, b = taille[0] * VSC, -.002, l - taille[1] * VSC / 2, l + taille[1] * VSC / 2
+    P = [(w, a, 0), (0, a, h), (-w, a, 0), (w, b, 0), (0, b, h), (-w, b, 0)]
+    return np.array(P, float), np.array([(0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4)])
 
 
 def facettes(P, T, vers):
@@ -251,6 +384,9 @@ def main():
     import bpy  # noqa: F401 (rend mathutils disponible)
     vid = sys.argv[sys.argv.index('--') + 1]
     F = FICHES[vid]
+    global KIT_R, KIT_r, KIT_rz
+    if F.get('roue') == 'truck':
+        KIT_R, KIT_r, KIT_rz = JANTE_CAMION
     brut = os.environ.get('BRUT')
     if brut and os.path.exists(brut):
         R = pickle.load(open(brut, 'rb'))
@@ -278,15 +414,37 @@ def main():
     lev = Piece('levier', None, dict(base=[round(float(v), 4) for v in jeu(F['levier'][0])], pommeau=[round(float(v), 4) for v in jeu(F['levier'][1])]))
 
     def du_levier(p):                                                     # sommets (jeu) dans le cône étroit qui entoure soufflet et tige
+        if F.get('molette'):                                              # ou dans le cylindre de la molette
+            o, d, r, h = F['molette']
+            q = p[..., (2, 0, 1)] / VSC - np.array(o)
+            e = q @ (np.array(d) / np.linalg.norm(d))
+            return (e > h[0]) & (e < h[1]) & ((q * q).sum(-1) - e * e < r * r)
         t = (p[..., 1] - lb[2]) / (lk[2] - lb[2])
         a = lb + (lk - lb) * t[..., None]
-        return (t > -.002) & (np.hypot(p[..., 2] - a[..., 0], p[..., 0] - a[..., 1]) < VSC * (.072 - .036 * np.clip(t, 0, 1.2)))
-    vol = Piece('volant', xf, dict(oeil=[round(float(v), 4) for v in oeil], echelle=round(s, 5), bras=F['bras'], inc=K['inc']))
+        r0, r1 = F.get('cone', (.072, .036))
+        return (t > -.002) & (np.hypot(p[..., 2] - a[..., 0], p[..., 0] - a[..., 1]) < VSC * (r0 - r1 * np.clip(t, 0, 1.2)))
+    def du_volant(p, t):                                                  # levier au volant : morceaux d'un seul tenant, à moins de 4 cm du trait base-pommeau
+        _, g = np.unique(p.round(5), axis=0, return_inverse=True)
+        g = g.ravel()[t]
+        c = np.arange(g.max() + 1)
+        while True:                                                       # plus petit numéro du morceau, de proche en proche
+            m = c[g].min(1)
+            d = c.copy()
+            np.minimum.at(d, g.ravel(), np.repeat(m, 3))
+            if (d == c).all():
+                break
+            c = d
+        u = lk - lb
+        q = p[t][..., (2, 0, 1)] - lb
+        a = np.clip((q @ u) / (u @ u), 0, 1.3)
+        loin = (np.linalg.norm(q - a[..., None] * u, axis=-1) > .04 * VSC).any(1)
+        return ~np.isin(c[g[:, 0]], c[g[loin, 0]])
+    vol = Piece('volant', xf, dict(oeil=[round(float(v), 4) for v in oeil], echelle=round(s, 5), bras=F['bras'], inc=K['inc'], **(dict(meplat=list(F['meplat'])) if 'meplat' in F else {})))
     mir, mr = F['miroir'][0], F['miroir'][1] * VSC
     def teinte(m, k=None, g=1.):                                          # noirs relevés : l'œil s'habitue à la pénombre de l'habitacle
         g *= F['noir'] if max(m['c']) < .05 else 1.
         k = k or F['mat'][m['n']]
-        return k, tuple(round(x * g, 4) for x in m['c']), round(m['r'], 2)
+        return k, tuple(round(x * g, 4) for x in m['c']), round(F.get('rug', {}).get(m['n'], m['r']), 2)
     occ_v, occ_t, no = [], [], 0
     for nom, mats, P, N, T, FM, aig in R['O']:
         if nom in PILOTE:
@@ -307,28 +465,34 @@ def main():
                 L = (P - c) @ RM / s
                 d = np.hypot(L[:, 0], L[:, 1])
                 # bout des branches latérales un peu pincé : la main qui glisse sur la jante passe au-dessus sans la toucher
-                e = np.clip((np.abs(L[:, 0]) - .130) / .025, 0, 1) * (np.abs(L[:, 1]) < .045) * (L[:, 1] > 0) * (d < .163)
-                L[:, 1] *= 1 - .36 * e * e * (3 - 2 * e)
-                if d[q].min() > .150 and d[q].max() < .205 and len(q) > 400:
+                g = KIT_R / .180                                          # cotes ci-dessous : jante de voiture
+                e = np.clip((np.abs(L[:, 0]) - .130 * g) / (.025 * g), 0, 1) * (np.abs(L[:, 1]) < .045 * g) * (L[:, 1] > 0) * (d < .163 * g)
+                L[:, 1] *= 1 - (.36 if g == 1 else .60) * e * e * (3 - 2 * e)
+                if not F.get('jante') and d[q].min() > (F['meplat'][0] - .025 if 'meplat' in F else .150 * g) and d[q].max() < .205 * g and len(q) > 400:
                     continue                                              # jante : refaite à la section du kit
                 k = 'ck_alu' if m['n'].startswith('chrome') else F['mat'][m['n']]
                 a, b, uv, tt, _ = plis(L, N @ RM, q, np.zeros(len(q), int))
                 vol.add(teinte(m, k), a, b, uv, tt)
                 continue
             k = None
-            if m['n'].startswith('chrome') and np.linalg.norm(P[q].reshape(-1, 3).mean(0) - jeu(mir)) < mr:
+            if m['n'].startswith(F.get('glace', 'chrome')) and np.linalg.norm(P[q].reshape(-1, 3).mean(0) - jeu(mir)) < mr:
                 k = 'ck_mirror'
             if m['n'] == 'plate' and nom == 'seat':
                 k = 'ck_plastic'
+            pris = du_volant(P, q) if nom == 'stcol' and F.get('colonne') else None
             haut = P[q][:, :, 1].min(1) > F['ciel'][0] * VSC
             for w, g in ((haut, F['ciel'][1] if max(m['c']) < .05 else .5 if k == 'ck_plastic' else 1.), (~haut, 1.)):
-                l = du_levier(P[q]).all(1) if nom == 'dash' else np.zeros(len(q), bool)
+                l = du_levier(P[q]).all(1) if nom == 'dash' and not F.get('auto') else np.zeros(len(q), bool) if pris is None else pris
                 for piece, z in ((fixe, w & ~l), (lev, w & l)):
                     if z.any():
                         a, b, uv, tt, _ = plis(P, N, q[z], np.zeros(z.sum(), int))
                         piece.add(teinte(m, k, g), a, b, uv, tt)
-    v = next(m for nom, mats, *_ in R['O'] if nom == 'stw' for m in mats if F['mat'].get(m['n']) == 'ck_vinyl')
-    vol.add(('ck_leather', teinte(v)[1], .55), *tore(KIT_R, KIT_r, KIT_rz))
+    if F.get('auto'):                                                     # nœud attendu par les jeux : un triangle d'un millimètre, enfoui sous le sélecteur
+        b = jeu(F['levier'][0]) - (0, .03, 0)
+        lev.add(('ck_plastic', (.02, .02, .02), .6), np.array([b, b + (0, 0, .001), b + (.001, 0, 0)]), np.array([[0, 1., 0]] * 3), np.zeros((3, 2)), np.array([[0, 1, 2]]))
+    if not F.get('jante'):                                                # jante : celle du modèle reste (méplat), à la section du kit dans blend_cars.py
+        v = next(m for nom, mats, *_ in R['O'] if nom == 'stw' for m in mats if F['mat'].get(m['n']) == 'ck_vinyl')
+        vol.add(('ck_leather', teinte(v)[1], .55), *tore(KIT_R, KIT_r, KIT_rz, meplat=F.get('meplat')))
     # ---- tri des faces : garder celles que l'œil peut voir, tête bougée de 9 cm
     coins = [oeil + np.array((x, y, z)) * .09 for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
     n0 = fixe.tri()
@@ -369,10 +533,26 @@ def main():
         m[:3, :3] = np.stack([np.cross(y, z), y, z], 1)
         m[:3, 3] = C - z * .0008
         p = Piece('aig_' + k, m, dict(max=a['max'], a=[round(q, 1) for q in a['a']]))
+        if F.get('curseur'):
+            taille = F['curseur'] if isinstance(F['curseur'], tuple) else None
+            p.add(('ck_needle', (1., .25, .05), .4), *facettes(*curseur(a['r'] * VSC, taille), lambda q: np.tile((0, 0, -1.), (len(q), 1))))
+            pieces.append(p)
+            continue
         A, M = aiguille(a['r'] * VSC)
         p.add(('ck_needle', (1., .25, .05), .4), *facettes(*A, lambda q: np.tile((0, 0, -1.), (len(q), 1))))
         p.add(('ck_plastic', (.02, .02, .02), .4), *facettes(*M, lambda q: q + (0, 0, -1e-4)))
         pieces.append(p)
+    for r, chiffres in enumerate(R.get('chiffres') or []):               # vitesse chiffrée : une pièce par rang et par chiffre
+        for d, segs in enumerate(chiffres):
+            p = Piece('chf_%d_%d' % (r, d))
+            for q in segs:
+                P = np.array([jeu(v) for v in q])
+                n = np.cross(P[1] - P[0], P[2] - P[0])
+                T = np.array(((0, 1, 2), (0, 2, 3)))
+                if n @ (oeil - P[0]) < 0:
+                    T, n = T[:, ::-1], -n
+                p.add(('ck_mark', (.82, .82, .78), .5), P, np.tile(n / np.linalg.norm(n), (4, 1)), np.zeros((4, 2)), T)
+            pieces.append(p)
     for k, q in enumerate(R['temoins'] or []):                            # rangée des témoins de l'atlas ck_gauges.png (128 px chacun)
         P = np.array([jeu(p) for p in q])
         n = np.cross(P[1] - P[0], P[2] - P[0])

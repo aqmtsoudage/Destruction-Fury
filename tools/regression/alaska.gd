@@ -641,6 +641,18 @@ func _traces(m: Node, car_id: String, prefix: String) -> void:
 	var res := {}
 	var fails: Array[String] = []
 	var last := Vector3.ZERO
+	_put(m, p, -20.0, -18.0, 0.0, 0.0)
+	p.hold = true
+	for i in 120:
+		await physics_frame
+	var arret: Array[float] = []
+	for w: Dictionary in p.wheels:
+		var wp: Vector3 = p.global_transform * Vector3(float(w["x"]), 0.0, float(w["z"]))
+		arret.append(m.arena.rut_at(wp.x, wp.z) * 1000.0)
+	print("TRACES voiture=%s arrêt roues=%s mm" % [car_id, str(arret)])
+	if arret.min() < 99.999:
+		fails.append("à l'arrêt une roue s'enfonce de moins de 10 cm")
+	p.hold = false
 	for t: Array in [["tassee", -44.0, -3.0, 0.0, 1], ["tassee2", -44.0, -3.0, 0.0, 1], ["glace", -34.0, 64.0, 0.0, 1], ["fraiche", -44.0, -9.0, 1.0, 1], ["fraiche2", -44.0, -9.0, 1.0, 1], ["fraicheN", -44.0, -9.0, 1.0, 6]]:
 		m.weather._snow_t = m.weather.SNOW_AT + m.weather.SNOW_RAMP * float(t[3]) if float(t[3]) > 0.0 else 0.0
 		m.weather._snow_said = true
@@ -652,6 +664,7 @@ func _traces(m: Node, car_id: String, prefix: String) -> void:
 			_put(m, p, x0, z0, PI * 0.5, 8.0)
 			p.hp = 100.0
 			var dw := 0.0
+			var dmin := INF
 			var hy := 0.0
 			var vm := 99.0
 			for i in 180:
@@ -665,7 +678,9 @@ func _traces(m: Node, car_id: String, prefix: String) -> void:
 					var d := 0.0
 					for w: Dictionary in p.wheels:
 						var wp: Vector3 = p.global_transform * Vector3(float(w["x"]), 0.0, float(w["z"]))
-						d = maxf(d, m.arena.rut_at(wp.x, wp.z))
+						var wd: float = m.arena.rut_at(wp.x, wp.z)
+						d = maxf(d, wd)
+						dmin = minf(dmin, wd)
 					dw += d / 90.0
 					hy += (p.global_position.y - m.arena.height_at(p.global_position.x, p.global_position.z)) / 90.0
 					vm = minf(vm, v)
@@ -678,12 +693,14 @@ func _traces(m: Node, car_id: String, prefix: String) -> void:
 				tr = maxf(tr, maxf(m.arena.rut_at(q, z0 + wy), m.arena.rut_at(q, z0 - wy)))
 				mid = maxf(mid, m.arena.rut_at(q, z0))
 				q += 0.25
-			r = {"roue": dw * 1000.0, "trace": tr * 1000.0, "milieu": mid * 1000.0, "caisse": hy * 1000.0, "vmin": vm, "pv": p.hp}
+			r = {"roue": dw * 1000.0, "roue_min": dmin * 1000.0, "trace": tr * 1000.0, "milieu": mid * 1000.0, "caisse": hy * 1000.0, "vmin": vm, "pv": p.hp}
 			last = p.global_position
 		res[t[0]] = r
-		print("TRACES voiture=%s essai=%s neige=%.2f roue=%.1f mm trace=%.1f mm entre_les_roues=%.1f mm caisse=%.0f mm vitesse_mini=%.1f m/s pv=%.0f" % [car_id, t[0], m.weather.snow, r["roue"], r["trace"], r["milieu"], r["caisse"], r["vmin"], r["pv"]])
-	if res["tassee"]["trace"] < 10.0:
-		fails.append("pas de creux sur la neige tassée")
+		print("TRACES voiture=%s essai=%s neige=%.2f roue=%.1f mm roue_min=%.1f mm trace=%.1f mm entre_les_roues=%.1f mm caisse=%.0f mm vitesse_mini=%.1f m/s pv=%.0f" % [car_id, t[0], m.weather.snow, r["roue"], r["roue_min"], r["trace"], r["milieu"], r["caisse"], r["vmin"], r["pv"]])
+	if res["tassee"]["roue_min"] < 99.999:
+		fails.append("une roue s'enfonce de moins de 10 cm : %.1f mm" % res["tassee"]["roue_min"])
+	if res["tassee"]["trace"] < 100.0:
+		fails.append("trace de moins de 10 cm sur la neige tassée")
 	if res["tassee2"]["trace"] < res["tassee"]["trace"]:
 		fails.append("le 2e passage ne creuse pas")
 	if res["glace"]["trace"] > 0.0:

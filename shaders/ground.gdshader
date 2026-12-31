@@ -18,7 +18,9 @@
 //   reflet sur le sol mouillé est dans city_lamp.gdshader ;
 // - boue (ruts : Stade, Clairière, Casse auto, Champ de maïs, bois) : ornières de Pacific Fury (ground_cote.gdshader),
 //   même carte de profondeur que la physique (GroundMarks), mêmes seuils : parallaxe courte et ombre propre dès
-//   Standard, pentes et fond sombre en Low ; le détail du sol suit le creux. Même calcul dans docs/index.html (mudRut).
+//   Standard, pentes et fond sombre en Low ; le détail du sol suit le creux. Même calcul dans docs/index.html (mudRut) ;
+// - pelouse dense (pel_on : Stade, Clairière, bois, au-delà de Low ; PEL et USU du jeu web) : sous les touffes, un tapis
+//   d'herbe (pelouse.webp) à la place de la peinture verte, et usure au creux des ornières (jaunie puis terre).
 // Les textures chargées par three.js sont retournées (flipY) : fy() remet leurs coordonnées
 // à l'endroit pour lire les mêmes pixels que le jeu web.
 shader_type spatial;
@@ -47,6 +49,9 @@ uniform sampler2D atlas_normal : filter_linear_mipmap_anisotropic, repeat_disabl
 uniform sampler2D det_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;      // grain de l'enrobé des textures « Simples » ; avec `usure`, l'usure du circuit (même place : pas de texture de plus)
 uniform float wet = 0.0;
+uniform bool pel_on = false;                  // pelouse dense : UV2 = (part hors boue, herbe sèche)
+uniform vec4 pel_vert = vec4(1.0, 1.14, 0.96, 1.14);     // seuils de vert peint du tapis puis de l'usure (bois : herbe olive, 0,8 à 0,95)
+uniform sampler2D pel_tex : filter_linear_mipmap, repeat_enable;     // tapis vu de dessus, lu sans conversion (pas d'anisotropie : trop chère à 1 m)
 uniform float shade_k = 0.0;                  // ombre portée précalculée (forêt de la Clairière, rangs du Champ de maïs)
 uniform float grain = 1.0;                    // force du grain de l'enrobé (Skatepark : béton lissé, grain atténué)
 uniform bool fissures = true;                 // faïençage de l'enrobé (HQ) ; faux au Skatepark : dalles de béton sciées
@@ -116,6 +121,7 @@ varying vec3 v_at;
 varying vec3 v_hl;
 varying float v_bg;                           // Casse auto : grandes plaques de terre détrempée
 varying float v_up;                           // pente du terrain (la parallaxe s'efface sur les talus)
+varying vec2 v_pel;                           // pelouse dense : part hors boue, herbe sèche
 
 float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn2(vec2 p) {
@@ -139,6 +145,7 @@ float cone(vec3 l, vec3 dir, float cut, float k) {
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_up = NORMAL.y;
+	v_pel = UV2;
 	v_front = df_front.z > 0.0 ? front_light(wp.xz) : vec3(1.0);
 	v_pj = vec3(0.0);
 	v_at = vec3(0.0);
@@ -400,6 +407,9 @@ void fragment() {
 	float gb = hq ? 0.0 : 0.585;
 	float db = hq ? 0.0 : 1.0;
 	vec2 uvg = (wp.xz + g_origin) / g_size;
+	if (after_rain > 0.5) {      // talus de la Casse auto : hors de l'aire, la peinture se replie en miroir (sans traînées)
+		uvg = mix(abs(uvg), 2.0 - uvg, vec2(greaterThan(uvg, vec2(1.0))));
+	}
 	vec4 rt = texture(ground_rt, uvg);
 	float v_tar = lamp_k > 0.0 ? 1.0 : rt.g;      // City : tout est enrobé ou pierre, le canal G sert aux îlots
 	vec2 p = wp.xz, p0 = wp.xz;
@@ -621,6 +631,27 @@ void fragment() {
 		c *= mix(vec3(1.0), us.r * usure_c, v_tar) * mix(1.0, 0.72 + 0.56 * us.b, md);
 		vec3 gc = mix(mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, mix(1.0, 0.84, macro_on)) * mix(vec3(0.68, 0.6, 0.62), vec3(1.08, 1.02, 0.9), macro_on), vec3(dot(c, vec3(0.35, 0.6, 0.05))) * mix(vec3(1.12, 0.88, 0.42), vec3(1.42, 1.18, 0.6), macro_on), smoothstep(0.62, 0.2, us.b) * 0.6) * (0.56 + 0.8 * us.b);
 		c = mix(c, gc, gr);
+	}
+	if (pel_on) {
+		float vert = c0.g / max(c0.r, 0.002);
+		// Tapis : hors boue et là où la peinture reste verte (traces et ornières se voient toujours) ; chaque point lit
+		// l'un de deux carreaux tournés, la clarté des grandes variations déjà calculées est gardée.
+		float w = v_pel.x * smoothstep(pel_vert.x, pel_vert.y, vert) * (1.0 - v_tar);
+		if (w > 0.01) {
+			const mat2 RP = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8));
+			bool k = vn2(p * 0.6 + 5.0) > 0.5;
+			vec3 t = textureGrad(pel_tex, k ? RP * wp.xz / 2.5 + 0.37 : wp.xz / 1.7, k ? RP * ddx / 2.5 : ddx / 1.7, k ? RP * ddy / 2.5 : ddy / 1.7).rgb;
+			float se = v_pel.y;
+			c = mix(c, t * t * (0.7 + 0.3 * t) * vec3(1.2 + 0.6 * se, 1.02 + 0.12 * se, 0.86 - 0.16 * se)
+				* mix(1.02, 1.35, smoothstep(7.0, 34.0, dist)) * mix(1.0, clamp(dot(c, vec3(0.3, 0.6, 0.1)) * 6.0, 0.6, 1.5), 0.4), w);
+		}
+		// Usure : l'herbe foulée jaunit puis laisse voir la terre, à mesure que l'ornière se creuse.
+		float wr = clamp((d_d - 0.002) / 0.018, 0.0, 1.0);
+		if (wr > 0.0) {
+			float ga = smoothstep(pel_vert.z, pel_vert.w, vert) * (1.0 - v_tar);
+			c = mix(c, dot(c, vec3(0.3, 0.6, 0.1)) * vec3(1.3, 1.06, 0.5), smoothstep(0.0, 0.45, wr) * ga);
+			c = mix(c, vec3(0.075, 0.047, 0.025) * (0.7 + 0.6 * vn2(p * 9.0)), smoothstep(0.35, 1.0, wr) * ga * 0.85);
+		}
 	}
 	float pm = wet > 0.0 ? smoothstep(0.52, 0.7, vn2(p * 0.09 + 7.0)) * wet : 0.0;
 	c *= 1.0 - 0.28 * wet - 0.22 * pm;

@@ -6,6 +6,7 @@ extends Node3D
 ## (RGS) de docs/index.html. Les autres arènes gardent les gradins d'ArenaDecor. KINDS : les arènes de stade (sol usé, murets,
 ## lumière du jour) ; le Dôme a les mêmes rangs sans en faire partie.
 
+const Structures := preload("res://scripts/arena/structures.gd")
 const SEAT := 0.55          # largeur d'une place (m)
 const VT := 4               # premier rang d'une bouche d'accès, qui en occupe trois
 const KINDS := [Arena.STADE, Arena.CLAIRIERE, Arena.STADE_XL]
@@ -28,6 +29,17 @@ var _rng := RandomNumberGenerator.new()
 ## Textures déjà préparées, gardées d'une partie à l'autre dans ces arènes et au Dôme ; ArenaDecor les libère dans les autres.
 static var cache: Dictionary = {}
 static var _cache_tx := -1         # réglage Textures de ces copies
+
+
+## Eau réaliste (shaders/inc/eau.gdshaderinc) : ses images, dès Standard (dès High sur téléphone) ; en dessous, l'eau calculée.
+static func eau(m: ShaderMaterial, ecume := true) -> void:
+	if Quality.level() == 0 or Quality._phone() and not Quality.hq():
+		return
+	m.set_shader_parameter("eau", true)
+	m.set_shader_parameter("eau_hq", Quality.xq())
+	m.set_shader_parameter("eau_tex", tex("eau.jpg"))
+	if ecume:
+		m.set_shader_parameter("ecume_tex", tex("ecume.jpg"))
 
 
 ## Texture avec ses niveaux de détail (l'import par défaut n'en fabrique pas toujours). n : nom sans extension (.webp), ou complet.
@@ -196,10 +208,15 @@ func _stairs() -> void:
 			dec._box(a, d0 + float(c[0]), c[2], c[3], c[4], c[5], 0x57524c if dec.kind == Arena.DOME else 0x8b867c, c[1])
 		var nrm := Vector3(a[2], 0.0, a[3])
 		gates.append(Transform3D(Basis(Vector3(-nrm.z, 0.0, nrm.x) * 1.25, Vector3.UP * 1.1, -nrm), Vector3(a[0], y + 1.1, a[1]) + nrm * (d0 + 0.9)))
-	var sm := ArenaDecor.std()
-	sm.albedo_texture = tex("stade_escalier")
-	sm.roughness = 0.9
-	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var sm: Material
+	if Structures.actif():
+		sm = Structures.marches()
+	else:
+		var uni := ArenaDecor.std()
+		uni.albedo_texture = tex("stade_escalier")
+		uni.roughness = 0.9
+		uni.cull_mode = BaseMaterial3D.CULL_DISABLED
+		sm = uni
 	_add(st.commit(), sm, "Escaliers")
 	var gm := ArenaDecor.std()
 	gm.albedo_texture = tex("stade_bouche")
@@ -218,7 +235,7 @@ func _stairs() -> void:
 ## Garde-corps du premier rang : un panneau à jour de 1,6 m, répété.
 func _rail() -> void:
 	var m := ArenaDecor.std()
-	m.albedo_texture = tex("stade_garde")
+	m.albedo_texture = Structures.tex("garde") if Structures.actif() else tex("stade_garde")
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	m.alpha_scissor_threshold = 0.5
 	if Quality.a2c():

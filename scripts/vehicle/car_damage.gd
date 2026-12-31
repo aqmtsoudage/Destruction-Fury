@@ -34,10 +34,10 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["u2", "o2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "p9", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8", "o1", "o3", "o4", "o5", "o7", "o6", "o8", "aq", "hc", "cz", "bs", "tw", "g1"]
+const FLUSH := ["gt", "u2", "o2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "p9", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8", "o1", "o3", "o4", "o5", "o7", "o6", "o8", "aq", "hc", "cz", "bs", "tw", "g1"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
-const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72, "tw": 4.15}
+const HOOD_FRONT := {"e3": 2.92, "d1": 2.72, "tw": 4.15}
 ## Largeur ajoutée au capot de chaque côté (m) : la bande de tôle entre lui et l'aile part avec lui (web : HOODW).
 const HOOD_SIDE := {"ji": 0.05}
 ## Verre vraiment transparent et habitacle du modèle visibles dès Standard au lieu de xHigh ; les autres modèles montrent
@@ -3267,6 +3267,14 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 				small.append({"k": k, "e": e, "b": b, "v": 1 if z > 0.0 else 2, "no": false})
 			else:
 				big.append(b)
+	var frames := []                   # vitres qu'une porte emporte, avec son rang (_sup_frame)
+	for q in _panes:
+		if q["k"] == 1:
+			continue
+		for i in nt:
+			if tg[i].has("lo") and tg[i].has("box") and _takes_pane(tg[i], q):
+				frames.append([i + 1, q])
+				break
 	for k: String in smt:
 		var e: Array = smt[k]
 		if held.has(k):
@@ -3274,7 +3282,7 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 			continue
 		# Une vitre reste entière : coupée triangle par triangle, elle laissait des dents en bas quand la porte bouge.
 		var gl := k.begins_with("static__") and k.contains("__glass__")
-		M[k] = _sup_mesh(D, R, o, e[0], e[1], e[2], nt, all, boxes, gl, 0.5 if gl else 0.25, al, e[3], ab if k == "def:btrim" else all, hw, pnl)
+		M[k] = _sup_frame(D, o, e[0], e[1], e[2], _sup_mesh(D, R, o, e[0], e[1], e[2], nt, all, boxes, gl, 0.5 if gl else 0.25, al, e[3], ab if k == "def:btrim" else all, hw, pnl), frames)
 	var lfl := []
 	var hold: Array[AABB] = []         # feux et pièces rigides : ce qui les porte ne tombe pas
 	for i in nt:
@@ -4332,6 +4340,49 @@ static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3
 			hit = true
 		out = _sup_isle(ts, out, I, pc["wd"], vm)
 	return out if hit else PackedByteArray()
+
+
+## Cadre d'une vitre qu'une porte emporte (frames : [rang de la porte, vitre]) : un morceau d'un seul tenant resté tout entier à
+## la caisse, contenu dans le plan de la vitre (8 cm) et son pourtour (12 cm, comme _takes_pane) et qui touche la porte, part avec
+## elle. N'ajoute que des étiquettes à des morceaux restés à la caisse (web : supFrame).
+static func _sup_frame(D: Dictionary, o: Vector3, P: PackedVector3Array, I: PackedInt32Array, pc: Dictionary, out: PackedByteArray, frames: Array) -> PackedByteArray:
+	if frames.is_empty():
+		return out
+	for e: Array in pc["c"]:
+		var ts: PackedInt32Array = e[0]
+		var pris := false
+		if not out.is_empty():
+			for t in ts:
+				if out[t] != 0:
+					pris = true
+					break
+		if pris:
+			continue
+		for f: Array in frames:
+			var j: int = f[0]
+			var w: Dictionary = f[1]
+			var c: Vector3 = w["c"]
+			var n: Vector3 = w["n"]
+			var u: Vector3 = w["u"]
+			var v: Vector3 = w["v"]
+			var h: Vector2 = w["h"]
+			var dans := true
+			var touche := false
+			for q: int in e[2]:
+				var d := P[q] - c
+				if absf(d.dot(n)) >= 0.08 or absf(d.dot(u)) >= h.x + 0.12 or absf(d.dot(v)) >= h.y + 0.12:
+					dans = false
+					break
+				var k := _sg_key(o, P[q])
+				if not touche and k >= 0 and (int(D.get(k, 0)) >> j) & 1:
+					touche = true
+			if dans and touche:
+				if out.is_empty():
+					out.resize(I.size() / 3)
+				for t in ts:
+					out[t] = j
+				break
+	return out
 
 
 ## Baguette ts (boîte box, contacts a) qui court sur plusieurs ouvrants : coupée en tranches entières dans sa longueur (25 cm au

@@ -33,6 +33,26 @@ const GROUND_LAYER := 1 << 10
 const NEAR_LAYER := 1 << 11
 const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS, ALASKA, COTE, BOIS, VOLCAN]
 
+## Dôme et Pacific Fury dès Standard (dès High sur téléphone), hors textures « Simples » : sable à mottes et à grains
+## (inc/sable_grain.gdshaderinc, tools/gen_sable.py) à la place du scan de SABLES.
+func sable_vif() -> bool:
+	return (kind == DOME or kind == COTE) and Quality.level() > 0 and Quality.value("tx") >= 1 and (Quality.hq() or not Quality._phone())
+
+
+static var _creux: Dictionary[Shader, Shader] = {}      # une seule compilation par lancement du jeu
+
+
+## Variante « CREUX » d'un shader (ground_dome, ground_cote, car_blob) pour le sable à grains : le sol écrit la profondeur
+## de ses ornières, les pneus y descendent, et l'ombre de contact ne se pose que sur le sol (pochoir). À part, parce qu'écrire
+## la profondeur coûte le test anticipé : Low et téléphone en Standard gardent le shader d'origine.
+static func creux(sh: Shader) -> Shader:
+	if not _creux.has(sh):
+		var v := Shader.new()
+		v.code = sh.code.replace("shader_type spatial;", "shader_type spatial;\n#define CREUX")
+		_creux[sh] = v
+	return _creux[sh]
+
+
 ## Place du véhicule exposé au garage.
 func show_pos() -> Vector2:
 	return MaisData.SHOW if kind == MAIS else SkateData.SHOW if kind == SKATEPARK else AlaskaData.SHOW if kind == ALASKA else CoteData.SHOW if kind == COTE else BoisData.SHOW if kind == BOIS else VolcanData.SHOW if kind == VOLCAN else Vector2.ZERO
@@ -48,7 +68,7 @@ const STACK_H := 0.78       # hauteur d'une épave aplatie (m)
 
 var data: ArenaData
 var kind := STADE
-## Casse auto, une nuit après la pluie : sol détrempé, hangar éclairé, terrasses de carcasses
+## Casse auto, une nuit après la pluie : sol détrempé, hangar éclairé, rempart d'épaves
 ## (voir CasseNight). Aspect seulement : tracé, collisions, adhérence, dégâts et sons ne changent pas.
 var after_rain := false
 ## Obstacles fixes que l'IA contourne (Casse auto, Parking, City) : Vector3(x, z, rayon).
@@ -78,6 +98,7 @@ var corn: ArenaCorn
 var decor: ArenaDecor
 var ground_mat: ShaderMaterial
 var props: ArenaProps
+var _beton := -1                # voir beton()
 var marks: GroundMarks          # traces, ornières, brûlures et ombres de contact du match
 var grass: ArenaGrass
 var pits: VolcanPits            # Réveil du volcan : effondrements du sol (null ailleurs)
@@ -180,6 +201,17 @@ func height_at(x: float, z: float) -> float:
 func _cell(x: float, z: float) -> int:
 	return clampi(floori(z + data.origin_z), 0, data.cells_z - 1) * data.cells_x \
 		+ clampi(floori(x + data.origin_x), 0, data.cells_x - 1)
+
+
+## Boue de départ interpolée entre les centres des cases (mudBase du jeu web), pour le tapis de la pelouse dense.
+func _mud_lisse(x: float, z: float) -> float:
+	var fx := clampf(x + data.origin_x - 0.5, 0.0, data.cells_x - 1.001)
+	var fz := clampf(z + data.origin_z - 0.5, 0.0, data.cells_z - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var k := j * data.cells_x + i
+	var m := data.mud
+	return lerpf(lerpf(m[k], m[k + 1], fx - i), lerpf(m[k + data.cells_x], m[k + data.cells_x + 1], fx - i), fz - j)
 
 
 ## Proportion de boue (0 = herbe ou goudron, 1 = boue profonde), terre retournée comprise.
@@ -715,6 +747,14 @@ func _build_ground() -> void:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_INDEX] = idx
+	var pel := ArenaGrass.pelouse(kind)
+	if pel:                  # pelouse dense : part hors boue et herbe sèche à chaque sommet (aPel du jeu web)
+		var uv2 := PackedVector2Array()
+		uv2.resize(n)
+		for k in n:
+			var v := verts[k]
+			uv2[k] = Vector2(1.0 - smoothstep(0.26, 0.38, _mud_lisse(v.x, v.z)), 0.0 if kind == BOIS else ArenaGrass.seche(v.x, v.z, hgt[k]))
+		arrays[Mesh.ARRAY_TEX_UV2] = uv2
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	# Peinture du sol (couleur, relief) que les traces du match viennent modifier.
@@ -724,13 +764,16 @@ func _build_ground() -> void:
 	var mat := ShaderMaterial.new()
 	var dome := kind == DOME
 	var cote := kind == COTE
-	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground_snow.gdshader") if kind == ALASKA else preload("res://shaders/ground_cote.gdshader") if cote else preload("res://shaders/ground_volcan.gdshader") if kind == VOLCAN else preload("res://shaders/ground.gdshader")
+	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground_snow.gdshader") if kind == ALASKA else preload("res://shaders/ground_cote.gdshader") if cote else preload("res://shaders/ground_volcan.gdshader") if kind == VOLCAN else preload("res://shaders/ground_beton.gdshader") if beton() else preload("res://shaders/ground.gdshader")
 	# En dernier : le sol caché par les voitures, les murs et le décor échoue au test de profondeur. Pacific Fury garde l'ordre
 	# du moteur : sur sa plage ouverte presque rien ne cache le sol, et le dessiner en dernier coûtait 5 à 26 % d'image en Low
 	# (trois paires alternées, vues « rivage » et « crête », rendu logiciel) ; en xHigh l'écart reste dans le bruit.
 	# Réveil du volcan : même choix, 5 % de moins au milieu de la caldeira en Low (13 paires sur 14), 8 % de plus sur la corniche,
 	# dont l'image coûte moitié moins.
-	mat.render_priority = 0 if kind == COTE or kind == VOLCAN else 2
+	# Sable à grains : toujours en dernier, le pochoir de l'ombre de contact l'exige (creux).
+	mat.render_priority = 0 if kind == COTE and not sable_vif() or kind == VOLCAN else 2
+	if sable_vif():
+		mat.shader = creux(mat.shader)
 	if kind == ALASKA:
 		# Neige et glace : niveau graphique, Lune, nappes des projecteurs quand les vraies lampes n'existent pas.
 		var pl: Array[Vector4] = []
@@ -772,6 +815,11 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("rut_steps", [0, 8, 12, 20][lr])
 		mat.set_shader_parameter("sh_steps", 0 if kind == CASSE else [0, 4, 6, 8][lr])
 		mat.set_shader_parameter("rut_gain", 1.8 if lr == 0 else 1.4)
+	if pel:
+		mat.set_shader_parameter("pel_on", true)
+		if kind == BOIS:
+			mat.set_shader_parameter("pel_vert", Vector4(0.8, 0.95, 0.8, 0.95))
+		mat.set_shader_parameter("pel_tex", load("res://assets/arenas/ground/pelouse.webp"))
 	mat.set_shader_parameter("ground_col", marks.col_tex)
 	mat.set_shader_parameter("ground_bump", marks.bump_tex)
 	mat.set_shader_parameter("ground_rt", load("res://assets/arenas/ground/%s_rt.webp" % FILES[kind]))
@@ -805,6 +853,14 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("pbr", tx >= 1 and Quality.level() > 0)      # neige en relief dès Standard ; Low garde son grain calculé
 	if (kind == VOLCAN or kind == ALASKA) and Quality.level() == 0:
 		pass                                   # matière propre au volcan, neige calculée : ni atlas ni relief
+	elif beton():
+		# Béton lissé : ses deux images de détail à la place de l'atlas, pas de relief par couches.
+		mat.set_shader_parameter("mat_tex", Tribune.tex("skatepark_beton_r"))
+		if tx >= 1:
+			for k: String in ["grain", "usure"]:
+				mat.set_shader_parameter(k + "_tex", Tribune.tex("beton_%s%s.jpg" % [k, "1k" if tx == 1 else "2k"]))
+		else:
+			mat.set_shader_parameter("grain_tex", load("res://assets/arenas/ground/detail_a.webp"))
 	elif kind == VOLCAN:
 		# La hauteur est dans volcan_mat, quel que soit le réglage Textures ; téléphones : sans relief ajouté.
 		var rv := Vector3(0.0, 0.0, 20.0) if Quality._phone() else Quality.relief()
@@ -817,7 +873,13 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("rl_steps", int(rl.x))
 		mat.set_shader_parameter("rl_sh", 0 if kind == CASSE else int(rl.y))      # Casse auto : des lampes, pas de soleil
 		mat.set_shader_parameter("rl_dist", rl.z)
-		if SABLES.has(kind):
+		if sable_vif():
+			var ts := "512" if tx == 1 else "1k"
+			mat.set_shader_parameter("grains", true)
+			mat.set_shader_parameter("leger", Quality._phone())
+			mat.set_shader_parameter("mottes_tex", Tribune.tex("sable_mottes%s.jpg" % ts))
+			mat.set_shader_parameter("grains_tex", Tribune.tex("sable_grains%s.jpg" % ts))
+		elif SABLES.has(kind):
 			var sb: Array = SABLES[kind]
 			mat.set_shader_parameter("sable_tex", Tribune.tex("%s%s.jpg" % [sb[0], ["", "512", "1k", "2k"][tx]]))
 			mat.set_shader_parameter("sab", Vector3(sb[1], sb[2], sb[3]))
@@ -895,6 +957,14 @@ func _build_ground() -> void:
 		pits.build(body)
 
 
+## Skatepark à partir de Standard : béton coulé lissé (ground_beton.gdshader, images skatepark_beton_*) ; le Low garde son sol.
+## Fixé au premier appel : la peinture remise entre deux matchs reste celle du shader si le réglage a changé sans rechargement.
+func beton() -> bool:
+	if _beton < 0:
+		_beton = int(kind == SKATEPARK and Quality.level() > 0)
+	return _beton == 1
+
+
 ## Barrière de béton tout autour, posée sur le bord (sdf = 0), peinte en rouge et blanc
 ## par tronçons de 2 m comme dans le jeu web : 0,7 m d'épaisseur, 1 m au-dessus du virage relevé,
 ## béton « grime » (ArenaDecor.grime). La collision monte plus haut (mur invisible)
@@ -947,6 +1017,15 @@ func _build_wall() -> void:
 		red = Color.hex(0x8f7f68ff).srgb_to_linear()
 		white = Color.hex(0xa39378ff).srgb_to_linear()
 	var tb := kind in Tribune.KINDS      # blocs de béton peints ou madriers (shaders/muret.gdshader)
+	# Dès Standard : images usées à deux rangées (tools/gen_barriere.py), aussi au Dôme, à la Casse auto et au Parking.
+	var usure := Quality.level() > 0 and (tb or kind == DOME or kind == CASSE or kind == PARKING)
+	var mur := tb or usure
+	var teintes: Array[Vector3] = [Vector3.ONE, Vector3.ONE]     # blocs rouges, puis clairs : ces trois arènes reprennent le béton du Stade, teinté à leurs couleurs
+	if not tb and after_rain:
+		teintes = [Vector3(0.64, 0.62, 0.62), Vector3(0.64, 0.62, 0.62)]
+	elif not tb:
+		teintes = [Vector3(1.22, 0.86, 0.8), Vector3(1.18, 1.18, 1.18)]
+	var vus := {}                             # variante déjà posée à chaque tronçon
 	var wr := RandomNumberGenerator.new()
 	wr.seed = 77
 	if kind == CITY:        # barrières de ville grises et blanches
@@ -968,12 +1047,25 @@ func _build_wall() -> void:
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 			u += seg
 			continue
-		if tb:
+		if mur:
 			var c := wr.randf_range(0.44, 0.54)
-			st.set_color(Color(c * 1.8, c * 1.65, c * 1.35) if kind == CLAIRIERE and _repaired((p0 + p1) * 0.5) else Color(c, c, c))     # planches neuves d'une réparation
-			_block(st, [Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y)], i % 4, [1.0 + (top - WALL_H - y0) / WALL_H, 1.0 + (top - WALL_H - y1) / WALL_H, 0.0, 0.0])
-			_block(st, [Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y)], i % 4, [0.02, 0.02, 0.1, 0.1])
-			_block(st, [Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y)], i % 4, [0.0, 0.0, top / WALL_H, top / WALL_H])
+			var neuf := kind == CLAIRIERE and _repaired((p0 + p1) * 0.5)     # planches neuves d'une réparation
+			var case_k := i % 4
+			var miroir := false
+			var rangee := -1
+			if not usure:
+				st.set_color(Color(c * 1.8, c * 1.65, c * 1.35) if neuf else Color(c, c, c))
+			else:
+				var u_ := _usure_bloc(pts, i, neuf, vus)
+				case_k = u_[0]
+				miroir = u_[1]
+				rangee = u_[2]
+				var w: float = u_[3]
+				var teinte := teintes[i % 2]
+				st.set_color(Color(c * 1.8, c * 1.65, c * 1.35) if neuf else Color(c * teinte.x * (1.04 - 0.2 * w), c * teinte.y * (1.04 - 0.23 * w), c * teinte.z * (1.04 - 0.28 * w)))
+			_block(st, [Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y)], case_k, [1.0 + (top - WALL_H - y0) / WALL_H, 1.0 + (top - WALL_H - y1) / WALL_H, 0.0, 0.0], miroir, rangee)
+			_block(st, [Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y)], case_k, [0.02, 0.02, 0.1, 0.1], miroir, rangee)
+			_block(st, [Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y)], case_k, [0.0, 0.0, top / WALL_H, top / WALL_H], miroir, rangee)
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 			u += seg
 			continue
@@ -987,10 +1079,10 @@ func _build_wall() -> void:
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 		u += seg
 	st.generate_normals()
-	if tb:
+	if mur:
 		st.generate_tangents()
 	var mesh := st.commit()
-	mesh.surface_set_material(0, _wall_material() if tb else ArenaDecor.grime(0xffffff, 0.85, 1.1, 0.22, 0.85, false, true))
+	mesh.surface_set_material(0, _wall_material(usure) if mur else ArenaDecor.grime(0xffffff, 0.85, 1.1, 0.22, 0.85, false, true))
 	var mi := MeshInstance3D.new()
 	mi.name = "Mur"
 	mi.mesh = mesh
@@ -1041,17 +1133,54 @@ func _fence(st: SurfaceTool, p0: Vector2, p1: Vector2, y: float, i: int, wood: C
 			_quad(st, q[1], q[2], q[2] + up, q[1] + up, 0.0, 1.0)
 
 
+## Usure d'un tronçon (même règle que le jeu web) : [case de l'image, miroir, rangée (0 : bloc courant, 1 : virage ou choc),
+## salissure large 0 à 1]. Forte dans les virages et çà et là en ligne droite ; béton : même couleur une fois sur deux, jamais
+## le même bloc que les trois voisins de sa couleur ; bois : jamais le même que les trois voisins.
+func _usure_bloc(pts: PackedVector2Array, i: int, neuf: bool, vus: Dictionary) -> Array:
+	var n := pts.size()
+	var cap := func(j: int) -> float:
+		var d: Vector2 = pts[posmod(j + 1, n)] - pts[posmod(j, n)]
+		return atan2(d.x, d.y)
+	var virage := absf(wrapf(float(cap.call(i + 1)) - float(cap.call(i - 1)), -PI, PI)) * 0.5 > 0.04
+	var dur := not neuf and _tirage(i, 1) < (0.85 if virage else 0.16)
+	var bois := kind == CLAIRIERE
+	var c := 0
+	for essai in 9:
+		c = int(_tirage(i, 2 + essai) * (8 if bois else 4))
+		var cle := c + (8 if dur else 0)
+		if (([1, 2, 3] if bois else [2, 4, 6]) as Array).all(func(o: int) -> bool: return vus.get(i - o, -1) != cle):
+			break
+	vus[i] = c + (8 if dur else 0)
+	var s := i * 2.0
+	var w := clampf(0.5 + 0.34 * sin(s * 0.273 + 1.3) + 0.22 * sin(s * 0.648 + 4.2) + (0.2 if virage else 0.0), 0.0, 1.0)
+	return [(c & 3) if bois else i % 2 + 2 * (c & 1), (c & (4 if bois else 2)) != 0, 1 if dur else 0, w]
+
+
+## Tirage fixe de 0 à 1 (h1 du jeu web).
+static func _tirage(i: int, j: int) -> float:
+	var v := sin(i * 12.9898 + j * 78.233) * 43758.5453
+	return v - floorf(v)
+
+
 ## Un bloc du muret texturé : case k (0 à 3) de l'image en largeur, v (0 en haut, 1 au pied du bloc) à chaque sommet.
-func _block(st: SurfaceTool, q: Array, k: int, v: Array) -> void:
-	var uv := [Vector2(k * 0.25, v[0]), Vector2((k + 1) * 0.25, v[1]), Vector2((k + 1) * 0.25, v[2]), Vector2(k * 0.25, v[3])]
+## rangee : -1 pour les images à une rangée ; 0 ou 1 pour les images usées (rangée du bas rangée la tête en bas).
+func _block(st: SurfaceTool, q: Array, k: int, v: Array, miroir := false, rangee := -1) -> void:
+	var u0 := (k + (1 if miroir else 0)) * 0.25
+	var u1 := (k + (0 if miroir else 1)) * 0.25
+	var t: Array = v
+	if rangee == 0:
+		t = v.map(func(x: float) -> float: return x * 0.5)
+	elif rangee == 1:
+		t = v.map(func(x: float) -> float: return 1.0 - x * 0.5)
+	var uv := [Vector2(u0, t[0]), Vector2(u1, t[1]), Vector2(u1, t[2]), Vector2(u0, t[3])]
 	for i in [0, 2, 1, 0, 3, 2]:
 		st.set_uv(uv[i])
 		st.add_vertex(q[i])
 
 
-func _wall_material() -> ShaderMaterial:
+func _wall_material(usure := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	var n := "barriere_" + ("bois" if kind == CLAIRIERE else "beton")
+	var n := "barriere_" + ("bois" if kind == CLAIRIERE else "beton") + ("_u" if usure else "")
 	m.shader = preload("res://shaders/muret.gdshader")
 	m.set_shader_parameter("image", Tribune.tex(n + "_a"))
 	m.set_shader_parameter("relief", Quality.hq())
@@ -1304,7 +1433,10 @@ func _build_stacks() -> void:
 	body.name = "Epaves"
 	add_child(body)
 	var shapes := CasseEpaves.meshes()
-	var per: Array = []     # par modèle : [transformation, couleur] de chaque épave
+	var neuf := Quality.level() > 0      # tôle écaillée (CasseNight.tole_mat) ; Low inchangé
+	var xr := RandomNumberGenerator.new()      # graine et usure de chaque épave : la suite de rng reste la même
+	xr.seed = 4243
+	var per: Array = []     # par modèle : [transformation, couleur, données] de chaque épave
 	for _m in shapes.size():
 		per.append([])
 	for s in STACKS:
@@ -1314,14 +1446,23 @@ func _build_stacks() -> void:
 		var lv: int = s[3]
 		var y0 := height_at(x, z) - 0.12
 		var rot := Basis(Vector3.UP, a)
+		var av := -1
 		for l in lv:
 			# La caisse est modélisée avant vers +Z : on la couche le long de la pile, tête-bêche au hasard.
 			var yaw := a + PI * 0.5 + (PI if rng.randf() < 0.5 else 0.0) + rng.randf_range(-0.07, 0.07)
 			var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, rng.randf_range(-0.025, 0.025)) * Basis(Vector3.FORWARD, rng.randf_range(-0.025, 0.025))
 			var o := Vector3(x + rng.randf_range(-0.15, 0.15), y0 + l * STACK_H - 0.02, z + rng.randf_range(-0.15, 0.15))
-			var c := Color.hex((int(cols[rng.randi() % cols.size()]) << 8) | 0xff).srgb_to_linear()
+			var ci := rng.randi() % cols.size()
+			var c := Color.hex((int(cols[ci]) << 8) | 0xff).srgb_to_linear()
 			c = c.lerp(Color(0.2, 0.18, 0.16), 0.55) * 0.8      # peintures passées : sombres et ternes, la rouille fait le reste (CasseNight.stack_mat)
-			per[rng.randi() % shapes.size()].append([Transform3D(b, o), c])
+			var d := Color(0, 0, 0, 0)
+			if neuf:      # teintes d'origine plus franches, jamais deux fois de suite la même dans une pile
+				if ci == av:
+					ci = (ci + 3) % cols.size()
+				av = ci
+				c = CasseNight.srgb_vive(ci).lerp(Color(0.2, 0.18, 0.16), 0.08)
+				d = Color(1.0 if l < lv - 1 else 0.0, xr.randf(), 0.04 + 0.16 * xr.randf(), 1.0)
+			per[rng.randi() % shapes.size()].append([Transform3D(b, o), c, d])
 		var cs := CollisionShape3D.new()
 		var shp := BoxShape3D.new()
 		shp.size = Vector3(4.5, lv * STACK_H + 0.12, 1.95)
@@ -1330,7 +1471,7 @@ func _build_stacks() -> void:
 		body.add_child(cs)
 		for k in [-1.35, 0.0, 1.35]:
 			obstacles.append(Vector3(x + cos(a) * k, z - sin(a) * k, 1.05))
-	var mat := CasseNight.stack_mat()
+	var mat := CasseNight.tole_mat() if neuf else CasseNight.stack_mat()
 	for t in shapes.size():
 		var list: Array = per[t]
 		if list.is_empty():
@@ -1338,11 +1479,14 @@ func _build_stacks() -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
+		mm.use_custom_data = neuf
 		mm.mesh = shapes[t]
 		mm.instance_count = list.size()
 		for i in list.size():
 			mm.set_instance_transform(i, list[i][0])
 			mm.set_instance_color(i, list[i][1])
+			if neuf:
+				mm.set_instance_custom_data(i, list[i][2])
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "EpavesMaillage%d" % t
 		mi.multimesh = mm

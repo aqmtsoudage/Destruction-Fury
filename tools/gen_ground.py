@@ -14,7 +14,7 @@ Sorties dans assets/arenas/ground/ :
     <arène>_c.webp   couleur du sol (sRGB), GS pixels par mètre (12, ou 9 dans le Stade XL)
     <arène>_b.webp   relief (carte de bosses, gris), même taille
     <arène>_{c,b}_pc.webp    les deux mêmes à 24 pixels par mètre, avec perte (Stade, Clairière, Skatepark, Parking, City ;
-                     Skatepark et City aussi dans docs/maps/<arène>_sol_{c,b}_pc.webp : le jeu web peint lui-même les autres)
+                     Skatepark : skatepark_beton_{c,b}_pc ; City aussi dans docs/maps/city_sol_{c,b}_pc.webp, Skatepark sous le même nom : le jeu web peint lui-même les autres)
     <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn ; City : 0 dans
                      les îlots, à plus de 0,6 m des façades, 1 ailleurs),
                      B = ombre portée sous le soleil rasant : forêt de la Clairière, rangs du Champ
@@ -22,6 +22,7 @@ Sorties dans assets/arenas/ground/ :
     detail_g.webp    détail procédural du sol (GDET : R brins, G herbe sèche, B cailloux), 1024²
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (512 x 256, avec transparence ; docs/tex/touffe.webp dans le jeu web)
+    tuft_dense.webp, pelouse.webp  pelouse dense : touffes larges et tapis posé dessous (docs/tex/touffe_dense.webp, pelouse.webp)
 Images en WebP sans perte.
 Pour le Dôme, City, le Champ de maïs, le Skatepark, l'Alaska et Pacific Fury, la même peinture est aussi écrite
 pour le jeu web dans docs/maps/<arène>_sol_{c,b,r}.webp (WebP avec perte). Alaska : dans <arène>_rt.webp, G est le
@@ -410,7 +411,8 @@ PEINTS = (0, 1, 2, 6, 7)       # arènes à lignes et marques peintes : aussi à
 
 
 class Ground:
-    def __init__(self, arn, seed=0, k=1):
+    def __init__(self, arn, seed=0, k=1, beton=False):
+        self.beton = beton               # Skatepark : béton lissé (Standard et plus) au lieu de la peinture du Low
         A = ArenaDef(arn)
         self.A = A
         self.rng = np.random.default_rng(1000 + (9 if arn == 10 else arn) + seed)   # Pacific Fury : graine du numéro 9, celui de sa création (mêmes images)
@@ -1990,6 +1992,8 @@ class Ground:
         n4 = vnoise(wx * 9.0, wz * 9.0 + 7)
         n5 = vnoise(wx * .07 + 11, wz * .07 + 3)
         P = lambda px, pz: ((px + OX) * GS, (pz + OZ) * GS)
+        BE = self.beton                    # béton lissé (Standard et plus) ; sinon la peinture d'avant, gardée telle quelle pour le Low
+        r2 = np.random.default_rng(6103)   # tirages propres au béton : ceux d'avant ne bougent pas (mêmes traces, mêmes reprises)
 
         # -- béton coulé : dalles de 6 m, teinte par dalle, joints sciés, salissure le long des joints
         sl = 6.0
@@ -2002,6 +2006,24 @@ class Ground:
         r, g, b = base - 1, base, base + 4
         rough = np.full((GH, GW), 206.0) + (n2 - .5) * 20
         bump = 128 + (n4 - .5) * 26 + (n2 - .5) * 12
+        asf = np.zeros((GH, GW))           # reprises d'asphalte
+        if BE:
+            # Gris neutre à peine chaud : la lumière du soir est bleue, la peinture la rattrape. Le grain et les fissures
+            # viennent des images de détail (tools/gen_beton.py), les joints du shader : la peinture ne porte que le large.
+            h2 = _hash(ci + 41, cj + 17)
+            n6 = vnoise(wx * .45 + 9 + n2 * .5, wz * .45 + n1 * .5)
+            base = 103 + (_hash(ci, cj) - .5) * 10 + (h2 > .86) * 7 - (h2 < .1) * 6 + n1 * 5 + n2 * 5 + n3 * 14 + (n6 - .5) * 17 + (n5 - .5) * 14
+            r, g, b = base + 4, base + 3, base - 7
+            rough = 126 + (n6 - .5) * 44 + (_hash(ci + 7, cj + 3) - .5) * 26 + (n2 - .5) * 10
+            bump = 128 + (n2 - .5) * 5
+            jst = np.clip(1 - jd / .34, 0, 1) ** 2 * (.3 + 1.4 * n1) * (.4 + 1.2 * _hash(ci + 5, cj + 29) * n3)
+            # auréoles : flaques séchées, bord sombre et dedans un peu terni, contour irrégulier
+            for _ in range(56):
+                cx, cz, rad = r2.uniform(-86, 86), r2.uniform(-60, 60), r2.uniform(.6, 2.8)
+                q = np.hypot(wx - cx, (wz - cz) * r2.uniform(.6, 1.6)) + (n1 - .5) * rad * .9 + (n2 - .5) * .35
+                t = 9 * np.exp(-((q - rad) / .13) ** 2) + r2.uniform(-3, 6) * smooth(rad, rad * .6, q)
+                r, g, b = r - t, g - t * 1.03, b - t * 1.12
+                rough = rough + r2.uniform(-26, 18) * smooth(rad, rad * .8, q)
         # reprises : rectangles plus neufs ou plus vieux, cernés d'un joint sombre
         for k in range(38):
             cx, cz = self.rnd(-86, 86), self.rnd(-60, 60)
@@ -2012,6 +2034,16 @@ class Ground:
             m = np.clip(.5 - dd / .05, 0, 1)
             e = np.clip(1 - np.abs(dd) / .06, 0, 1)
             t = self.rnd(-16, 14)
+            if BE and k % 5 < 2:           # asphalte à chaud : gris sombre neutre, cordon de bitume au bord
+                t2 = 62 + n1 * 8 + n2 * 8 + n4 * 6 + t * .5
+                asf = np.maximum(asf, m)
+                r, g, b = lerp(r, t2 + 2, m), lerp(g, t2 + 1, m), lerp(b, t2 - 2, m)
+                e2 = np.clip(1.3 - np.abs(dd + (n2 - .5) * .06) / .07, 0, 1)
+                r, g, b = r * (1 - e2 * .5), g * (1 - e2 * .5), b * (1 - e2 * .49)
+                rough = lerp(lerp(rough, 214.0, m), 96.0, e2)
+                self.rnd(-24, 14)
+                bump = bump + m * 8
+                continue
             r, g, b = r + m * t, g + m * t, b + m * (t + 1)
             r, g, b = r * (1 - e * .4), g * (1 - e * .4), b * (1 - e * .4)
             rough = rough + m * self.rnd(-24, 14)
@@ -2023,14 +2055,17 @@ class Ground:
         esd = np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - er
         esp = np.clip(.5 - esd / .12, 0, 1)
         r, g, b = r + esp * 15, g + esp * 13, b + esp * 8
-        rough = rough - esp * 34
+        rough = rough - esp * (24 if BE else 34)
         # -- couloirs lustrés : la boucle, à mi-chemin entre l'esplanade et le relevé, et les diagonales de l'esplanade
         lane = np.exp(-((sd + 17.0) / 4.2) ** 2) * (1 - esp) + .7 * np.exp(-(esd / 5.0) ** 2) * (esd > -6)
         lane = lane * (.55 + .45 * smooth(.25, .7, n3))
         r, g, b = r + lane * 9, g + lane * 9, b + lane * 10
-        rough = rough - lane * 46
+        rough = rough - lane * (30 if BE else 46) * (1 - asf)
         rub = np.exp(-((sd + 15.0) / 2.4) ** 2) * (1 - esp) * smooth(.35, .7, vnoise(wx * .1 + 3, wz * .1 + 8))
         r, g, b = r * (1 - rub * .12), g * (1 - rub * .12), b * (1 - rub * .11)
+        if BE:
+            joint = np.zeros((GH, GW))     # trait de scie dessiné par le shader : 3 cm ne tiennent pas dans un point de 8
+            jst = np.clip(jst * 1.5, 0, 2) * (1 - asf)
         r, g, b = r * (1 - joint * .5) * (1 - jst * .1), g * (1 - joint * .5) * (1 - jst * .1), b * (1 - joint * .48) * (1 - jst * .09)
         bump = bump - joint * 70
         rough = rough + jst * 18
@@ -2168,14 +2203,23 @@ class Ground:
             else:             # réception de la rampe et sortie
                 trail(self.rnd(-30, -6), zc + self.rnd(-3.5, 3.5), np.pi + self.rnd(-.06, .06), self.rnd(8, 20), self.rnd(-.01, .01))
         stroke(gx, marks, .26 * GS, dark, .36, clip=inside * (.35 + .65 * wear))
+        if BE:                             # cœur de la trace plus chargé que ses bords
+            stroke(gx, marks, .13 * GS, dark, .34, clip=inside * wear * wear)
         gx = np.asarray(gx, np.float64)
         rubm = np.zeros((GH, GW), np.float32)
         stroke(rubm, marks, .26 * GS, 1.0, .5, clip=inside)
-        rough = rough + rubm * 40
+        rough = lerp(rough, 204.0, np.clip(rubm * 1.7, 0, 1) * (1 - res) * wear) if BE else rough + rubm * 40      # gomme : mate sur le béton lissé
         # Taches d'huile et de liquide, plus nombreuses sur l'esplanade.
         for _ in range(70):
             cx, cz, rad = self.rnd(-84, 84), self.rnd(-58, 58), self.rnd(.3, 1.2)
-            m = np.clip(1 - np.hypot(wx - cx, (wz - cz) * self.rnd(.6, 1.5)) / rad, 0, 1) ** 1.5 * inside
+            q = np.hypot(wx - cx, (wz - cz) * self.rnd(.6, 1.5)) / rad
+            if BE:                         # huile bue par le béton : bord irrégulier, cœur presque verni
+                q = q + (n1 - .5) * .7 + (n2 - .5) * .6
+                m = smooth(1.0, .45, q) * inside
+                gx *= 1 - m[..., None] * np.array([.33, .35, .38])
+                rough = lerp(rough, 58.0 + n2 * 22, smooth(1.0, .55, q) * inside)
+                continue
+            m = np.clip(1 - q, 0, 1) ** 1.5 * inside
             gx *= (1 - m * .4)[..., None]
             rough = rough - m * 70
         # -- hors de la barrière : pavés de trottoir de 1,2 m, plus clairs, joints marqués
@@ -2185,7 +2229,7 @@ class Ground:
         tfx, tfz = (wx + 300) / ts - tci, (wz + 300) / ts - tcj
         tj = np.clip(1 - np.minimum(np.minimum(tfx, 1 - tfx), np.minimum(tfz, 1 - tfz)) * ts / .03, 0, 1)
         tt = 104 + (_hash(tci, tcj) - .5) * 14 + n2 * 10 + n3 * 12
-        pv = np.stack([tt, tt, tt + 3], -1) * (1 - tj * .4)[..., None]
+        pv = np.stack([tt + 3, tt + 2, tt - 6] if BE else [tt, tt, tt + 3], -1) * (1 - tj * .4)[..., None]
         gx = gx * (1 - out[..., None]) + pv * out[..., None]
         rough = lerp(rough, 220.0, out)
         bx = lerp(np.asarray(bx, np.float64), 140 - tj * 60 + (n4 - .5) * 16, out)
@@ -2198,6 +2242,9 @@ class Ground:
         # niveau à image égale (mesuré ; le rendu Compatibilité de Godot, lui, sort le sol plus sombre).
         gx = 255.0 * .82 * (np.clip(gx, 0, 255) / 255.0) ** 1.35
         self.skate_web = gx
+        if BE:                             # R asphalte, V rugosité, B dalles à joints : même image pour les deux jeux
+            dal = (1 - np.clip(res + cop + out, 0, 1)) * (1 - asf)
+            self.skate_mat = np.stack([asf * inside * 255, rough, dal * 255], -1)
         r4 = np.asarray(Image.fromarray(u8(rough)).resize((self.CW * 4, self.CH * 4), Image.BOX), np.float64)
         sh_, sw_ = r4.shape
         yy, xx = np.mgrid[0:sh_, 0:sw_].astype(np.float64)
@@ -2515,6 +2562,113 @@ def gen_tuft(rng):
     return np.clip(np.concatenate([C, A[..., None] * 255], -1), 0, 255).astype(np.uint8)
 
 
+def herbe_teinte(rnd):
+    """Vert d'un brin (mêmes proportions que gen_tuft) : sec, mûr ou jeune."""
+    g = 74 + rnd() * 62
+    k = rnd()
+    return np.array((g * .86, g * .86, g * .42) if k < .14 else (g * .62, g * .84, g * .27) if k < .45 else (g * .48, g * .74, g * .26), np.float32)
+
+
+def gen_tuft_dense(rng):
+    """Touffes de la pelouse dense (512 x 256) : des brins sur toute la largeur de la carte au lieu d'un seul pied, pour que
+    deux touffes voisines se rejoignent. Carte prévue pour 0,95 x 0,30 m : les brins sont dessinés 1,6 fois plus étroits."""
+    W, H, Q = 512, 256, 4
+    im = Image.new("RGBA", (W * Q, H * Q), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    rnd = rng.random
+    n = 620
+    for i in range(n):
+        av = i / n                                           # du fond vers l'avant
+        x0 = W / 2 + (rnd() * 2 - 1) * 226
+        u = (x0 - W / 2) / 236
+        env = max(0.0, 1 - abs(u) ** 2.6)                    # bords en pointe : pas de coupe droite de la carte
+        h = (60 + rnd() * 185) * (.25 + .75 * env) * (1.0 - .35 * av)
+        ln = rng.normal(0, 30) + u * 26
+        droop = max(0, rnd() - .55) * 50
+        w = 1.3 + rnd() * 1.5
+        t = np.linspace(0, 1, 16)
+        cx = x0 + ln * t ** 1.7
+        y0 = H + 4 - rnd() * 16
+        cy = y0 - h * (t - droop / max(h, 1) * t ** 3)
+        ww = w * (1 - t) ** .6 + .15
+        dx, dy = np.gradient(cx), np.gradient(cy)
+        l = np.hypot(dx, dy) + 1e-6
+        nx, ny = -dy / l, dx / l
+        col = herbe_teinte(rnd) * (.66 + .4 * av)
+        tip = col * ((1.24, 1.14, .9) if rnd() < .35 else (1.14, 1.14, 1.1))
+        for j in range(0, 15, 3):                            # cinq tronçons : clair vers la pointe
+            k = min(j + 3, 15)
+            f = (j + 1.5) / 15
+            c = (col + (tip - col) * f * f) * (.52 + .6 * min(1.0, max(0.0, H - cy[j]) / 100) ** .8)
+            poly = [(cx[a] + nx[a] * ww[a], cy[a] + ny[a] * ww[a]) for a in range(j, k + 1)]
+            poly += [(cx[a] - nx[a] * ww[a], cy[a] - ny[a] * ww[a]) for a in range(k, j - 1, -1)]
+            dr.polygon([(x * Q, y * Q) for x, y in poly], fill=tuple(int(min(255, v)) for v in c) + (255,))
+    a = np.asarray(im, np.float32)
+    A = (a[..., 3] / 255).reshape(H, Q, W, Q).mean((1, 3))
+    C = (a[..., :3] * (a[..., 3:] / 255)).reshape(H, Q, W, Q, 3).mean((1, 3)) / np.maximum(A, 1e-4)[..., None]
+    # couleur étalée dans le vide : pas de liseré dans les petites tailles de l'image
+    known = A > .02
+    acc, aw = C * known[..., None], known.astype(np.float32)
+    for r in (2, 4, 8, 16, 32, 64):
+        hole = aw < .5
+        if not hole.any():
+            break
+        f = np.asarray(Image.fromarray(np.clip(C * known[..., None], 0, 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(r)), np.float32)
+        ww = np.asarray(Image.fromarray((known * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(r)), np.float32) / 255
+        ok = hole & (ww > .01)
+        acc[ok] = f[ok] / ww[ok][..., None]
+        aw[ok] = 1
+    acc[aw < .5] = C[known].mean(0)
+    C = np.where(known[..., None], C, acc)
+    return np.clip(np.concatenate([C, A[..., None] * 255], -1), 0, 255).astype(np.uint8)
+
+
+def gen_tapis(rng):
+    """Tapis d'herbe vu de dessus (512 x 512, raccordable, 1,7 m de côté) sous les touffes : brins courts couchés en tous
+    sens, des plus sombres au fond aux plus clairs dessus. Les grandes taches sont retirées : répété, aucun carreau ne se voit."""
+    N, Q = 512, 3
+    im = Image.new("RGB", (N * Q, N * Q), (34, 46, 15))
+    dr = ImageDraw.Draw(im)
+    rnd = rng.random
+    n = 15000
+    for i in range(n):
+        av = i / n
+        x, y = rnd() * N, rnd() * N
+        ang = rnd() * 6.2832
+        ln, w = 11 + rnd() * 19, .9 + rnd() * 1.1
+        bend = (rnd() - .5) * .9
+        col = herbe_teinte(rnd) * (.45 + .78 * av ** 1.3)
+        pts = [(x, y)]
+        a = ang
+        for _ in range(2):
+            a += bend / 2
+            x += np.cos(a) * ln / 2
+            y += np.sin(a) * ln / 2
+            pts.append((x, y))
+        nx, ny = -np.sin(ang) * w, np.cos(ang) * w
+        poly = [(pts[0][0] + nx, pts[0][1] + ny), (pts[1][0] + nx * .7, pts[1][1] + ny * .7), pts[2],
+                (pts[1][0] - nx * .7, pts[1][1] - ny * .7), (pts[0][0] - nx, pts[0][1] - ny)]
+        xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+        fill = tuple(int(min(255, v)) for v in col)
+        for ox in (-N, 0, N):
+            if max(xs) + ox < 0 or min(xs) + ox >= N:
+                continue
+            for oy in (-N, 0, N):
+                if max(ys) + oy < 0 or min(ys) + oy >= N:
+                    continue
+                dr.polygon([((p[0] + ox) * Q, (p[1] + oy) * Q) for p in poly], fill=fill)
+    a = np.asarray(im.resize((N, N), Image.BOX), np.float32)
+    # passe-haut périodique : la moyenne de chaque quartier est la même
+    f = np.fft.fftfreq(N)
+    g = np.exp(-2 * (np.pi * 22) ** 2 * (f[:, None] ** 2 + f[None, :] ** 2))
+    low = np.stack([np.fft.ifft2(np.fft.fft2(a[..., k]) * g).real for k in range(3)], -1)
+    mean = a.mean((0, 1))
+    a = np.clip(a * (mean / np.maximum(low, 1.0)), 0, 255)
+    lin = (a / 255) ** 2.2
+    print("   tapis : moyenne linéaire", np.round(lin.mean((0, 1)), 4))
+    return a.astype(np.uint8)
+
+
 # ---------------------------------------------------------------- écriture
 
 def save(arr, path, mode):
@@ -2525,22 +2679,41 @@ def save(arr, path, mode):
     print("  ", path.relative_to(ROOT), a.shape, "%.1f Mo" % (path.stat().st_size / 1e6))
 
 
+def beton():
+    """Skatepark, Standard et plus : béton lissé, dans des fichiers à part (le Low garde ses images d'avant, au point près)."""
+    g = Ground(2, beton=True)
+    col, bump, _r, _t = g.paint()
+    u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+    web = ROOT / "docs" / "maps"
+    Image.fromarray(u(col), "RGB").save(web / "skatepark_beton_c.webp", quality=88, method=6)
+    Image.fromarray(u(bump), "L").save(web / "skatepark_beton_b.webp", quality=82, method=6)
+    Image.fromarray(u(g.skate_mat), "RGB").save(web / "skatepark_beton_r.webp", quality=88, method=6)
+    save(col, OUT / "skatepark_beton_c.webp", "RGB")
+    save(bump, OUT / "skatepark_beton_b.webp", "L")
+    # Godot : à 6 pixels par mètre, avec les autres textures (Tribune.tex en fabrique les niveaux réduits)
+    Image.fromarray(u(g.skate_mat), "RGB").resize((g.CW * 6, g.CH * 6), Image.BOX).save(ROOT / "assets" / "textures" / "skatepark_beton_r.webp", quality=90, method=6)
+    print("   docs/maps/skatepark_beton_{c,b,r}.webp", [(web / ("skatepark_beton_%s.webp" % f)).stat().st_size // 1024 for f in "cbr"], "Ko")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     args = [a for a in sys.argv[1:]]
     arenas = [int(a) for a in args if a.isdigit()] or ([] if args == ["touffe"] else list(PEINTS) if "pc" in args else [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12])
+    if "beton" in args:                      # Skatepark : le béton seul, sans refaire les images du Low
+        return beton()
     if "pc" in args:
         for arn in [a for a in arenas if a in PEINTS]:
-            g = Ground(arn, k=2)
+            g = Ground(arn, k=2, beton=arn == 2)
             col, bump, _r, _t = g.paint()
             u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
             web = ROOT / "docs" / "maps"
             for a, m, f, q in ((col, "RGB", "c", 88), (bump, "L", "b", 84)):
                 im = Image.fromarray(u(a), m)
-                im.save(OUT / ("%s_%s_pc.webp" % (g.A.name, f)), quality=q, method=6)
+                nom = g.A.name + ("_beton" if arn == 2 else "")      # le Low garde skatepark_{c,b}_pc et skatepark_sol_{c,b}_pc d'avant
+                im.save(OUT / ("%s_%s_pc.webp" % (nom, f)), quality=q, method=6)
                 if arn in (2, 7):                    # peintes d'avance aussi dans le jeu web ; il dessine lui-même les autres
-                    im.save(web / ("%s_sol_%s_pc.webp" % (g.A.name, f)), quality=q, method=6)
-            print(g.A.name, g.GW, "x", g.GH, "px (PC)", [(OUT / ("%s_%s_pc.webp" % (g.A.name, f))).stat().st_size // 1024 for f in "cb"], "Ko")
+                    im.save(web / ("%s_%s_pc.webp" % (nom if arn == 2 else nom + "_sol", f)), quality=q, method=6)
+            print(g.A.name, g.GW, "x", g.GH, "px (PC)", [(OUT / ("%s_%s_pc.webp" % (nom, f))).stat().st_size // 1024 for f in "cb"], "Ko")
         return
     for arn in arenas:
         g = Ground(arn)
@@ -2560,7 +2733,7 @@ def main():
             # R îlots, G rugosité (le canal que lit three.js), B lanternes.
             Image.fromarray(u(np.stack([tar * 255.0, rough, shade], -1)), "RGB").save(web / "city_sol_r.webp", quality=88, method=6)
             print("   docs/maps/city_sol_{c,b,r}.webp")
-        if g.A.A3:
+        if g.A.A3 and not g.beton:
             # Skatepark : le jeu web charge la même peinture (docs/maps, avec perte).
             web = ROOT / "docs" / "maps"
             u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
@@ -2568,6 +2741,7 @@ def main():
             Image.fromarray(u(bump), "L").save(web / "skatepark_sol_b.webp", quality=78, method=6)
             Image.fromarray(u(rough), "L").save(web / "skatepark_sol_r.webp", quality=80, method=6)
             print("   docs/maps/skatepark_sol_{c,b,r}.webp")
+            beton()
         if g.A.A4:
             # Dôme : même peinture dans le jeu web (rugosité en R et G, meuble en B), et carte de profondeur
             # des lignes de course du départ pour le contrôle (tools/regression/dome_lines.py).
@@ -2625,6 +2799,13 @@ def main():
         t = gen_tuft(np.random.default_rng(78))
         save(t, OUT / "tuft.webp", "RGBA")
         Image.fromarray(t, "RGBA").save(ROOT / "docs" / "tex" / "touffe.webp", quality=88, alpha_quality=95, method=6, exact=True)
+        # Pelouse dense (Stade, Clairière, bois, au-delà de Low) : touffes larges et tapis posé dessous.
+        t = gen_tuft_dense(np.random.default_rng(79))
+        save(t, OUT / "tuft_dense.webp", "RGBA")
+        Image.fromarray(t, "RGBA").save(ROOT / "docs" / "tex" / "touffe_dense.webp", quality=88, alpha_quality=95, method=6, exact=True)
+        t = gen_tapis(np.random.default_rng(80))
+        save(t, OUT / "pelouse.webp", "RGB")
+        Image.fromarray(t, "RGB").save(ROOT / "docs" / "tex" / "pelouse.webp", quality=86, method=6)
 
 
 if __name__ == "__main__":

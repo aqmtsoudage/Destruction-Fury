@@ -1,7 +1,7 @@
 // Lointain de l'arène Alaska (scripts/arena/alaska_decor.gd, données de tools/gen_alaska.py) : vallée, lac gelé,
 // glacier, montagnes, sapins des alentours, chalets de la station. Tout est calculé en couleur affichée, sans les
-// lumières du moteur : même image dans Godot et dans le jeu web (AKF dans docs/index.html), même coût à tous les
-// niveaux. COLOR.a : ombre portée de la Lune (calculée) ; UV.x : dernier soleil du crépuscule sur les hauteurs
+// lumières du moteur : même image dans Godot et dans le jeu web (AKF dans docs/index.html), scan de roche sur ordinateur
+// en High et xHigh. COLOR.a : ombre portée de la Lune (calculée) ; UV.x : dernier soleil du crépuscule sur les hauteurs
 // (calculé) ; UV.y : matière. 0 terrain : neige ou roche décidée ici, au pixel, selon la pente (COLOR.r : penchant
 // pour la roche, g : teinte de la neige, b : ombre du sous-bois) ; 2 glace du lac ; 3 glacier ; 4 sapin ;
 // 5 construction ; 6 fenêtre allumée (pour 2 à 6, COLOR.rgb est la couleur de la matière) ; 7 glace fragile du lac,
@@ -11,6 +11,7 @@ render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 #include "res://shaders/inc/rendu.gdshaderinc"
 #include "res://shaders/inc/untonemap.gdshaderinc"
 #include "res://shaders/inc/aurora.gdshaderinc"
+#include "res://shaders/inc/alaska_ice.gdshaderinc"
 
 uniform vec3 moon_dir = vec3(0.5, 0.47, 0.73);
 uniform vec3 amb_sky = vec3(0.33, 0.40, 0.62);        // lumière du ciel sur une face tournée vers le haut
@@ -24,6 +25,8 @@ uniform float aurora_k = 1.0;
 uniform float fresh = 0.0;                            // neige fraîche (Weather.snow) : roche, glace et sapins blanchissent
 uniform int q_lv = 3;
 uniform sampler2D ice_tex : filter_linear_mipmap_anisotropic, repeat_enable;      // fissures de la glace fragile (alaska_glace.webp)
+uniform bool scan_rock = false;
+uniform sampler2D cliff_color : filter_linear_mipmap, repeat_enable;
 uniform float sway = 0.0;                             // sapins : branches que le vent fait à peine bouger (0 : immobile)
 global uniform vec4 df_sky;
 
@@ -73,6 +76,7 @@ void fragment() {
 		float n2 = vn2(v_w.xz * 0.21 + v_w.y * 0.11 + 3.0);
 		float n3 = vn2(v_w.xz * 0.83 + v_w.y * 0.37 + 7.0);
 		float lit_k = 1.0;
+		vec3 ice_detail = vec3(0.0);
 		if (v_mat < 0.5) {
 			// Neige : croûte striée par le vent, plus sombre sous les arbres. Roche : où la pente est forte, strates
 			// et coulures, neige retenue sur les vires.
@@ -83,6 +87,12 @@ void fragment() {
 			float st = vn2(vec2(v_w.y * 0.31 + n1 * 3.4, dot(v_w.xz, vec2(0.021, 0.013))));
 			float run = vn2(vec2(dot(v_w.xz, vec2(0.61, 0.37)), v_w.y * 0.035));
 			vec3 rk = mix(vec3(0.27, 0.255, 0.30), vec3(0.42, 0.385, 0.395), st) * (0.72 + 0.34 * run + 0.22 * n2);
+			if (scan_rock) {
+				vec2 face = vec2(dot(v_w.xz, vec2(0.78, 0.63)), -v_w.y) / 32.0;
+				float tone = texture(cliff_color, face).g - 0.69;
+				rk *= clamp(1.0 + tone * 1.65, 0.40, 1.42);
+				rock = clamp(rock - tone * 0.64 * rock, 0.0, 1.0);
+			}
 			rk = mix(rk, snow * 0.92, smoothstep(0.55, 0.78, n3 * 0.6 + st * 0.4) * smoothstep(0.62, 0.36, steep) * 0.75);
 			alb = mix(snow, rk, rock * (1.0 - fresh * 0.55 * smoothstep(0.85, 0.45, steep)));
 		} else if (v_mat > 2.5 && v_mat < 3.5) {
@@ -106,6 +116,7 @@ void fragment() {
 			float wall = smoothstep(0.42, 0.66, 1.0 - n.y);
 			float stri = vn2(vec2(dot(v_w.xz, vec2(0.9, 0.35)), v_w.y * 0.06));
 			alb = mix(alb, mix(vec3(0.20, 0.47, 0.72), vec3(0.62, 0.84, 0.97), stri) * (0.8 + 0.3 * n2), wall * 0.85);
+			if (scan_rock) { alb = blue_wall(v_w, n, alb); }
 			lit_k = 1.0 + 0.25 * wall;      // la glace vive laisse passer un peu de lumière
 		} else if (v_mat > 1.5 && v_mat < 2.5) {
 			// Lac : plaques de neige soufflée étirées par le vent, fissures claires.
@@ -118,11 +129,15 @@ void fragment() {
 		} else if (v_mat > 6.5) {
 			// Glace fragile : mince, on voit l'eau noire dessous ; grandes fissures blanches, bulles prises dans la glace.
 			// Un filet de neige marque sa limite, au pied de la rubalise. La neige fraîche n'y tient que par plaques.
-			vec3 t1 = texture(ice_tex, v_w.xz / 19.0).rgb;
-			vec3 t2 = texture(ice_tex, vec2(v_w.x * 0.8 - v_w.z * 0.6, v_w.x * 0.6 + v_w.z * 0.8) / 47.0 + 0.37).rgb;
-			float open = COLOR.g;
-			alb = mix(vec3(0.115, 0.24, 0.35), vec3(0.03, 0.075, 0.115) * (0.6 + 0.8 * t1.b), open);
-			alb = mix(alb, vec3(0.80, 0.90, 0.96), clamp(max(t1.r * (0.45 + 0.75 * t2.b), t2.r * 0.75) + t1.g * 0.5, 0.0, 1.0) * mix(0.3, 0.92, open));
+			if (scan_rock) {
+				alb = ice_layers(v_w.xz, normalize(CAMERA_POSITION_WORLD - v_w), 0.65 + 0.35 * COLOR.g, ice_detail);
+			} else {
+				vec3 t1 = texture(ice_tex, v_w.xz / 19.0).rgb;
+				vec3 t2 = texture(ice_tex, vec2(v_w.x * 0.8 - v_w.z * 0.6, v_w.x * 0.6 + v_w.z * 0.8) / 47.0 + 0.37).rgb;
+				float open = COLOR.g;
+				alb = mix(vec3(0.115, 0.24, 0.35), vec3(0.03, 0.075, 0.115) * (0.6 + 0.8 * t1.b), open);
+				alb = mix(alb, vec3(0.80, 0.90, 0.96), clamp(max(t1.r * (0.45 + 0.75 * t2.b), t2.r * 0.75) + t1.g * 0.5, 0.0, 1.0) * mix(0.3, 0.92, open));
+			}
 			float edge = 1.0 - smoothstep(0.0, 0.05, COLOR.r + (n3 - 0.5) * 0.05 - 0.012);
 			float sn = max(edge, smoothstep(0.35, 0.8, COLOR.b + (n2 - 0.5) * 0.4));
 			sn = max(sn, smoothstep(0.35, 0.75, n2 * 0.65 + n1 * 0.35 + fresh * 0.42 - 0.18) * fresh * 0.8);
@@ -141,12 +156,14 @@ void fragment() {
 			// Glace du lac : reflet du ciel selon l'angle, chemin de Lune, reflet de l'aurore.
 			vec3 vw = normalize(CAMERA_POSITION_WORLD - v_w);
 			vec3 nn = normalize(vec3((n2 - 0.5) * 0.05, 1.0, (n3 - 0.5) * 0.05));
+			nn = normalize(nn + vec3(ice_detail.x, 0.0, ice_detail.y));
 			vec3 rw = reflect(-vw, nn);
 			float fr = pow(1.0 - clamp(dot(nn, vw), 0.0, 1.0), 4.0);
 			vec3 sk = mix(amb_sky * 0.9, amb_sky * 0.3, smoothstep(0.0, 0.6, rw.y));
 			if (q_lv >= 1) {
 				sk += ak_aurora(normalize(vec3(rw.x, abs(rw.y) + 0.02, rw.z)), df_sky.y) * aurora_k * 0.8;
 			}
+			if (scan_rock) { sk = ice_sky(sk, v_w, rw, ice_detail.z); }
 			float lobe = pow(max(dot(rw, md), 0.0), 380.0) * 1.1 + pow(max(dot(rw, md), 0.0), 40.0) * 0.1;
 			c += (sk * (0.05 + 0.75 * fr) + (moon_c * 2.6) * lobe) * (1.0 - lit_k);
 		}

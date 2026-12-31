@@ -2,8 +2,10 @@ extends SceneTree
 ## Captures et temps d'image de la Casse auto, même caméra, même graine, mêmes voitures. L'arène a une seule lumière :
 ## le réglage nuit n'agit plus que sur une version antérieure.
 ## Usage (affichage virtuel, rendu logiciel) :
-##   xvfb-run -a godot --rendering-driver opengl3 --path . --script tools/regression/casse_nuit.gd -- <qualité 0-3> <nuit 0|1> <préfixe> <vues> [images_mesurées]
-## Vues (séparées par des virgules) : poursuite (près du sol), entree (entrée du hangar), large (autre
+##   xvfb-run -a godot --rendering-driver opengl3 --fixed-fps 60 --path . --script tools/regression/casse_nuit.gd -- <qualité 0-3> <nuit 0|1> <préfixe> <vues> [images_mesurées]
+## Chaque vue affiche ses dessins et ses triangles (ombres comprises) ; MESURES_SANS_VOITURES : la même, voitures
+## cachées, pour comparer deux versions à décor seul.
+## Vues (séparées par des virgules) : pied (au pied du rempart, côté sud), aerienne, poursuite (près du sol), entree (entrée du hangar), large (autre
 ## bout de l'arène), combat (choc entre deux voitures, caméra de poursuite), seq (séquence de 24
 ## images d'un combat, <préfixe>_seq_NN.png). Huit voitures, graine 4242, 960 x 540, météo « soleil ».
 ## Avec un dernier argument N, mesure les N images suivantes (ms/image, rendu logiciel Mesa
@@ -19,6 +21,12 @@ const CAMS := {
 	"bord": [Vector3(30.0, 3.4, 36.0), Vector3(10.0, 2.2, 46.5)],
 	"bord2": [Vector3(-40.0, 3.4, -33.0), Vector3(-52.0, 2.4, -44.0)],
 	"pile2": [Vector3(8.0, 3.0, 24.0), Vector3(0.0, 1.2, 20.4)],
+	"pied": [Vector3(-6.0, 2.2, 30.0), Vector3(6.0, 3.6, 52.0)],
+	"aerienne": [Vector3(-105.0, 62.0, 92.0), Vector3(8.0, 0.0, -4.0)],
+	# Silhouettes de la zone industrielle au-dessus des tribunes (mêmes caméras que casse_nuit_web.py).
+	"haut": [Vector3(-60.0, 30.0, 40.0), Vector3(120.0, 0.0, -40.0)],
+	"vers_est": [Vector3(-62.0, 4.0, 0.0), Vector3(200.0, 12.0, 0.0)],
+	"vers_ouest": [Vector3(62.0, 4.0, 0.0), Vector3(-200.0, 12.0, 0.0)],
 }
 
 
@@ -47,6 +55,8 @@ func run() -> void:
 	main.game_mode = "classic"
 	main.arena_kind = 5
 	main.opponents = 7
+	seed(4242)          # mêmes voitures d'une version à l'autre
+	RenderingServer.render_loop_enabled = false     # les images d'attente ne sont pas dessinées (--fixed-fps)
 	change_scene_to_file("res://scenes/main.tscn")
 	await scene_changed
 	seed(4242)
@@ -112,6 +122,7 @@ func run() -> void:
 				await _shoot(m, m.cam, "%s_seq_%02d.png" % [prefix, k], false)
 		Input.action_release("accelerate")
 	if n_time > 0:
+		RenderingServer.render_loop_enabled = true
 		paused = false
 		m.cam.make_current()
 		for i in 10:
@@ -135,12 +146,28 @@ func _shoot(m: Node, cam: Camera3D, path: String, pause := true) -> void:
 		if node is CanvasLayer:
 			node.visible = false
 	cam.make_current()
+	RenderingServer.render_loop_enabled = true
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	assert(root.get_texture().get_image().save_png(path) == OK)
-	print("CAPTURE ", path)
+	print("CAPTURE ", path, " ", _cout())
+	if pause:
+		for c in m.cars:
+			c.visible = false
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		print("MESURES_SANS_VOITURES ", path.get_file(), " ", _cout())
+		for c in m.cars:
+			c.visible = true
+	RenderingServer.render_loop_enabled = false
 	if pause:
 		paused = false
+
+
+## Dessins et triangles de la dernière image, ombres comprises.
+func _cout() -> String:
+	return "dessins=%d triangles=%d" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]
 
 
 func _free_cam(m: Node) -> Camera3D:

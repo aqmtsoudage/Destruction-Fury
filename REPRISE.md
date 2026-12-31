@@ -8,6 +8,65 @@
 - Git : pull request en brouillon ; ne pas fusionner sans demande du propriétaire.
 - Prochaine action : essai du propriétaire.
 
+# Eau et sable réalistes d'après wobble-fx, pneus enfoncés de 10 cm · claude/affectionate-sagan-iraedg
+
+## État livré · Pacific Fury, Dôme, bois et maïs, Web et Godot
+
+29 décembre 2026. Eau de la mer, de la rivière et de la mare ; sable à mottes, grains et vraies ornières ; pneus toujours enfoncés d'au moins 10 cm dans le sable. Le 30 décembre, sable, vrais creux et eau étendus aux téléphones en High et xHigh. Neige : données gardées dans `reference/neige-wobble-fx/`, rien d'appliqué. Règles : guides/agents/arenes.md ; mesures et essais dans log.md.
+
+- Ouvert : essai sur iPhone (High et xHigh, Pacific Fury et Dôme), Mac Intel et cartes graphiques réels ; en Low et sur téléphone en Standard, le pneu enfoncé reste coupé droit par le sol.
+- Git : PR et fusion dans `main` demandées par le propriétaire le 30 décembre 2026.
+- Prochaine action : essai du propriétaire sur iPhone ; la neige d'Alaska est en cours sur les PR 300 et 304, données utiles dans `reference/neige-wobble-fx/README.md`.
+
+# Effe-560 (tw) : coque étanche, moteur, intérieur et vue cockpit · feat/tw-etancheite-moteur-interieur
+
+## État livré · `tw` seul, Web et Godot
+
+29 décembre 2026. Cabine étanche, V8 diesel, habitacle et vue cockpit propres. Standard 50 118 triangles, xHigh 173 145. Mesures, sources et limites : guides/tw.md ; essais dans log.md.
+
+- Ouvert : essai sur iPhone et carte graphique réels ; en Low, porte arrachée, l'habitacle reste masqué (règle commune).
+- Git : PR en brouillon ; ne pas fusionner sans demande du propriétaire.
+- Prochaine action : essai du propriétaire.
+
+# Paquebot (sd) : coque étanche, moteur et habitacle · claude/upbeat-mayer-cjt1vo
+
+## État livré · `sd` seul, Web et Godot
+
+29 décembre 2026. Coque étanche, V8 à compresseur, coffre, habitacle et vue cockpit propres au modèle. Extérieur fermé et équilibre inchangés. Mesures et limites : [guides/sd.md](guides/sd.md) et log.md.
+
+- Ouvert : essai sur iPhone et carte graphique réels.
+- Git : PR en brouillon ; ne pas fusionner sans demande du propriétaire.
+- Prochaine action : relecture du propriétaire.
+
+# La Baronne (w2) : coque étanche, moteur, intérieur et vue cockpit · claude/pensive-mayer-jjvqef
+
+## État livré · `w2` seul, Web et Godot
+
+29 décembre 2026. Standard 51 943 triangles, xHigh 120 709. Règles et sources : guides/w2.md ; mesures et essais dans log.md.
+
+- Ouvert : `enfoncement_web.js` en xHigh (flanc 22 cm pour 20, arrière 20,1 % pour 20), banc commun ; temps d'image Standard + 18 % en rendu logiciel ; essai sur iPhone et carte graphique réels.
+- Git : PR 291, fusion demandée par le propriétaire le 29 décembre 2026.
+- Prochaine action : essai du propriétaire sur la version publiée.
+
+# Savane (rv) : coque étanche, V8, habitacle et vue cockpit · claude/loving-meitner-9hygpv
+
+## État livré · Web et Godot, de Low à PC
+
+29 décembre 2026. Mesures, sources et limites dans guides/rv.md ; essais dans log.md.
+
+- Ouvert : temps d'image sur carte graphique réelle et iPhone.
+- Git : PR 287, fusion demandée par le propriétaire le 29 décembre 2026.
+- Prochaine action : essai du propriétaire sur la version publiée.
+# La Turinoise (d1) : habitacle étanche, moteur, intérieur · claude/intelligent-hypatia-x4uf2y
+
+## État livré · `d1` seul, Web et Godot
+
+28 décembre 2026. Coque étanche à quatre portes, moteur seize soupapes en travers, intérieur relevé sur photos et affiché en vue cockpit. Standard 49 822 triangles, xHigh 168 477. Règles et sources : guides/d1.md ; mesures et essais dans log.md.
+
+- Ouvert : essai sur iPhone et PC réels par le propriétaire ; en xHigh, `enfoncement_web.js` trouve le flanc à 22 cm pour 20 permis, comme sur `g1` et `ht` (loi commune, non touchée).
+- Git : PR 285 en brouillon, à ne pas fusionner sans demande du propriétaire.
+- Prochaine action : avis du propriétaire sur la planche avant/après.
+
 # Baroudeur (rd) : coque étanche, moteur et habitacle · claude/cool-thompson-lqhhqv
 
 ## État livré · `rd` seul, Web et Godot

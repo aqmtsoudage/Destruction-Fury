@@ -12,21 +12,22 @@ extends Node
 ## (l'arène est reconstruite, ou clear() entre deux matchs d'IA des menus).
 ## Ombre de contact (blob.png) sous chaque voiture à l'endroit.
 ## Dôme, « Pleins feux » : les ornières sont une carte de profondeur (dep, 1 octet = 1 mm, DQ pixels par
-## mètre) creusée en U sous chaque roue (_dig : fond plat, talus au plus à 33°). La physique (rut_at) et
+## mètre) creusée en U sous chaque roue (_dig : fond plat, talus). La physique (rut_at) et
 ## le rendu (dep_tex, shaders/ground_dome.gdshader) lisent cette même carte ; le relief et la couleur
 ## peints ne reçoivent plus de sillons. Des lignes de course y sont déjà creusées au départ (DOME_LINES,
 ## même formule que tools/gen_arenas.py et docs/index.html).
 ## Alaska : même carte de profondeur pour la neige (DQ_SNOW pixels par mètre, aire plus grande) : la roue tasse la
 ## neige et s'y enfonce dès le premier passage, davantage dans la neige fraîche des chutes de neige (Weather.snow) ;
 ## rien sur la glace vive. Rendu : shaders/ground_snow.gdshader.
-## Pacific Fury : même carte de profondeur (COTE_DQ pixels par mètre, shaders/ground_cote.gdshader), avec une loi
-## propre au sable de la côte (voir _stamp_car) : la roue s'enfonce tout de suite à sa profondeur d'équilibre,
-## 1 cm sur le sable ferme du rivage, 5 cm dans le sable sec, davantage dans les dunes et sous un véhicule lourd ;
-## passages et patinages creusent ensuite jusqu'au plafond. Le creux précède la roue (elle roule toujours au fond)
-## et son talus ne dépend que du sable. La trace peinte reste, en plus clair : elle se lit de loin, là où le creux
-## devient plus fin qu'un pixel. L'ombre de contact reste posée sur le sable quand la voiture s'y enfonce.
-## Arènes à boue (mire : Stade, Clairière, Casse auto, Champ de maïs, Une promenade dans les bois) : mêmes ornières que
-## dans le sable de Pacific Fury, même carte et même loi ; rendu dans shaders/ground.gdshader. Le relief peint ne garde un
+## Pacific Fury : même carte de profondeur (COTE_DQ pixels par mètre, shaders/ground_cote.gdshader).
+## Sable (Pacific Fury et Dôme), même loi : un pneu est toujours enfoncé d'au moins 10 cm, à l'arrêt (_sand_sit, dès la
+## grille de départ) comme en roulant, un peu plus dans le sable meuble et sous un véhicule lourd (_sand_eq) ;
+## passages et patinages creusent ensuite jusqu'au plafond (SABLE_TOP). Rien sur la roche. Le creux précède la roue
+## (elle roule toujours au fond) et son talus ne dépend que du sable. À Pacific Fury, la trace peinte reste, en plus
+## clair : elle se lit de loin, là où le creux devient plus fin qu'un pixel. L'ombre de contact reste posée sur le
+## sable quand la voiture s'y enfonce.
+## Arènes à boue (mire : Stade, Clairière, Casse auto, Champ de maïs, Une promenade dans les bois) : même carte de
+## profondeur et même calcul que le sable, moins profond (COTE_EQ0 à COTE_TOP1) ; rendu dans shaders/ground.gdshader. Le relief peint ne garde un
 ## sillon que sur l'herbe et la terre ferme, là où le creux ne fait que quelques millimètres.
 
 const RQ := 4                 # cases d'ornière par mètre
@@ -38,7 +39,19 @@ const DQ := 12                # Dôme : pixels par mètre de la carte de profond
 const DQ_SNOW := 8            # Alaska : la même carte, à 8 pixels par mètre (aire de 204 x 160 m)
 const COTE_DQ := 8            # Pacific Fury : idem (arène 2,6 fois plus grande : même poids de carte que le Dôme)
 const LQ := 16                # pixels de dep par case de la carte grossière dlo (Dôme, Pacific Fury)
-## Pacific Fury, enfoncement dans le sable (mm) ; m = sable meuble de 0,05 (rivage ferme) à 1 (dune retournée).
+const SNOW_TILE := 8          # cases de profondeur par côté d'une tuile de neige (1 m)
+const SNOW_FILL_RATE := 4.0   # mm/s par fortes chutes
+const SNOW_FILL_GRACE := 12   # mm de neige tombée avant de commencer à combler une trace
+const SNOW_FILL_BUDGET := 96  # tuiles examinées par pas de physique
+## Sable (Pacific Fury, Dôme) : enfoncement des pneus (mm), à l'arrêt comme en roulant ; e = sable meuble de 0,05 (rivage
+## ferme) à 1 (dune retournée). Au moins 10 cm partout, sauf sur la roche : 138 mm ici, les voitures étant dessinées à
+## 1,38 fois leur taille, creusés à 142 parce que la carte (mailles de 12,5 cm) en rend jusqu'à 4 de moins sous un pneu étroit. Passages et patinages creusent ensuite jusqu'au plafond.
+const SABLE_MIN := 142.0
+const SABLE_MAX := 152.0      # à l'arrivée de la roue
+const SABLE_TOP := 160.0      # plafond
+const SABLE_EQ0 := 134.0      # véhicule de 2 t : SABLE_EQ0 + SABLE_EQ1 * e
+const SABLE_EQ1 := 30.0
+## Boue (mire), enfoncement (mm).
 const COTE_EQ0 := 6.0         # profondeur d'équilibre d'un véhicule de 2 t : COTE_EQ0 + COTE_EQ1 * m
 const COTE_EQ1 := 80.0
 const COTE_TOP0 := 25.0       # plafond après passages et patinages : COTE_TOP0 + COTE_TOP1 * m
@@ -76,6 +89,7 @@ var flat_tex: ImageTexture
 var dome := false
 var snow := false           # Alaska : traces creusées dans la neige, rayures sur la glace
 var cote := false           # Pacific Fury : traces creusées dans le sable
+var vif := false            # sable à mottes et à grains (Arena.sable_vif) : trace peinte plus claire
 var mire := false           # arènes à boue : mêmes traces creusées
 var terre := false          # sol entièrement en terre nue et humide : ornières franches partout, plus profondes dans la boue
 var wood := false           # Une promenade dans les bois : ni trace ni ornière sur le pont et dans la rivière
@@ -97,6 +111,14 @@ var dlo_tex: ImageTexture
 var _dlo0 := PackedByteArray()
 var _dlo_img: Image
 var _dt := 0.0
+var _snow_cols := 0
+var _snow_tiles := PackedInt32Array()
+var _snow_touched := PackedInt32Array()
+var _snow_filled := PackedInt32Array()
+var _snow_cursor := 0
+var _snow_elapsed := 0       # neige tombée en mm entiers
+var _snow_fraction := 0.0
+var _dep_neuf := false        # sable vif : creux neuf près de la caméra, à envoyer sans attendre MIP_DT
 
 var _mat: ShaderMaterial
 var _up: ShaderMaterial       # agrandissement bicubique des images précalculées (xHigh)
@@ -149,6 +171,7 @@ func setup(p_arena: Arena) -> void:
 	dome = arena.kind == Arena.DOME
 	snow = arena.kind == Arena.ALASKA
 	cote = arena.kind == Arena.COTE
+	vif = arena.sable_vif()
 	wood = arena.kind == Arena.BOIS
 	mire = arena.kind in [Arena.STADE, Arena.CLAIRIERE, Arena.CASSE, Arena.MAIS, Arena.BOIS]
 	terre = arena.kind in [Arena.CASSE, Arena.MAIS, Arena.BOIS]
@@ -163,6 +186,13 @@ func setup(p_arena: Arena) -> void:
 		@warning_ignore("integer_division")
 		lh = dh / LQ
 		dlo.resize(lw * lh)
+		if snow:
+			@warning_ignore("integer_division")
+			_snow_cols = dw / SNOW_TILE
+			@warning_ignore("integer_division")
+			_snow_touched.resize(_snow_cols * (dh / SNOW_TILE))
+			_snow_filled.resize(_snow_touched.size())
+			_snow_filled.fill(-1)
 		if dome:
 			_dome_lines()
 		_dep0 = dep.duplicate()
@@ -188,7 +218,7 @@ func setup(p_arena: Arena) -> void:
 	_blob_mesh = PlaneMesh.new()
 	_blob_mesh.size = Vector2.ONE
 	_blob_mat = ShaderMaterial.new()
-	_blob_mat.shader = preload("res://shaders/car_blob.gdshader")
+	_blob_mat.shader = Arena.creux(preload("res://shaders/car_blob.gdshader")) if vif else preload("res://shaders/car_blob.gdshader")
 	_blob_mat.set_shader_parameter("blob", preload("res://assets/textures/blob.png"))
 	_blob_mat.render_priority = -1
 
@@ -196,7 +226,7 @@ func setup(p_arena: Arena) -> void:
 ## Peinture du sol : « c » couleur, « b » relief ; à 24 pixels par mètre pour le préréglage PC, là où elle existe (arènes à
 ## lignes et marques peintes, tools/gen_ground.py pc).
 func _paint(k: String) -> Texture2D:
-	var p := "res://assets/arenas/ground/%s_%s" % [Arena.FILES[arena.kind], k]
+	var p := "res://assets/arenas/ground/%s%s_%s" % [Arena.FILES[arena.kind], "_beton" if arena.beton() else "", k]
 	return load(p + ("_pc.webp" if Quality.pc() and ResourceLoader.exists(p + "_pc.webp") else ".webp"))
 
 
@@ -229,6 +259,12 @@ func clear() -> void:
 		dlo = _dlo0.duplicate()
 		_dep_dirty = true
 		_dt = MIP_DT
+	if snow:
+		_snow_tiles.clear()
+		_snow_filled.fill(-1)
+		_snow_cursor = 0
+		_snow_elapsed = 0
+		_snow_fraction = 0.0
 	flat_img.fill(Color.BLACK)
 	flat_tex.update(flat_img)
 	_prev.clear()
@@ -278,7 +314,7 @@ func scorch(x: float, z: float, r: float) -> void:
 
 # ---------------------------------------------------------------- tampons (stamp du jeu web)
 
-func _physics_process(_dt: float) -> void:
+func _physics_process(dt: float) -> void:
 	var cars := _cars()
 	_tick += 1
 	# Ombres de contact : 60 fois par seconde suffisent (elles suivent la voiture).
@@ -290,6 +326,8 @@ func _physics_process(_dt: float) -> void:
 	for i in cars.size():
 		if (_tick + i) % per == 0 and is_instance_valid(cars[i]):
 			_stamp_car(cars[i] as Car)
+	if snow:
+		_refill_snow(dt, Weather.snow)
 
 
 func _process(dt: float) -> void:
@@ -304,8 +342,11 @@ func _process(dt: float) -> void:
 		_bump_dirty = false
 	if _dep_dirty:
 		_dt += dt
-		if _dt >= MIP_DT:
+		# Sable : 30 envois par seconde tant qu'on creuse du sable neuf près de la caméra. À 0,2 s, le pneu avant d'une
+		# voiture qui roule se posait sur du sable pas encore creusé à l'image : il était coupé net. (Web : digSend.)
+		if _dt >= (STAMP_DT if _dep_neuf else MIP_DT):
 			_dt = 0.0
+			_dep_neuf = false
 			_dep_dirty = false
 			_dep_img.set_data(dw, dh, false, Image.FORMAT_R8, dep)
 			dep_tex.update(_dep_img)
@@ -349,13 +390,31 @@ func _stamp_car(c: Car) -> void:
 	var slip_r := minf(1.0, absf(c.slip_r) * 0.15)
 	var fw := c.linear_velocity.dot(xf.basis.z)      # vitesse vers l'avant (m/s)
 	var ww := c.ww * gs
+	# Demi-largeur du pneu, avec une marge de filtrage pour la carte à 8 px/m.
+	var snow_half_width := c.ww * 0.5 + 0.035
 	for k in 4:
 		var w: Dictionary = c.wheels[k]
 		var wp := xf * Vector3(float(w["x"]), 0.0, float(w["z"]))
 		var p := Vector2(wp.x, wp.z)
 		var pr := prev[k]
 		prev[k] = p
-		if not had or air or (sp < 0.3 and c.spin < 0.05):
+		var rest := sp < 0.3 and c.spin < 0.05
+		if (cote or dome) and (not had or rest and not air and c.wheels[k]["pen"] > 0.0):
+			_sand_sit(c, p, Vector2(xf.basis.z.x, xf.basis.z.z).normalized(), mf)
+		if air:
+			continue
+		if snow and not c.lost[k] and (not had or rest):
+			# À l'arrêt aussi, chaque pneu tasse la neige sous son appui ; jamais sur la glace.
+			var cell0 := clampi(floori(p.y + oz), 0, ch - 1) * cw + clampi(floori(p.x + ox), 0, cw - 1)
+			if arena.data.ice[cell0] <= 0.5:
+				# 10 cm à l’échelle des voitures (× 1,38), plus 4 mm pour l’interpolation.
+				if rut_at(p.x, p.y) < 0.138:
+					_dig(p.x, p.y, p.x, p.y, 142.0, snow_half_width, 1.0)
+				else:
+					var ix := clampi(floori((p.x + ox) * dpx - 0.5), 0, dw - 2)
+					var iz := clampi(floori((p.y + oz) * dpx - 0.5), 0, dh - 2)
+					_touch_snow(ix, iz, ix + 1, iz + 1)
+		if not had or rest:
 			continue
 		if wood and BoisData.no_marks(p.x, p.y, arena.height_at(p.x, p.y)):      # tablier du pont, lit de la rivière
 			continue
@@ -388,29 +447,10 @@ func _stamp_car(c: Car) -> void:
 		if _flat_on and churn[ci] <= 0.1 and nc > 0.1:
 			_flat_cell(ci)
 		churn[ci] = nc
-		if dome:
-			# Sable : creux en U, plus profond et plus raide dans le sable meuble, sous une voiture lourde
-			# ou une roue qui patine ; plus doux sous un roulage en ligne droite. Mêmes vitesse de
-			# creusement et plafond que les ornières de la Casse auto.
-			var dq := (0.0016 + m * 0.0065) * rutk * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0)
-			var ln := pr.distance_to(p)
-			if ln < 3.0:
-				# Profondeur déjà là : lue un pixel et demi devant la roue (le tronçon précédent s'arrête
-				# net à la roue), ou sous elle quand elle creuse sur place.
-				var mv := ln > 0.05
-				var q := p + (p - pr) / ln * (1.5 / dpx) if mv else p
-				var d0 := float(dep[clampi(floori((q.y + oz) * dpx), 0, dh - 1) * dw + clampi(floori((q.x + ox) * dpx), 0, dw - 1)])
-				var dc := minf((0.03 + m * 0.075) * rutk * 1000.0, d0 + maxf(1.0, dq * 1000.0 * clampf(ln / 0.25, 0.17, 1.0)))
-				_dig(pr.x, pr.y, p.x, p.y, dc, c.ww * 0.42, 0.3 + 0.35 * clampf(slip * 0.8 + m * 0.5, 0.0, 1.0), mv)
-			continue
 		if snow:
-			# Neige (Alaska) : la roue tasse la neige et s'y enfonce. Premier passage : 12 mm sur la neige tassée,
-			# 30 mm dans la poudreuse, 60 mm de plus dans la neige fraîche des chutes de neige. Le creux
-			# s'approfondit ensuite à chaque passage (et sous une roue qui patine sur place) jusqu'au sol dur :
-			# 30 à 105 mm selon la neige, 80 mm de plus de neige fraîche, 150 mm au plus. Parois à 45°.
-			# Le creux est ouvert jusqu'au bord avant de l'appui de la roue, là où elle sera au prochain tampon
-			# (longueur parcourue + 0,2 m) : la roue avant roule dans son creux, pas devant. Rien sur la glace.
-			# Mêmes nombres que stamp() de docs/index.html.
+			# La neige porte une empreinte d'au moins 10 cm dès le premier passage ; elle se creuse
+			# davantage selon le terrain, la neige fraîche et les passages successifs. Pas sur la glace.
+			# La même loi est appliquée dans stamp() du jeu web.
 			var fs: float = Weather.snow
 			var ln := pr.distance_to(p)
 			if ln < 3.0:
@@ -423,19 +463,16 @@ func _stamp_car(c: Car) -> void:
 				var d0 := float(dep[clampi(floori((q.y + oz) * dpx), 0, dh - 1) * dw + clampi(floori((q.x + ox) * dpx), 0, dw - 1)])
 				var step := (1.6 + m * 6.5) * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0)
 				var inc := maxf(1.0, step * clampf(ln / 0.25, 0.17, 1.0)) if mv else step * 0.17 * minf(1.0, slip * 3.0)
-				_dig(pr.x, pr.y, e.x, e.y, minf(minf(150.0, 30.0 + m * 75.0 + 80.0 * fs), maxf(12.0 + 18.0 * m + 60.0 * fs, d0 + inc)), c.ww * 0.42, 1.0, mv)
-			# Couleur : neige tassée bleu-gris au fond de la trace, liseré clair de neige rejetée.
-			var sa := clampf((0.06 + m * 0.1 + slip * 0.22) * mf, 0.0, 0.45) * (1.8 if lost else 1.0)
-			_add(seg, Vector4(236.0 / 255.0, 241.0 / 255.0, 248.0 / 255.0, sa * 0.5), Vector4(ww * 1.7, 0.0, 0.0, 0.0), ww * 1.7)
-			var sw := ww * (0.6 if lost else 1.0)
-			_add(seg, Vector4(150.0 / 255.0, 168.0 / 255.0, 196.0 / 255.0, sa) if m < 0.35 else Vector4(132.0 / 255.0, 152.0 / 255.0, 186.0 / 255.0, sa), Vector4(sw, 0.0, 0.0, 0.0), sw)
+				_dig(pr.x, pr.y, e.x, e.y, minf(180.0, maxf(142.0 + 8.0 * m + 30.0 * fs, d0 + inc)), snow_half_width, 1.0, mv)
+			# La couleur et le liseré suivent le creux dans ground_snow.gdshader.
 			continue
 		var a := clampf((0.06 + m * 0.1 + slip * 0.22) * mf, 0.0, 0.45) * (1.8 if lost else 1.0)
 		# Profondeur des ornières ; l'adhérence et la résistance ne connaissent que m.
 		var e := 0.35 + 0.65 * m if terre else m
-		if cote or mire:
-			# Pacific Fury, sable, et boue des autres arènes (e) : la roue s'enfonce tout de suite à sa profondeur d'équilibre (selon le sable
-			# et la masse), puis chaque passage et chaque patinage creusent un peu plus (même vitesse que les
+		var sand := cote or dome
+		if sand or mire:
+			# Sable (Pacific Fury, Dôme : _sand_eq) et boue des autres arènes (e) : la roue s'enfonce tout de suite à sa
+			# profondeur d'équilibre (selon le sol et la masse), puis chaque passage et chaque patinage creusent un peu plus (même vitesse que les
 			# ornières des autres arènes), jusqu'au plafond. Le creux est prolongé un peu au-delà de l'endroit où
 			# la roue sera au prochain tampon : elle roule toujours au fond de sa trace, à toutes les vitesses.
 			var ln := pr.distance_to(p)
@@ -443,23 +480,29 @@ func _stamp_car(c: Car) -> void:
 				var mv := ln > 0.05
 				var u := (p - pr) / ln if mv else Vector2.ZERO
 				var q := p + u * minf(ln + COTE_PAD, COTE_LEAD)
-				# Le creux s'arrête au goudron, au pont et à l'eau.
-				if mire and (arena.data.tar[clampi(floori(q.y + oz), 0, ch - 1) * cw + clampi(floori(q.x + ox), 0, cw - 1)] > 0.5
+				# Le creux s'arrête au goudron, à la roche, au pont et à l'eau.
+				if not dome and (arena.data.tar[clampi(floori(q.y + oz), 0, ch - 1) * cw + clampi(floori(q.x + ox), 0, cw - 1)] > 0.5
 						or wood and BoisData.no_marks(q.x, q.y, arena.height_at(q.x, q.y))):
 					q = p
 				var q0 := q + u * (1.5 / dpx)
 				var d0 := float(dep[clampi(floori((q0.y + oz) * dpx), 0, dh - 1) * dw + clampi(floori((q0.x + ox) * dpx), 0, dw - 1)])
-				var inc := (0.0016 + e * 0.0065) * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0) * 1000.0
-				var top := COTE_TOP0 + COTE_TOP1 * e
-				var dc := minf(top, maxf((COTE_EQ0 + COTE_EQ1 * e) * mf, d0 + maxf(1.0, inc * clampf(ln / 0.25, 0.17, 1.0))))
-				# Talus selon le sable seul (17° sur le rivage ferme, 27° dans la dune) : avec le patinage, qui
+				var inc := (0.0016 + e * 0.0065) * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0) * 1000.0 * (rutk if dome else 1.0)
+				var kr := _sand_k(q) if sand else 1.0
+				var top := SABLE_TOP * kr if sand else COTE_TOP0 + COTE_TOP1 * e
+				var eq := _sand_eq(e, mf) * kr if sand else (COTE_EQ0 + COTE_EQ1 * e) * mf
+				var dc := minf(top, maxf(eq, d0 + maxf(1.0, inc * clampf(ln / 0.25, 0.17, 1.0))))
+				# Talus selon le sol seul (sable frais qui se tient : 39° à 44° ; boue : 17° à 27°) : avec le patinage, qui
 				# change à chaque tampon, la paroi dessinait un chapelet de taches sous le soleil rasant.
-				_dig(pr.x, pr.y, q.x, q.y, dc, c.ww * 0.42, 0.3 + 0.2 * e, mv)
+				_dig(pr.x, pr.y, q.x, q.y, dc, c.ww * 0.42, 0.8 + 0.15 * e if sand else 0.3 + 0.2 * e, mv)
+		if dome:
+			continue
 		if cote:
 			# Trace peinte : sable tassé un peu plus sombre (plage ferme), sable frais retourné dans le sable
 			# meuble. Pas de sillon dans le relief peint : le creux vient de la carte de profondeur.
 			var lc := ww * (0.6 if lost else 1.0)
-			_add(seg, Vector4(140.0 / 255.0, 118.0 / 255.0, 86.0 / 255.0, a) if m < 0.35 else Vector4(158.0 / 255.0, 136.0 / 255.0, 100.0 / 255.0, a), Vector4(lc, 0.0, 0.0, 0.0), lc)
+			# Sable à grains : la lumière et les mottes dessinent la trace, la peinture ne fait que l'éclaircir à peine.
+			var tc := Vector3(140.0, 118.0, 86.0) if m < 0.35 else Vector3(186.0, 163.0, 124.0) if vif else Vector3(158.0, 136.0, 100.0)
+			_add(seg, Vector4(tc.x / 255.0, tc.y / 255.0, tc.z / 255.0, a), Vector4(lc, 0.0, 0.0, 0.0), lc)
 			continue
 		if not mire:
 			_rut_line(pr.x, pr.y, p.x, p.y, (0.0016 + m * 0.0065) * rutk * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0), (0.03 + m * 0.075) * rutk)
@@ -480,6 +523,28 @@ func _stamp_car(c: Car) -> void:
 		var rc := Rect2i(Vector2i(_bb.position.floor()), Vector2i(_bb.size.ceil()) + Vector2i.ONE).intersection(Rect2i(0, 0, gw, gh))
 		if rc.size.x > 0 and rc.size.y > 0:
 			_flush(rc, _n, true)
+
+
+## Sable : 1, et 0 sur la roche de Pacific Fury (sndK du jeu web).
+func _sand_k(p: Vector2) -> float:
+	if dome:
+		return 1.0
+	return 1.0 - minf(1.0, float(arena.data.tar[clampi(floori(p.y + oz), 0, ch - 1) * cw + clampi(floori(p.x + ox), 0, cw - 1)]) * 2.0)
+
+
+## Sable : profondeur (mm) où la roue descend tout de suite (sndEq du jeu web).
+func _sand_eq(e: float, mf: float) -> float:
+	return clampf((SABLE_EQ0 + SABLE_EQ1 * e) * mf, SABLE_MIN, SABLE_MAX)
+
+
+## Roue à l'arrêt dans le sable : son creux, 30 cm de long sous le pneu (sndSit du jeu web).
+func _sand_sit(c: Car, p: Vector2, u: Vector2, mf: float) -> void:
+	var ci := clampi(floori(p.y + oz), 0, ch - 1) * cw + clampi(floori(p.x + ox), 0, cw - 1)
+	var e := minf(1.0, arena.data.mud[ci] + churn[ci])
+	var q := _sand_eq(e, mf) * _sand_k(p)
+	if q < 1.0 or rut_at(p.x, p.y) * 1000.0 > q - 4.0:
+		return
+	_dig(p.x - u.x * 0.15, p.y - u.y * 0.15, p.x + u.x * 0.15, p.y + u.y * 0.15, q, c.ww * 0.42, 0.8 + 0.15 * e)
 
 
 ## Ajoute un trait au lot de la voiture (s : segment ou brûlure, w : largeur pour l'encadrement).
@@ -537,7 +602,7 @@ func _rut_line(x0: float, z0: float, x1: float, z1: float, d: float, mx: float) 
 
 
 ## Dôme, Alaska, Pacific Fury et arènes à boue : creuse un tronçon de trace dans la carte de profondeur. Fond plat de demi-largeur hw (m) à la
-## profondeur dc (mm), talus de pente sl (0,65 = 33°, angle de repos du sable) ; on garde le plus profond.
+## profondeur dc (mm), talus de pente sl ; on garde le plus profond.
 ## Même calcul que dome_stamp (tools/gen_arenas.py) et dig (docs/index.html).
 func _dig(x0: float, z0: float, x1: float, z1: float, dc: float, hw: float, sl: float, butt := false) -> void:
 	var R := hw + dc / (1000.0 * sl)
@@ -550,6 +615,7 @@ func _dig(x0: float, z0: float, x1: float, z1: float, dc: float, hw: float, sl: 
 	var l2 := dx * dx + dz * dz
 	var il := 1.0 / l2 if l2 > 1e-9 else 0.0
 	var k := sl * 1000.0
+	var neuf := false
 	for j in range(j0, j1 + 1):
 		var pz := (j + 0.5) / dpx - oz - z0
 		var row := j * dw
@@ -565,11 +631,16 @@ func _dig(x0: float, z0: float, x1: float, z1: float, dc: float, hw: float, sl: 
 			var o := dep[row + i]
 			if v > o:
 				dep[row + i] = v
+				_dep_dirty = true
+				neuf = neuf or v > o + 8
 				# Touffes : couchées là où la trace dépasse 8 mm (deux ou trois passages sur l'herbe, un seul dans la boue).
 				if _flat_on and v > 8 and o <= 8:
 					@warning_ignore("integer_division")
 					flat_img.set_pixel(i * RQ / dpx, j * RQ / dpx, Color.WHITE)
 					_flat_dirty = true
+	if snow:
+		_touch_snow(i0, j0, i1, j1)
+		return
 	# Carte grossière : les cases du tampon et leurs voisines.
 	@warning_ignore("integer_division")
 	for j in range(maxi(0, j0 / LQ - 1), mini(lh - 1, j1 / LQ + 1) + 1):
@@ -577,6 +648,73 @@ func _dig(x0: float, z0: float, x1: float, z1: float, dc: float, hw: float, sl: 
 		for i in range(maxi(0, i0 / LQ - 1), mini(lw - 1, i1 / LQ + 1) + 1):
 			dlo[j * lw + i] = 255
 	_dep_dirty = true
+	if neuf and vif and not _dep_neuf and is_inside_tree():
+		var cam := get_viewport().get_camera_3d()
+		if cam and absf(x1 - cam.global_position.x) < 28.0 and absf(z1 - cam.global_position.z) < 28.0:
+			_dep_neuf = true
+
+
+## Prolonge la protection des tuiles du tampon ou des quatre échantillons sous une roue immobile.
+@warning_ignore("integer_division")
+func _touch_snow(x0: int, z0: int, x1: int, z1: int) -> void:
+	if x1 < x0 or z1 < z0:
+		return
+	for z in range(z0 / SNOW_TILE, z1 / SNOW_TILE + 1):
+		for x in range(x0 / SNOW_TILE, x1 / SNOW_TILE + 1):
+			var tile := z * _snow_cols + x
+			_snow_touched[tile] = _snow_elapsed
+			if _snow_filled[tile] < 0:
+				_snow_tiles.append(tile)
+				_snow_filled[tile] = _snow_elapsed
+				_snow_tile_mask(x, z, 1)
+
+
+## En Alaska, dlo compte les tuiles actives entourant chaque case. Le shader lit seulement > 0.
+@warning_ignore("integer_division")
+func _snow_tile_mask(x: int, z: int, amount: int) -> void:
+	var mx := x * SNOW_TILE / LQ
+	var mz := z * SNOW_TILE / LQ
+	for j in range(maxi(0, mz - 1), mini(lh - 1, mz + 1) + 1):
+		for i in range(maxi(0, mx - 1), mini(lw - 1, mx + 1) + 1):
+			dlo[j * lw + i] += amount
+	_dep_dirty = true
+
+
+## Visite bornée et tournante. L'horloge en mm permet de rattraper une tuile visitée plus tard
+## sans retirer l'épaisseur des chutes tombées pendant le délai de protection.
+@warning_ignore("integer_division")
+func _refill_snow(dt: float, snowfall: float) -> void:
+	if snowfall <= 0.0 or dt <= 0.0 or _snow_tiles.is_empty():
+		return
+	_snow_fraction += dt * snowfall * SNOW_FILL_RATE
+	var whole := floori(_snow_fraction + 0.000001)
+	_snow_fraction -= whole
+	_snow_elapsed += whole
+	for _i in mini(SNOW_FILL_BUDGET, _snow_tiles.size()):
+		if _snow_tiles.is_empty():
+			break
+		_snow_cursor %= _snow_tiles.size()
+		var tile := _snow_tiles[_snow_cursor]
+		var loss := _snow_elapsed - maxi(_snow_filled[tile], _snow_touched[tile] + SNOW_FILL_GRACE)
+		if loss > 0:
+			var x := tile % _snow_cols
+			var z := tile / _snow_cols
+			var remains := false
+			for j in range(z * SNOW_TILE, (z + 1) * SNOW_TILE):
+				var start := j * dw + x * SNOW_TILE
+				for k in range(start, start + SNOW_TILE):
+					if dep[k] > 0:
+						dep[k] = maxi(0, dep[k] - loss)
+						remains = remains or dep[k] > 0
+						_dep_dirty = true
+			_snow_filled[tile] = _snow_elapsed
+			if not remains:
+				_snow_tiles[_snow_cursor] = _snow_tiles[-1]
+				_snow_tiles.resize(_snow_tiles.size() - 1)
+				_snow_filled[tile] = -1
+				_snow_tile_mask(x, z, -1)
+				continue
+		_snow_cursor += 1
 
 
 ## Dôme : lignes de course déjà creusées au départ (voir DOME_LINES et dome_lines de gen_arenas.py).
@@ -659,9 +797,9 @@ func _update_blobs(cars: Array) -> void:
 		if b.visible != vis:
 			b.visible = vis
 		if vis:
-			# Pacific Fury et boue : la voiture enfoncée est sous la surface du terrain ; l'ombre reste posée
+			# Sable et boue : la voiture enfoncée est sous la surface du terrain ; l'ombre reste posée
 			# dessus (sinon son plan ressort du sable en arc net sur la moindre pente).
-			b.position.y = 0.05 - (up if cote or mire else maxf(0.0, up))
+			b.position.y = 0.05 - (up if cote or dome or mire else maxf(0.0, up))
 			var op := (0.84 if c.alive else 0.61) * clampf(1.0 - up / 3.5, 0.0, 1.0)
 			if absf(op - float(_blob_op.get(c.get_instance_id(), -1.0))) > 0.004:
 				_blob_op[c.get_instance_id()] = op
