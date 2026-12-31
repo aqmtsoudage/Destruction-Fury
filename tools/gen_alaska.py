@@ -866,6 +866,45 @@ def cliff_wall(m):
     m.flat(tris, col)
 
 
+def calving_front(m):
+    """Séracs, blocs effondrés et fragments pris dans la banquise, au-delà de la zone jouable."""
+    rng = np.random.default_rng(35821)
+
+    def block(x, z, w, depth, h):
+        sides = int(rng.integers(5, 9))
+        theta = (np.arange(sides) + rng.uniform(-.22, .22, sides)) * (2 * np.pi / sides)
+        ring = np.column_stack((w * np.cos(theta), np.zeros(sides), depth * np.sin(theta)))
+        lean = np.array([w * rng.uniform(-.7, .7), 0., depth * rng.uniform(-.6, .6)])
+        tilt = rng.uniform(-.55, .55, 2)
+        top = h + np.clip(ring[:, [0, 2]] @ tilt, -.42 * h, .42 * h) + rng.uniform(-.06, .06, sides) * h
+        old = None
+        tint = rng.uniform(.72, 1.)
+        for t, scale, color in [(0., 1.18, None), (.39, 1., [66, 146, 189]), (.91, .88, [125, 195, 220]),
+                                (1., .78, [206, 232, 241])]:
+            pts = [x, 0., z] + lean * t + ring * rng.uniform(.8, 1.2, (sides, 1)) * scale
+            pts[:, 1] = -1.5 * (1 - t) + t * top
+            if old is not None:
+                for j in range(sides):
+                    tr = [[old[j-1], pts[j-1], old[j]], [old[j], pts[j-1], pts[j]]]
+                    m.flat(tr, np.array(color) * tint * rng.uniform(.84, 1.08), 3)
+            old = pts
+        apex = np.array([x, h * 1.04, z]) + lean
+        m.flat([[apex, pts[j], pts[j-1]] for j in range(sides)], C(222, 239, 248), 3)
+
+    for x in np.linspace(-79., 96., 39):
+        z = 198. + 24. * ((x - 8.) / 100.) ** 2 + rng.uniform(-5., 5.)
+        h = (27.5 + 3.7 * np.sin(.17 * x) + rng.uniform(-5., 4.)) * (1 - .22 * (x / 100.) ** 2)
+        block(x, z, rng.uniform(4.2, 8.6), rng.uniform(6., 12.), h)
+        for _ in range(2):
+            block(x + rng.uniform(-5., 5.), z - rng.uniform(6., 18.), rng.uniform(1.7, 6.3), rng.uniform(2., 6.),
+                  h * rng.uniform(.11, .46))
+    for _ in range(12):
+        x, z = rng.uniform(-65., 65.), rng.uniform(107., 172.)
+        for _ in range(4):
+            w = rng.uniform(.6, 3.3)
+            block(x + rng.uniform(-6., 6.), z + rng.uniform(-3., 3.), w, w * .85, w * rng.uniform(.35, 1.24))
+
+
 def icefall(m):
     """Cascade gelée : elle descend de la montagne dans la tête du gouffre, derrière la paroi sud (glace, matière 3)."""
     g = np.array(P.GORGE)
@@ -972,6 +1011,10 @@ def main():
     if len(p):
         far.add(p, n, c, idx, e)
     chunks += split(far, FAR, 0, 5)
+    seracs = Mesh()
+    calving_front(seracs)
+    chunks += split(seracs, FAR, 2, 5, 1)
+    stats["front glaciaire"] = (seracs.nv, sum(len(i) for i in seracs.i) // 3)
     chunks += split(M["near"], NEAR, 0, 6)
     chunks += split(M["hi"], NEAR, 1, 6)
     chunks += split(cliff, NEAR, 0, 6, 1)  # variante 1, matériau de falaise uniquement
@@ -1019,6 +1062,7 @@ def main():
     B.atlas(ROOT)
     B.tape_atlas(ROOT)
     B.ice_texture(ROOT)
+    B.ice_depth(ROOT)
     for k, v in stats.items():
         print("  %-20s %s" % (k, v))
     print("alaska_decor.bin %.0f Ko ; alaska_decor_data.gd %.0f Ko" % (len(blob) / 1024, len(b64) / 1024))

@@ -18,6 +18,7 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://shaders/inc/rendu.gdshaderinc"
 #include "res://shaders/inc/untonemap.gdshaderinc"
 #include "res://shaders/inc/aurora.gdshaderinc"
+#include "res://shaders/inc/alaska_ice.gdshaderinc"
 
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_bump : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -39,6 +40,7 @@ uniform float aurora_k = 1.0;
 // réel sortirait brûlée. snow_k ramène la neige et la glace à leur valeur de nuit (même facteur sur les objets du
 // décor : SNOW_LIT de tools/gen_alaska.py, snow_k de shaders/alaska_tree.gdshader).
 uniform float snow_k = 0.32;
+uniform bool depth_enabled = false;
 uniform float fresh = 0.0;                    // neige fraîche des chutes de neige (Weather.snow) : elle recouvre la glace et les traces
 uniform float pool_k = 0.0;                   // nappes peintes des projecteurs (0 quand les vraies lampes éclairent)
 uniform vec4 pools[6];                        // x, z, rayon, force
@@ -328,11 +330,20 @@ void fragment() {
 		rk = mix(rk, vec3(0.30, 0.47, 0.62), smoothstep(-4.0, -15.0, wp.y) * (0.35 + 0.5 * vn2(vec2(dot(wp.xz, vec2(0.7, 0.4)), wp.y * 0.12))));
 		c = mix(c, srgb_lin(rk) / snow_k, rock);
 	}
+	vec3 ice_detail = vec3(0.0);
+	if (depth_enabled && ice > 0.02) {
+		vec3 sheet = ice_layers(wp.xz, normalize(CAMERA_POSITION_WORLD - wp), 0.0, ice_detail);
+		c = mix(c, sheet * sheet, 0.72 * ice);
+		cg -= ice_detail.xy * ice;
+	}
 	vec3 cd = lin_srgb(c);                  // couleur affichée de la matière, pour les lumières ajoutées
 	c *= snow_k;
 	ALBEDO = df_out(c);
 	float rf = rt.r;
 	rf = mix(rf, clamp(rf - 0.16 + 0.3 * g2, 0.3, 1.0), near * (1.0 - ice)) - 0.14 * smoothstep(0.35, 0.8, crk);
+	if (depth_enabled) {
+		rf = mix(rf, 0.14 + 0.38 * ice_detail.z, ice);
+	}
 	ROUGHNESS = rf;
 	METALLIC = 0.0;
 	SPECULAR = mix(0.35, 0.6, ice);
@@ -367,6 +378,7 @@ void fragment() {
 		if (q_lv >= 1 && aurora_k > 0.0) {
 			sk += ak_aurora(normalize(vec3(rw.x, abs(rw.y) + 0.02, rw.z)), df_sky.y) * aurora_k * 0.8;
 		}
+		if (depth_enabled) { sk = ice_sky(sk, wp, rw, ice_detail.z); }
 		float lobe = pow(max(dot(rw, md), 0.0), 380.0) * 1.1 + pow(max(dot(rw, md), 0.0), 40.0) * 0.1;
 		em += (sk * (0.05 + 0.75 * fr) + moon_col * lobe) * ice;
 	}

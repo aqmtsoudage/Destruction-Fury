@@ -8,7 +8,8 @@ lumière chaude. Tout est fait de boîtes, de cylindres et de pans coupés color
 Usage : aucun en direct ; `python3 tools/gen_alaska.py` appelle build() puis atlas().
 Sorties (par gen_alaska.py) : blocs « construction », « lumière », « nappe », « panneau » et « halos » du fichier
 AKD1 ; dans assets/arenas et docs/maps : alaska_atlas.webp (textes des panneaux, polices du projet),
-alaska_rubalise.webp (rubalise et panneau « Attention glace fragile »), alaska_glace.webp (fissures de la glace fragile).
+alaska_rubalise.webp (rubalise et panneau « Attention glace fragile »), alaska_glace.webp (fissures de la glace fragile),
+alaska_depth.webp (fractures, bulles et relief en High et xHigh sur ordinateur).
 
 Charte : tons sourds et usés pour tout ce qui est fixe (les couleurs vives restent aux objets qui se renversent),
 aucune marque réelle, échelle des voitures du jeu (× 1,3 sur les véhicules, les personnages et les portes).
@@ -825,3 +826,49 @@ def ice_texture(root, n=512):
     out = Image.fromarray(np.clip(np.stack([big, fine, b], -1) * 255, 0, 255).astype(np.uint8))
     for p in (root / "assets" / "arenas" / "alaska_glace.webp", root / "docs" / "maps" / "alaska_glace.webp"):
         out.save(p, "WEBP", quality=88, method=6)
+
+
+def ice_depth(root, n=1024):
+    """Glace en profondeur, tuile de 12 m. R fractures, V lentilles d'air, B relief du givre.
+    Toutes les coordonnées rebouclent, même les pointes des fissures et les halos des bulles.
+    """
+    from PIL import ImageFilter
+    rng = np.random.default_rng(8892)
+    cracks = Image.new("L", (n, n))
+    draw = ImageDraw.Draw(cracks)
+
+    def fault(p, angle, length, weight):
+        for i in range(10):
+            angle += rng.normal(0., .16)
+            q = p + length * .1 * np.array([np.cos(angle), np.sin(angle)])
+            for dx in (-n, 0, n):
+                for dy in (-n, 0, n):
+                    draw.line([tuple(p + [dx, dy]), tuple(q + [dx, dy])], int(weight * (1 - i * .06)), 1 + int(weight > 170 and i < 6))
+            if weight > 95 and rng.random() < .28:
+                fault(q, angle + rng.choice([-1, 1]) * rng.uniform(.5, 1.2), length * .26, weight * .47)
+            p = q % n
+
+    for _ in range(25):
+        fault(rng.uniform(0., n, 2), rng.uniform(0., 6.28), rng.uniform(.15, .95) * n, rng.uniform(74, 250))
+    halo = np.asarray(cracks.filter(ImageFilter.GaussianBlur(2.2)), float)
+    fissure = np.asarray(cracks, float) * .8 + .67 * np.roll(halo, 2, axis=1)
+    air = np.zeros((n, n))
+    for _ in range(88):
+        centre = rng.uniform(0., n, 2)
+        for _ in range(int(rng.integers(5, 24))):
+            x, y = centre + rng.normal(0., 17., 2)
+            radius = rng.uniform(1., 3.) if rng.random() < .87 else rng.uniform(4., 9.)
+            iy, ix = np.mgrid[-11:12, -11:12]
+            r = np.hypot(ix + int(x) - x, (iy + int(y) - y) * 1.18) / radius
+            bubble = .46 * np.clip((1.1 - r) * 4., 0., 1.) + .54 * np.exp(-((r - .78) * 5.) ** 2)
+            pos = ((iy + int(y)) % n, (ix + int(x)) % n)
+            air[pos] = np.maximum(air[pos], bubble * rng.uniform(125, 255))
+    relief = np.full((n, n), 128.)
+    for f, strength in [(5, 48), (22, 23), (69, 13), (235, 8)]:
+        tile = rng.uniform(-1., 1., (f, f)).astype('f')
+        noise = Image.fromarray(np.tile(tile, (3, 3))).resize((n * 3, n * 3), Image.Resampling.BICUBIC)
+        relief += np.array(noise.crop((n, n, 2*n, 2*n))) * strength
+    tex = Image.fromarray(np.clip(np.stack([fissure, air, relief], -1), 0, 255).astype(np.uint8))
+    # Les trois canaux sont indépendants. La compression avec perte mélange les couleurs.
+    for folder in ("assets/arenas", "docs/maps"):
+        tex.save(root / folder / "alaska_depth.webp", "WEBP", lossless=True, method=6)

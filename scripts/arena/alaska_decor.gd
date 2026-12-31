@@ -41,6 +41,7 @@ const LIGHT := [{
 
 var decor: ArenaDecor
 var _cliff_color: Texture2D
+var _ice_depth: Texture2D
 var _far_mats: Array[ShaderMaterial] = []
 var _flakes: ShaderMaterial
 var _add_mats: Array[ShaderMaterial] = []     # lumières ajoutées à l'image (lampes, halos, flocons)
@@ -85,6 +86,9 @@ func _ready() -> void:
 	var wall: Material = near_mat
 	var detailed := ql >= 2 and not Quality._phone() and not Phone.app()
 	if detailed:
+		_ice_depth = _detail_map("depth")
+		decor.arena.ground_mat.set_shader_parameter("ice_depth_map", _ice_depth)
+		decor.arena.ground_mat.set_shader_parameter("depth_enabled", true)
 		var scan := ShaderMaterial.new()
 		scan.shader = preload("res://shaders/alaska_cliff.gdshader")
 		_cliff_color = _detail_map("cliff_color")
@@ -122,7 +126,7 @@ func _ready() -> void:
 		var oi := oe + nv + (nv & 1)
 		o = oi + ni * 2
 		var fir := kind == K_TREE and variant >= 8
-		if (fir and not detailed) or lod > ql or (kind == K_ROCK and variant == 0 and ql >= 2):
+		if ((fir or (kind == K_FAR and variant == 1)) and not detailed) or lod > ql or (kind == K_ROCK and variant == 0 and ql >= 2):
 			continue
 		if kind == K_INST or kind == K_SPRITE:
 			inst[kind] = [raw, op, on, oc, oe, nv, sc]
@@ -248,6 +252,7 @@ func _far_material(sway: float) -> ShaderMaterial:
 	if _cliff_color:
 		m.set_shader_parameter("cliff_color", _cliff_color)
 		m.set_shader_parameter("scan_rock", true)
+		m.set_shader_parameter("ice_depth_map", _ice_depth)
 	m.set_shader_parameter("moon_dir", AlaskaData.MOON)
 	m.set_shader_parameter("q_lv", Quality.level())
 	m.set_shader_parameter("sway", sway)

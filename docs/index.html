@@ -2884,9 +2884,49 @@ vec3 snow_powder(vec2 p, float px, float wall, float rim, float depth) {
 	return vec3(slope * k * (1.0 - smoothstep(0.08, 0.28, px)), dust);
 }
 `;
+const AK_ICE=`uniform sampler2D ice_depth_map;
+
+vec3 ice_layers(vec2 p, vec3 eye, float open_water, out vec3 relief) {
+	vec2 uv = p / 12.0;
+	vec2 ray = eye.xz * inversesqrt(0.7161 + eye.y * eye.y);
+	vec2 offset = ray * mix(0.27, 0.11, open_water) / 12.0;
+	vec3 face = texture2D(ice_depth_map, uv).rgb;
+	vec3 deep = texture2D(ice_depth_map, uv - offset).rgb;
+	vec3 mid = texture2D(ice_depth_map, uv - 0.41 * offset).rgb;
+	vec2 rotated = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8);
+	vec3 fog_ice = texture2D(ice_depth_map, rotated / 33.0 + 0.37).rgb;
+	float cloud = smoothstep(0.24, 0.82, fog_ice.b * 0.72 + deep.b * 0.28);
+	float gas = mid.g + 0.46 * deep.g + 0.15 * fog_ice.g;
+	float fissure = face.r + 0.54 * mid.r + 0.28 * deep.r + 0.32 * fog_ice.r;
+	float frost = clamp(0.85 * gas + fissure * (0.54 + 0.53 * cloud), 0.0, 1.0);
+	vec3 bed = mix(vec3(0.025, 0.145, 0.235), vec3(0.018, 0.055, 0.095), open_water);
+	vec3 water = mix(bed, vec3(0.28, 0.59, 0.66), cloud * (0.64 - 0.37 * open_water));
+	relief = vec3((vec2(face.b, fog_ice.b) - 0.5) * 0.108, frost);
+	return mix(water, vec3(0.79, 0.94, 0.99), frost);
+}
+
+// Reflet du front du glacier à 198 m, adouci par la diffusion sous la surface.
+vec3 ice_sky(vec3 sky, vec3 p, vec3 reflected, float frost) {
+	float t = (198.0 - p.z) / max(reflected.z, 0.01);
+	float x = p.x + t * reflected.x;
+	float h = 29.0 + 4.0 * sin(x * 0.19) + 2.0 * sin(x * 0.68);
+	float front = (1.0 - smoothstep(76.0, 100.0, abs(x - 8.0))) * step(0.0, t) * step(0.0, reflected.z);
+	float base = 1.0 - smoothstep(h - 6.0, h + 4.0, t * reflected.y);
+	return sky * mix(vec3(1.0), vec3(0.46, 0.73, 0.94), front * base) * (1.0 - frost * 0.58);
+}
+
+vec3 blue_wall(vec3 p, vec3 n, vec3 albedo) {
+	vec2 uv = vec2(dot(p.xz, vec2(0.052, 0.034)), p.y * 0.014);
+	vec3 vein = texture2D(ice_depth_map, uv).rgb;
+	vec3 bands = texture2D(ice_depth_map, vec2(uv.x * 0.18, p.y * 0.049 + vein.b * 0.07 + 0.08 * sin(p.x * 0.11))).rgb;
+	float light = clamp(0.56 + 0.34 * n.x + 0.37 * n.y + 0.72 * (vein.b - 0.5) + 0.56 * (bands.b - 0.5), 0.0, 1.0);
+	vec3 crystal = mix(vec3(0.07, 0.26, 0.43), vec3(0.82, 1.07, 1.09), light);
+	crystal *= 0.81 + 0.34 * smoothstep(-1.0, 12.0, p.y);
+	return mix(albedo, crystal + vec3(0.38, 0.35, 0.27) * vein.r, 0.9 * (1.0 - smoothstep(0.38, 0.89, n.y)));
+}`;
 function akGround(sh){const W2=renderer.capabilities.isWebGL2,TG=(t)=>W2?`textureGrad(${t},dUv,gdx,gdy)`:`texture2D(${t},dUv)`;Object.assign(sh.uniforms,AKU,{tDep:{value:dTex},tDlo:{value:dLo},uGO:{value:new THREE.Vector2(OX,OZ)},uGS:{value:new THREE.Vector2(CW,CH)},uRS:{value:W2?[0,6,10,16][QL]:0},uCr:{value:QL>1&&!MOB?1:0},uKey:AKU.uMoon},SABU());
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.,gFoot=0.,gRim=0.,gShade=0.;vec2 gSlope;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\nfloat akCrystalHash(vec2 cell){vec3 q=fract(cell.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n'+AKN+AUR+AKUN+AKPOWDER+'\n'+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+SABF+(MACT?'#define GMAC\n'+SABM:''):''))
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.,gFoot=0.,gRim=0.,gShade=0.;vec2 gSlope;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\nfloat akCrystalHash(vec2 cell){vec3 q=fract(cell.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n'+AKN+AUR+AKUN+AKPOWDER+(QL>1&&!MOB?AK_ICE+'\nvec3 iceDetail=vec3(0.);\n':'')+'\n'+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+SABF+(MACT?'#define GMAC\n'+SABM:''):''))
   .replace('#include <bumpmap_pars_fragment>',THREE.ShaderChunk.bumpmap_pars_fragment.replace(/bumpMap, vUv/g,'bumpMap, dUv'))
   .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 /* dug tracks: untouched snow (coarse map at 0) reads no depth; else short parallax (Standard and above), then the slope of the hollow */
@@ -2933,11 +2973,13 @@ c*=mix(vec3(1.),vec3(.64,.76,.93),track*trackSnow);
 c*=1.-.34*wall*trackSnow;
 c=mix(c,vec3(.8,.86,.96),.16*wall*(1.-smoothstep(.004,.045,gRd))*trackSnow);
 if(rock>.001){float st=vn2(vec2(vWP.y*1.3+vn2(p*.11)*3.,dot(p,vec2(.06,.035))));vec3 rk=mix(vec3(.29,.275,.314),vec3(.408,.376,.392),st)*(.82+.26*vn2(p*.8+vWP.y*.6));rk=mix(rk,vec3(.3,.47,.62),(1.-smoothstep(-15.,-4.,vWP.y))*(.35+.5*vn2(vec2(dot(p,vec2(.7,.4)),vWP.y*.12))));c=mix(c,akSL(rk)/.32,rock);}
+`+(QL>1&&!MOB?`if(ice>.02){vec3 sheet=ice_layers(vWP.xz,normalize(cameraPosition-vWP),0.,iceDetail);
+c=mix(c,sheet*sheet,.72*ice);gCg-=iceDetail.xy*ice;}`:'')+`
 gCd=akLS(c);diffuseColor.rgb=c*.32;gIce=ice;gRock=rock;gGrain=grain;gRf=mix(rt.r,clamp(rt.r-.16+.3*g2,.3,1.),near*(1.-ice))-.14*smoothstep(.35,.8,crk);}`)
-  .replace('#include <roughnessmap_fragment>','float roughnessFactor=gRf;')
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor='+(QL>1&&!MOB?'mix(gRf,.14+.38*iceDetail.z,gIce);':'gRf;'))
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 {vec3 nw=inverseTransformDirection(normal,viewMatrix),vw=normalize(cameraPosition-vWP),md=normalize(uMoon),rw=reflect(-vw,nw),em=vec3(0.);vec2 p=dP;float fr=pow(1.-clamp(dot(nw,vw),0.,1.),4.),dist=length(vViewPosition),lb=max(dot(rw,md),0.);
-if(gIce>.02){vec3 sk=mix(uSkLo,uSkHi,smoothstep(0.,.6,rw.y));if(uQ>.5&&uAk>0.)sk+=akAur(normalize(vec3(rw.x,abs(rw.y)+.02,rw.z)),uT)*uAk*.8;em+=(sk*(.05+.75*fr)+vec3(.055,.065,.13)+uMoonC*(pow(lb,380.)*1.1+pow(lb,40.)*.1))*gIce;}
+if(gIce>.02){vec3 sk=mix(uSkLo,uSkHi,smoothstep(0.,.6,rw.y));if(uQ>.5&&uAk>0.)sk+=akAur(normalize(vec3(rw.x,abs(rw.y)+.02,rw.z)),uT)*uAk*.8;${QL>1&&!MOB?"sk=ice_sky(sk,vWP,rw,iceDetail.z);":""}em+=(sk*(.05+.75*fr)+vec3(.055,.065,.13)+uMoonC*(pow(lb,380.)*1.1+pow(lb,40.)*.1))*gIce;}
 float sn=(1.-gIce)*(1.-gRock);em+=uMoonC*pow(lb,14.)*.08*sn*(.5+gGrain);
 if(uCr>.5&&sn>.05&&gFoot<2.61){
  float dusk=smoothstep(.12,.26,uSkLo.x);vec3 key=mix(md,normalize(vec3(-.8,.22,-.6)),dusk);
@@ -2949,6 +2991,91 @@ if(uPoolK>0.){float pl=0.;for(int i=0;i<6;i++){float t=1.-smoothstep(0.,uPools[i
 totalEmissiveRadiance+=akUn(min(em,vec3(.95)));}`)}
 const akTex=f=>{const t=new THREE.TextureLoader().load('maps/alaska_'+f+'.webp');t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};
 /* Alaska, limit of the safe ice and what happens beyond it (AlaskaThin in Godot, same elements, sizes and formulas; line of the tape: AK.TZ). Red and white tape on posts, four signs: it stops nobody, a crossed bay snaps, a post or a sign that is hit lies down. Thin ice (drawn by the far landscape, material 7): cracks open under the car as its countdown runs (car.wear) and stay on the ice. When it gives way: holes along the way of the car, slabs that tip and float, splash, bubbles; the car sinks (Car.sink). The same at every quality level */
+const AK_BREAK=`// Géométrie exprimée dans le repère du lac. Seule la pointe avance avec l'usure.
+float ice_hash(float a) {
+	float x = fract(a * 0.1031);
+	x *= x + 33.33;
+	return fract(x * (x + x));
+}
+
+float ice_jag(float r, float seed) {
+	float p = r * 13.0;
+	return mix(ice_hash(floor(p) + seed), ice_hash(floor(p) + seed + 1.0), fract(p)) - 0.5;
+}
+
+// Un secteur par faille. La bifurcation part du même point quelle que soit la charge.
+vec2 ice_fault(vec2 p, float seed, float wear, float aa) {
+	float r = length(p);
+	float a = atan(p.y, p.x + 0.00001) * 1.27323954 + 4.0 + seed * 8.0;
+	float cell = floor(a);
+	float key = mod(cell, 8.0) + seed * 91.0;
+	float h = ice_hash(key);
+	float angle = (fract(a) - 0.5 - (h - 0.5) * 0.34) * 0.78539816;
+	float drift = min(r, 0.17) * 0.31 * ice_jag(r, key + 7.0);
+	float cross_dist = r * angle + drift;
+	float tip = (0.25 + 0.74 * wear) * (0.68 + 0.32 * ice_hash(key + 25.0));
+	float active_tip = 1.0 - smoothstep(tip - 0.06, tip, r);
+	float width = (0.0012 + 0.0042 * wear) * (1.0 - 0.72 * r) * (0.72 + h * 0.52);
+	float fork = 0.19 + h * 0.23;
+	float fork_dist = cross_dist + (r - fork) * (h < 0.5 ? -0.39 : 0.39);
+	float branch = smoothstep(0.25, 0.62, wear) * step(fork, r) * (1.0 - smoothstep(fork + 0.09, fork + 0.27, r));
+	float line = 1.0 - smoothstep(width, width + aa, abs(cross_dist));
+	line = max(line, (1.0 - smoothstep(width * 0.3, width * 0.3 + aa, abs(fork_dist))) * branch);
+	float bevel = 1.0 - smoothstep(width, width + 0.013 + aa, abs(cross_dist - 0.009));
+	return vec2(line, bevel) * active_tip;
+}
+
+vec4 ice_break(vec2 uv, vec3 world, vec4 state, float age, vec3 eye, vec3 sky, vec3 moon, vec3 light_dir) {
+	float seed = floor(state.z * 64.0 + 0.5) / 64.0;
+	float wear = state.y;
+	float scale = state.x < 0.5 ? (1.6 + 3.2 * wear) / 4.8 : 1.0;
+	vec2 p = uv * scale;
+	float r = length(p);
+	float aa = max(0.0012, 0.62 * length(fwidth(p)));
+	vec2 edge = ice_fault(p, seed, wear, aa);
+	vec3 grain = texture2D(tIce, p * 0.47 + seed * 7.0).rgb;
+	vec3 white = vec3(0.97, 0.99, 1.0) * (sky * 0.75 + moon * 0.4 + vec3(0.19, 0.19, 0.18));
+	vec3 dark = vec3(0.012, 0.058, 0.089);
+	vec3 c;
+	float alpha;
+	if (state.x < 0.5) {
+		// D'abord des traits fins, puis des plaques blanchies, enfin de l'eau en pression.
+		float radius = 0.16 + 0.61 * wear;
+		float field = 1.0 - smoothstep(radius * 0.48, radius, r + (grain.b - 0.5) * 0.13);
+		float stressed = smoothstep(0.29, 0.78, wear);
+		float critical = smoothstep(0.67, 1.0, wear);
+		float lace = min(1.0, grain.r * 1.53 + grain.g * 0.61);
+		float rim = max(edge.x, lace * field * stressed);
+		float shadow = max(edge.y * 0.74, field * (0.13 + critical * 0.68));
+		float live = 1.0 - smoothstep(0.05, 0.88, age);
+		float splinters = field * smoothstep(0.54, 0.82, grain.b) * critical;
+		rim = max(rim, splinters * 0.62) * (0.72 + 0.28 * smoothstep(0.17, 0.65, grain.b));
+		alpha = rim + (1.0 - rim) * shadow;
+		c = mix(dark, white * (0.74 + live * (0.14 + critical * 0.18)), rim / max(alpha, 0.001));
+		alpha *= smoothstep(0.02, 0.14, wear) * (0.54 + 0.46 * live);
+	} else {
+		// Le trou n'existe qu'après la noyade. Épaisseur visible, eau agitée, puis écume résiduelle.
+		float a = atan(p.y, p.x + 0.00001) * 2.705634;
+		float j = floor(a);
+		float irregular = mix(ice_hash(mod(j, 17.0) + seed * 53.0), ice_hash(mod(j + 1.0, 17.0) + seed * 53.0), fract(a));
+		float radius = (0.53 + 0.27 * irregular + 0.065 * (grain.b - 0.5)) * (1.0 - 0.55 * exp(-age * 5.0));
+		float d = r - radius;
+		float inside = 1.0 - smoothstep(-aa, aa, d);
+		float swell = sin(r * 34.0 - age * 9.0) * exp(-age * 0.9) + 0.35 * sin(world.x * 3.1 + age * 1.7) * sin(world.z * 2.7 - age * 1.3);
+		vec3 n = normalize(vec3(p.x * swell * 0.25, 1.0, p.y * swell * 0.25));
+		vec3 rw = reflect(-eye, n);
+		float fr = 0.03 + 0.7 * pow(1.0 - clamp(dot(n, eye), 0.0, 1.0), 4.0);
+		vec3 water = vec3(0.006, 0.021, 0.033) + sky * mix(0.9, 0.35, clamp(rw.y, 0.0, 1.0)) * fr + moon * pow(max(dot(rw, normalize(light_dir)), 0.0), 60.0);
+		float foam = texture2D(tIce, p * 0.55 + vec2(age * 0.03, -age * 0.02) + seed).b;
+		foam = smoothstep(0.54, 0.92, foam + 0.43 * exp(-age * 0.8)) * exp(-age * 0.52);
+		float lip = 1.0 - smoothstep(0.0, 0.012 + aa + grain.r * 0.05, abs(d));
+		float cut = smoothstep(-0.066, -0.004, d) * clamp(0.39 - dot(eye.xz, p), 0.0, 1.0);
+		water = mix(water, vec3(0.17, 0.55, 0.69) * (sky + moon), cut);
+		c = mix(white, mix(water, white, foam * 0.81), inside * (1.0 - lip));
+		alpha = max(max(inside, lip), max(edge.x, grain.r * (1.0 - smoothstep(radius, 1.0, r))) * 0.9);
+	}
+	return vec4(min(c, vec3(0.95)), clamp(alpha, 0.0, 1.0) * (1.0 - smoothstep(0.93, 1.0, length(uv))));
+}`;
 function akThin(FU,farMat){const V3=THREE.Vector3,Z=AK.TZ,N=Z.length,COLS=6,NM=72,NS=96,HT=[.6,1],TW=.15,m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),q5=new THREE.Quaternion(),UP=new V3(0,1,0),ONE=new V3(1,1,1),v1=new V3(),v2=new V3(),
  P=Z.map((z,i)=>{const x=AK.TX+AK.TD*i;return new V3(x,hgt(x,z),z)}),fall=new Float32Array(N).fill(-1),fdir=P.map(()=>new V3(0,0,1)),cut=new Float32Array(N-1).fill(-1),ct=new Float32Array(N-1),cdir=P.map(()=>new V3(0,0,1)),ease=t=>smooth(0,1,t);
  let now=0,anim=0,mi=0,mn=0,si=0,SL=[],ST=new Map();
@@ -2977,21 +3104,12 @@ function akThin(FU,farMat){const V3=THREE.Vector3,Z=AK.TZ,N=Z.length,COLS=6,NM=7
  const uN={value:0},mm=new THREE.ShaderMaterial({fog:false,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,extensions:{derivatives:true},uniforms:{uNow:uN,tIce:FU.tIce,uAmbS:FU.uAmbS,uMoC:FU.uMoC,uMoon:FU.uMoon},
   vertexShader:'attribute vec4 aM;varying vec2 vP;varying vec3 vW;varying vec4 vK;void main(){vP=position.xz*2.;vK=aM;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader:`uniform sampler2D tIce;uniform float uNow;uniform vec3 uAmbS,uMoC,uMoon;varying vec2 vP;varying vec3 vW;varying vec4 vK;
-float hs1(float n){return fract(sin(n*127.1)*43758.5453);}
-/* sideways shift of a break along its line: straight segments of uneven length */
-float jag(float r,float s){float t=r*8.,i=floor(t);return mix(hs1(i*1.7+s),hs1((i+1.)*1.7+s),t-i)-.5;}
-float rays(vec2 p,float r,float a,float sd,float len,float aa){float l=0.;for(int i=0;i<9;i++){float f=float(i),h=hs1(sd*91.+f),dl=a-((f+h*.8)*.6981317+sd*6.28+.16*jag(r,h*50.+f)/(.18+r)),along=r*cos(dl),off=abs(r*sin(dl)),ln=len*(.55+.45*hs1(sd*37.+f*3.1)),w=.009*max(1.-r/ln,0.);l=max(l,(1.-smoothstep(w,w+aa,off))*step(0.,along)*step(r,ln));}return l;}
-void main(){float r=length(vP),a=atan(vP.y,vP.x),sd=floor(vK.z*64.+.5)/64./* the varying drifts by one bit from pixel to pixel, hs1 would make noise of it */,k=vK.y,age=max(uNow-vK.w,0.),aa=max(fwidth(r)*1.2,.004),al;vec3 L=uAmbS+uMoC*.45,white=vec3(.86,.93,.98)*L,vw=normalize(cameraPosition-vW),c;float tx=texture2D(tIce,vP*.33+sd*7.).r;
-if(vK.x<.5){float len=.25+.75*k;al=max(rays(vP,r,a,sd,len,aa),tx*1.3*(1.-smoothstep(.35*len,.8*len,r)));float ring=(r+.09*jag(abs(a)*.8,sd*60.))/len;al=max(al,(1.-smoothstep(.006,.006+aa/len,abs(ring-.42)))*step(.35,k)*.8);al=max(al,(1.-smoothstep(.006,.006+aa/len,abs(ring-.7)))*step(.65,k)*.7);
-float wet=(1.-smoothstep(.1*len,.6*len,r))*k*.5;al=clamp(al,0.,1.)*smoothstep(.02,.2,k);c=mix(vec3(.02,.05,.08),white,al/max(al+wet*(1.-al),.001));al=al+wet*(1.-al);}
-else{float s=a/6.2831853*17.,i=floor(s),f=s-i,jg=mix(hs1(mod(i,17.)+sd*53.),hs1(mod(i+1.,17.)+sd*53.),f),R=(.5+.3*jg)*mix(.45,1.,1.-exp(-age*5.))*k,e=r-R,ins=1.-smoothstep(-aa,aa,e),rp=sin(r*34.-age*9.)*exp(-age*.9)+.35*sin(vW.x*3.1+age*1.7)*sin(vW.z*2.7-age*1.3);
-vec3 n=normalize(vec3(vP.x*rp*.25,1.,vP.y*rp*.25)),rw=reflect(-vw,n);float fr=.03+.7*pow(1.-clamp(dot(n,vw),0.,1.),4.);vec3 wt=vec3(.006,.018,.028)+uAmbS*mix(.9,.35,clamp(rw.y,0.,1.))*fr+uMoC*pow(max(dot(rw,normalize(uMoon)),0.),60.);
-float fo=smoothstep(.42,.8,texture2D(tIce,vP*.55+vec2(age*.03,-age*.02)+sd).b+.5*exp(-age*.8)-.12)*exp(-age*.45);wt=mix(wt,white*.95,fo*.8);float rim=1.-smoothstep(0.,.006+aa,abs(e)-.006-.035*tx);c=mix(white,wt,ins*(1.-rim));
-al=max(max(ins,rim),max(rays(vP,r,a,sd,1.,aa),tx*(1.-smoothstep(R,1.,r)))*.95);}
-gl_FragColor=vec4(min(c,vec3(.95)),clamp(al,0.,1.)*(1.-smoothstep(.93,1.,r)));}`}),marks=inst(mg,mm,NM,false);marks.renderOrder=1;marks.count=0;
+${AK_BREAK}
+void main(){gl_FragColor=ice_break(vP,vW,vK,max(uNow-vK.w,0.),normalize(cameraPosition-vW),uAmbS,uMoC,uMoon);}
+`}),marks=inst(mg,mm,NM,false);marks.renderOrder=1;marks.count=0;
  /* floating slab: uneven hexagon 12 cm thick, snow on top, bluish side (far landscape light) */
- const fm=farMat(0);fm.side=THREE.DoubleSide;const lg=(()=>{const q=[[.95,.1],[.35,.8],[-.6,.75],[-1,-.2],[-.1,-.85],[.7,-.6]],p=[],n=[],c=[],e=[],T=(l,nr,cl)=>{for(const v of l){p.push(...v);n.push(...nr);c.push(...cl,1);e.push(5)}};
-   q.forEach((a,i)=>{const b=q[(i+1)%6],x=a[0]+b[0],z=a[1]+b[1],l=Math.hypot(x,z);T([[0,.05,0],[b[0],.05,b[1]],[a[0],.05,a[1]]],[0,1,0],[.93,.98,1]);T([[a[0],.05,a[1]],[b[0],.05,b[1]],[b[0],-.07,b[1]],[a[0],.05,a[1]],[b[0],-.07,b[1]],[a[0],-.07,a[1]]],[x/l,0,z/l],[.46,.74,.86])});
+ const fm=farMat(0);fm.side=THREE.DoubleSide;const lg=(()=>{const q=[[.95,.1],[.35,.8],[-.6,.75],[-1,-.2],[-.1,-.85],[.7,-.6]],p=[],n=[],c=[],e=[],T=(l,nr,cl)=>{for(const v of l){p.push(...v);n.push(...nr);c.push(...(v[1]<0?[.1,.32,.46]:!v[0]&&!v[2]?[.39,.68,.8]:cl),1);e.push(5)}};
+   q.forEach((a,i)=>{const b=q[(i+1)%6],x=a[0]+b[0],z=a[1]+b[1],l=Math.hypot(x,z);T([[0,.05,0],[b[0],.05,b[1]],[a[0],.05,a[1]]],[0,1,0],[.89,.96,1]);T([[a[0],.05,a[1]],[b[0],.05,b[1]],[b[0],-.07,b[1]],[a[0],.05,a[1]],[b[0],-.07,b[1]],[a[0],-.07,a[1]]],[x/l,0,z/l],[.59,.81,.91])});
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('aC',new THREE.Float32BufferAttribute(c,4));g.setAttribute('aE',new THREE.Float32BufferAttribute(e,1));return g})(),slabs=inst(lg,fm,NS,false);
  const postM=i=>{if(fall[i]<0)return m4.makeTranslation(P[i].x,P[i].y,P[i].z);const d=fdir[i];q4.setFromAxisAngle(v1.set(d.z,0,-d.x),1.46*ease((now-fall[i])/.35));return m4.compose(v2.copy(P[i]).setY(P[i].y+.04),q4,ONE)},
   place=()=>{for(let i=0;i<N;i++)posts.setMatrixAt(i,postM(i));AK.SG.forEach((i,k)=>signs.setMatrixAt(k,postM(i)));posts.instanceMatrix.needsUpdate=signs.instanceMatrix.needsUpdate=true;let v=0;const A=new V3(),B=new V3(),D=new V3(),S=new V3(),p0=new V3(),p1=new V3(),up=new V3();
@@ -3014,13 +3132,13 @@ gl_FragColor=vec4(min(c,vec3(.95)),clamp(al,0.,1.)*(1.-smoothstep(.93,1.,r)));}`
      if(t1-t0>.08){cut[i]=clamp((t0+t1)/2,.12,.88);ct[i]=now;cdir[i].set(dx,0,dz);anim=now+.7;snd(c.x,c.z,2600)}}}},
   ice=(c,d,dt)=>{let s=ST.get(c);if(!s)ST.set(c,s={i:-1,x:1e9,z:0,k:0,s:0,hx:1e9,hz:0,b:0});
    if(!c.sunk){const th=c.wear||0;if(th<.03){s.i=-1;s.s=0;return}if(d<.6)return;if(s.i<0||Math.hypot(c.x-s.x,c.z-s.z)>2.6){s.x=c.x;s.z=c.z;s.k=0;s.i=mark(c.x,c.z,0,th,.01)}
-    if(th>s.k){s.k=th;ma.setY(s.i,th);size(s.i,s.x,s.z,1.6+3.2*th,0)}if(th>s.s+.2||s.s===0&&th>.03){s.s=Math.max(th,.04);iceCrk(c.x,c.z,th)}else if(th<s.s-.25)s.s=th;return}
+    if(th>s.k){s.k=th;ma.setY(s.i,th);ma.setW(s.i,now);size(s.i,s.x,s.z,1.6+3.2*th,0)}if(th>s.s+.2||s.s===0&&th>.03){s.s=Math.max(th,.04);iceCrk(c.x,c.z,th)}else if(th<s.s-.25)s.s=th;return}
    const t=simT-c.sunkT,x=c.x+c.vx*.12,z=c.z+c.vz*.12;if(t<1.5&&Math.hypot(x-s.hx,z-s.hz)>2){const first=s.hx>1e8,r=first?4.6:3.8;s.hx=x;s.hz=z;mark(x,z,1,1,r);slabsAt(x,z,r,c,first?15:7);splash9(x,z,c,first?34:14);if(first)iceBrk(x,z);else if(AU.C)nb(AU.C.currentTime,.4,'highpass',2000,.7,.3,sfxOut(x,z,.8,.3))}
    if(t>.4&&t<6.5){s.b+=dt*(t<3.5?16:7);while(s.b>=1){s.b--;PSY.smoke.emit(c.x+rnd(-1.1,1.1),-.44,c.z+rnd(-1.1,1.1),0,rnd(.3,.9),0,rnd(.3,.6),rnd(.16,.34),.5,.8,.88,.94,.45,0)}}};
  const T={cut,fall,get marks(){return mn},
   reset(){fall.fill(-1);cut.fill(-1);mi=mn=si=0;marks.count=0;SL=[];ST.clear();m4.makeScale(.001,.001,.001);m4.setPosition(0,-30,90);for(let i=0;i<NS;i++)slabs.setMatrixAt(i,m4);slabs.instanceMatrix.needsUpdate=true;place()},
   upd(d){now+=d;uN.value=now;if(now<anim)place();if(SL.length){SL=SL.filter(s=>{const t=now-s.t,e=Math.exp(-t*.5),fly=Math.max(0,1-t/.55),g=1-Math.exp(-t*2.2);q4.setFromAxisAngle(v1.set(s.ax,0,s.az),s.r*fly+.32*Math.sin(t*2.3+s.a*2)*e+.03).multiply(q5.setFromAxisAngle(UP,s.a));
-    m4.compose(v2.set(s.x+s.vx*g,-.5+s.h*4*fly*(1-fly)+.05*Math.sin(t*3.1+s.a)*e,s.z+s.vz*g),q4,v1.set(s.s,s.s,s.s));slabs.setMatrixAt(s.i,m4);return t<8});slabs.instanceMatrix.needsUpdate=true}},
+    m4.compose(v2.set(s.x+s.vx*g,-.5+s.h*4*fly*(1-fly)+.05*Math.sin(t*3.1+s.a)*e,s.z+s.vz*g),q4,v1.set(s.s,s.s,s.s*(.75+.32*Math.sin(s.a))));slabs.setMatrixAt(s.i,m4);return t<8});slabs.instanceMatrix.needsUpdate=true}},
   step(dt){for(const c of cars){if(c.z<50)continue;const d=akTh(c.x,c.z);if(Math.abs(d)<4.5&&!c.sunk)touch(c);if(d>0||c.wear>0)ice(c,d,dt)}}};
  T.reset();return T}
 /* Alaska scenery (AlaskaDecor in Godot, same file): maps/alaska_decor.bin, format AKD1 of tools/gen_alaska.py. Per chunk: kind, lowest quality level, scale shift, variant, then positions (int16), normals (int8), colours (uint8 x 4), e (uint8) and uint16 triangles. 0 far landscape (valley, great lake, glacier, mountains, mountain station: light computed in display colour by AKF, rock detail from the scan in desktop High and xHigh), 1 buildings lit by the engine (rock wall in variant 1, snow banks' boulders, arch, bridge, lodge, paddock, masts), 2 lit windows and lamps, 3 firs (4 shapes) and 4 far firs (2), 5 fir instances, 6 halos, 7 text panels (maps/alaska_atlas.webp), 8 warm light pools added on the snow. The level sets the number of detailed firs and of flakes; mountains, glacier, aurora and composition are the same in Low */
@@ -3112,11 +3230,12 @@ transformed=fir_wind(position,instanceMatrix[3].xyz,uT,uFresh);
 }
 function akDecor(){const dn=LDT.add(),ql=QL,V3=THREE.Vector3,F32=(a,n)=>new THREE.BufferAttribute(a,n),
  scanned=ql>=2&&!MOB,
- cliffMap=channel=>{const done=LDT.add(),t=new THREE.TextureLoader().load('maps/alaska_cliff_'+channel+'.webp',done,undefined,done);
+ detailMap=channel=>{const done=LDT.add(),t=new THREE.TextureLoader().load('maps/alaska_'+channel+'.webp',done,undefined,done);
   t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t},
- cliffColor=scanned?cliffMap('color'):null,
- LIGHT=[{uAmbS:[.44,.5,.7],uAmbG:[.26,.3,.46],uMoC:[.36,.4,.46],uTwi:[.62,.27,.25],uAurC:[0,0,0],hk:.0011,ak:.8,hz:[.4392,.4549,.6275],sl:[.3,.34,.52],sh:[.06,.1,.26]},{uAmbS:[.15,.21,.36],uAmbG:[.09,.12,.22],uMoC:[.34,.4,.5],uTwi:[0,0,0],uAurC:[.03,.1,.07],hk:.0012,ak:1,hz:[.102,.1569,.2824],sl:[.1,.15,.27],sh:[.02,.04,.12]}],
- FU={uT:AKU.uT,uFresh:AKU.uFresh,uQ:AKU.uQ,uMoon:AKU.uMoon,uAmbS:{value:new V3()},uAmbG:{value:new V3()},uMoC:{value:new V3()},uTwi:{value:new V3()},uAurC:{value:new V3()},uHaze:{value:new V3()},uHzK:{value:.0011},uFk:{value:.8},tIce:{value:akTex('glace')}},
+ cliffColor=scanned?detailMap('cliff_color'):null;
+ if(scanned)AKU.ice_depth_map={value:detailMap('depth')};
+ const LIGHT=[{uAmbS:[.44,.5,.7],uAmbG:[.26,.3,.46],uMoC:[.36,.4,.46],uTwi:[.62,.27,.25],uAurC:[0,0,0],hk:.0011,ak:.8,hz:[.4392,.4549,.6275],sl:[.3,.34,.52],sh:[.06,.1,.26]},{uAmbS:[.15,.21,.36],uAmbG:[.09,.12,.22],uMoC:[.34,.4,.5],uTwi:[0,0,0],uAurC:[.03,.1,.07],hk:.0012,ak:1,hz:[.102,.1569,.2824],sl:[.1,.15,.27],sh:[.02,.04,.12]}],
+ FU={uT:AKU.uT,uFresh:AKU.uFresh,uQ:AKU.uQ,uMoon:AKU.uMoon,uAmbS:{value:new V3()},uAmbG:{value:new V3()},uMoC:{value:new V3()},uTwi:{value:new V3()},uAurC:{value:new V3()},uHaze:{value:new V3()},uHzK:{value:.0011},uFk:{value:.8},tIce:{value:akTex('glace')},ice_depth_map:scanned?AKU.ice_depth_map:{value:null}},
  farMat=sw=>new THREE.ShaderMaterial({fog:false,uniforms:Object.assign({uSway:{value:sw},cliff_color:{value:cliffColor}},FU),
   vertexShader:`attribute vec4 aC;attribute float aE;uniform float uSway,uT;varying vec3 vW,vN,vC;varying float vTw,vVm,vMat;
 void main(){vec3 p=position;
@@ -3128,10 +3247,10 @@ mat4 mm=modelMatrix;
 if(uSway>0.){vec3 o=(mm*vec4(0.,0.,0.,1.)).xyz;float r=length(p.xz),ph=o.x*.37+o.z*.23+p.y*.5,k=uSway*r*.014*smoothstep(1.,6.,p.y+2.);p.y+=sin(uT*1.3+ph+r*1.7)*k;p.xz+=vec2(sin(uT*.8+ph),cos(uT*.67+ph*1.3))*k*.6+vec2(sin(uT*.5+o.x*.1),0.)*p.y*.0016*uSway;}
 vec4 w=mm*vec4(p,1.);vW=w.xyz;vN=normalize((mm*vec4(normal,0.)).xyz);vTw=floor(aE/16.+.01)/15.;vMat=aE-16.*floor(aE/16.+.01);vVm=aC.a;vC=aC.rgb;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:`uniform vec3 uMoon,uAmbS,uAmbG,uMoC,uTwi,uAurC,uHaze;uniform float uHzK,uFk,uFresh,uQ,uT;varying vec3 vW,vN,vC;varying float vTw,vVm,vMat;uniform sampler2D tIce,cliff_color;
-`+AKN+AUR+`
+`+AKN+AUR+(scanned?AK_ICE:"")+`
 void main(){vec3 alb=vC,n=normalize(vN),md=normalize(uMoon),c;float dcam=length(vW-cameraPosition);
 bool win=vMat>5.5&&vMat<6.5,lake=vMat>1.5&&vMat<2.5||vMat>6.5;if(win){c=alb*(.9+.1*sin(uT*1.7+vW.x*3.+vW.z*1.3));}else{
-float n1=vn2(vW.xz*.05+vW.y*.031),n2=vn2(vW.xz*.21+vW.y*.11+3.),n3=vn2(vW.xz*.83+vW.y*.37+7.),lk=1.;
+float n1=vn2(vW.xz*.05+vW.y*.031),n2=vn2(vW.xz*.21+vW.y*.11+3.),n3=vn2(vW.xz*.83+vW.y*.37+7.),lk=1.;vec3 iceDetail=vec3(0.);
 if(vMat<.5){float steep=1.-n.y,rock=smoothstep(.3,.44,steep+(n2-.5)*.24+(n1-.5)*.14+(n3-.5)*.1*(1.-smoothstep(120.,420.,dcam))+(vC.r-.502)*2.),wind=vn2(vec2(dot(vW.xz,vec2(.21,.05)),dot(vW.xz,vec2(-.015,.06))));
 vec3 snow=vec3(.885,.912,.962)*(.84+.14*vC.g+.08*wind)*(1.-.3*vC.b);float st=vn2(vec2(vW.y*.31+n1*3.4,dot(vW.xz,vec2(.021,.013)))),run=vn2(vec2(dot(vW.xz,vec2(.61,.37)),vW.y*.035));
 vec3 rk=mix(vec3(.27,.255,.3),vec3(.42,.385,.395),st)*(.72+.34*run+.22*n2);
@@ -3141,14 +3260,15 @@ rk=mix(rk,snow*.92,smoothstep(.55,.78,n3*.6+st*.4)*(1.-smoothstep(.36,.62,steep)
 else if(vMat>2.5&&vMat<3.5){float xg=vW.x-4.,sgl=vW.z-.0035*xg*xg+26.*n1+7.*n2,fall=smoothstep(338.,362.,vW.z)*(1.-smoothstep(420.,446.,vW.z)),per=mix(27.,9.5,fall),row=floor(sgl/per),bnd=abs(fract(sgl/per)-.5),open=smoothstep(mix(.5,.38,fall),mix(.72,.6,fall),vn2(vec2(row*7.31,vW.x*mix(.05,.09,fall)+row*3.7))),wd=max(mix(.045,.15,fall)*(.5+n2)*open,.0001),cr=(1.-smoothstep(wd*.5,wd,bnd))*step(.01,open);
 alb=mix(alb,vec3(.1,.27,.46),cr*.82);alb=mix(alb,vec3(.95,.97,1.),(1.-smoothstep(wd,wd*2.2,bnd))*(1.-cr)*open*.3);alb=mix(alb,vec3(.52,.72,.9),smoothstep(.52,.8,n2)*.3);
 float mo=(xg-20.-9.*sin(vW.z*.011))/(2.5+2.*n2),mor=exp(-mo*mo)*(1.-smoothstep(380.,470.,vW.z));alb=mix(alb,vec3(.4,.39,.42)*(.8+.4*n3),mor*.28*(.4+.6*n1));
-float wall=smoothstep(.42,.66,1.-n.y),stri=vn2(vec2(dot(vW.xz,vec2(.9,.35)),vW.y*.06));alb=mix(alb,mix(vec3(.2,.47,.72),vec3(.62,.84,.97),stri)*(.8+.3*n2),wall*.85);lk=1.+.25*wall;}
+float wall=smoothstep(.42,.66,1.-n.y),stri=vn2(vec2(dot(vW.xz,vec2(.9,.35)),vW.y*.06));alb=mix(alb,mix(vec3(.2,.47,.72),vec3(.62,.84,.97),stri)*(.8+.3*n2),wall*.85);${scanned?"alb=blue_wall(vW,n,alb);":""}lk=1.+.25*wall;}
 else if(vMat>1.5&&vMat<2.5){float sn=smoothstep(.5,.66,vn2(vW.xz*vec2(.05,.1)+vec2(9.1,2.7))*.62+n2*.38),ck=(1.-smoothstep(0.,.035,abs(vn2(vW.xz*.045+31.)-.5)))*(1.-smoothstep(60.,260.,dcam));alb=mix(alb,vec3(.74,.86,.92),ck*.5);sn=max(sn,uFresh*.8);alb=mix(alb,vec3(.84,.875,.93),sn);lk=sn;}
 /* thin ice: dark water shows through, big white cracks, bubbles held in the ice; a thread of snow marks its limit at the foot of the tape, fresh snow only holds in patches */
-else if(vMat>6.5){vec3 t1=texture2D(tIce,vW.xz/19.).rgb,t2=texture2D(tIce,vec2(vW.x*.8-vW.z*.6,vW.x*.6+vW.z*.8)/47.+.37).rgb;float op=vC.g;alb=mix(vec3(.115,.24,.35),vec3(.03,.075,.115)*(.6+.8*t1.b),op);alb=mix(alb,vec3(.8,.9,.96),clamp(max(t1.r*(.45+.75*t2.b),t2.r*.75)+t1.g*.5,0.,1.)*mix(.3,.92,op));
+else if(vMat>6.5){${scanned?"alb=ice_layers(vW.xz,normalize(cameraPosition-vW),.65+.35*vC.g,iceDetail);":`vec3 t1=texture2D(tIce,vW.xz/19.).rgb,t2=texture2D(tIce,vec2(vW.x*.8-vW.z*.6,vW.x*.6+vW.z*.8)/47.+.37).rgb;float op=vC.g;alb=mix(vec3(.115,.24,.35),vec3(.03,.075,.115)*(.6+.8*t1.b),op);alb=mix(alb,vec3(.8,.9,.96),clamp(max(t1.r*(.45+.75*t2.b),t2.r*.75)+t1.g*.5,0.,1.)*mix(.3,.92,op));
+`}
 float sn=max(1.-smoothstep(0.,.05,vC.r+(n3-.5)*.05-.012),smoothstep(.35,.8,vC.b+(n2-.5)*.4));sn=max(sn,smoothstep(.35,.75,n2*.65+n1*.35+uFresh*.42-.18)*uFresh*.8);alb=mix(alb,vec3(.84,.875,.93),sn);lk=sn;}
 else if(vMat>3.5&&vMat<4.5){alb=mix(alb,vec3(.885,.912,.962),uFresh*.45)*(.93+.12*n1);}
 float hem=n.y*.5+.5;vec3 L=mix(uAmbG,uAmbS,hem);L+=uMoC*max(dot(n,md),0.)*vVm*(vMat>2.5&&vMat<3.5?lk:1.);L+=uTwi*vTw;L+=uAurC*(.4+.6*max(n.z,0.))*hem;c=alb*L;
-if(lake){vec3 vw=normalize(cameraPosition-vW),nn=normalize(vec3((n2-.5)*.05,1.,(n3-.5)*.05)),rw=reflect(-vw,nn);float fr=pow(1.-clamp(dot(nn,vw),0.,1.),4.),lb=max(dot(rw,md),0.);vec3 sk=mix(uAmbS*.9,uAmbS*.3,smoothstep(0.,.6,rw.y));if(uQ>.5)sk+=akAur(normalize(vec3(rw.x,abs(rw.y)+.02,rw.z)),uT)*uFk*.8;c+=(sk*(.05+.75*fr)+uMoC*2.6*(pow(lb,380.)*1.1+pow(lb,40.)*.1))*(1.-lk);}}
+if(lake){vec3 vw=normalize(cameraPosition-vW),nn=normalize(vec3((n2-.5)*.05,1.,(n3-.5)*.05));${scanned?"nn=normalize(nn+vec3(iceDetail.x,0.,iceDetail.y));":""}vec3 rw=reflect(-vw,nn);float fr=pow(1.-clamp(dot(nn,vw),0.,1.),4.),lb=max(dot(rw,md),0.);vec3 sk=mix(uAmbS*.9,uAmbS*.3,smoothstep(0.,.6,rw.y));if(uQ>.5)sk+=akAur(normalize(vec3(rw.x,abs(rw.y)+.02,rw.z)),uT)*uFk*.8;${scanned?"sk=ice_sky(sk,vW,rw,iceDetail.z);":""}c+=(sk*(.05+.75*fr)+uMoC*2.6*(pow(lb,380.)*1.1+pow(lb,40.)*.1))*(1.-lk);}}
 float fg=1.-exp(-dcam*uHzK*mix(1.,.5,smoothstep(30.,260.,vW.y)));c=mix(c,uHaze,fg*(win?.5:1.));gl_FragColor=vec4(min(c,vec3(.95)),1.);}`}),
  far=farMat(0),farT=farMat(ql>=1?1:0),
  near=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0}),
@@ -3162,7 +3282,7 @@ float fg=1.-exp(-dcam*uHzK*mix(1.,.5,smoothstep(30.,260.,vW.y)));c=mix(c,uHaze,f
  tree=new THREE.MeshStandardMaterial({roughness:1,metalness:0});
  const wall=scanned?new THREE.MeshStandardMaterial({roughness:.92}):near;
  if(scanned){
-  const normals=cliffMap('normal'),ao=cliffMap('ao');
+  const normals=detailMap('cliff_normal'),ao=detailMap('cliff_ao');
   wall.onBeforeCompile=sh=>{
    Object.assign(sh.uniforms,{cliff_color:{value:cliffColor},cliff_normal:{value:normals},cliff_ao:{value:ao},uFresh:AKU.uFresh});
    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wall_p,wall_n,wall_uv;\n'+AK_CLIFF_UV)
@@ -3193,9 +3313,9 @@ if(uSway>0.){vec3 o=instanceMatrix[3].xyz;float r=length(transformed.xz),ph=o.x*
 `);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTC;uniform float uFresh;'+AKUN+'\n').replace('#include <color_fragment>','diffuseColor.rgb=akSL(mix(vTC,vec3(.89,.91,.96),uFresh*.5))*.32;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=akUn(vTC*vec3(.07,.09,.14));')};
  AKT=akThin(FU,farMat);
- fetch('maps/alaska_decor.bin?v=4').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
+ fetch('maps/alaska_decor.bin?v=5').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
   const trees=[],treesF=[];let inst=null,spr=null,o=8;
-  for(let k=0,n=dv.getUint32(4,true);k<n;k++){const kind=u8[o],lod=u8[o+1],sc=1/(1<<u8[o+2]),vr=u8[o+3],nv=dv.getUint32(o+4,true),ni=dv.getUint32(o+8,true),op=o+16,on=op+nv*6,oc=on+nv*3+((nv*3)&1),oe=oc+nv*4,oi=oe+nv+(nv&1);o=oi+ni*2;if(lod>ql||MOB&&kind===3&&vr>3||kind===9&&(vr?MOB:ql>1&&!MOB))continue;/* firs with separate boughs (variants 4 to 7) and detailed rocks of the area (kind 9, variant 1; variant 0 otherwise): High and above, never on a phone */
+  for(let k=0,n=dv.getUint32(4,true);k<n;k++){const kind=u8[o],lod=u8[o+1],sc=1/(1<<u8[o+2]),vr=u8[o+3],nv=dv.getUint32(o+4,true),ni=dv.getUint32(o+8,true),op=o+16,on=op+nv*6,oc=on+nv*3+((nv*3)&1),oe=oc+nv*4,oi=oe+nv+(nv&1);o=oi+ni*2;if(lod>ql||MOB&&kind===0&&vr===1||MOB&&kind===3&&vr>3||kind===9&&(vr?MOB:ql>1&&!MOB))continue;/* firs with separate boughs (variants 4 to 7) and detailed rocks of the area (kind 9, variant 1; variant 0 otherwise): High and above, never on a phone */
    const P=new Float32Array(nv*3),pi=new Int16Array(buf,op,nv*3);for(let i=0;i<nv*3;i++)P[i]=pi[i]*sc;
    if(kind===5||kind===6){const d={P,n:new Int8Array(buf,on,nv*3),c:u8.subarray(oc,oc+nv*4),e:u8.subarray(oe,oe+nv),nv};if(kind===5)inst=d;else spr=d;continue}
    const g=new THREE.BufferGeometry();g.setAttribute('position',F32(P,3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(buf,on,nv*3),3,true));g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(oi,oi+ni*2)),1));

@@ -9203,48 +9203,6 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `06ac7b62` · Web, t�
 - **Fusion de `main`** (jusqu'à `22439ac7`, barrières usées, PR 324) : conflit dans `log.md` seul, les deux côtés gardés. `cadence_web.js` et `essai_web.js` q3 Stade et Parking relancés dessus : OK.
 - **Prochaine action.** Tenir 30 à la résolution 2. Les triangles des voitures pèsent le plus (4,5 et 7,2 ms) ; ombres, décor, herbe et fumée ne pèsent plus rien de mesurable.
 
-## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
-
-Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR
-
-- **Avant.** Piles avec `rustM` : une couleur par instance assombrie, rouille brune qui couvrait presque tout, vitres et bas de caisse seulement plus sombres ; de nuit, les trois épaves d'une pile se confondaient.
-- **[tools/gen_casse_tole.py](tools/gen_casse_tole.py)** (nouveau) — images raccordables calculées (`docs/tex/casse_tole{1k,512}.jpg`, carreau de 1,6 m) : R champ d'écaillage égalisé, V ton de la rouille, B coulures. Recettes `scaling_rust` et `peeling_paint` de Patina réécrites ; notice complétée dans [docs/licences/patina.txt](docs/licences/patina.txt).
-- **[docs/index.html](docs/index.html)**, à partir de Standard seulement : `toleM` (nouveau matériau : écailles sur sous-couche, rouille en bas, sur les arêtes et dans les plis, coulures, vitres sombres à reflet, vides entre épaves assombris, lumière de ciel propre aux épaves, pose par la position sans UV) ; `epvPlis` (nouveau : distance aux arêtes vives et matière, par sommet) appelé par `epvGeo` ; bloc des piles : teintes d'origine plus franches, jamais deux fois la même de suite dans une pile, mêmes tirages qu'en Low (mêmes places et mêmes modèles) ; `TOLX` suit le réglage Textures. Low garde `rustM` et les anciennes teintes.
-- **Inchangé.** Générateur d'épaves non relancé, formes, boîtes de collision, terrasses, Godot.
-- **Tests faits** (Chromium, SwiftShader, scène figée, rendu logiciel). High 960 × 540, ancien et nouveau matériau alternés dans la même page, 30 paires : vue à 3 m +0,55 % (témoin ancien contre ancien +0,02 %), 15 m +1,14 % (-0,01 %), vue large +0,59 % (+1,45 %) ; dessins et triangles identiques (59, 69, 74). Low, quatre vues, sol masqué et voitures retirées : 0 pixel différent de l'ancienne version (témoin : 0). Sol affiché, deux chargements de l'ancienne version diffèrent déjà entre eux. `node --check` OK, aucune erreur de page en High et Low, texture non chargée en Low.
-- **Limites.** Pas testé : Standard, xHigh, PC, téléphone, textures « Simples », iPhone, Mac M1, GPU réel. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
-
-## 30 décembre 2026 — Casse auto · Tôle des épaves : terrasses et Godot
-
-Claude Code · `claude/dazzling-planck-58jsoy` · base `cce5b77` · Web et Godot · suite de l'entrée « Tôle des piles d'épaves, essai web », essai accepté par le propriétaire
-
-- **Avant.** Nouveau matériau sur les piles du web seulement ; terrasses web et tout Godot en rouille mate.
-- **[docs/index.html](docs/index.html)**, à partir de Standard : `toleT` (nouveau, image partagée et `TOLX`), `TVIVES` ; `toleM(m, box)` : variante pour les dalles (position et distance aux arêtes tirées du cube mis à l'échelle), échelle verticale de l'instance prise en compte, assombrissement par épave (`aTi` sur quatre canaux) ; bloc des terrasses : teinte d'origine, graine, usure et assombrissement par épave, sans tirage `R()` de plus ; dalles ternies et assombries. Low garde `rustM`.
-- **Godot.** `shaders/casse_tole.gdshader` (nouveau, mêmes calculs) ; `CasseNight.tole_mat`, `srgb_vive`, `VIVES` ; `CasseEpaves._plis` et `_cote` (nouveaux, `CUSTOM0` posé par `_decode`) ; `Arena._build_stacks` et `ArenaDecor._build_terraces` : teintes, données par épave, matériau, à partir de Standard ; les tirages de place et de modèle ne changent pas. `assets/textures/casse_tole{1k,512}.jpg`, écrites par `tools/gen_casse_tole.py`.
-- **Guide.** `guides/agents/arenes.md` : tableau des outils et section Casse auto.
-- **Tests faits** (rendu logiciel). Web : `node --check` OK ; captures High ordinateur et téléphone (`?mob=1`) des terrasses, aucune erreur de page. Godot 4.7, rendu Compatibility, High : captures avant/après des piles et des terrasses. Godot Low, trois vues : 0 pixel différent de l'ancienne version (témoin ancien contre ancien : 0).
-- **Pas encore fait à ce commit.** Autres réglages du web, coût des terrasses, rendu Mobile de Godot.
-
-## 30 décembre 2026 — Casse auto · Tôle des épaves : fusion de main et contrôles
-
-Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`06ac7b6`, PR 321 et 322) · seul conflit : `log.md`, les deux côtés gardés
-
-- **Tests faits** (rendu logiciel, avant la fusion). Web : captures en Low, Standard, High, xHigh, PC, téléphone Low, Standard, High et xHigh (`?mob=1`) et textures « Simples », aucune erreur de page ; image 1024 dès Standard, 512 en « Simples », aucune en Low. Low ordinateur : 0 pixel différent de l'ancienne version sur sept vues à caméra fixe, sol masqué et voitures retirées (témoin : 0) ; la vue de poursuite diffère déjà entre deux chargements de l'ancienne version.
-- **Coût web** (ancien et nouveau matériau alternés dans la même page, 24 paires, écart médian ; témoin ancien contre ancien entre parenthèses). High 960 × 540 : de +0,66 à +2,30 % (-0,34 à +0,30 %). Téléphone High 844 × 390 : de -1,05 à +2,09 % (-0,27 à +0,44 %). Téléphone xHigh : de -1,03 à +0,75 % (-1,54 à +2,22 %). Dessins et triangles identiques.
-- **Godot 4.7** (rendu Compatibility). Captures Standard, High, xHigh et « Simples », aucune erreur de script ; Low identique au pixel près. Coût High, matériaux alternés dans la même partie figée, 24 paires : -0,32 et -3,11 % (témoins +0,41 et +2,30 %) ; dessins identiques. Shader seul en rendu Mobile sur les vrais maillages : rendu sans erreur.
-- **Limites.** Aucun test sur iPhone, Mac M1 ni GPU réel. Le jeu entier en rendu Mobile ne tourne pas sur le rendu logiciel. Variante téléphone de Godot (un seul rang de carcasses) non lancée. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
-
-## 30 décembre 2026 — Casse auto · Tôle des épaves : seconde fusion de main (PR 324)
-
-Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`22439ac`, barrières) · seul conflit : `log.md`, les deux côtés gardés
-
-- **Tests** (rendu logiciel, après la fusion). Web : `node --check` OK ; High ordinateur et téléphone sans erreur de page ; Low identique au pixel près à `main` sur trois vues à caméra fixe, sol masqué. Godot, High, Compatibility : arène chargée sans erreur de script.
-
-## 30 décembre 2026 — Casse auto · Tôle des épaves : troisième fusion de main (PR 326)
-
-Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d8cf`, cadence web sur téléphone) · seul conflit possible : `log.md`, les deux côtés gardés
-
-- **Tests** (rendu logiciel). `node --check` OK ; captures web High ordinateur et xHigh téléphone (`?mob=1`) sans erreur de page. Godot non concerné par cette fusion.
 ## 29 décembre 2026 — Alaska · Congères de la lisière (Codex)
 
 - **Mission** — Premier palier de neige, autour des sapins et rochers, pour les deux jeux ; contrôles visuels rapprochés en vues de conduite. Branche `feat/alaska-congeres-actuel`, base `ec10ae5d` de `main`, descendante de `claude/quirky-curie-ypv4f3` (`b25a365`). Le report sur `main` conserve les sapins, rochers et lumières améliorés depuis cette branche.
@@ -9373,3 +9331,58 @@ Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d
 - `scripts/arena/alaska_decor.gd` (`_ready`, `_detail_map`, `_trees`), `shaders/alaska_fir.gdshader` (`vertex`, `fir_wind`, `fir_surface`, `fragment`), `docs/index.html` (`akDecor`, `akFir`, `setup` et passes couleur et profondeur). Aiguilles ajourées, normales d’écorce et réaction à la météo en High et xHigh sur ordinateur. Six fichiers `alaska_fir_{diff,nor_gl,twigs}.webp` dans les deux dossiers du décor, 1,27 Mo par version. Source Fir Tree 01, Poly Haven, CC0, recette dans `guides/agents/arenes.md`.
 - `tools/regression/alaska_sapins.js` vérifie les quatre variantes, les matières, les données, l’alpha et les fonctions communes. Falaise, poudre, matière de neige, 21 intégrales et départs des deux moteurs réussis. Godot 4.7.2, caméras 0, 1, 3 et 4 validées en Low, xHigh et téléphone simulé, respectivement 0, 17 et 0 modèles détaillés. Web mobile simulé en Low, 17 arbres légers. Comparatif Godot xHigh au même endroit à 19,28 m/s, creux inchangé de 168 mm.
 - Premier jet à 79 324 triangles écarté. Dernier essai xHigh isolé des seuls sapins à 640 × 360 sans ombres, SwiftShader, caméra à (−26,5, 7, −29), médiane de 14 images après préchauffage, ancien 47,1 ms et nouveau 90,8 ms. De 16 086 à 37 110 triangles et toujours quatre appels. Le coût augmente sur le rendu logiciel. Pas de mesure sur iPhone physique.
+
+## 31 décembre 2026 — Alaska · Glace du lac, front glaciaire et rupture (Codex)
+
+- `feat/alaska-poudre-volume`, départ `81eb98fc`, suite de la reprise des sapins dans la PR 327. Le lac avait des bulles peintes et un front lisse, les fissures formaient des anneaux qui grandissaient avec leur support. Aucune modification du plan, des obstacles, de la conduite, de la durée de résistance ou du protocole réseau.
+- `tools/alaska_build.py` (`ice_depth`) génère `assets/arenas/alaska_depth.webp` et `docs/maps/alaska_depth.webp`, 428 510 octets par version. `tools/gen_alaska.py` (`calving_front`, `block`, `main`) ajoute 7 448 triangles de séracs et de blocs effondrés, tous hors de la zone jouable. Premier essai de piliers isolés remplacé par des masses imbriquées. `assets/arenas/alaska_decor_data.gd` et `docs/maps/alaska_decor.bin` contiennent les mêmes données. Les 21 blocs présents à `ce00bcc6` restent identiques. Les nouveaux blocs sont dans le fichier commun à tous les profils, mais seuls les ordinateurs en High et xHigh les dessinent et demandent les nouvelles textures.
+- `scripts/arena/alaska_decor.gd` (`_ready`, `_far_material`), `shaders/inc/alaska_ice.gdshaderinc` (`ice_layers`, `ice_sky`, `blue_wall`), `shaders/ground_snow.gdshader` et `shaders/alaska_far.gdshader` (`fragment`), `docs/index.html` (`AK_ICE`, `akGround`, `akDecor`, `detailMap`, `farMat`). Profondeur par réfraction entre trois couches, relief, givre, reflets du ciel et approximation du front, rugosité locale. Une erreur de chemin Web vers la carte de profondeur a été repérée à l’image, corrigée puis contrôlée par les réponses HTTP et la capture. Version du décor portée à 5. Recette et réglages dans `guides/agents/arenes.md`.
+- `shaders/alaska_thin.gdshader` (`ice_hash`, `ice_jag`, `ice_fault`, `ice_break`, `fragment`), `scripts/arena/alaska_thin.gd` (`_build_marks`, `_process`), `docs/index.html` (`AK_BREAK`, `akThin`, `ice`, `upd`). Les ramifications conservent leurs points de départ. Le blanchiment et la mise en eau dépendent de l’usure physique. Les vieilles traces pâlissent. La noyade déclenche seule l’ouverture, avec tranche bleue, écume et morceaux de proportions variées. Le Web date la dernière progression comme Godot.
+- `tools/regression/alaska_glace.js` compare le code commun et les textures, contrôle les indices et la position des séracs, et exécute le shader en WebGL2. À 256², pixels d’alpha ≥ 185 par cinquième d’usure puis après rupture sur la graine testée, 0, 579, 921, 1 389, 2 198, 12 574 puis 19 985. Contrôles sapins, falaise, matière, volume, comblement et ornières des 21 intégrales réussis. Comparatifs au volant xHigh de jour et de nuit sous Godot 4.7.2 Compatibilité et Three.js r128 dans Chromium, essais sans interface, llvmpipe et SwiftShader.
+- Départs de l’arène 9 réussis sur les deux moteurs, empreinte Godot `d5ca8779` en Low et xHigh. Choc frontal contre le sapin (−25,8 m, −48,4 m) à 16 m/s, distance minimale du centre du véhicule 3,05 m Godot et 3,41 m Web, aucun franchissement. Contrôles IA `ia_web.js` puis `ia.gd` réussis, six matchs Web et un Godot. Pas de conclusion statistique sur l’équilibrage. Freinage sur glace à 20 m/s en 48 m dans les deux moteurs. Retour de la zone fragile, usure finale nulle. À 5 m derrière la rubalise, noyade en 5,00 s Godot et 5,02 s Web. Épave réveillée, élimination créditée, traversée à fond, remise à zéro et alerte Web validées.
+- Tests réseau simulés avec les véritables lecteurs d’état `Car.net_receive` et `netTick`. À usure 1, le véhicule distant vivant conserve sa fissure et attend l’avis de son propriétaire pour couler. L’essai initial du salon a bloqué parce que le raccourci de préchargement du banc de capture omettait le libellé de fin de chargement. Relance avec le préchargement du jeu, traction refusée puis grille à six voitures admises, zéro échec. Aucun essai entre deux appareils physiques.
+- Sur Chromium et SwiftShader, scène figée face au lac, voiture jp à (8, 76,8), usure voisine de 77 %. En xHigh 960 × 540, médiane de sept rendus après deux de chauffe, 2 334,5 ms avant la glace et 2 301,7 ms après, 54 puis 55 appels. Écart faible au regard de la dispersion. En Low mobile simulé 384 × 216, les passes séparées ont donné 327,5 puis 371,9 ms. Dans la même scène Low, en alternant les shaders avant et après sur 16 paires, 330,15 puis 338,10 ms. Sur la fissure seule, 24 paires, 1,90 puis 1,00 ms. Même nombre de dessins et de triangles en Low, aucun chargement des textures de détail. Pas de mesure de cadence sur un GPU matériel ni sur iPhone.
+- La PR 327 reste sur sa branche. Les seules additions concurrentes dans le journal touchaient la fin du fichier. Les entrées Alaska de cette PR sont regroupées avant la série Casse auto, sans retirer d’entrée. Contrôle de compatibilité avec `main` à `15168846`, sans intégration automatique.
+
+## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
+
+Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR
+
+- **Avant.** Piles avec `rustM` : une couleur par instance assombrie, rouille brune qui couvrait presque tout, vitres et bas de caisse seulement plus sombres ; de nuit, les trois épaves d'une pile se confondaient.
+- **[tools/gen_casse_tole.py](tools/gen_casse_tole.py)** (nouveau) — images raccordables calculées (`docs/tex/casse_tole{1k,512}.jpg`, carreau de 1,6 m) : R champ d'écaillage égalisé, V ton de la rouille, B coulures. Recettes `scaling_rust` et `peeling_paint` de Patina réécrites ; notice complétée dans [docs/licences/patina.txt](docs/licences/patina.txt).
+- **[docs/index.html](docs/index.html)**, à partir de Standard seulement : `toleM` (nouveau matériau : écailles sur sous-couche, rouille en bas, sur les arêtes et dans les plis, coulures, vitres sombres à reflet, vides entre épaves assombris, lumière de ciel propre aux épaves, pose par la position sans UV) ; `epvPlis` (nouveau : distance aux arêtes vives et matière, par sommet) appelé par `epvGeo` ; bloc des piles : teintes d'origine plus franches, jamais deux fois la même de suite dans une pile, mêmes tirages qu'en Low (mêmes places et mêmes modèles) ; `TOLX` suit le réglage Textures. Low garde `rustM` et les anciennes teintes.
+- **Inchangé.** Générateur d'épaves non relancé, formes, boîtes de collision, terrasses, Godot.
+- **Tests faits** (Chromium, SwiftShader, scène figée, rendu logiciel). High 960 × 540, ancien et nouveau matériau alternés dans la même page, 30 paires : vue à 3 m +0,55 % (témoin ancien contre ancien +0,02 %), 15 m +1,14 % (-0,01 %), vue large +0,59 % (+1,45 %) ; dessins et triangles identiques (59, 69, 74). Low, quatre vues, sol masqué et voitures retirées : 0 pixel différent de l'ancienne version (témoin : 0). Sol affiché, deux chargements de l'ancienne version diffèrent déjà entre eux. `node --check` OK, aucune erreur de page en High et Low, texture non chargée en Low.
+- **Limites.** Pas testé : Standard, xHigh, PC, téléphone, textures « Simples », iPhone, Mac M1, GPU réel. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : terrasses et Godot
+
+Claude Code · `claude/dazzling-planck-58jsoy` · base `cce5b77` · Web et Godot · suite de l'entrée « Tôle des piles d'épaves, essai web », essai accepté par le propriétaire
+
+- **Avant.** Nouveau matériau sur les piles du web seulement ; terrasses web et tout Godot en rouille mate.
+- **[docs/index.html](docs/index.html)**, à partir de Standard : `toleT` (nouveau, image partagée et `TOLX`), `TVIVES` ; `toleM(m, box)` : variante pour les dalles (position et distance aux arêtes tirées du cube mis à l'échelle), échelle verticale de l'instance prise en compte, assombrissement par épave (`aTi` sur quatre canaux) ; bloc des terrasses : teinte d'origine, graine, usure et assombrissement par épave, sans tirage `R()` de plus ; dalles ternies et assombries. Low garde `rustM`.
+- **Godot.** `shaders/casse_tole.gdshader` (nouveau, mêmes calculs) ; `CasseNight.tole_mat`, `srgb_vive`, `VIVES` ; `CasseEpaves._plis` et `_cote` (nouveaux, `CUSTOM0` posé par `_decode`) ; `Arena._build_stacks` et `ArenaDecor._build_terraces` : teintes, données par épave, matériau, à partir de Standard ; les tirages de place et de modèle ne changent pas. `assets/textures/casse_tole{1k,512}.jpg`, écrites par `tools/gen_casse_tole.py`.
+- **Guide.** `guides/agents/arenes.md` : tableau des outils et section Casse auto.
+- **Tests faits** (rendu logiciel). Web : `node --check` OK ; captures High ordinateur et téléphone (`?mob=1`) des terrasses, aucune erreur de page. Godot 4.7, rendu Compatibility, High : captures avant/après des piles et des terrasses. Godot Low, trois vues : 0 pixel différent de l'ancienne version (témoin ancien contre ancien : 0).
+- **Pas encore fait à ce commit.** Autres réglages du web, coût des terrasses, rendu Mobile de Godot.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : fusion de main et contrôles
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`06ac7b6`, PR 321 et 322) · seul conflit : `log.md`, les deux côtés gardés
+
+- **Tests faits** (rendu logiciel, avant la fusion). Web : captures en Low, Standard, High, xHigh, PC, téléphone Low, Standard, High et xHigh (`?mob=1`) et textures « Simples », aucune erreur de page ; image 1024 dès Standard, 512 en « Simples », aucune en Low. Low ordinateur : 0 pixel différent de l'ancienne version sur sept vues à caméra fixe, sol masqué et voitures retirées (témoin : 0) ; la vue de poursuite diffère déjà entre deux chargements de l'ancienne version.
+- **Coût web** (ancien et nouveau matériau alternés dans la même page, 24 paires, écart médian ; témoin ancien contre ancien entre parenthèses). High 960 × 540 : de +0,66 à +2,30 % (-0,34 à +0,30 %). Téléphone High 844 × 390 : de -1,05 à +2,09 % (-0,27 à +0,44 %). Téléphone xHigh : de -1,03 à +0,75 % (-1,54 à +2,22 %). Dessins et triangles identiques.
+- **Godot 4.7** (rendu Compatibility). Captures Standard, High, xHigh et « Simples », aucune erreur de script ; Low identique au pixel près. Coût High, matériaux alternés dans la même partie figée, 24 paires : -0,32 et -3,11 % (témoins +0,41 et +2,30 %) ; dessins identiques. Shader seul en rendu Mobile sur les vrais maillages : rendu sans erreur.
+- **Limites.** Aucun test sur iPhone, Mac M1 ni GPU réel. Le jeu entier en rendu Mobile ne tourne pas sur le rendu logiciel. Variante téléphone de Godot (un seul rang de carcasses) non lancée. Vitres en damier sur les breaks : répartition des triangles de `casse_epaves.bin`, présente avant.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : seconde fusion de main (PR 324)
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`22439ac`, barrières) · seul conflit : `log.md`, les deux côtés gardés
+
+- **Tests** (rendu logiciel, après la fusion). Web : `node --check` OK ; High ordinateur et téléphone sans erreur de page ; Low identique au pixel près à `main` sur trois vues à caméra fixe, sol masqué. Godot, High, Compatibility : arène chargée sans erreur de script.
+
+## 30 décembre 2026 — Casse auto · Tôle des épaves : troisième fusion de main (PR 326)
+
+Claude Code · `claude/dazzling-planck-58jsoy` · fusion de `origin/main` (`8f7d8cf`, cadence web sur téléphone) · seul conflit possible : `log.md`, les deux côtés gardés
+
+- **Tests** (rendu logiciel). `node --check` OK ; captures web High ordinateur et xHigh téléphone (`?mob=1`) sans erreur de page. Godot non concerné par cette fusion.
