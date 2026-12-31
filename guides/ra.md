@@ -46,7 +46,7 @@ Vue cockpit : fiche `ra` de `habitacle_ck.py`.
 
 Banc logiciel (SwiftShader, llvmpipe), Xeon quatre cœurs 2,60 GHz. Aucun matériel réel.
 
-Résultats ci-dessous relevés avant le fond des garnitures de porte et la fusion de `main` ; relance en cours.
+Résultats ci-dessous relevés sur le code fusionné avec `main` (PR 329), sauf le coût, `veh_mur.py` et les tests des paquets.
 
 - `etancheite_web.js`, 13 états, Standard et xHigh, tirages 4242, 1111 et 7777 : 0 écart sur les six lancements. Avant : 13 états sur 13 en échec (77 à 80 ‰ de fuite vers l'intérieur, voiture neuve en Standard).
 - `enfoncement_web.js`, `enfoncement.tscn` : bloc à 100 %, tôle jamais au travers.

@@ -274,6 +274,10 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `w2` | Hauteur d'assise réglée sur le pilote commun (`docs/veh/pilote.glb`), pas sur le pilote simplifié du modèle : ses cuisses passent 0,64 m sous le centre du casque. Assise trop haute, il ne reste que les genoux | siège vu par une porte arrachée |
 | `w2` | Garniture de coffre à plus de 3 cm de la tôle derrière la roue : l'envers du retour d'aile, peint donc dessiné, la traverse | coffre ou panneau bordant un passage de roue |
 | `w2` | Platine de rétroviseur plaquée au triangle de vitre : un pied enfoncé de quelques centimètres se voit de l'habitacle | rétroviseur posé sur la vitre |
+| `u8` (Le Furieux) | Jambes du modèle = place des pieds du pilote commun (`pilFit`) : les finir avant le passage de roue avant, sinon `etancheite_web.js` compte un percé du pilote que la géométrie du modèle n'explique pas | cabine avancée ou roue près des pieds |
+| `u8` | Aucune pièce d'une autre matière que la combinaison dans la teinte `suit` (ici `u8rouge`, harnais à part en `u8sangle`) : le jeu prend les gros morceaux de cette matière pour le pilote | harnais ou extincteur de même couleur que la combinaison |
+| `u8` | `mur` au coin du pare-brise : garder le minimum des deux coins de la case (`u8_mur`), sinon un point au-dessus de la vitre compte comme habitacle | pare-brise très incliné ou galbé |
+| `u8` | Levier nommé `dash` et pied de tige posé juste au-dessus de la base de la fiche : `habitacle_ck.py` le range alors tout entier dans le levier animé, sinon le bas reste fixe et la main le traverse | levier de course sur le plancher |
 | `d1` (La Turinoise) | Coque à quatre portes : quatre entrées `door` dans `lat`, une par porte (`d1_lat`, `d1_contours`). La clé `porte` reste absente de `tient` (valeur `None`) : `tient` rend une pièce au premier ouvrant de son côté, la garniture arrière partirait avec la porte avant. Chaque garniture touche donc sa porte à moins de 3 cm et tout le reste (planche, sièges) en est à plus de 4 cm ; l'écart est comblé par des joues prises dans `coque` | carrosserie à plus de deux portes |
 | `d1` | Tôle interrogée par rayons (`D1Peau`) : la coque se pose sur la peau finie, sans recopier sa loi de forme | caisse sans fonction de surface |
 | `d1` | Lèvre de joint croisée avec la jupe du hayon (`d1_coque`, `d1_volet`) : une fente droite de 4 mm laisse passer un rayon rasant dans l'angle | jour dans l'angle d'un ouvrant |
@@ -384,6 +388,13 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 | `rr` (Duchesse) | `rr_sous_tole` : après la pose de la coque, du moteur et de l'intérieur, tout sommet qui a la tôle entre l'axe de la caisse et lui revient 6 mm dessous (bas de caisse : tir de côté) | pièces posées sur un profil calculé, qui ressortent au pied des montants, au becquet ou sous les optiques |
 | `rr` | Aucun banc ne voit une pièce interne qui dépasse : comparer, rayon par rayon et de tout autour, la première face vue avant et après sur les `.glb`, et regarder les fiches du menu | toute coque ou tout intérieur ajouté |
 | `rr` | `rr_fendre` : laque d'un seul tenant coupée au joint du hayon, et tôle noire cachée dessous repeinte (le jeu ne découpe que la peinture) | bandeau laqué qui reste en travers du coffre, hayon parti |
+| `u4` (Le Chantier) | Clé `cone` de `habitacle_ck.py` : rayons du cône qui prend le levier de boîte. Avec (.072, .036), un pommeau gros ou un levier couché reste en partie dans les pièces fixes, et la main le « traverse » au banc | levier au tableau, gros pommeau |
+| `u4` | Branches du volant ramenées dans le plan de la jante à leur bout, assise conducteur basse, façade centrale en retrait du pommeau : `mains_web.js` compte chaque arête de gant ou de manche qui les traverse | volant à larges branches, levier proche de la planche |
+| `u4` | `rv_elague` avec `yeux`, `dis`, `clairs` et `hors` : mêmes faces jamais vues retirées, points de vue, seuils de fusion et vitres propres au véhicule | budget Standard plein |
+| `u4` | Cloisons d'about de la coque en retrait de 13 cm de la peau arrière : contrôler du dehors le premier impact du paquet avant et après (moins de 0,05 % de rayons changés) | coque près d'un bord de pavillon arrondi |
+| `u4` | `aomax` sur la tôle peinte d'une grande soute : sans plafond, l'occlusion par sommet dessine des bandes en diagonale sur les longues facettes | chargement, benne ou coffre à grands aplats |
+| `u4` | Bouts de durites et de câbles : contrôler par `find_nearest` que chaque extrémité touche une autre pièce (six étaient dans le vide) | tout moteur modelé |
+| `u4` | Joues de tablier arrêtées sous le dessus de planche : plus hautes, elles dépassent en vue cockpit, et aucun banc ne le voit | toute coque avec vue cockpit |
 
 ### Contrôles nouveaux
 
