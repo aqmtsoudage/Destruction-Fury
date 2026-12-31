@@ -10,10 +10,10 @@ Jouable sur Web et Godot de Low à PC. Coque étanche, motorisation, intérieur 
 
 | Qualité | Triangles (avant) | Objets (avant) | Matières (avant) | DFV gzip, octets (avant) | GLB, octets (avant) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 51 481 (42 078) | 55 (40) | 25 (20) | 491 900 (411 217) | 2 131 644 (1 637 668) | 0 |
-| xHigh | 120 173 (93 768) | 55 (40) | 25 (20) | 1 096 964 (859 955) | 4 311 192 (3 156 412) | 0 |
+| Standard | 51 533 (42 078) | 55 (40) | 25 (20) | 492 572 (411 217) | 2 133 396 (1 637 668) | 0 |
+| xHigh | 120 317 (93 768) | 55 (40) | 25 (20) | 1 098 087 (859 955) | 4 315 896 (3 156 412) | 0 |
 
-Standard dépasse 50 000 de 1 481 triangles (tolérance 2 000) : passages de roue, planche et moteur visibles. xHigh reste sous les 150 000 visés. Matières et objets sont à la limite : rien ne s'ajoute sans regrouper. Vue cockpit : `hab_mu.glb`, chargée seulement pour le véhicule du joueur.
+Standard dépasse 50 000 de 1 533 triangles (tolérance 2 000) : passages de roue, planche et moteur visibles. xHigh reste sous les 150 000 visés. Matières et objets sont à la limite : rien ne s'ajoute sans regrouper. Vue cockpit : `hab_mu.glb`, chargée seulement pour le véhicule du joueur.
 
 ## Références
 
@@ -28,7 +28,7 @@ Standard dépasse 50 000 de 1 481 triangles (tolérance 2 000) : passages de rou
 `tools/blender/blend_cars.py`, bloc `TS` (commun au Model Y, cotes par véhicule dans le dictionnaire `TS`) :
 
 - `ts_coque`, `ts_demibloc` : tablier, auvent, plancher plat, bas de caisse, quatre passages de roue, montants, cadre et flancs de coffre, compartiment avant et coffre avant. Peinture jusqu'à la ceinture de caisse seulement, garniture au-dessus.
-- `lat`, `ts_coque` (bas de la bordure de vitre), `ts_joints` : la porte arrachée emporte sa vitre et le joint de ceinture.
+- `lat`, `ts_coque` (bas de la bordure de vitre), `ts_joints` : la porte arrachée emporte sa vitre, le joint de ceinture et le cache du montant milieu.
 - `ts_capot_d`, `ts_volet`, `ts_portes` : doublures du capot, du hayon et des portes.
 - `ts_moteur` (`moteur`) : groupe avant, onduleur, demi-arbres, berceau, câbles orange, batterie 12 V, servofrein, vase, vannes, durites ; `ts_arriere` (`trunkin`) : deux moteurs arrière ; batterie haute tension dans la coque.
 - `ts_sieges`, `ts_planche`, `ts_volant`, `ts_console`, `ts_divers` : sièges, banquette, ceintures, planche à décor de bois, écrans, volant en manche, touches P R N D, chargeurs, rétroviseur, pare-soleil, tapis, coffre.

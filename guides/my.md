@@ -10,8 +10,8 @@ Jouable sur Web et Godot de Low à PC. Coque étanche, motorisation, intérieur 
 
 | Qualité | Triangles (avant) | Objets (avant) | Matières (avant) | DFV gzip, octets (avant) | GLB, octets (avant) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 49 584 (40 429) | 51 (36) | 25 (21) | 475 437 (387 191) | 2 034 720 (1 532 868) | 0 |
-| xHigh | 118 651 (92 445) | 51 (36) | 25 (21) | 1 086 709 (848 874) | 4 196 252 (3 048 436) | 0 |
+| Standard | 49 606 (40 429) | 51 (36) | 25 (21) | 475 662 (387 191) | 2 035 648 (1 532 868) | 0 |
+| xHigh | 118 735 (92 445) | 51 (36) | 25 (21) | 1 087 632 (848 874) | 4 199 156 (3 048 436) | 0 |
 
 xHigh reste sous les 150 000 visés. Matières à la limite. Vue cockpit : `hab_my.glb`, chargée seulement pour le véhicule du joueur.
 
@@ -27,7 +27,7 @@ xHigh reste sous les 150 000 visés. Matières à la limite. Vue cockpit : `hab_
 
 Mêmes fonctions que la [Murmure](mu.md) (`tools/blender/blend_cars.py`, bloc `TS`), avec ses cotes : banquette et coffre plus hauts, planche à décor de noyer, écran central clair, volant à trois branches avec deux commodos, console jusqu'au plancher, un seul moteur arrière. Vue cockpit : fiche `my` de `tools/blender/habitacle_ck.py`, clé `hab` dans les deux jeux.
 
-Comme sur la Murmure, `lat`, `ts_coque` (bas de la bordure de vitre) et `ts_joints` font partir la vitre et le joint de ceinture avec la porte arrachée.
+Comme sur la Murmure, `lat`, `ts_coque` (bas de la bordure de vitre) et `ts_joints` font partir la vitre, le joint de ceinture et le cache du montant milieu avec la porte arrachée.
 
 ## Attendus par domaine
 

@@ -10518,3 +10518,12 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 3
 - Pas mesuré : temps d'image Godot, bandes `cenv_2_*` après cet ajout. Pas vérifié : iPhone, Mac M1, carte graphique, export Godot, rendu Mobile de Godot. City inchangée.
 - Capture : `guides/audit-corrections/skatepark-murs-lateraux.jpg`.
 - Fusion de `main` (`a2c63ff0`, PR 347, sol en béton) : notice Patina, guide et journal gardent les deux côtés. Revu après fusion : web Low (ordinateur et téléphone) contre `main`, 0 pixel (un relevé de `main` sur deux s'écarte de 332 pixels de l'autre, bruit du banc) ; High ordinateur et téléphone, Godot Low et High, sans erreur de script.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Le cache du montant milieu part avec les portes
+
+Claude · `claude/gifted-carson-vzze24`, départ `fc7f7990` · web et Godot (paquets). Complète les entrées précédentes.
+
+- **Avant.** Portes arrachées, le cache noir du montant milieu (`btrim` de caisse) restait, découpé en dents de scie par les portes (visible sur `my`). Sur le paquet précédent : `etancheite_web.js` 12 sur 12 et bancs web et Godot réussis ; après fusion de `main`, étanchéité `neuf`, `portes`, `nu`, mains, pilote : OK.
+- **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : ce cache, de la ceinture au pavillon, passe aussi aux portes. Paquets, GLB et métadonnées réexportés ; guides à jour.
+- **Tests effectués à ce commit.** Export : `mu` 51 533 / 120 317 triangles, 55 objets ; `my` 49 606 / 118 735, 51 ; `WHEELCLASH` 0, vitres ouvertes 0 ; capture web en xHigh, portes arrachées : montants nets.
+- **En cours.** Étanchéité et bancs web et Godot sur ce paquet : non vérifiés à ce commit.

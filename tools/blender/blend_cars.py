@@ -21240,14 +21240,15 @@ def ts_caches(S):
     ts_rentrer(S)
     ts_joints(S)
 def ts_joints(S):
-    """joints noirs de ceinture de la caisse, entre les bouts des deux portes : clé « porte », ils partent avec elles (vitres sans cadre) ; restés sur la caisse, ils barraient l'ouverture"""
-    D=S['ts'];bl=ts_f(D['belt']);q0=min(D['lat'][1][2::2]);q1=max(D['lat'][0][2::2]);n=0
+    """joints noirs de ceinture et cache du montant milieu de la caisse, entre les bouts des deux portes : clé « porte », ils partent avec elles (vitres sans cadre) ; restés sur la caisse, ils barraient l'ouverture"""
+    D=S['ts'];bl=ts_f(D['belt']);q0=min(D['lat'][1][2::2]);q1=max(D['lat'][0][2::2]);n=0;haut=.29 if S['id']=='mu' else .36
     for o in [o for o in bpy.context.scene.objects if o.type=='MESH' and o.name.split('.')[0]=='body']:
         M_=o.matrix_world;cle=None
         for f in o.data.polygons:
             if o.data.materials[f.material_index].name.split('.')[0] in('paint','glass','box'):continue
             c=M_@f.center
-            if abs(c.y)>.58 and q0<c.x<q1 and bl(c.x)-.07<c.z<bl(c.x)+.07:
+            # et le cache du montant milieu, sous le pavillon : porté par les portes, il restait découpé en dents de scie
+            if abs(c.y)>.58 and q0<c.x<q1 and bl(c.x)-.07<c.z<bl(c.x)+(haut if -.46<c.x<-.20 else .07):
                 if cle is None:
                     # matière des garnitures de porte : le joint rejoint leur groupe, sans objet de plus (limite de 55)
                     m_=next(q for q in bpy.data.materials if q.name.split('.')[0]=='dashm').copy();m_.name='dashm.porte';o.data.materials.append(m_);cle=len(o.data.materials)-1
