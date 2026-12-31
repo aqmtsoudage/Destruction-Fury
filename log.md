@@ -9740,6 +9740,31 @@ Claude Code · `claude/wizardly-edison-neepws` · fusion de `origin/main` (`1516
 - **Budget dépassé, non corrigé** (triangles, `main` → ici, vues large / pied du rempart) : Low téléphone 311 275 → 432 314 (+39 %) / 176 796 → 308 145 (+74 %) ; Standard téléphone 430 453 → 501 870 (+17 %) / 212 224 → 311 836 (+47 %) ; High téléphone 458 568 → 522 753 (+14 %) / 230 488 → 325 228 (+41 %) ; Low ordinateur 729 626 → 846 026 (+16 %) / 194 509 → 318 754 (+64 %). La version légère du rempart n'existe pas.
 - **Pas fait / pas vérifié.** Godot (garde les gradins), coût en alternance, temps d'image sur téléphone, partie d'IA complète, reflets `cenv_*`, aperçus `casse.webp`, iPhone et Mac M1.
 
+## 31 décembre 2026 — Paysage d'été : essai à la Clairière (en attente d'accord)
+
+- Agent : Claude Code. Branche `claude/paysage-vallons-5msl8e`, départ `1516884` (`main`). Jeu web seulement ; Godot inchangé.
+- Avant : le fond est un cylindre de 300 m portant des crêtes dessinées dans un canvas (`NFX.hills`), à la Clairière dès Standard.
+- `tools/gen_vallons.py` (nouveau) : vallons et coteaux (maillage, champs, haies, bois, chemins, trois fermes), arbres en cartes, montagnes en panorama. Sorties : `docs/maps/vallons.bin`, `docs/tex/vallons_{sol,arbres,mont_c,mont_n}.webp`.
+- `docs/index.html` : drapeau `PAY` (Clairière, High et xHigh, ordinateur) ; bloc « paysage d'été » après les collines, qui ne sont plus créées quand `PAY`. Soleil, nuit, nuages et couleur du lointain viennent du ciel du jeu. Physique, arène et véhicules inchangés ; Low, Standard et téléphone ne passent pas par ce code.
+- `guides/agents/arenes.md` : ligne du générateur et paragraphe.
+- Forêt et tribune montent à environ 10 degrés : les vallons ne se voient que dans les trouées et en vue haute. Les arbres de la forêt du jeu paraissent blancs devant les coteaux : c'est leur brume (`uHz` dans `treeSet`), déjà ainsi sur `main`. Essai jetable avec `uHz.x=0` : arbres verts et détaillés ; rien n'est changé dans le jeu.
+- Essai retiré : des crêtes en aiguilles (bruit à arêtes vives), remplacées par des massifs arrondis.
+- Contrôles (Chromium, SwiftShader) : panorama et trois vues de jeu en High, et de nuit les trois vues, avec le code final, sans erreur de page ; pluie, brouillard et vue aérienne contrôlés avant l'allègement, non rejoués. 4 dessins, 21 392 triangles.
+- Temps d'image de référence (étape 2, `main`, High, partie figée, 960 × 540, rendu logiciel) : 1,2 à 1,6 s selon la vue et la passe.
+- Coût (partie figée, 960 × 540, fond affiché puis caché à chaque image, 12 paires par vue, deux passes par version) : par rapport aux anciennes crêtes +0,8 %, +0,8 % et +1,6 % selon la vue, avec un bruit d'environ ±3 % par passe. Avant allègement (ciel lu deux fois au pixel, anneau jusqu'à 24 degrés) : environ +1 à +5 %. La mesure rend la scène sans la finition d'image.
+- Pas vérifié : iPhone, Mac M1, carte graphique, xHigh, Low et Standard au pixel près, `?mob=1`, textures « Simples ».
+- Reste à faire après accord : Stade, Parking, Godot, téléphone, bandes `cenv_*`, aperçus.
+
+## 31 décembre 2026 — Paysage d'été à la Clairière : validé, arbres sans brume, fusion de `main`
+
+- Agent : Claude Code. Branche `claude/paysage-vallons-5msl8e`, départ `claude/paysage-vallons-5msl8e` fusionné avec `origin/main` `fc149d6`. Jeu web seulement.
+- Le propriétaire a validé la vue « sans la brume des arbres » et demandé la PR et la fusion du fond de la Clairière.
+- `docs/index.html`, `treeSet` : de jour, `uHz.x` passe de 0,0046 à 0 quand `PAY` (Clairière, High et xHigh, ordinateur) ; nuit, Low, Standard, téléphone et autres arènes inchangés.
+- Conflits avec `main` : ligne des anciennes crêtes (version de `main` gardée, collines basses de la Casse auto), tableau du guide des arènes, journal (les deux côtés gardés).
+- Contrôles (Chromium, SwiftShader, image figée) : Low en `?mob=1` identique au pixel près à `main` ; Standard identique au second passage (le premier différait par des ombres de voitures retirées) ; High, xHigh, textures « Simples » et High en `?mob=1` chargés sans erreur ; syntaxe du script vérifiée.
+- Pas fait : Godot, bandes `cenv_*` (Low et Standard inchangés), aperçu de l'arène. Pas vérifié : iPhone, Mac M1, carte graphique ; pluie et brouillard non rejoués.
+
+
 ## 30 décembre 2026 — Fulgurante (a6) · Fusion de main (PR 321 à 326)
 
 - **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`. Fusion de `origin/main` (`82ea8621`) : conflit dans `log.md` seul, les deux côtés gardés. Les PR reçues (barrières, tôles de la casse, cadence sur téléphone) ne touchent ni `blend_cars.py` ni les paquets de véhicules : `a6` n'est pas réexporté.
@@ -9835,4 +9860,8 @@ Claude Code · `claude/wizardly-edison-neepws` · fusion de `origin/main` (`1516
 - **Bancs** : `etancheite_web.js` six passages sans écart (q1 au plus 0,04 ‰ dedans et 0,03 ‰ dehors, q3 0,01 et 0,04, percé 0) ; `crush_box`, `roof_crush`, `pilote`, `cockpit_fit`, `cockpit_match`, `echappement`, `lots`, `mains`, `miroirs`, `enfoncement` (web et Godot), `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK ; `VIDE` 0 morceau en q1 et q3 dans les deux jeux ; `WHEELCLASH` 0.
 - **Images** : planche avant/après complétée (vue du passage de roue) et revue par temps clair. Le zigzag clair du montant, porte arrachée, vient de `smoothN` (code commun, non modifié) : cause et correction proposée dans `guides/a6.md`.
 - **Passation** — mission : habitacle fermé, moteur 4A-GE, intérieur propre, limite xHigh à 200 000 ; départ `2300acdf` ; PR en brouillon, non fusionnée. **Non vérifié** : appareils réels, rendu Godot Mobile, multijoueur, arènes autres que le Stade, fluidité avec une carte graphique, temps d'image après les 562 et 1 950 derniers triangles. **Prochaine action** : relecture par le propriétaire.
+
+## 31 décembre 2026 — Fulgurante (a6) · Fusion de main (PR 339)
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`. Conflit dans `log.md` seul, les deux côtés gardés ; reçu : paysage de la Clairière, sans effet sur `a6`. Syntaxe de `docs/index.html` vérifiée ; bancs non rejoués.
 
