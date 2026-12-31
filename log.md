@@ -10067,3 +10067,13 @@ Claude · `claude/gifted-carson-vzze24`, départ `0ef980ec` · web et Godot (paq
 - **Changement.** `tools/blender/blend_cars.py` : fiche `TS` de `mu` et `my`, joint haut entre portes avancé dans `lat` (X -0,345 et -0,335) ; `ts_coque`, bas de la bordure de vitre en objet `porte` ; `ts_joints` (nouveau, appelé par `ts_caches`), joint noir de ceinture de la caisse en matière `btrim.porte`. Paquets std/xq, GLB et métadonnées de `mu` et `my` réexportés.
 - **Effets.** Les quatre portes emportent leur vitre et leur joint ; montants et pavillon restent. Triangles inchangés, 56 et 52 groupes au lieu de 55 et 51.
 - **Tests effectués à ce commit.** Export : `WHEELCLASH` 0, vitres ouvertes 0 ; capture web en xHigh, portes arrachées, `mu` et `my` : ouvertures dégagées. Les bancs sont consignés dans l'entrée suivante.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Face intérieure des joints de ceinture
+
+Claude · `claude/gifted-carson-vzze24`, départ `b01c2c69` · web et Godot (paquets). Corrige l'entrée précédente.
+
+- **Avant.** Passés en pièce de porte, les joints de ceinture n'étaient plus dessinés que de face : `etancheite_web.js` en échec (environ 0,6 ‰ « dedans vide », 12 passages sur 12) tant que les portes étaient en place.
+- **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : face intérieure 3 mm derrière chaque face passée à la porte. Paquets std/xq, GLB et métadonnées de `mu` et `my` réexportés.
+- **Effets.** Triangles : `mu` 51 481 / 120 173, `my` 49 584 / 118 651 (limites 50 000 et 200 000, tolérance 2 000 en Standard).
+- **Tests effectués à ce commit.** `etancheite_web.js` `mu` q1, six états : 0 écart ; `WHEELCLASH` 0, vitres ouvertes 0 ; capture web en xHigh, portes arrachées : ouvertures dégagées.
+- **En cours.** Étanchéité sur les 12 passages et bancs web et Godot : non vérifiés à ce commit.

@@ -21251,6 +21251,16 @@ def ts_joints(S):
                 if cle is None:
                     m_=o.data.materials[f.material_index].copy();m_.name='btrim.porte';o.data.materials.append(m_);cle=len(o.data.materials)-1
                 f.material_index=cle;n+=1
+        if cle is None:continue
+        # face intérieure 3 mm derrière : en pièce de porte le joint n'est dessiné que de face (jour vu de l'habitacle)
+        b=bmesh.new();b.from_mesh(o.data);cl=b.verts.layers.float_vector.get('cn');q=[f for f in b.faces if f.material_index==cle]
+        g=bmesh.ops.duplicate(b,geom=q+list({e for f in q for e in f.edges})+list({v for f in q for v in f.verts}))['geom']
+        bmesh.ops.reverse_faces(b,faces=[f for f in g if isinstance(f,bmesh.types.BMFace)])
+        for v in g:
+            if isinstance(v,bmesh.types.BMVert):
+                v.co.y-=math.copysign(.003,v.co.y)
+                if cl:v[cl]=-v[cl]
+        b.to_mesh(o.data);b.free()
     print('TS JOINTS DE PORTE',S['id'],n,'faces')
 def ts_rentrer(S,fiche=False):
     """coque et doublures jamais hors de la carrosserie fermée : un sommet qui dépasse est ramené 4 mm sous la surface réelle, vue de côté (et au fond du passage de roue dans son
