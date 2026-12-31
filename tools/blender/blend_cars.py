@@ -16823,7 +16823,7 @@ def mv_dessus(S,m,X):
     """pièces de caisse au-dessus du moteur, qui plient avec elle : barre entre les tours et ses deux tirants vers l'auvent, cache noir de la façade, grille d'auvent"""
     C=S['ch'];PA=m['PA'];NO=S['mvm']['NO'];xf=MV_XF;N='coque'
     for s in(1,-1):
-        for p in(((1.385,s*.610,.905),(1.385,s*.300,.897),(1.385,0.,.895)),((1.385,s*.610,.905),(1.05,s*.650,.900),(xf+.02,s*.660,.880))):g1_tuyau(PA,list(p),.0150,8 if X else 5,4,nom=N)
+        for p in(((1.385,s*.610,.905),(1.385,s*.300,.897),(1.385,0.,.895)),((1.385,s*.610,.905),(1.05,s*.650,.900),(xf+.02,s*.660,.880))):g1_tuyau(NO,list(p),.0150,8 if X else 5,4,nom=N)
         g1_rev(M('mo_caout',(.025,.026,.028),0,.5),[(.070,-.010),(.066,.008),(.030,.016)],(1.405,s*.630,.898),(0,0,1),16 if X else 8,nom=N)
         if X:[g1_rev(S['mvm']['AL'],[(.009,0),(.009,.008),(.006,.018)],(1.405+.050*math.cos(a),s*.630+.044*math.sin(a),.900),(0,0,1),6,nom=N) for a in(.5,2.6,4.6)]
     xa=2.06;zc=lambda y,x:min(.775,C.T(x,y,.050))

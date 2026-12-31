@@ -9616,3 +9616,12 @@ Claude Code · `claude/optimistic-newton-yzyqfl` · base `42dd9339` (`main` int�
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mv_cuves` pose un couvercle noir à 0,772 m et un flanc intérieur sur chaque boîtier, sous la peinture, après le recul.
 - **Après.** Standard 51 950 triangles (GLB), xHigh 161 745 ; 54 objets, 25 matières ; `WHEELCLASH mv 0` ; aucune pièce ajoutée mesurée devant les optiques ; surfaces confondues 517 et 851 cm². Reste un éclat de feu de quelques pixels, capot ôté.
 - **Tests** (rendu logiciel). `etancheite_web.js` q1 et q3 × graines 4242, 1111, 7777 : six OK. `mains`, `miroirs`, `pilote` (web et Godot), `cockpit_fit`, `cockpit_match`, `enfoncement` web et Godot q0 et q3, `crush_box` q0 et q3, `roof_crush`, `lots`, `echappement`, paquets web et DFV : OK. Temps d'image non remesuré (+484 triangles).
+
+## 31 décembre 2026 — Tribu (mv) · Barre entre les tours en noir
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · Web et Godot
+
+- **Avant.** La barre entre les tours était peinte couleur caisse ; elle est noire sur la vraie (photo testdriven.tv).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (`mv_dessus`) : barre et tirants en noir. Géométrie inchangée.
+- **Comparaison aux photos.** Moteur, planche de bord et sièges regardés à côté des photos : disposition concordante ; écarts connus : finition noire contre grise sur les photos d'habitacle, écrans en deux panneaux.
+- **Tests** (rendu logiciel), relancés en entier : les mêmes que l'entrée précédente, tous OK. Les six chocs imagés datent d'avant les retouches des phares et de la barre.
