@@ -4,11 +4,12 @@ extends Node3D
 ## - Hangar ouvert sur la piste, côté est, dans une ouverture de 26 m du rempart d'épaves (CasseRempart) : dalle de
 ##   béton taché, murs de tôle mouillée, auvent qui goutte, tubes, baladeuse, bureau avec une lampe allumée
 ##   derrière sa vitre, servante à outils laissée ouverte, carrosserie à moitié démontée, fûts, établi.
-## - Trois dessins en tout, quel que soit le réglage : l'atelier (un maillage, lampes fixes calculées une fois ici,
+## - Trois dessins pour l'atelier, quel que soit le réglage : l'atelier (un maillage, lampes fixes calculées une fois ici,
 ##   shaders/casse_atelier.gdshader), ce qui brille (casse_lampe.gdshader) et la baladeuse.
 ## - Lumières : projecteur ambré (découpe la zone du hangar sur la piste) et lampe d'atelier. Le sol les calcule à ses
 ##   sommets avec les phares (ground.gdshader) ; les vraies lampes n'éclairent que les voitures, les épaves et la
 ##   barrière (LAMP_MASK), sans ombre. Pas de halo sur toute la carte.
+## - Au loin, à partir de High, les cheminées, silos, tours et pylônes de la zone industrielle (ZoneIndus, deux dessins).
 ## - Mouvements discrets et désynchronisés : gouttes de l'auvent, baladeuse qui se balance, un tube qui hoquette.
 ## - Matières : shaders/inc/casse_wet.gdshaderinc (tôle mouillée, rouille mate, béton taché) et tôle de toit du jeu.
 ## Tout est visuel : aucune collision, aucun changement de tracé, d'adhérence, de dégâts ni de son.
@@ -119,6 +120,10 @@ static func tole_mat(rempart := false) -> ShaderMaterial:
 
 
 func _ready() -> void:
+	if decor.hq:
+		# La zone industrielle au loin : seules les pièces plus hautes que les terrasses (mêmes données que le web).
+		for mat in ZoneIndus.build(self, "res://assets/arenas/zone_indus_loin_data.gd", decor.OY, true):
+			mat.set_shader_parameter("nuit", 1.0)
 	_build_shell()
 	_build_interior()
 	_build_exterior()
