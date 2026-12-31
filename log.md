@@ -9763,3 +9763,13 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `fc149d6` (`main`, PR 33
 - **Tests faits** (Godot 4.7.2, rendu Compatibilité logiciel, pas le rendu Mobile). `departs.gd -- arene=5` : 0 écart, même empreinte `5e35d817` qu'avant. `casse_nuit.gd` aux quatre qualités, huit vues : aucune erreur de script ni de shader. Stade, Clairière et Dôme en High, vue figée sans voitures : Dôme au pixel près ; Stade et Clairière à 10 pixels au plus de différents au-delà de 8 niveaux, comme le même jeu lancé deux fois. Temps d'image (High, vue large, 30 images, ancien et nouveau en alternance) : ancien 2309, 2244 et 2217 ms, nouveau 2322 et 2260 ms, dans le bruit ; rendu logiciel, sans valeur pour un appareil.
 - **Coût** (décor sans voitures, ancien → nouveau). Dessins : en baisse dans les 32 mesures. Triangles, pires vues : Low +50 % (aérienne), +28 % (large), +21 % (poursuite) ; Standard +27 % (aérienne), +13 % (large) ; High et xHigh +10 % (aérienne), +2 % (large), en baisse ailleurs. **Budget dépassé, non corrigé** : pas de version légère du rempart, dans aucun des deux jeux.
 - **Pas fait / pas vérifié.** Rendu Mobile et Forward+, mode téléphone, iPhone, Mac M1, partie d'IA complète, export Web et iOS, reflets `cenv_*`, aperçus `casse.webp`.
+
+## 31 décembre 2026 — Bandes de reflets `cenv_*` refaites (les deux jeux)
+
+Claude Code · `claude/wizardly-edison-neepws`, départ `2ff3163` (`main`, PR 341 fusionnée) · web et Godot, images seulement
+
+- **Avant.** Les bandes dataient du 26 au 28 décembre : en reflets « Simples », les voitures de la Casse auto reflétaient encore les gradins, le toit et les mâts supprimés (PR 338 et 341) ; le sol du Stade et le sable de Pacific Fury et du Dôme avaient aussi changé.
+- **Changement.** Les 17 bandes de chaque jeu refaites sans retoucher les outils : `docs/tex/cenv_*.jpg` (`tools/gen_cenv_web.js`) et `assets/textures/env/cenv_*.jpg` (`tools/gen_cenv.gd`, Godot 4.7.2 Compatibilité). Les demandes reportées des entrées précédentes (« `cenv_*` non refaits ») sont soldées.
+- **Consigne.** `guides/agents/arenes.md` : bandes à refaire dans la PR qui change le décor, le ciel, le sol ou la lumière.
+- **Tests faits.** 34 fichiers en 1536 × 256, relus côte à côte avec les anciens : aucune face vide ni texture manquante. Écart moyen le plus fort sur la Casse auto et le Stade de jour web (7 à 9 sur 255).
+- **Pas vérifié.** Reflets sur les voitures en partie, iPhone, Mac M1. Aperçus `casse.webp` non refaits (autre fichier, menu).
