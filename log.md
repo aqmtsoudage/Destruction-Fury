@@ -9660,6 +9660,19 @@ Claude Code · `claude/relaxed-thompson-02yc4e` · départ `4b03ecd` · jeu web 
 - **Tests** — captures à 1 m, en jeu, vue haute et après 2 passages (haie 40 morceaux arrachés sur 45, touffes usées) : aucune erreur console. `?mob=1` en High : seuls les trois avertissements `toNonIndexed` déjà présents sur `main`. Low au Parking : même image que `main`, au pixel près.
 - **Limites** — à 1 m, le bout arrondi laisse encore voir le tapis entre des rangs de cartes : à nombre de triangles égal, la densité reste en dessous de celle du Stade. Aucun essai sur iPhone ni Mac M1.
 
+## 31 décembre 2026 — Parking : bouts arrondis des îlots couverts
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `8cad944` (`main`, PR 335 fusionnée) · web et Godot · suite de l'entrée suivante (limite « un peu de tapis reste visible »)
+
+- **Demande** — régler le bout arrondi des îlots, puis PR et fusion.
+- **Avant** — au bout arrondi, le tapis se voyait entre les rangs de cartes droites et le long de la bordure ; une partie des cartes du bord était cachée dans la bordure.
+- **`docs/index.html`** (semis `PKP` des îlots, `I.tufX`, matériau des cartes) et **`scripts/arena/parking_zone.gd`** (`_semis_dense`, `_tuft_xf`) — dans les 2 derniers mètres, les cartes sont couchées (`l`), et les douze plus proches du bord suivent la bordure à intervalles réguliers, penchées vers l'intérieur. Leur lumière reste celle d'une carte droite (web : normale vers le haut dans le shader ; Godot : `lumiere_haut` de `grass_tuft.gdshader`, faux partout ailleurs).
+- **Inchangé** — nombre de cartes et de triangles, Low, téléphones sous Godot, physique, haies, reste des îlots.
+- **Tests web** (Chromium, SwiftShader) — Low au Parking identique au pixel près à l'avant ; q1, q2, q3, `?mob=1` et textures « Simples » sans erreur console ; captures à 1 m et de haut avant et après ; un passage de voiture sur un bout : les cartes du passage se couchent.
+- **Coût** (Parking, High, scène figée, ancien, témoin, nouveau) — à 1 m +1,8 % (témoin +2,0), en jeu −1,1 % (témoin −1,0), mêmes triangles. L'écart du Parking avec `main` d'avant la PR 335 reste celui de l'entrée suivante.
+- **Tests Godot** (Compatibilité, rendu logiciel) — captures d'un bout sous trois angles, sans erreur de script ni de shader.
+- **Pas vérifié** — iPhone, Mac M1, carte graphique, rendu Mobile de Godot.
+
 ## 31 décembre 2026 — Pelouse dense aux Bois, bouts d'îlots, avertissement WebGL, portage Godot
 
 Claude Code · `claude/relaxed-thompson-02yc4e` · départ `f055526` (`main` `0eba1b2` intégrée) · web et Godot · suite des trois entrées précédentes
@@ -9964,6 +9977,31 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `644334d` + fusion de `m
 - **Changement.** `cenv_{1,6,11}_{0,1}` refaites dans les deux jeux, `cenv_0_{0,1}` sous Godot (celles du web étaient à jour, identiques à la régénération précédente). `casse.webp` refait (`tools/gen_map_previews.gd -- casse`), copié dans `docs/maps/`. Guide : relire les bandes.
 - **Tests faits.** Bandes relues contre les anciennes. La première `cenv_11_0` de Godot avait un sol noir absent du jeu (capture normale vérifiée) : relancée, correcte. Jeu web, Casse auto en reflets « Simples » : `cenv_5_0.jpg` chargée, voitures correctes, faite avant cette fusion.
 - **Pas vérifié.** iPhone, Mac M1, rendu Mobile ; aperçus des autres arènes non refaits.
+
+## 31 décembre 2026 — Paysage d'été au Stade : essai (en attente d'accord)
+
+- Agent : Claude Code. Branche `claude/paysage-stade-5msl8e`, départ `0eba1b2` (`main`, PR 339 fusionnée). Jeu web seulement ; Godot inchangé.
+- Avant : au Stade, crêtes dessinées sur un cylindre de 300 m, presque cachées par les gradins.
+- `tools/gen_vallons.py` : second paysage `stade` (`PAYSAGES`, `ville`, `relief_stade`, `cultures_stade`, `village`, `clocher_fleche`, `champ_falaises`), différent de celui de la Clairière : blés, lavandes, vignes en terrasses, village perché à clocher, donjon ruiné, plateaux calcaires et aiguilles. Les fichiers de la Clairière sont restés identiques à l'octet près.
+- Sorties : `docs/maps/vallons_stade.bin`, `docs/tex/vallons_stade_{sol,arbres,mont_c,mont_n}.webp`.
+- `docs/index.html` : `PAY` couvre aussi le Stade (High et xHigh, ordinateur) ; le bloc charge les fichiers du suffixe de l'arène ; le retrait de la brume des arbres reste propre à la Clairière.
+- `guides/agents/arenes.md` : les deux paysages.
+- Essais retirés : falaises rayées à la verticale, aiguille lisse, clocher sans flèche.
+- Coût (partie figée, 960 × 540, fond affiché puis caché, deux passes par version) : environ +0,5 % par rapport aux anciennes crêtes, sous le bruit. 4 dessins, 17 322 triangles mesurés.
+- Contrôles (Chromium, SwiftShader) : Low en `?mob=1` (image figée, boucle jamais lancée) et Standard identiques au pixel près à `main` ; les captures Low avec la boucle varient d'un passage à l'autre. xHigh, High en `?mob=1`, textures « Simples » et la Clairière en High chargés sans erreur de page.
+- Pas fait : PR, Godot, bandes `cenv_*`, aperçu de l'arène. Pas vérifié : iPhone, Mac M1, carte graphique, nuit, pluie et brouillard au Stade.
+
+## 31 décembre 2026 — Paysage d'été : Godot et téléphone (Stade validé par le propriétaire)
+
+- Agent : Claude Code. Branche `claude/paysage-stade-5msl8e`, départ `bed44288`. Web et Godot.
+- Avant : paysage sur le web ordinateur seulement ; téléphone et Godot gardaient les crêtes dessinées.
+- `tools/gen_vallons.py` : `niveau`, `terrain(ang, nr)`, `arbres(part)`, `ecrit_bin(..., variante)` : version téléphone (`*_mob.bin`, images à demi-définition), 12 294 triangles (Clairière) et 10 046 (Stade) ; copie des données pour Godot (`assets/arenas/`, `assets/textures/`). Les fichiers ordinateur du web sont identiques à l'octet près.
+- `docs/index.html` : `PAY` ne dépend plus de `MOB` ; le téléphone charge les fichiers `_mob` (High et xHigh).
+- Godot : `scripts/arena/vallons.gd` (classe `Vallons`), `shaders/vallons_{sol,arbres,mont}.gdshader`, `shaders/inc/vallons.gdshaderinc` ; `weather.gd` (`_init`, `_bind_sky`, `_apply_weather`) : le paysage remplace les crêtes au Stade et à la Clairière en High et xHigh ; `arbres.gd` (`sans_brume`) : arbres de la Clairière sans brume le jour, comme sur le web ; `export_presets.cfg` : `assets/arenas/*.bin`.
+- `guides/agents/arenes.md` : Godot et téléphone.
+- Contrôles (rendu logiciel) : web `?mob=1` High et xHigh au Stade, High à la Clairière, sans erreur ; web de nuit au Stade ; Godot 4.7.1 (lavapipe, Forward+) au Stade et à la Clairière, High, de jour.
+- Pas vérifié : iPhone, Mac M1, carte graphique, coût en temps sous Godot et sur téléphone, pluie et brouillard, nuit sous Godot, export Godot.
+
 
 ## 31 décembre 2026 — Skatepark · Sol en béton coulé lissé, essai web (en attente d'accord)
 
