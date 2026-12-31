@@ -77,6 +77,9 @@ MOUNDS = [[-58.0, -2.0, 10.0, 8.0, .5], [54.0, -9.0, 9.0, 11.0, .5], [-18.0, 15.
           [-34.0, -43.0, 9.0, 9.0, .20], [32.0, -39.0, 9.0, 9.0, .12],
           [-60.0, -58.0, 9.0, 8.0, .20], [-44.0, -59.0, 9.0, 8.0, .20],
           [44.0, -59.0, 9.0, 8.0, .20], [60.0, -58.0, 9.0, 8.0, .20]]
+# Neige soufflée : centres des nappes au pied des congères, sur les replats côté piste.
+DRIFT = [[-29.0, -36.0], [34.0, -33.0], [-57.0, -52.0], [-43.0, -51.0], [48.0, -51.0], [62.0, -52.0]]
+DRIFT_TRAVEL = (5.2, 1.6)             # déplacement horizontal d'un grain pendant son apparition
 ISLET = (-42.0, 58.0, 5.5, .7)         # îlot du lac : centre, rayon de la butte, hauteur
 # Rochers fixes : [x, z, rayon de collision, hauteur, tirage]. Sapins fixes : [x, z, taille, tirage] (tronc : TRUNK * taille).
 # Les deux derniers ferment la tête du gouffre : qui descend la boucle le long du talus est les contourne par l'ouest.
@@ -480,6 +483,20 @@ def check():
     print("surfaces : %.0f m2 ; glace %.0f %% ; neige damée %.0f %% ; tassée %.0f %% ; poudreuse %.0f %%" % (
         a * .25, 100 * (ins & (I > .5)).sum() / a, 100 * (ins & (I <= .5) & (M < .1)).sum() / a,
         100 * (ins & (I <= .5) & (M >= .1) & (M < .34)).sum() / a, 100 * (ins & (I <= .5) & (M >= .34)).sum() / a))
+    # Les grains interpolent la hauteur entre les extrémités de leur course. Vérifier la pente et la glace
+    # sur toute la bande, décalages latéraux et longitudinaux du tirage compris.
+    dz, dx, t = np.meshgrid(np.linspace(-1.6, 1.6, 9), np.linspace(-2.0, 2.0, 11),
+                           np.linspace(0.0, 1.0, 11), indexing="ij")
+    tx, tz = DRIFT_TRAVEL
+    worst_drift = 0.0
+    for cx, cz in DRIFT:
+        x0, z0 = cx + dx - tx * .5, cz + dz - tz * .5
+        px, pz = x0 + t * tx, z0 + t * tz
+        assert (play_d(px, pz) < 0).all() and (ice(px, pz) < .1).all(), "neige soufflée hors de la neige"
+        err = height(px, pz) - lerp(height(x0, z0), height(x0 + tx, z0 + tz), t)
+        worst_drift = max(worst_drift, np.abs(err).max())
+    print("neige soufflée : %d nappes, écart de hauteur max %.0f mm" % (len(DRIFT), worst_drift * 1000))
+    assert worst_drift < .08, "la neige soufflée ne suit pas le sol"
     # Gouffre : bord ouvert sur l'aire, profondeur, et rien d'autre que lui sous le seuil de chute.
     gd = gorge_d(x, z)
     void = (gd < 0) & (sdf(x, z) < 0)
@@ -598,6 +615,7 @@ def write_gd():
          flat("RAILS", RAILS) + "        # garde-corps : x, z0, z1",
          flat("ISLET", ISLET), flat("ROCKS", ROCKS) + "        # x, z, rayon, hauteur, tirage",
          "const TRUNK := %.2f" % TRUNK, flat("TREES", TREES) + "        # x, z, taille, tirage",
+         flat("DRIFT", DRIFT) + "        # centres des nappes de neige soufflée (x, z)", v2("DRIFT_TRAVEL", DRIFT_TRAVEL),
          v2("SHOW", SHOW), v3("MOON", MOON) + "        # vers la Lune", v3("TWI", TWI) + "        # vers la lueur du crépuscule",
          flat("MASTS", MASTS), flat("POOLS", POOLS), v2("CHALET", CHALET), v2("ARCH", ARCH), v3("STATION", STATION), v2("BASE", BASE),
          flat("PROPS", PROPS), flat("PROPS_DC", PROPS_DC), flat("PROPS_XQ", PROPS_XQ),
@@ -656,7 +674,7 @@ def write_gd():
 
 def js_block():
     d = dict(EO=[EDGE_O[0], EDGE_O[1], EDGE_N], OL=[float(v) for v in OUT.reshape(-1)], GG=f1(GORGE), GQ=f1(GORGE_P), LP=LOOP, LK=f1(LAKE), LN=f1(LAKE_N), TX=TAPE_X, TD=TAPE_D, TZ=[float(v) for v in TAPE_Z], TH=f1(THIN), SG=SIGNS, RG=f1(RIDGE), GP=f1(GAPS), CK=f1(CREEK), CP=f1(CREEK_P), BR=f1(BRIDGE), RT=RAIL_T, RH=RAIL_H, RL=f1(RAILS),
-             MD=f1(MOUNDS), IS=f1(ISLET), RK=f1(ROCKS), TK=TRUNK, TR=f1(TREES), SH=f1(SHOW), MN=f1(MOON), TW=f1(TWI), MA=f1(MASTS), PL=f1(POOLS),
+             MD=f1(MOUNDS), IS=f1(ISLET), RK=f1(ROCKS), TK=TRUNK, TR=f1(TREES), DR=f1(DRIFT), DW=list(DRIFT_TRAVEL), SH=f1(SHOW), MN=f1(MOON), TW=f1(TWI), MA=f1(MASTS), PL=f1(POOLS),
              CH=f1(CHALET), AC=f1(ARCH), ST=f1(STATION), BS=f1(BASE), SP=f1(spawns()), P0=f1(PROPS), P1=f1(PROPS_DC), P2=f1(PROPS_XQ))
     data = "{" + ",".join("%s:%s" % (k, fmt(v)) for k, v in d.items()) + "}"
     return ("/*ALASKA<*/const AK=" + data + ",\n"
