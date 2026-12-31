@@ -14,7 +14,7 @@ Sorties dans assets/arenas/ground/ :
     <arène>_c.webp   couleur du sol (sRGB), GS pixels par mètre (12, ou 9 dans le Stade XL)
     <arène>_b.webp   relief (carte de bosses, gris), même taille
     <arène>_{c,b}_pc.webp    les deux mêmes à 24 pixels par mètre, avec perte (Stade, Clairière, Skatepark, Parking, City ;
-                     Skatepark et City aussi dans docs/maps/<arène>_sol_{c,b}_pc.webp : le jeu web peint lui-même les autres)
+                     Skatepark : skatepark_beton_{c,b}_pc ; City aussi dans docs/maps/city_sol_{c,b}_pc.webp, Skatepark sous le même nom : le jeu web peint lui-même les autres)
     <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn ; City : 0 dans
                      les îlots, à plus de 0,6 m des façades, 1 ailleurs),
                      B = ombre portée sous le soleil rasant : forêt de la Clairière, rangs du Champ
@@ -2709,10 +2709,11 @@ def main():
             web = ROOT / "docs" / "maps"
             for a, m, f, q in ((col, "RGB", "c", 88), (bump, "L", "b", 84)):
                 im = Image.fromarray(u(a), m)
-                im.save(OUT / ("%s_%s_pc.webp" % (g.A.name, f)), quality=q, method=6)
+                nom = g.A.name + ("_beton" if arn == 2 else "")      # le Low garde skatepark_{c,b}_pc et skatepark_sol_{c,b}_pc d'avant
+                im.save(OUT / ("%s_%s_pc.webp" % (nom, f)), quality=q, method=6)
                 if arn in (2, 7):                    # peintes d'avance aussi dans le jeu web ; il dessine lui-même les autres
-                    im.save(web / ("%s_sol_%s_pc.webp" % (g.A.name, f)), quality=q, method=6)
-            print(g.A.name, g.GW, "x", g.GH, "px (PC)", [(OUT / ("%s_%s_pc.webp" % (g.A.name, f))).stat().st_size // 1024 for f in "cb"], "Ko")
+                    im.save(web / ("%s_%s_pc.webp" % (nom if arn == 2 else nom + "_sol", f)), quality=q, method=6)
+            print(g.A.name, g.GW, "x", g.GH, "px (PC)", [(OUT / ("%s_%s_pc.webp" % (nom, f))).stat().st_size // 1024 for f in "cb"], "Ko")
         return
     for arn in arenas:
         g = Ground(arn)

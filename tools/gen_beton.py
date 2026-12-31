@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Béton coulé lissé du Skatepark : deux images de détail raccordables, lues à la place de l'atlas d'enrobé
-(docs/index.html, shaders/ground.gdshader) à partir de Standard. Données, jamais de conversion sRGB.
+(docs/index.html, shaders/ground_beton.gdshader) à partir de Standard. Données, jamais de conversion sRGB.
   beton_grain{1k,2k}.jpg  carreau de 3 m : R, V normale du béton (x, z) ; B ton du grain (128 = inchangé).
   beton_usure{1k,2k}.jpg  carreau de 6 m : R microfissures et bulles ; V taches et auréoles (128 = inchangé) ; B gravillon des
                           reprises d'asphalte (128 = inchangé).

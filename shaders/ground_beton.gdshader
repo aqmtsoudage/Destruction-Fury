@@ -79,7 +79,7 @@ void fragment() {
 			c = trait_net(c, gl, uvg, ddx / g_size, ddy / g_size, p, max(lx, ly), dist);
 		}
 	}
-	float rf = m.g, ton = 0.5;
+	float rf = m.g, ton = 0.5, gh = 0.0;
 	vec2 pn = vec2(0.0);
 	if (pbr) {
 		float fdd = 1.0 - smoothstep(30.0, 90.0, dist), as = m.r;
@@ -102,7 +102,14 @@ void fragment() {
 		vec2 q = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p, r2 = mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p;
 		float as = texture(grain_tex, p / 1.7, db).r * 0.6 + texture(grain_tex, q / 4.3, db).r * 0.4;
 		float am = texture(grain_tex, r2 / 0.55 + 0.71, db).r;
-		c *= mix(1.0, 0.62 + 0.76 * as, 0.35) * mix(1.0, 0.75 + 0.5 * am, (1.0 - smoothstep(5.0, 24.0, dist)) * 0.28);
+		float fd = 1.0 - smoothstep(5.0, 24.0, dist);
+		c *= mix(1.0, 0.62 + 0.76 * as, 0.35) * mix(1.0, 0.75 + 0.5 * am, fd * 0.28);
+		gh = as * 0.5 + am * 0.4 * fd;
+		if (hq) {                                  // plaques un peu plus sombres, grains clairs qui brillent
+			float ga = step(0.92, am) * fd;
+			c = c * (1.0 - smoothstep(0.62, 0.8, vn2(p * 0.37 + 9.0)) * 0.2) + vec3(0.05) * ga;
+			rf = mix(rf, 0.42, ga);
+		}
 	}
 	// Joints sciés, sur la grille de paint_skate : jamais plus fins qu'un pixel, pâlis d'autant, donc sans scintillement ; bord un
 	// peu ébréché par le grain, creux visible à moins de 20 m.
@@ -123,8 +130,8 @@ void fragment() {
 	// Relief : carte de bosses (bumpScale 0,05) comme three.js, puis le grain.
 	vec2 dstx = ddx / g_size, dsty = ddy / g_size;
 	float hll = 0.05 * texture(ground_bump, uvg, gb).r;
-	float dbx = 0.05 * texture(ground_bump, uvg + dstx, gb).r - hll;
-	float dby = 0.05 * texture(ground_bump, uvg + dsty, gb).r - hll;
+	float dbx = 0.05 * texture(ground_bump, uvg + dstx, gb).r - hll + dFdx(gh) * (hq ? 0.036 : 0.022);
+	float dby = 0.05 * texture(ground_bump, uvg + dsty, gb).r - hll + dFdy(gh) * (hq ? 0.036 : 0.022);
 	vec3 n = normalize(NORMAL), sx = dFdx(VERTEX), sy = dFdy(VERTEX);
 	vec3 r1 = cross(sy, n), r2 = cross(n, sx);
 	float fdet = dot(sx, r1);

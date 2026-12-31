@@ -208,7 +208,7 @@ func setup(p_arena: Arena) -> void:
 ## Peinture du sol : « c » couleur, « b » relief ; à 24 pixels par mètre pour le préréglage PC, là où elle existe (arènes à
 ## lignes et marques peintes, tools/gen_ground.py pc).
 func _paint(k: String) -> Texture2D:
-	var p := "res://assets/arenas/ground/%s%s_%s" % [Arena.FILES[arena.kind], "_beton" if arena.beton() and not Quality.pc() else "", k]      # PC : skatepark_*_pc est déjà le béton
+	var p := "res://assets/arenas/ground/%s%s_%s" % [Arena.FILES[arena.kind], "_beton" if arena.beton() else "", k]
 	return load(p + ("_pc.webp" if Quality.pc() and ResourceLoader.exists(p + "_pc.webp") else ".webp"))
 
 

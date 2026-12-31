@@ -1426,7 +1426,7 @@ const SHT=A8?mzTex('s'):A2?(()=>{const S=4,c=mkCv(CW*S,CH*S),x=c.getContext('2d'
 const gTex=new THREE.CanvasTexture(gcv),bTex=new THREE.CanvasTexture(bcv),rTex=new THREE.CanvasTexture(rcv),dTex=DEP?new THREE.DataTexture(DEP,DW,DH,THREE.LuminanceFormat):null,dLo=DEP?new THREE.DataTexture(DLO,DLW,DLH,THREE.LuminanceFormat):null;if(dTex){dTex.magFilter=dTex.minFilter=THREE.LinearFilter;dTex.needsUpdate=true;dLo.unpackAlignment=1;dLo.needsUpdate=true}
 /* city, dome, skatepark, Alaska: the ground is painted by tools/gen_ground.py (same picture as Godot), loaded instead of drawn here.
    Alaska: in alaska_sol_r the roughness is the red channel only (green: ice mask, blue: baked shade, for the snow and ice material to come); it is copied to grey for the roughness map */
-if(A7||A4||A3||A9||A10||A11||A12){const ld=(f,cb)=>{const dn=LDT.add(),im=new Image();im.onload=()=>{try{cb(im)}catch(e){}dn()};im.onerror=dn;im.src='maps/'+(A10?'cote':A11?'bois':A12?'volcan':A4?'dome':A3?'skatepark':A9?'alaska':'city')+(BTL&&(f==='r'||!PCX)?'_beton_':'_sol_')+f+(PCX&&(A3||A7)&&f!=='r'?'_pc':'')+'.webp'};
+if(A7||A4||A3||A9||A10||A11||A12){const ld=(f,cb)=>{const dn=LDT.add(),im=new Image();im.onload=()=>{try{cb(im)}catch(e){}dn()};im.onerror=dn;im.src='maps/'+(A10?'cote':A11?'bois':A12?'volcan':A4?'dome':A3?'skatepark':A9?'alaska':'city')+(BTL?'_beton_':'_sol_')+f+(PCX&&(A3||A7)&&f!=='r'?'_pc':'')+'.webp'};
  ld('c',im=>{gx.drawImage(im,0,0,GW,GH);gBase.getContext('2d').drawImage(gcv,0,0);gTex.needsUpdate=true});ld('b',im=>{bx.drawImage(im,0,0,GW,GH);bBase.getContext('2d').drawImage(bcv,0,0);bTex.needsUpdate=true});ld('r',im=>{rx.drawImage(im,0,0,GW,GH);rTex.needsUpdate=true})}
 /* corn field: same picture as Godot */
 if(A8){mzTex('c',im=>{gx.drawImage(im,0,0,GW,GH);gBase.getContext('2d').drawImage(gcv,0,0);gTex.needsUpdate=true});mzTex('b',im=>{bx.drawImage(im,0,0,GW,GH);bBase.getContext('2d').drawImage(bcv,0,0);bTex.needsUpdate=true});mzTex('r',im=>{rx.drawImage(im,0,0,GW,GH);rTex.needsUpdate=true})}
@@ -1578,7 +1578,7 @@ return smoothstep(.988,.9995,dot(reflect(v,m),L))*step(.45,h.x)*(1.-smoothstep(.
 float eaSo(vec2 p,vec3 v,vec3 n,vec3 L,float t,float fp){float d=max(dot(reflect(v,n),L),0.),k=.2*pow(d,147.)+2.5*pow(d,1540.);if(d<.85)return k;/* hardly any mirror tilts further than that */
 float l=log2(max(fp*4.,.02)),e=floor(l),f=l-e,z=exp2(e);return k+3.2*(eaMi(p,z,v,n,L,t,max(fp,1e-4))*(1.-f)+eaMi(p,z*2.,v,n,L,t,max(fp,1e-4))*f);}
 `:'';
-/* Skatepark, Standard et plus : béton coulé lissé (gen_ground.py beton, gen_beton.py ; mêmes calculs dans ground.gdshader). Chaque dalle de 6 m lit son propre endroit des deux images, tourné d'un quart de tour une fois sur deux : une lecture de chaque, pas de motif répété, les ruptures sont dans les joints. gMt : R asphalte, V rugosité, B dalles à joints */
+/* Skatepark, Standard et plus : béton coulé lissé (gen_ground.py beton, gen_beton.py ; mêmes calculs dans ground_beton.gdshader). Chaque dalle de 6 m lit son propre endroit des deux images, tourné d'un quart de tour une fois sur deux : une lecture de chaque, pas de motif répété, les ruptures sont dans les joints. gMt : R asphalte, V rugosité, B dalles à joints */
 const BTG=!BTL?null:{V:'vec3 gMt=vec3(0.);float gRo=.6,gTn=.5;\n',
  /* textures 1K et plus */
  P:`float dist=length(vViewPosition),fdd=1.-smoothstep(30.,90.,dist),as=gMt.r;vec2 gx0=dFdx(p),gy0=dFdy(p),ce=floor((p+vec2(303.,300.))/6.),h=vec2(hs2(ce),hs2(ce+19.));bool tq=fract(h.x*7.3)>.5;

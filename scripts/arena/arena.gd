@@ -98,6 +98,7 @@ var corn: ArenaCorn
 var decor: ArenaDecor
 var ground_mat: ShaderMaterial
 var props: ArenaProps
+var _beton := -1                # voir beton()
 var marks: GroundMarks          # traces, ornières, brûlures et ombres de contact du match
 var grass: ArenaGrass
 var pits: VolcanPits            # Réveil du volcan : effondrements du sol (null ailleurs)
@@ -855,7 +856,6 @@ func _build_ground() -> void:
 	elif beton():
 		# Béton lissé : ses deux images de détail à la place de l'atlas, pas de relief par couches.
 		mat.set_shader_parameter("mat_tex", Tribune.tex("skatepark_beton_r"))
-		mat.set_shader_parameter("reflet", 0.5 if Quality.value("rf") >= 1 else 0.0)
 		if tx >= 1:
 			for k: String in ["grain", "usure"]:
 				mat.set_shader_parameter(k + "_tex", Tribune.tex("beton_%s%s.jpg" % [k, "1k" if tx == 1 else "2k"]))
@@ -958,8 +958,11 @@ func _build_ground() -> void:
 
 
 ## Skatepark à partir de Standard : béton coulé lissé (ground_beton.gdshader, images skatepark_beton_*) ; le Low garde son sol.
+## Fixé au premier appel : la peinture remise entre deux matchs reste celle du shader si le réglage a changé sans rechargement.
 func beton() -> bool:
-	return kind == SKATEPARK and Quality.level() > 0
+	if _beton < 0:
+		_beton = int(kind == SKATEPARK and Quality.level() > 0)
+	return _beton == 1
 
 
 ## Barrière de béton tout autour, posée sur le bord (sdf = 0), peinte en rouge et blanc
