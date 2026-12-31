@@ -9497,3 +9497,17 @@ Claude Code · `claude/relaxed-thompson-02yc4e` · départ `a916985` (`main` apr
 - **Tests** — captures avant et après aux mêmes caméras (à 1 m, boue, de loin, après 1, 3 et 10 passages). Scène figée en Low (Stade, Clairière, Parking, Bois) : shader, géométrie et touffes identiques à `main`, écarts d'image dans le bruit entre lancements (Clairière et Bois identiques au pixel). Standard, High, xHigh, `?mob=1`, textures « Simples » : aucune erreur console ; 15 textures au plus sur le sol.
 - **Reste** — Parking (herbe et haies), Bois, Godot, essai sur iPhone et Mac M1.
 
+## 31 décembre 2026 — Parking : pelouse des îlots et haie qui s'arrache
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `4b03ecd` · jeu web seulement · suite de « Pelouse dense et usure au passage, Clairière » ; reprend la haie du commit `a81ba8c`
+
+- **Demande** — mêmes exigences qu'au Stade sur les zones d'herbe du Parking ; une haie aérée, asset indépendant, dont des morceaux s'arrachent quand on roule dedans (pas une haie qui rapetisse).
+- **Avant** — gazon plat vert vif, environ 400 touffes éparses couchées d'un coup ; haies en blocs, écrasés d'un coup.
+- **`docs/index.html`** — `PKP` (Parking au-delà de Low) ; `PELT` chargé aussi au Parking, avec filtrage anisotrope ; `pkHerbe` (tapis des îlots et des bandes plantées, usure) ; îlots en éventail suivant la bordure ; `TUS`, `TUW`, `TUT`, `TUC` déclarés plus haut ; au lieu des touffes à trois cartes, trois fois plus de cartes simples (mêmes triangles), pied déchiqueté ; `pkUsure`, `pkUsureStep` (usure sous les roues, texture 256 × 128) ; `haieMk` (haie par îlot, hors champ non dessinée, éclairage par sommet) ; boîtes de haie gardées en Low ; remise à neuf dans `clearMatch`. Ralentissement, collisions et adhérence inchangés.
+- **`tools/gen_haie.py`, `docs/maps/haie.glb`** — bouquets de 90 triangles (132 avant) : brindilles plates, 35 rameaux un peu plus longs. Scan LeafSet002 d'ambientCG (CC0).
+- **`guides/agents/arenes.md`** — pelouse des îlots et haie.
+- **Coût** — scène figée, ancien, témoin, nouveau, 960 × 540, rendu logiciel, à 1 m d'un îlot puis en caméra de jeu : Standard +4,8 et +2,6 % ; High +6,5 et +4,8 % ; xHigh +3,6 et +3,0 % (témoin de −1,0 à +1,0 %). High dépasse les +4 % acceptés par le propriétaire. Premier essai à +12 % ; allégé par les bouquets à 90 triangles, le groupe par îlot et les ombres reçues coupées sur la haie et les cartes (différence invisible). L'éclairage par sommet et des cartes plus petites n'ont rien gagné à 1 m.
+- **Tests** — captures avant et après (à 1 m, bout d'îlot, haie et pelouse après 1, 2, 3, 4 et 10 passages : 0, 23, 40 puis 45 morceaux arrachés sur 45). Low (Parking, Stade) : identique à `main` au bruit entre lancements près. Standard, High, xHigh, `?mob=1`, textures « Simples » : aucune erreur console ; 11 textures au plus sur le sol. Remise à neuf vérifiée à la partie suivante (haie, touffes, usure).
+- **Constaté, non corrigé** — après une nouvelle partie au Parking, avertissements WebGL « Mismatch between texture format and sampler type » sur les découpes de carrosserie (`uCuT`, `cT` encore `null`) : présents aussi sur `main` (141, 48, 48 sur trois essais).
+- **Reste** — Bois, Godot, essai sur iPhone et Mac M1.
+
