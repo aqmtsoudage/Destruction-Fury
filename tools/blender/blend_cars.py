@@ -21252,14 +21252,14 @@ def ts_joints(S):
                     m_=o.data.materials[f.material_index].copy();m_.name='btrim.porte';o.data.materials.append(m_);cle=len(o.data.materials)-1
                 f.material_index=cle;n+=1
         if cle is None:continue
-        # face intérieure 3 mm derrière : en pièce de porte le joint n'est dessiné que de face (jour vu de l'habitacle)
-        b=bmesh.new();b.from_mesh(o.data);cl=b.verts.layers.float_vector.get('cn');q=[f for f in b.faces if f.material_index==cle]
+        # face intérieure 1 mm derrière, le long de la normale : en pièce de porte le joint n'est dessiné que de face (jour vu de l'habitacle)
+        b=bmesh.new();b.from_mesh(o.data);b.normal_update();cl=b.verts.layers.float_vector.get('cn');q=[f for f in b.faces if f.material_index==cle]
         g=bmesh.ops.duplicate(b,geom=q+list({e for f in q for e in f.edges})+list({v for f in q for v in f.verts}))['geom']
-        bmesh.ops.reverse_faces(b,faces=[f for f in g if isinstance(f,bmesh.types.BMFace)])
         for v in g:
             if isinstance(v,bmesh.types.BMVert):
-                v.co.y-=math.copysign(.003,v.co.y)
+                v.co-=v.normal*.001
                 if cl:v[cl]=-v[cl]
+        bmesh.ops.reverse_faces(b,faces=[f for f in g if isinstance(f,bmesh.types.BMFace)])
         b.to_mesh(o.data);b.free()
     print('TS JOINTS DE PORTE',S['id'],n,'faces')
 def ts_rentrer(S,fiche=False):

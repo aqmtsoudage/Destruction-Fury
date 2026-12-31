@@ -10077,3 +10077,13 @@ Claude · `claude/gifted-carson-vzze24`, départ `b01c2c69` · web et Godot (paq
 - **Effets.** Triangles : `mu` 51 481 / 120 173, `my` 49 584 / 118 651 (limites 50 000 et 200 000, tolérance 2 000 en Standard).
 - **Tests effectués à ce commit.** `etancheite_web.js` `mu` q1, six états : 0 écart ; `WHEELCLASH` 0, vitres ouvertes 0 ; capture web en xHigh, portes arrachées : ouvertures dégagées.
 - **En cours.** Étanchéité sur les 12 passages et bancs web et Godot : non vérifiés à ce commit.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Face intérieure des joints le long de la normale
+
+Claude · `claude/gifted-carson-vzze24`, départ `8a66c1b7` · web et Godot (paquets). Corrige l'entrée précédente.
+
+- **Avant.** Face intérieure décalée de 3 mm en travers : `mu` 6 sur 6, mais `my` en échec sur 6 passages sur 6 (0,06 à 0,13 ‰ pour 0,05), rayons passant par la lisière découverte.
+- **Essai écarté.** Face confondue avec l'originale : 0,3 ‰ dedans et 0,8 ‰ dehors (le contrôle ne départage pas deux faces au même endroit).
+- **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : face intérieure 1 mm derrière, le long de la normale. Paquets, GLB et métadonnées de `mu` et `my` réexportés.
+- **Tests effectués à ce commit.** `etancheite_web.js` `my`, graine 4242, q1 et q3, `neuf` et `capot` : 0 écart ; `WHEELCLASH` 0, vitres ouvertes 0.
+- **En cours.** Les 12 passages complets et les bancs web et Godot : non vérifiés à ce commit.
