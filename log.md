@@ -9470,6 +9470,21 @@ Agent : Claude Code. Branche `claude/focused-hamilton-36wqir`, main fusionné à
 - Seul `log.md` était en conflit, les deux journaux sont gardés ; aucun code retouché à la main.
 - Vérifié : syntaxe de `docs/index.html`. Pas de nouvelle prise en jeu : main ne change ici que le véhicule `ra`.
 
+## 30 décembre 2026 — Pelouse dense et usure au passage, Stade seul
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · base `7d7d960` puis fusions de `main` (`2300acd`, `82ea862`, `6b0ffe9`) · jeu web seulement
+
+- **Demandes** — pelouse dense et continue au Stade, essai d'abord ; pelouse qui se détériore à chaque passage. Le 30 décembre, le propriétaire demande la PR et la fusion pour la partie Stade, puis la Clairière, puis l'herbe et les haies du Parking.
+- **Avant** — touffes en bouquets isolés sur un sol taché de brun ; au passage, les touffes se couchaient d'un coup (un seul état).
+- **`docs/index.html`, pelouse (Stade au-delà de Low, `PEL`)** — tapis de brins sous les touffes (`tex/pelouse.webp`), jamais sur la vraie boue ; moins de brun peint ; touffes plus larges, 0,95 × 0,30 m au lieu de 0,72 × 0,34 (`tex/touffe_dense.webp`, `tufMk(dense)`), semis en suite R2, couchées selon la pente. 30 000 touffes et 6 triangles par touffe comme avant. Chaque point du tapis lit un seul de deux carreaux tournés ; en Standard (aucune touffe à ce niveau), filtrage sans mélange des réductions. Clairière et Parking gardent leurs touffes.
+- **`docs/index.html`, usure (Stade au-delà de Low)** — sol (`USU`) : l'herbe jaunit puis la terre paraît selon la profondeur des ornières (`dD`, le creux déjà lu par `mudRut` : aucune lecture de plus) ; `tuftZ` : trois paliers (`TUS`, `TUW`, `TUT`, `TUC`). Les autres arènes gardent la touffe couchée d'un coup. `MUD`, `CHURN` et l'adhérence inchangés.
+- **`tools/gen_ground.py`** — `gen_tuft_dense`, `gen_tapis` (images calculées) : `touffe` écrit aussi `touffe_dense.webp` et `pelouse.webp` ; `touffe.webp` et `tuft.webp` identiques.
+- **Guides** — `arenes.md` : pelouse dense et usure ; `performances.md` : mesure d'un écart de quelques pour cent sur scène figée.
+- **Coût** — 960 × 540, rendu logiciel ; scène figée, ancien, témoin (ancien) et nouveau entrelacés. Cause principale isolée par variantes : filtrage anisotrope ×8 du tapis (+12 à +16 % à 1 m du sol), retiré. Standard : +11 % à 1 m et +8 % en caméra de jeu, ramenés à +3,9 et +4,0 % (témoin 1,1 % au plus) par une seule lecture du tapis. High : +2,2 % à 1 m, +2,5 % en caméra de jeu ; xHigh : +1,0 % à 1 m, +3,6 à +3,7 % en caméra de jeu. High et xHigh mesurés avant les derniers allègements, qui ne font que retirer du calcul. Des cartes de 0,86 × 0,28 m essayées pour le coût (−0,9 point) élargissaient les trouées à 1 m : écartées. En 3840 × 2160 à 1 m, il reste de petites trouées à bords droits où le tapis peint paraît, flou à angle rasant (herbe, pas de terre). Le propriétaire accepte +4 % (30 décembre).
+- **Tests sur scène figée** — Low : sol, shader et touffes identiques à `main`, un lancement de chaque version donne la même image octet pour octet (les petits écarts entre lancements existent aussi sur `main` seul). Clairière, Bois, Parking : géométrie, shader et semis identiques à `main`. Standard, High, xHigh, téléphone (`?mob=1`), textures « Simples » : aucune erreur console ; 14 textures au plus sur le sol.
+- **Haie du Parking** — essayée au commit `a81ba8c` (`tools/gen_haie.py`, `maps/haie.glb`, scan CC0 LeafSet002), retirée de cette PR : elle viendra avec l'herbe du Parking.
+- **Reste** — Clairière, Parking, Bois, Godot (rien n'est porté), essai sur iPhone et Mac M1.
+
 ## 30 décembre 2026 — Champ de maïs · Feuilles en image et contre-jour (essai web, en attente d'accord)
 
 Claude Code · `claude/jolly-galileo-m461mu` · départ `8f7d8cf` · Web seulement ; ordinateur, Standard et au-dessus
