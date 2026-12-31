@@ -83,6 +83,7 @@ Règles des deux jeux pour ces modèles :
 - Une roue repoussée bute au fond de son passage.
 - Une pièce du capot ou du hayon part entière : `lo.s` y est le côté de pli, tiré au sort, pas un côté d'appartenance.
 - **Vitre emportée par une porte** : quand le contour de l'ouvrant monte jusqu'au toit (`lat`), la vitre part en entier avec la porte, sans éclats suspendus, et le joint d'un seul tenant qui en fait le tour la suit (`panTakes`, `_takes_pane`, `_sup_seal`). Une porte coupée sous la vitre laisse le cadre sur la caisse : la vitre y reste.
+- **Cadre resté dans l'ouverture** : un morceau d'un seul tenant resté à la caisse, tout entier à moins de 8 cm du plan d'une vitre qu'une porte emporte et à moins de 12 cm de son pourtour, et qui touche cette porte, part avec elle (`supFrame`, `_sup_frame`). La règle n'ajoute que des étiquettes : aucune pièce, aucun feu ni point d'accroche ne change. Un cadre d'un seul tenant autour de plusieurs vitres n'entre pas dans la règle et reste sur la caisse.
 - **Quatre portes** : une matière déclarée `door` dans `tient` est partagée entre les portes d'un même côté, morceau par morceau, selon la longueur (`supOwn`, `_sup_own`).
 
 Une clé en mètres s'ajoute à `METRIC` (`tools/dfv_to_glb.py`) et à la liste de `vScale` (`docs/index.html`), sinon elle reste à l'échelle réelle. Contrôle : `node tools/regression/etancheite_web.js ids=<id> q=1`, puis `q=3`, chacun sur trois tirages (`graine=4242`, `1111`, `7777`) : les plis dépendent du hasard.

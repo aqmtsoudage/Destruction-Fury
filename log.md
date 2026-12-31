@@ -9882,3 +9882,14 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `fc149d6` (`main`, PR 33
 ## 31 décembre 2026 — Fulgurante (a6) · Fusion de main (PR 341)
 
 - **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`. Conflit dans `log.md` seul, les deux côtés gardés ; reçu : rempart de la Casse auto sous Godot, sans effet sur les véhicules.
+
+## 31 décembre 2026 — Tous véhicules · Cadre de vitre resté dans l'ouverture (Web et Godot)
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`, **base** `dbf10c7c` (main `2ff3163a` fusionné). Demande du propriétaire : corriger le cadre de vitre pour tous, sans risque de casse.
+- **Avant** : en xHigh, porte arrachée, le cadre de vitre de `a6` restait dans l'ouverture : la vitre compte comme de la caisse dans les contacts, le cadre qu'elle touche restait donc à la caisse.
+- **Changement** : `docs/index.html`, nouvelle fonction `supFrame`, appelée après `supMesh` dans `supCalc` ; `scripts/vehicle/car_damage.gd`, nouvelle fonction `_sup_frame`, appelée après `_sup_mesh` dans `_sup_build`. Un morceau d'un seul tenant resté tout entier à la caisse, à moins de 8 cm du plan d'une vitre qu'une porte emporte (`panTakes`, `_takes_pane`) et 12 cm de son pourtour, et qui touche cette porte, part avec elle. La grille de contacts n'est pas modifiée.
+- **Essais écartés** : compter la vitre avec sa porte, puis ne plus la compter du tout : 18 véhicules sur 58 changeaient, avec des pièces d'une porte à l'autre et des rattachements de rétroviseurs. Non conservés.
+- **Effet mesuré** (étiquettes de chaque triangle, 58 véhicules, avant et après) : seuls des passages « caisse → porte » ; pièces, feux et points d'accroche inchangés. Web xHigh : `a6`, `cy`, `rm`, `rr`, `u8` ; Web Standard : `cy`, `rm` ; Godot xHigh : `a6` seul (mêmes triangles qu'en Web).
+- **Images** (Web xHigh, 58 véhicules, portes retirées) : cadre de `a6` parti ; les quatre autres ne changent que de petits morceaux.
+- **Bancs** : `web_test.js` et `damage_test.tscn` `vide` sur les cinq véhicules, q1 et q3 : 0 morceau ; `etancheite_web.js` `a6` q1 et q3 (neuf, portes, nu, côté, épave) : 0 écart ; `lots` `a6` web et Godot q1 : 0 écart.
+- **Limites** : un cadre d'un seul tenant autour de plusieurs vitres (vu sur `x3`, `ra`) reste sur la caisse. Godot Standard non relevé triangle par triangle. Coût au chargement non chronométré. Appareils réels non vérifiés.

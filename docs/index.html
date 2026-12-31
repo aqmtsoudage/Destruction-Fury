@@ -4083,6 +4083,14 @@ function* supMesh(G,g,nt,allow,boxes,whole,minf,J,al,side,hw){const P=g.attribut
   if(yield* supSlice(G,o,out,P,V,wd,vm,boxes,nt,allow))hit=true;
   yield* supIsle(o.t,out,t=>[wd[V(t,0)],wd[V(t,1)],wd[V(t,2)]],v=>vm[v])}
  return hit?out:null}
+/* cadre d'une vitre qu'une porte emporte (F : [rang de la porte, vitre]) : un morceau d'un seul tenant resté tout entier à la caisse, contenu dans le plan de la vitre (8 cm) et son pourtour (12 cm, comme panTakes) et qui touche la porte, part avec elle.
+   N'ajoute que des étiquettes à des morceaux restés à la caisse (car_damage.gd : _sup_frame) */
+function* supFrame(G,g,out,J,F){if(!F.length||!J.w)return out;const P=g.attributes.position.array,I=g.index?g.index.array:null,ntri=(I?I.length:P.length/3)/3|0,V=(t,q)=>(I?I[t*3+q]:t*3+q),C=new Map();
+ for(let t=0;t<ntri;t++){if((t&2047)===2047)yield;const r=J.w.rt[V(t,0)];let c=C.get(r);if(!c)C.set(r,c={t:[],pris:false});c.t.push(t);if(out&&out[t])c.pris=true}
+ for(const c of C.values()){if(c.pris)continue;yield;for(const[j,o]of F){let dans=true,touche=false;
+   for(const t of c.t){for(let q=0;q<3&&dans;q++){const i=V(t,q)*3,x=P[i]-o.c[0],y=P[i+1]-o.c[1],z=P[i+2]-o.c[2],d=e=>Math.abs(x*e[0]+y*e[1]+z*e[2]);dans=d(o.n)<.08&&d(o.u)<o.h[0]+.12&&d(o.v)<o.h[1]+.12;if(!touche&&((supAt(G,P[i],P[i+1],P[i+2])>>>j)&1))touche=true}if(!dans)break}
+   if(dans&&touche){if(!out)out=new Int8Array(ntri);for(const t of c.t)out[t]=j;break}}}
+ return out}
 /* baguette qui court sur plusieurs ouvrants : coupée en tranches entières dans sa longueur (25 cm au plus, arrêtées au bord des ouvrants), chacune suit ce qu'elle touche le plus.
    Une pièce rigide n'emporte que les tranches qu'elle touche de près. Triangle par triangle, la part de la caisse et celle de l'ouvrant
    se séparaient en dents de peigne (car_damage.gd : _sup_slice) */
@@ -5538,7 +5546,8 @@ class Car{
   for(const m of st)if(own(m)!=null)S.m[key(m)]=own(m)?yield* supOwn(m.geometry,tg,own(m)):null;
   for(const m of st){const k=key(m);if(!wj[k]&&m.userData.ckSt&&!(k in S.m))yield* supSmall(m.geometry.attributes.position.array,m.geometry.index?m.geometry.index.array:null,wJ(k),this.T.L/2,sml)}
   /* un morceau qui touche d'autres garnitures (al) attend de savoir ce qu'elles suivent : J.df, étape « chaîne » */
-  for(const m of st){const k=key(m);if(k in S.m)continue;/* une vitre reste entière (sinon dents au bas des vitres quand la porte bouge) */const e=!!m.userData.ckInt||!!m.userData.ckSt&&V.groups[m.userData.gi].mat==='glass';S.m[k]=yield* supMesh(G,m.geometry,nt,all,box,e,e?.5:.25,wJ(k),sml.all,k==='b'?ab:null,hw)}
+  const fr=[];for(const o of V.pn||[]){const j=o.k===1?-1:tg.findIndex(p=>p.box&&p.lo&&panTakes(p,o));if(j>=0)fr.push([j+1,o])}
+  for(const m of st){const k=key(m);if(k in S.m)continue;/* une vitre reste entière (sinon dents au bas des vitres quand la porte bouge) */const e=!!m.userData.ckInt||!!m.userData.ckSt&&V.groups[m.userData.gi].mat==='glass';S.m[k]=yield* supFrame(G,m.geometry,yield* supMesh(G,m.geometry,nt,all,box,e,e?.5:.25,wJ(k),sml.all,k==='b'?ab:null,hw),wJ(k),fr)}
   yield* supDrop(sml,LB,S.sm);
   this.lights.forEach((l,i)=>{const W=supW(l.m,ti);S.l[i]=supPick(supCnt(G,W,new Float64Array(nt+1)),all,W.length/3,.25);S.la[i]=supAnc(G,[W],0)});
   for(const q of this.parts){if(q.me)continue;const c=new Float64Array(nt+1),s=new Float64Array(nt+1),Ws=[],own=1<<(tg.indexOf(q)+1);let n=0;q.m.traverse(o=>{if(o.isMesh){const W=supW(o,ti);n+=W.length/3;Ws.push(W);supCnt(G,W,c);supNear(G,W,o.geometry.index?o.geometry.index.array:null,null,s,own)}});S.a[q.key]=supAnc(G,Ws,own);S.p[q.key]=q.bump||/^mir[^~]*$/i.test(q.key||'')?0:q.th>900?tg.findIndex(p=>p.lo&&p.lo.k==='trunk')+1/* th 999 : vissé sur la malle (w2) */:supPick(c,pnl,n,.25);
