@@ -68,7 +68,7 @@ const STACK_H := 0.78       # hauteur d'une épave aplatie (m)
 
 var data: ArenaData
 var kind := STADE
-## Casse auto, une nuit après la pluie : sol détrempé, hangar éclairé, terrasses de carcasses
+## Casse auto, une nuit après la pluie : sol détrempé, hangar éclairé, rempart d'épaves
 ## (voir CasseNight). Aspect seulement : tracé, collisions, adhérence, dégâts et sons ne changent pas.
 var after_rain := false
 ## Obstacles fixes que l'IA contourne (Casse auto, Parking, City) : Vector3(x, z, rayon).
