@@ -10,8 +10,8 @@ Jouable sur Web et Godot de Low à PC. Coque étanche, motorisation, intérieur 
 
 | Qualité | Triangles (avant) | Objets (avant) | Matières (avant) | DFV gzip, octets (avant) | GLB, octets (avant) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 48 962 (40 429) | 51 (36) | 25 (21) | 469 328 (387 191) | 2 007 280 (1 532 868) | 0 |
-| xHigh | 116 985 (92 445) | 51 (36) | 25 (21) | 1 073 637 (848 874) | 4 136 444 (3 048 436) | 0 |
+| Standard | 49 146 (40 429) | 51 (36) | 25 (21) | 471 108 (387 191) | 2 015 348 (1 532 868) | 0 |
+| xHigh | 117 057 (92 445) | 51 (36) | 25 (21) | 1 075 011 (848 874) | 4 141 400 (3 048 436) | 0 |
 
 xHigh reste sous les 150 000 visés. Matières à la limite. Vue cockpit : `hab_my.glb`, chargée seulement pour le véhicule du joueur.
 
@@ -34,10 +34,11 @@ Mêmes fonctions que la [Murmure](mu.md) (`tools/blender/blend_cars.py`, bloc `T
 | Étanchéité | oui | `etancheite_web.js`, 13 états, Standard et xHigh, tirages 4242, 1111 et 7777 ; départ : environ 980 ‰ depuis l'habitacle |
 | Moteur | oui | bloc à 100 % après tous les chocs, recul 1 cm (web) et 0 (Godot), tôle à 31 cm au moins |
 | Intérieur | oui | `pilote`, `mains`, `miroirs` (Web et Godot), `cockpit_fit`, `cockpit_match` réussis |
-| Carrosserie fermée | oui | écart de surface de 2 mm au plus avec la version de départ (peinture, verre, garnitures noires) |
+| Carrosserie fermée | oui, à quelques points près | peinture, verre et garnitures noires à 1 mm de la version de départ ; lancer de rayons du dehors, toutes pièces comprises : il reste quelques dizaines de rayons sur environ 500 000 où la coque affleure de 1 à 3 cm (voir Limites) |
 
 ## Limites
 
+- Coque qui affleure encore de 1 à 3 cm en quelques points vus de très bas : bord du plancher sous le seuil des portes (une trentaine de rayons sur environ 500 000).
 - Tiré du code commun, non modifié : porte arrachée, le cadre de vitre, des restes de verre et la barre de ceinture restent sur la caisse (comme sur `g1`) ; les cuisses du pilote commun entrent de 9 à 11 cm dans l'assise (8 à 12 cm sur `g1` et `sp`).
 - Coffre ouvert : les pointes intérieures des feux arrière, fixés à la caisse, dépassent sur l'ouverture.
 - Pied de rétroviseur raccourci du côté de l'habitacle : de dehors, la garniture noire se voit 1 à 2 cm derrière à la place, silhouette inchangée.

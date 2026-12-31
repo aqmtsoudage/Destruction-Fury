@@ -9123,3 +9123,16 @@ Claude · `claude/gifted-carson-vzze24` · base `2300acdf` · Web et Godot, de L
   - Coût à huit exemplaires (`realisme_web.js`, `HUIT`, arène 0, xHigh, 1280×720, 40 images, rendu logiciel, en alternance avec la version de départ) : médiane mu 6 274 → 6 087 ms (une mesure), my 5 946 → 5 998 ms (médiane de trois). Chargement du menu : mu 51,3 → 51,1 s ; my 46,0 → 49,1 s (médianes de trois, mesures dispersées de 45,6 à 52,6 s). Mémoire JavaScript trop variable (200 à 300 Mo) pour conclure. Mesuré avant les derniers ajouts au pied de montant (44 triangles par voiture) et avant les retouches de la relecture (mêmes nombres de triangles).
 - **Non vérifié** : rendu Mobile de Godot, vrai téléphone, exports Windows, macOS et Linux, multijoueur.
 - **Limites.** Porte arrachée : le cadre de vitre, des restes de verre et la barre de ceinture restent sur la caisse, comme sur `g1` (code commun : `docs/index.html`, découpe des ouvrants, portes coupées sous la ceinture). Coffre ouvert : les pointes intérieures des feux arrière dépassent sur l'ouverture (les corriger demande de redessiner le joint du hayon ou le feu). `cyl: 4` sur deux voitures électriques, non modifié.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Coque rentrée sous la carrosserie fermée
+
+Claude · `claude/gifted-carson-vzze24` · base `72d84fd0` · Web et Godot, de Low à PC. Corrige l'entrée du 30 décembre.
+
+- **Avant.** La coque dépassait de la carrosserie fermée : cloisons et voûtes de roue posées dans l'ouverture (jusqu'à 24 cm devant la paroi), montant arrière peint mordant dans le passage de roue et passant devant la vitre de custode (`my`), traverses au-dessus du toit, jupe de la doublure de hayon à côté des feux (`my`). Aucun banc ne le voyait, et la comparaison « 1 mm » de l'entrée précédente ne portait que sur les groupes présents au départ. Vu sur les fiches du menu.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `ts_coque` : voûtes et cloisons de roue finies 12 mm derrière les bords de l'ouverture, montant arrière ramené hors de l'ouverture, coupé pile à la ceinture et à pas plus fins. `ts_volet` : panneau bas de `my` sous le feu. `ts_demibloc` : coins bas de la façade avant rentrés. `ts_rentrer` (neuf, appelé par `ts_caches` à l'export et par `fichefix`) : sommets de coque, capot, hayon et portes ramenés sous la peau.
+- **Paquets** `mu` et `my`, habitacles de vue cockpit, `vehicles_meta.gd`.
+- **Guides** : `guides/mu.md`, `guides/my.md`, consigne de référence.
+- **Après.** Standard / xHigh : mu 50 847 / 118 423 triangles, my 49 146 / 117 057 ; objets et matières inchangés ; `WHEELCLASH 0`. DFV mu 486 935 / 1 084 276 octets, my 471 108 / 1 075 011.
+- **Tests effectués** : lancer de rayons du dehors (24 à 26 directions, pas de 11 mm), départ contre neuf, toutes pièces comprises (script hors dépôt) : de plusieurs milliers de rayons en saillie à quelques dizaines par voiture ; `WHEELCLASH 0` sur les quatre exports ; géométrie des paquets : aucune surface confondue, mêmes 2 arêtes à sens contraire sur `my`.
+- **Reste** : la coque affleure de 1 à 3 cm en quelques points vus de biais (voir les guides).
+- **En cours au moment du commit, non vérifié sur ces modèles** : `etancheite_web.js` (12 lancements), tous les bancs web et Godot, images « après » et fiches du menu.

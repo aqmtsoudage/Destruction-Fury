@@ -10,10 +10,10 @@ Jouable sur Web et Godot de Low à PC. Coque étanche, motorisation, intérieur 
 
 | Qualité | Triangles (avant) | Objets (avant) | Matières (avant) | DFV gzip, octets (avant) | GLB, octets (avant) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 50 647 (42 078) | 55 (40) | 25 (20) | 485 043 (411 217) | 2 097 964 (1 637 668) | 0 |
-| xHigh | 118 223 (93 768) | 55 (40) | 25 (20) | 1 082 753 (859 955) | 4 243 488 (3 156 412) | 0 |
+| Standard | 50 847 (42 078) | 55 (40) | 25 (20) | 486 935 (411 217) | 2 106 036 (1 637 668) | 0 |
+| xHigh | 118 423 (93 768) | 55 (40) | 25 (20) | 1 084 276 (859 955) | 4 251 160 (3 156 412) | 0 |
 
-Standard dépasse 50 000 de 647 triangles (tolérance 2 000) : passages de roue, planche et moteur visibles. xHigh reste sous les 150 000 visés. Matières et objets sont à la limite : rien ne s'ajoute sans regrouper. Vue cockpit : `hab_mu.glb`, chargée seulement pour le véhicule du joueur.
+Standard dépasse 50 000 de 847 triangles (tolérance 2 000) : passages de roue, planche et moteur visibles. xHigh reste sous les 150 000 visés. Matières et objets sont à la limite : rien ne s'ajoute sans regrouper. Vue cockpit : `hab_mu.glb`, chargée seulement pour le véhicule du joueur.
 
 ## Références
 
@@ -31,6 +31,7 @@ Standard dépasse 50 000 de 647 triangles (tolérance 2 000) : passages de roue,
 - `ts_capot_d`, `ts_volet`, `ts_portes` : doublures du capot, du hayon et des portes.
 - `ts_moteur` (`moteur`) : groupe avant, onduleur, demi-arbres, berceau, câbles orange, batterie 12 V, servofrein, vase, vannes, durites ; `ts_arriere` (`trunkin`) : deux moteurs arrière ; batterie haute tension dans la coque.
 - `ts_sieges`, `ts_planche`, `ts_volant`, `ts_console`, `ts_divers` : sièges, banquette, ceintures, planche à décor de bois, écrans, volant en manche, touches P R N D, chargeurs, rétroviseur, pare-soleil, tapis, coffre.
+- `ts_rentrer` (à l'export et pour la fiche du menu) : sommets de la coque et des doublures ramenés sous la peau.
 - Clés par `ts_fiche` : `tient`, `tab`, `lat`, `gate`, `gaten`, `capot`, `hcr`, `hcb`, `engar`, `intv`.
 - Vue cockpit : fiche `mu` de `tools/blender/habitacle_ck.py`, clé `hab` dans les deux jeux. L'œil se déduit du volant modelé (1,19 m) : volant 6 cm et console 4 cm plus bas que dans le premier jet, sinon le pare-brise se réduit à une fente.
 
@@ -41,10 +42,11 @@ Standard dépasse 50 000 de 647 triangles (tolérance 2 000) : passages de roue,
 | Étanchéité | oui | `etancheite_web.js`, 13 états, Standard et xHigh, tirages 4242, 1111 et 7777 ; départ : environ 980 ‰ depuis l'habitacle |
 | Moteur | oui | bloc à 100 % après tous les chocs, recul 1 cm, tôle à 39 cm au moins (web) et 42 cm (Godot) |
 | Intérieur | oui | `pilote`, `mains`, `miroirs` (Web et Godot), `cockpit_fit`, `cockpit_match` réussis |
-| Carrosserie fermée | oui | écart de surface de 1 mm au plus avec la version de départ (peinture, verre, garnitures noires) |
+| Carrosserie fermée | oui, à quelques points près | peinture, verre et garnitures noires à 1 mm de la version de départ ; lancer de rayons du dehors, toutes pièces comprises : il reste quelques dizaines de rayons sur environ 500 000 où la coque affleure de 1 à 3 cm (voir Limites) |
 
 ## Limites
 
+- Coque qui affleure encore de 1 à 3 cm en quelques points vus de biais : pied de montant avant, haut de l'arche arrière, près du phare et du feu (une quarantaine de rayons sur environ 500 000).
 - Tiré du code commun, non modifié : porte arrachée, le cadre de vitre, des restes de verre et la barre de ceinture restent sur la caisse (comme sur `g1`) ; les cuisses du pilote commun entrent de 9 à 11 cm dans l'assise (8 à 12 cm sur `g1` et `sp`).
 - Coffre ouvert : les pointes intérieures des feux arrière, fixés à la caisse, dépassent sur l'ouverture.
 - `crush_box.gd`, point de départ par défaut (9 m du mur) : après le premier choc, le nez, tassé de 9 cm de plus qu'au départ (bloc moteur modelé), bute de face sur la rampe du stade et la voiture ne repart pas dans le banc. À 8, 10 et 12 m : réussi.

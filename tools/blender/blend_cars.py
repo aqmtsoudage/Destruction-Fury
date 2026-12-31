@@ -19570,12 +19570,13 @@ def ts_coque(S,m,X):
     # passages de roue : voûte noire (vue de la roue) et cloisons aux deux bouts, doublées (vues de dedans)
     for ar,yy,dz,xc,zl in((ha,D['y0f'],.006,1.50,fi),(hr,y0,-.014 if S['id']=='mu' else -.008,-1.45,fi)):
         a_,b_=(avf if ar is ha else arr_)[0][0],(avf if ar is ha else arr_)[-1][0]
-        xs=list(np.linspace(a_+.005,b_-.005,n(9,15)))
+        ar=lambda x,f=ar,a_=a_,b_=b_:f(min(max(x,a_+.005),b_-.005))      # hors de l'ouverture : la hauteur de son bord ; voûte et cloisons 12 mm dans la tôle, pas dans l'ouverture
+        xs=list(np.linspace(a_-.012,b_+.012,n(9,15)))
         R=[[(x,yy,zl+.02),(x,yy,max(zl+.04,ar(x)-.09)),(x,yy+.045,ar(x)+dz),(x,.74,ar(x)+dz),(x,fl(x,ar(x),.010),ar(x)+dz)] for x in xs];L(N,R,VI,(xc,.78,-1.),lisse=True,ang=35)
-        if ar is ha and a_<tx:      # la voûte dépasse derrière le tablier : sa face côté habitacle (passage de roue dans le plancher)
-            xs_=list(np.linspace(a_+.005,tx+.008,n(5,8)));R=[[(x,yy-.0015,zl+.02),(x,yy-.0015,max(zl+.04,ar(x)-.0885)),(x,yy+.0445,ar(x)+dz+.0015),(x,.74,ar(x)+dz+.0015),(x,fl(x,ar(x),.011),ar(x)+dz+.0015)] for x in xs_]
+        if dz==.006 and a_<tx:      # la voûte dépasse derrière le tablier : sa face côté habitacle (passage de roue dans le plancher)
+            xs_=list(np.linspace(a_-.012,tx+.008,n(5,8)));R=[[(x,yy-.0015,zl+.02),(x,yy-.0015,max(zl+.04,ar(x)-.0885)),(x,yy+.0445,ar(x)+dz+.0015),(x,.74,ar(x)+dz+.0015),(x,fl(x,ar(x),.011),ar(x)+dz+.0015)] for x in xs_]
             L(N,R,VI,(.3,.2,1.6),lisse=True,ang=35)
-        for x,sg in((a_+.005,-1),(b_-(.009 if ar is hr else .005),1)):
+        for x,sg in((a_-.012,-1),(b_+.012,1)):
             z1=ar(x)+dz;R=[[(x,yy,z),(x,.74,z),(x,fl(x,z,.010),z)] for z in(zl+.02,(zl+z1)/2,z1)]
             L(N,R,VI,(xc,.70,.35),lisse=False);L(N,[[(x+sg*.004,y,z) for x_,y,z in r for x in(x_,)] for r in R],VI,(x+sg*3.,.7,.6),lisse=False)
     # montant avant (sous le pare-brise) puis brancard de pare-brise
@@ -19595,8 +19596,20 @@ def ts_coque(S,m,X):
     L(N,[[(p2(z)+dx,fl(p2(z)+dx,z,.121),z) for dx in(.090,0.,-.090)] for z in z2],VI,(-.18,0.,.8),lisse=False)
     # montant arrière, le long du joint de la porte arrière
     J=np.array(D['p3'],float);J=J[J[:,1]>zs_-.06];nj=np.gradient(J,axis=0);nj=np.c_[nj[:,1],-nj[:,0]];nj/=np.linalg.norm(nj,axis=1,keepdims=True);nj*=np.sign((nj*(np.array(D['pm'])-J)).sum(1,keepdims=True))
-    R3=[[(x+a*d,fl(x+a*d,z+b*d,e),z+b*d) for d,e in((-.030,.006),(-.004,.0050),(.004,.026),(.040,.034),(.052,.105),(.054,.175))] for (x,z),(a,b) in zip(J,nj)]
-    hb=J[:,1]>ts_f(D['belt'])(J[:,0].mean())-.02;k3=int(np.argmax(hb)) if hb.any() else len(J)
+    Q=[np.r_[J[0],nj[0]]];ceint=ts_f(D['belt']);sur=lambda q:q[1]-(ceint(q[0])-.02)
+    for q0,q1 in zip(np.c_[J,nj][:-1],np.c_[J,nj][1:]):
+        for t_ in np.linspace(0,1,max(2,int(math.ceil(np.linalg.norm((q1-q0)[:2])/.11))+1))[1:]:
+            q=q0+(q1-q0)*t_
+            if sur(Q[-1])*sur(q)<0:Q.append(Q[-1]+(q-Q[-1])*(sur(Q[-1])/(sur(Q[-1])-sur(q))))      # point posé sur la ceinture
+            Q.append(q)
+    Q=np.array(Q);J=Q[:,:2];nj=Q[:,2:]/np.linalg.norm(Q[:,2:],axis=1,keepdims=True)
+    dans=lambda x,z:arr_[0][0]-.012<x<arr_[-1][0]+.012 and z<float(np.interp(x,*zip(*arr_)))+.012
+    R3=[]
+    for (x,z),(a,b) in zip(J,nj):
+        d0=-.030
+        while d0<.054 and dans(x+a*d0,z+b*d0):d0+=.004      # bord côté roue ramené hors de l'ouverture
+        R3.append([(x+a*d,fl(x+a*d,z+b*d,e),z+b*d) for d,e in((max(d,d0),e) for d,e in((-.030,.006),(-.004,.0050),(.004,.026),(.040,.034),(.052,.105),(.054,.175)))])
+    hb=np.array([sur(q)>-1e-6 for q in J]);k3=int(np.argmax(hb)) if hb.any() else len(J)
     for R_,mi3 in((R3[:k3+1],[0,0,0,1,1]),(R3[k3:],[1]*5)):
         if len(R_)>1:L(N,R_,[PA,VI],(-.6,2.,.8),ang=35,mi=mi3)
     # flanc de coffre et pied de custode : garniture du joint de porte arrière au fond, du plancher à la ligne des vitres
@@ -19654,7 +19667,7 @@ def ts_demibloc(S,m,X):
     # plancher sous les organes, façade vue des deux côtés, traverse haute et poutre de choc
     L(N,[[(x,y,fi) for y in(0.,.28,y0-.02)] for x in(tx,1.45,1.75,xfp)],VI,(1.5,0.,2.),lisse=False)
     zf_=T(xfp,0.)-.05;zs=[fi,.42,.56,zf_]
-    for d,v in((0.,(4.,0.,.7)),(-.006,(1.2,0.,.7))):L(N,[[(xfp+d,y,z) for y in(0.,.30,.55)]+[(xfp+d,fl(xfp,z,.008),z)] for z in zs],VI,v,lisse=False)
+    for d,v in((0.,(4.,0.,.7)),(-.006,(1.2,0.,.7))):L(N,[[(xfp+d,y,z) for y in(0.,.30,.55)]+[(xfp+d,fl(xfp,z,.008 if z>.43 else .048),z)] for z in zs],VI,v,lisse=False)
     xf=lambda y,z:float(K.hit(np.array([(0.,max(y,.0005),z)]),(1,0,0),2.9)[0,0])
     L(N,[[(min(x,xf(y,z)-.015),y,z) for x,z in((xfp-.07,zf_+.012),(xfp,zf_+.022),(xfp+.05,zf_+.004))] for y in(0.,.22,.42,min(.55,fl(xfp,zf_,.04)))],VI,(1.6,0.,3.),lisse=False)
     for sd in(1,-1):crisp(loft_rings(N,[[(min(x,xf(y,z)-.045)-.05*(y/.60)**2,sd*y,z) for x,z in((xfp+.07,.385),(xfp+.135,.385),(xfp+.135,.47),(xfp+.07,.47))] for y in(0.,.22,.44,.60)],VI),30)      # poutre de choc
@@ -19751,6 +19764,36 @@ def ts_x(S,m):
 def ts_caches(S):
     """garnitures de porte, doublures d'aile et fonds sont modelés : ni intérieur de porte, ni structure d'aile, ni bac communs en plus"""
     g1_caches(S)
+    ts_rentrer(S)
+def ts_rentrer(S):
+    """coque et doublures jamais hors de la carrosserie fermée : un sommet qui dépasse est ramené 4 mm sous la surface réelle, vue de côté (et au fond du passage de roue dans son
+    ouverture), de dessus, de l'arrière ou de l'avant ; le plus extérieur de cinq rayons voisins, pour ne pas s'enfoncer dans un joint"""
+    from mathutils.bvhtree import BVHTree
+    dg=bpy.context.evaluated_depsgraph_get();V=[];F=[];obj=[o for o in bpy.context.scene.objects if o.type=='MESH']
+    for o in obj:
+        if o.name.split('.')[0] not in('body','badge','bezel','bumper','bumpr','grille','hdl','lamp','lens','plate','spoiler','tl','tlb','trim'):continue
+        ev=o.evaluated_get(dg);me=ev.to_mesh();n=len(V);V+=[o.matrix_world@v.co for v in me.vertices];F+=[[n+i for i in p.vertices] for p in me.polygons];ev.to_mesh_clear()
+    bv=BVHTree.FromPolygons(V,F)
+    def peau(p,axe,s,e=.012):
+        """cote la plus extérieure (dans le sens s de l'axe) touchée depuis le dehors autour de p, ou None"""
+        u,v=[k for k in range(3) if k!=axe];best=None
+        for du,dv in((0,0),(e,0),(-e,0),(0,e),(0,-e)):
+            o=p.copy();o[u]+=du;o[v]+=dv;o[axe]=s*5.;d=Vector((0,0,0));d[axe]=-s;h=bv.ray_cast(o,d,9.)[0]
+            if h is not None and(best is None or s*h[axe]>s*best):best=h[axe]
+        return best
+    n_=0
+    for o in obj:
+        if o.name.split('.')[0] not in('coque','capot','volet','porte'):continue
+        M_=o.matrix_world;Mi=M_.inverted()
+        for v in o.data.vertices:
+            p=M_@v.co;q=p.copy()
+            for axe,s,ok in((1,1 if p.y>0 else -1,abs(p.y)>.45),(2,1,p.z>.9),(0,-1,p.x<-1.8 and p.z>.5),(0,1,p.x>1.9 and abs(p.y)>.45)):
+                if not ok:continue
+                h=peau(q,axe,s)
+                if h is not None and s*h>(.68 if axe==1 else -9.) and s*q[axe]>s*h-.004:q[axe]=h-s*.004
+            if(q-p).length>1e-5:v.co=Mi@q;n_+=1
+        o.data.update()
+    print('TS RENTRÉ',S['id'],n_,'sommets')
 def ts_mur(S,p=.10):
     """peau de la caisse en cases de p m (clé mur) : demi-largeur l[x][z] sous la ceinture, hauteur t[x][|y|] au-dessus ; comme g1_mur, avec un domaine à la taille des deux Tesla (toit du Model Y)"""
     K=S['skin'];mu_=S['id']=='mu';o=(-2.40,.25,.95 if mu_ else 1.08);n=(39,14 if mu_ else 16,10);X=o[0]+p*np.arange(n[0]);Z=o[1]+p*np.arange(n[1]);Y=p*np.arange(n[2]);y=np.arange(1.0,0,-.002);z=np.arange(1.75,.40,-.002)
@@ -19779,7 +19822,7 @@ def ts_volet(S,m,X):
     q=lambda P:np.array([(0.,p[0],p[1]) for p in P])
     haut=[(-1.35,0.),(-1.35,.50),(-1.6,.56),(-1.9,.61),(-2.15,.64),(-2.28,.55),(-2.30,0.)] if mu_ else [(-1.45,0.),(-1.45,.52),(-1.7,.56),(-2.0,.59),(-2.13,.52),(-2.16,0.)]
     g1_envers(kit.patch('volet',VI,kit.pts(ht_sx(haut),'t'),(0,0,1),-.036,.17 if not X else .12,skirt=-.0315,hole=kit.pts(ht_sx(C_['lun']),'t'),pair=False))
-    bas=[(0.,1.01),(.55,1.01),(.63,.84),(.60,.67),(0.,.67)] if mu_ else [(0.,1.17),(.56,1.15),(.56,.90),(.45,.69),(0.,.69)]
+    bas=[(0.,1.01),(.55,1.01),(.63,.84),(.60,.67),(0.,.67)] if mu_ else [(0.,1.17),(.38,1.15),(.39,.95),(.47,.91),(.43,.69),(0.,.69)]      # sous le feu (pointe à .406) : plus large, sa jupe dépasse à côté
     g1_envers(kit.patch('volet',VI,q(ht_sym(bas)),(-1,0,0),-.036,.14 if not X else .10,skirt=-.0315,pair=False))
 def ts_portes(S,m,X):
     """garnitures des quatre portes : bandeau de ceinture, insert en bois, accoudoir, panneau bas, poignée dans sa cuvette, commandes, haut-parleur ; pas de dos plat derrière : la tôle enfoncée le laissait passer"""
@@ -19948,7 +19991,7 @@ def ts_habitacle(S,m):
 def ts_fiche(v):
     """clés de la fiche propres à la coque de mu et my (voir TS)"""
     D=TS[v];i=('int','int','')
-    return dict(ts=D,interieur=ts_habitacle,hidfix=ts_caches,intv=1,tab=D['tx'],lat=D['lat'],gate=D['gate'],gaten=-2.,capot=D['capot'],hcr=D['hcr'],hcb=D['hcb'],engar=D['engar'],
+    return dict(ts=D,interieur=ts_habitacle,hidfix=ts_caches,fichefix=ts_rentrer,intv=1,tab=D['tx'],lat=D['lat'],gate=D['gate'],gaten=-2.,capot=D['capot'],hcr=D['hcr'],hcb=D['hcb'],engar=D['engar'],
         tient=dict(coque=('static','coque',''),capot=('static','capot','hood'),volet=('static','volet','trunk'),porte=('int','porte','door'),dash=i,seat=i,stw=i,stcol=i,drv=i,helm=i,visor=i,arm=i,leg=i),
         hidao=('moteur','trunkin'),aonu=(('coque','paint'),('coque','dashm')),aolis=.10,aopart=.45,aok=96,checkw_extra=('coque','capot','volet','porte','seat','dash','stw','stcol','moteur','bumper','bumpr','exh','drv','arm','leg'))
 # TS-BLOCK-END
