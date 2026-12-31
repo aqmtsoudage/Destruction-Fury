@@ -586,6 +586,7 @@ func _build_islands() -> void:
 		tm.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft_dense.webp"))
 		tm.set_shader_parameter("base_ombre", 0.85)
 		tm.set_shader_parameter("pied_dechire", true)
+		tm.set_shader_parameter("lumiere_haut", true)
 		tm.set_shader_parameter("feuille", 1.0)
 		tm.set_shader_parameter("reflet", 0.12)
 		_tuft_mat = tm
@@ -619,7 +620,9 @@ func _tuft_xf(t: Dictionary) -> Transform3D:
 	if _vert():          # f : palier d'usure, 0 à 3
 		var f: int = t["f"]
 		var sd: float = t["s"]
-		var base := Basis(Vector3.RIGHT, TUT[f]) * Basis(Vector3.UP, t["a"])
+		var l: float = t.get("l", 0.0)      # carte couchée : elle bascule autour de sa propre base
+		var base := Basis(Vector3.UP, t["a"]) * Basis(Vector3.RIGHT, TUT[f] + l) if l != 0.0 \
+			else Basis(Vector3.RIGHT, TUT[f]) * Basis(Vector3.UP, t["a"])
 		return Transform3D(base * Basis.from_scale(Vector3(sd * TUW[f], sd * float(t["hk"]) * TUS[f], sd * TUW[f])),
 			Vector3(t["x"], 0.175 + 0.004 * f, t["z"]))
 	var sc: float = t["s"]
@@ -634,12 +637,14 @@ static func _sec(x: float, z: float) -> float:
 
 
 ## Cartes d'un îlot, semées régulièrement (suite R2) sur toute l'herbe, hors haies et tronc : elles remplacent les
-## touffes posées depuis le rang n0. Aux bouts, sans haie, cartes plus larges et à peine plus hautes (hk).
+## touffes posées depuis le rang n0. Aux bouts arrondis, sans haie, les cartes sont couchées (l) pour couvrir le tapis,
+## et les douze plus proches du bord suivent la bordure à intervalles réguliers, penchées vers l'intérieur.
 func _semis_dense(ii: int, cx: float, cz: float, n: int, n0: int, tc: Array) -> void:
 	var sg := signf(cz)
 	var d := _sec(cx, cz)
 	_tufts.resize(n0)
 	tc.resize(n0)
+	var bouts: Array = [[], []]      # [écart au bord, carte] pour chaque bout arrondi
 	var j := 1
 	while _tufts.size() - n0 < n and j < n * 40:
 		var x := cx + (fposmod(0.5 + j * 0.7548776662466927, 1.0) * 2.0 - 1.0) * (IHX - 0.2) + (h1(j, ii) - 0.5) * 0.3
@@ -659,11 +664,38 @@ func _semis_dense(ii: int, cx: float, cz: float, n: int, n0: int, tc: Array) -> 
 		if haie or (sous and h1(j - 1, ii + 31) > 0.2):
 			continue
 		var v := 0.9 + 0.2 * h1(z * 5.0, x * 5.0)
-		var bout := absf(z - cz) > IHZ - 2.0
-		var k := (0.6 if bout else 0.55) if eb > -0.34 else (1.4 if bout else 1.0)
 		var col := Color((1.2 + 0.6 * d) * v * 0.82, (1.02 + 0.12 * d) * v * 0.78, (0.86 - 0.16 * d) * v * 0.9)
-		_tufts.append({"i": ii, "x": x, "z": z, "a": h1(x, z) * TAU, "s": (0.85 + 0.4 * h1(z, x)) * k, "hk": 0.9 if k > 1.0 else 1.0, "f": 0, "c": col})
+		var t := {"i": ii, "x": x, "z": z, "a": h1(x, z) * TAU, "l": 0.0,
+			"s": (0.85 + 0.4 * h1(z, x)) * (0.55 if eb > -0.34 else 1.0), "hk": 1.0, "f": 0, "c": col}
+		if absf(z - cz) > IHZ - 2.0:
+			t["l"] = (1.0 if h1(j - 1, ii + 57) > 0.5 else -1.0) * (0.85 + 0.3 * h1(ii + 3, j - 1))
+			t["s"] = (0.85 + 0.4 * h1(z, x)) * 1.05
+			t["hk"] = 1.7
+			bouts[1 if z > cz else 0].append([eb, t])
+		_tufts.append(t)
 		tc.append(col)
+	var r := IR - 0.3                # arrondi suivi par le bord : 6 cm en dedans de la bordure
+	var zc := IHZ - IR
+	var droit := zc - 3.6
+	var arc := PI * r / 2.0
+	var tour := 2.0 * (droit + arc + IHX - IR)
+	for e in 2:
+		var ez := 1.0 if e == 1 else -1.0
+		var bord: Array = bouts[e]
+		bord.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		for q in mini(12, bord.size()):
+			var t: Dictionary = bord[q][1]
+			var u := (q + 0.5) * tour / 12.0
+			var sd := 1.0
+			if u > tour / 2.0:
+				u = tour - u
+				sd = -1.0
+			var o := clampf((u - droit) / r, 0.0, PI / 2.0)
+			t["x"] = cx + sd * (-(IHX - IR + r * cos(o)) + maxf(u - droit - arc, 0.0))
+			t["z"] = cz + ez * (3.6 + u if u < droit else zc + r * sin(o))
+			t["a"] = atan2(sd * cos(o), -ez * sin(o)) + (h1(q, ii + 7 + e) - 0.5) * 0.5
+			t["l"] = 0.55 + 0.25 * h1(q + e, ii)
+			t["s"] = (0.85 + 0.4 * h1(t["z"], t["x"])) * 0.85
 
 
 ## Usure de l'herbe d'un îlot sous les quatre roues : chaque passage ajoute la même quantité quelle que soit la
