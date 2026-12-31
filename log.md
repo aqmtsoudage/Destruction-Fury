@@ -9639,3 +9639,13 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godo
 - **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`, **base** `06d72881`. Aucun changement de code.
 - **Contrôles sur les paquets de `06d72881`** : `etancheite_web.js`, six passages (q1 et q3, graines 4242, 1111, 7777), 0 écart (maxima q1 0,04 dedans et 0,04 dehors, q3 0,01 et 0,05, percé 0). OK : `crush_box`, `roof_crush`, `pilote` (web et Godot), `cockpit_fit`, `cockpit_match`, `echappement`, `lots` (web et Godot), `mains` (web et Godot), `miroirs` (web et Godot), `enfoncement` (web et Godot), `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `VIDE` 0 morceau en q1 et q3 dans les deux jeux.
 - **Performances** (Xeon 2,60 GHz, 4 cœurs, SwiftShader, huit `a6`, avant = paquets de `2300acdf`) : xHigh +5 %, Standard mobile +7 % ; détail dans `guides/a6.md`. Seuil de 10 % non atteint.
+
+## 31 décembre 2026 — Fulgurante (a6) · Porte arrachée en Low, dents de peigne sur les ailes
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`, **base** `1126dcc7`. Web et Godot (géométrie commune). Trouvé sur la série d'images finale ; deux défauts venus de la découpe du noir bas (entrée « Noir bas solidaire »).
+- **Avant.** En Low, porte arrachée ou choc de côté : le bas de la porte s'ouvrait sur l'habitacle. La tôle reste sur la caisse à ce niveau, et le noir parti avec la porte n'avait rien dessous. Gros choc : 26 et 27 pointes de 25 cm sur les ailes arrachées (0 sur `912e2dbb`) ; la doublure du passage de roue (|y| 0,54 à 0,80) était découpée un triangle sur deux, le test portant sur le centre du triangle.
+- **`tools/blender/blend_cars.py`, `a6_teintes`** : découpe réservée aux triangles dont tous les sommets sont à plus de 0,70 m de l'axe ; peau de peinture sous le noir des portes, 4 mm en retrait.
+- **Exports** de `a6` seul : paquets Standard et xHigh, `.glb`, métadonnées Godot (entrée `a6`).
+- **Consignes** : `degats.md`, `vehicule-de-reference.md`, `guides/a6.md`.
+- **Effets** : Standard 47 320, xHigh 128 901 triangles ; 25 matières, `WHEELCLASH` 0.
+- **Mesuré** : portes arrachées en Low, 1 225 rayons par côté dans le bas de l'ouverture, tous arrêtés par la tôle ; pointes des ailes : 1 de 8 cm par aile ; silhouette inchangée ; portes en Standard et xHigh : il ne reste que le bas de caisse (et l'encadrement de vitre en xHigh, code commun) ; ailes : la doublure et les bouts d'élargisseur restent à la caisse. Série complète et bancs : en cours à la date de ce commit. Performances non remesurées après la peau.

@@ -27432,8 +27432,9 @@ def a6_teintes(body):
     for zc in(.466,.492):cut((0,0,zc),(0,0,1),lambda c:-.62<c.x<.78 and .40<c.z<.53 and abs(c.y)>.70)      # rangées sous le bas de la porte : sans elles la tranche arrière du noir reste à la caisse (contacts, supSlice)
     cut((-.48,0,0),(1,0,0),lambda c:-.60<c.x<-.36 and .52<c.z<.61 and abs(c.y)>.70)      # même règle en haut de la porte, devant le joint arrière (bande de 6 cm restée en l'air en Standard)
     bmesh.ops.dissolve_degenerate(bm,dist=4e-4,edges=bm.edges[:])      # éclats des coupes : déplacés par le jour, ils se retourneraient
-    def aile(q):c=q.calc_center_median();return q.material_index==2 and c.z<.75 and abs(c.y)>.70 and xj(0,min(c.z,.9))<c.x<1.95 and(c.z>.2615 or c.x>.80)      # élargisseur avant compris ; le bout du bas de caisse reste (il ferme le plancher)
-    def porte(q):c=q.calc_center_median();return bas(q) and .2615<c.z<.500 and xj(1,c.z)-.0006<c.x<xj(0,c.z)+.0006 and abs(c.y)>.70      # éclats posés sur le joint compris
+    flanc=lambda q:min(abs(v.co.y) for v in q.verts)>.70      # triangle entier sur le flanc : au centre seul, la doublure du passage de roue partait un triangle sur deux (dents de peigne)
+    def aile(q):c=q.calc_center_median();return q.material_index==2 and c.z<.75 and flanc(q) and xj(0,min(c.z,.9))<c.x<1.95 and(c.z>.2615 or c.x>.80)      # élargisseur avant compris ; le bout du bas de caisse reste (il ferme le plancher)
+    def porte(q):c=q.calc_center_median();return bas(q) and .2615<c.z<.500 and xj(1,c.z)-.0006<c.x<xj(0,c.z)+.0006 and flanc(q)      # éclats posés sur le joint compris
     from mathutils.kdtree import KDTree
     for test,e in((aile,.0015),(porte,.0030)):      # bord découpé décollé vers le dehors (1,5 et 3 mm) : le jeu soude les sommets au mm, et on ne voit pas à travers
         r=bmesh.ops.split(bm,geom=[q for q in bm.faces if test(q)]);F={q for q in r['geom'] if isinstance(q,bmesh.types.BMFace)}
@@ -27441,6 +27442,11 @@ def a6_teintes(body):
         for i,c in enumerate(R):kd.insert(c,i)
         kd.balance();bm.normal_update()
         for v in[v for v in{v for q in F for v in q.verts} if kd.find(v.co)[2]<.0012]:v.co+=v.normal*e
+    # sous le noir des portes, une peau de peinture 4 mm en retrait : en Low la porte partie laisse sa tôle sur la caisse (pas de trou), le noir s'en va et on voyait dedans ; dès Standard elle part avec le trou
+    def dessous(q):c=q.calc_center_median();return q.material_index==2 and .2615<c.z<.604 and xj(1,c.z)-.0006<c.x<xj(0,c.z)+.0006 and flanc(q)
+    N=[q for q in bmesh.ops.duplicate(bm,geom=[q for q in bm.faces if dessous(q)])['geom'] if isinstance(q,bmesh.types.BMFace)];bm.normal_update()
+    for v in{v for q in N for v in q.verts}:v.co-=v.normal*.004
+    for q in N:q.material_index=0
     bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4]);bm.to_mesh(body.data);bm.free();body.data.update()
 def hullfix_a6(body,S):
     """caisse de La Fulgurante : bas noir, filet blanc, ailes noires, vitres et joints découpés dans la tôle ; ouvertures des trappes de phares, de la calandre, des veilleuses et des feux"""
