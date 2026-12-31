@@ -16,6 +16,9 @@ extends Node3D
 ## Demi-largeur de la baie (m) : la tribune est ouverte sur 2 × HZ le long de la ligne droite est.
 const HZ := 13.0
 const WET := preload("res://shaders/casse_wet.gdshader")
+const SHEET := preload("res://shaders/casse_tole.gdshader")
+## Teintes d'origine des épaves à partir de Standard (TVIVES du jeu web).
+const VIVES := [0xa4362c, 0x2f639e, 0xaeb2ae, 0x42784a, 0xc9a632, 0xdcd6c4, 0x2c7a80, 0xb9622a]
 ## Ce que les lampes de l'atelier et les phares éclairent vraiment : voitures, débris, épaves et barrière.
 const LAMP_MASK := 1 | Reflections.L_CARS | Arena.NEAR_LAYER | CarMirrors.L_CKPIT
 ## Matières de l'atelier (casse_atelier.gdshader).
@@ -91,11 +94,27 @@ func _init(p_decor: ArenaDecor) -> void:
 		_lamps.append([Vector3(fx - 1.7, gy + 1.25, -10.4), 1.1, 7.0, 1.3])      # lueur du brasero, cuite avec les autres
 
 
-## Épaves empilées : couleur de chaque instance (peinture passée), rouille mate par-dessus.
+## Épaves empilées : couleur de chaque instance (peinture passée), rouille mate par-dessus. À partir de Standard, tôle
+## écaillée (tole_mat) ; Low garde cette matière.
 static func stack_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = WET
 	m.set_shader_parameter("nz_tex", ArenaDecor.concrete_tex())
+	return m
+
+
+## Teinte d'origine n° i, en linéaire.
+static func srgb_vive(i: int) -> Color:
+	return ArenaDecor.srgb(VIVES[i % VIVES.size()])
+
+
+## Tôle des épaves à partir de Standard ; box : dalles des terrasses. L'instance donne sa couleur et, en données propres,
+## (sous une autre épave, graine, usure, assombrissement).
+static func tole_mat(box := false) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SHEET
+	m.set_shader_parameter("tole_tex", Tribune.tex("casse_tole%s.jpg" % ("1k" if Quality.value("tx") > 0 else "512")))
+	m.set_shader_parameter("box", box)
 	return m
 
 

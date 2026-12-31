@@ -7,6 +7,8 @@ extends SceneTree
 ## Vues : libre:x/y/z/X/Y/Z (caméra posée, point visé ; image libre<rang>), poursuite, 34, peinture, verre, phares, pneu, profil, arriere, recul (marche arrière imposée : ligne RECUL,
 ## [image, ms, angle de la caméra autour de la voiture]). FI=<0|1> force le réglage Finition. CAM=<0 à 4> : vue (4 : dynamique). NUIT=1 ; TEMPS=rain (établi tout de suite) ; JOUR=<0 à 1> (bois) ;
 ## RF=<0 à 2> force le réglage Reflets. Temps d'image : llvmpipe ou lavapipe, valable en relatif seulement.
+## SPOT=x,z,cap : place de la scène à la place de celle de l'arène, par exemple près d'un muret. SEUL=1 : les autres voitures
+## sont rangées derrière la voiture suivie.
 
 const SPOTS := {5: [-3.0, 3.0, 1.2], 6: [-34.0, 0.0, 1.45], 7: [-50.0, 0.0, 1.57], 9: [-46.0, -34.0, 1.2], 10: [0.0, 0.0, 1.4], 11: [-46.0, -16.0, 1.2], 12: [-20.0, 0.0, 1.2]}
 ## Repère du véhicule, en fraction de la demi-largeur, de la hauteur et de la demi-longueur : caméra, puis point visé.
@@ -68,11 +70,17 @@ func run() -> void:
 		m.weather.r = kd["r"]
 		m.weather.f = kd["f"]
 	var s: Array = SPOTS.get(arena, [0.0, 0.0, 1.2])
+	if OS.get_environment("SPOT") != "":
+		s = Array(OS.get_environment("SPOT").split_floats(","))
+	var seul := OS.get_environment("SEUL") == "1"
 	var k := 0
 	for c in m.cars:
 		c.hold = true
 		if c != m.player:
-			_put(m, c, s, 14.0 + 7.0 * (k % 2), -14.0 + 5.0 * k, 2.0 + k)
+			if seul:
+				_put(m, c, s, -34.0 - 6.0 * (k % 2), -9.0 + 3.0 * k, 0.0)
+			else:
+				_put(m, c, s, 14.0 + 7.0 * (k % 2), -14.0 + 5.0 * k, 2.0 + k)
 			k += 1
 	m.player.hold = false
 	m.cam.mode = int(OS.get_environment("CAM")) if OS.get_environment("CAM") != "" else 0
