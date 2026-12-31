@@ -53,6 +53,7 @@ func run() -> void:
 		o.freeze = true
 		m.weather.set_process(false)
 		m.weather.snow = 0.0
+		ok = _snow_refill(ids[0]) and ok
 	for id in ids:
 		if int(a["arene"]) == 9:
 			o.last_hit_t = 1e9
@@ -140,6 +141,48 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	quit(0 if ok else 1)
+
+
+## Horloge accélérée à pas fixe, voiture posée dans la vraie arène et tampons de production.
+func _snow_refill(id: String) -> bool:
+	var marks = m.arena.marks
+	var p = _car(id)
+	p.freeze = true
+	p.hold = true
+	_put(p, 0.0, 0.0, bh, 0.0)
+	p.gnd = 1.0
+	var old := _monde(0.0, -4.0)
+	var recent := _monde(0.0, -2.0)
+	marks.clear()
+	marks._stamp_car(p)
+	marks._dig(old.x - 0.8, old.z, old.x + 0.8, old.z, 120.0, 0.2, 1.0)
+	for _i in 600:
+		marks._refill_snow(1.0 / 60.0, 0.0)
+	var dry := roundi(marks.rut_at(old.x, old.z) * 1000.0)
+	var untouched := 0
+	for i in 1080:
+		if i % 2 == 0:
+			marks._stamp_car(p)
+		marks._refill_snow(1.0 / 60.0, 1.0)
+		if i == 179:
+			untouched = roundi(marks.rut_at(old.x, old.z) * 1000.0)
+	var half := roundi(marks.rut_at(old.x, old.z) * 1000.0)
+	var parked := INF
+	for wheel: Dictionary in p.wheels:
+		var wp: Vector3 = p.global_transform * Vector3(float(wheel["x"]), 0.0, float(wheel["z"]))
+		parked = minf(parked, marks.rut_at(wp.x, wp.z) * 1000.0)
+	marks._dig(recent.x - 0.8, recent.z, recent.x + 0.8, recent.z, 120.0, 0.2, 1.0)
+	for _i in 120:
+		marks._refill_snow(1.0 / 60.0, 1.0)
+	var fresh := roundi(marks.rut_at(recent.x, recent.z) * 1000.0)
+	m.cars.erase(p)
+	p.queue_free()
+	for _i in 2400:
+		marks._refill_snow(1.0 / 60.0, 1.0)
+	var clean: bool = marks._snow_tiles.is_empty() and marks.dlo.count(0) == marks.dlo.size() and marks.dep.count(0) == marks.dep.size()
+	marks.clear()
+	print("COMBLEMENT GODOT sec %d, 3 s %d, 18 s %d, repassage %d, pneus arrêtés %.1f mm" % [dry, untouched, half, fresh, parked])
+	return dry == 120 and untouched == 120 and half == 60 and parked >= 99.999 and fresh == 120 and clean
 
 
 ## Images : un passage à gauche, cinq à droite, vus de derrière (près et plus loin), véhicule arrêté au bout.

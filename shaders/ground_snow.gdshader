@@ -314,11 +314,13 @@ void fragment() {
 		c = mix(c, vec3(0.94, 0.96, 1.0), 0.42 * dusk * snow_mask * (1.0 - rt.b));
 		c *= mix(vec3(1.0), flux * (1.0 + 0.21 * slopes.z), snow_mask);
 	}
-	// Trace : neige tassée au fond (plus dense, bleutée), parois à l'ombre du ciel.
-	float tk = smoothstep(0.0, 0.02, rd);
+	// La teinte tassée et les bords s'effacent avec le creux que recouvre la neige fraîche.
+	float track_snow = (1.0 - ice) * (1.0 - rock);
+	float tk = smoothstep(0.002, 0.13, rd);
 	float wall_k = smoothstep(0.04, 0.4, length(rg));
-	c *= mix(vec3(1.0), vec3(0.72, 0.81, 0.96), tk * (0.5 + 0.5 * smoothstep(0.02, 0.1, rd)));
-	c *= 1.0 - 0.32 * wall_k;
+	c *= mix(vec3(1.0), vec3(0.64, 0.76, 0.93), tk * track_snow);
+	c *= 1.0 - 0.34 * wall_k * track_snow;
+	c = mix(c, vec3(0.8, 0.86, 0.96), 0.16 * wall_k * (1.0 - smoothstep(0.004, 0.045, rd)) * track_snow);
 	if (rock > 0.001) {
 		float st = vn2(vec2(wp.y * 1.3 + vn2(wp.xz * 0.11) * 3.0, dot(wp.xz, vec2(0.06, 0.035))));
 		// mêmes tons que les rochers du décor (ROCK_C de tools/gen_alaska.py), divisés par snow_k comme toute la matière

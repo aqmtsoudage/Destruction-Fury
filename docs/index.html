@@ -899,8 +899,24 @@ function rutLine(x0,z0,x1,z1,d,mx){const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,
  Pacific Fury: same depth map at 8 px/m (arena 2.6 times larger: same map weight as the dome), with its own sand law (see stamp)
  MR, the arenas with mud (stadium, clearing, junkyard, corn field, woods): same map and same law as Pacific Fury (stamp, mudRut) */
 const MR=ARN===0||A2||A5||A8||A11,DQ=A4?12:8,DW=CW*DQ,DH=CH*DQ,DEP=A4||A9||A10||MR?new Uint8Array(DW*DH):null,DLW=DW>>4,DLH=DH>>4,DLO=DEP?new Uint8Array(DLW*DLH):null,DLN=[[0,0,34.3,19.4,46,3,.7],[0,0,56.8,35.2,38,5,2.1],[-14,5,5.5,5.5,60,2,0],[16,-6,4.5,4.5,55,2,1.3]];let dDirty=false,dT=0;
+const SNOW_TILE=8,SNOW_FILL_RATE=4,SNOW_FILL_GRACE=12,SNOW_FILL_BUDGET=96,SNOW_COLS=DW/SNOW_TILE;
+const snowRuts=A9?{tiles:[],touched:new Int32Array(SNOW_COLS*(DH/SNOW_TILE)),filled:new Int32Array(SNOW_COLS*(DH/SNOW_TILE)).fill(-1),cursor:0,elapsed:0,fraction:0}:null;
+/* Alaska only: use a count in DLO, so the surrounding cells can return to zero as the ruts fill in. */
+function snowTileMask(x,z,amount){const mx=x>>1,mz=z>>1;for(let j=Math.max(0,mz-1);j<=Math.min(DLH-1,mz+1);j++)for(let i=Math.max(0,mx-1);i<=Math.min(DLW-1,mx+1);i++)DLO[j*DLW+i]+=amount;dDirty=true}
+function touchSnow(x0,z0,x1,z1){if(x1<x0||z1<z0)return;const {tiles,touched,filled,elapsed}=snowRuts;
+ for(let z=Math.floor(z0/SNOW_TILE);z<=Math.floor(z1/SNOW_TILE);z++)for(let x=Math.floor(x0/SNOW_TILE);x<=Math.floor(x1/SNOW_TILE);x++){const tile=z*SNOW_COLS+x;touched[tile]=elapsed;if(filled[tile]<0){tiles.push(tile);filled[tile]=elapsed;snowTileMask(x,z,1)}}}
+function refillSnow(dt,snowfall){const r=snowRuts,{tiles,touched,filled}=r;if(snowfall<=0||dt<=0||!tiles.length)return;
+ r.fraction+=dt*snowfall*SNOW_FILL_RATE;const whole=Math.floor(r.fraction+.000001);r.fraction-=whole;r.elapsed+=whole;
+ for(let n=Math.min(SNOW_FILL_BUDGET,tiles.length);n>0&&tiles.length;n--){
+  r.cursor%=tiles.length;const tile=tiles[r.cursor],loss=r.elapsed-Math.max(filled[tile],touched[tile]+SNOW_FILL_GRACE);
+  if(loss>0){const x=tile%SNOW_COLS,z=Math.floor(tile/SNOW_COLS);let remains=false;
+   for(let j=z*SNOW_TILE;j<(z+1)*SNOW_TILE;j++){const row=j*DW+x*SNOW_TILE;for(let k=row;k<row+SNOW_TILE;k++)if(DEP[k]>0){DEP[k]=Math.max(0,DEP[k]-loss);remains||=DEP[k]>0;dDirty=true}}
+   filled[tile]=r.elapsed;if(!remains){tiles[r.cursor]=tiles[tiles.length-1];tiles.pop();filled[tile]=-1;snowTileMask(x,z,-1);continue}}
+  r.cursor++}}
+function resetSnowRuts(){snowRuts.tiles.length=0;snowRuts.filled.fill(-1);snowRuts.cursor=snowRuts.elapsed=snowRuts.fraction=0}
 function dig(x0,z0,x1,z1,dc,hw,sl,butt){const R=hw+dc/(1000*sl),i0=Math.max(0,Math.floor((Math.min(x0,x1)-R+OX)*DQ)),i1=Math.min(DW-1,Math.floor((Math.max(x0,x1)+R+OX)*DQ)),j0=Math.max(0,Math.floor((Math.min(z0,z1)-R+OZ)*DQ)),j1=Math.min(DH-1,Math.floor((Math.max(z0,z1)+R+OZ)*DQ)),dx=x1-x0,dz=z1-z0,l2=dx*dx+dz*dz,il=l2>1e-9?1/l2:0,k=sl*1000;
- for(let j=j0;j<=j1;j++){const pz=(j+.5)/DQ-OZ-z0,row=j*DW;for(let i=i0;i<=i1;i++){const px=(i+.5)/DQ-OX-x0;let t=(px*dx+pz*dz)*il;if(butt&&t>1)continue;t=clamp(t,0,1);const ex=px-dx*t,ez=pz-dz*t,v=Math.floor(Math.min(dc,dc-(Math.sqrt(ex*ex+ez*ez)-hw)*k)+.5);if(v>DEP[row+i])DEP[row+i]=v}}
+ for(let j=j0;j<=j1;j++){const pz=(j+.5)/DQ-OZ-z0,row=j*DW;for(let i=i0;i<=i1;i++){const px=(i+.5)/DQ-OX-x0;let t=(px*dx+pz*dz)*il;if(butt&&t>1)continue;t=clamp(t,0,1);const ex=px-dx*t,ez=pz-dz*t,v=Math.floor(Math.min(dc,dc-(Math.sqrt(ex*ex+ez*ez)-hw)*k)+.5);if(v>DEP[row+i]){DEP[row+i]=v;dDirty=true}}}
+ if(A9){touchSnow(i0,j0,i1,j1);return}
  /* coarse map: the 16 px cells around the stamp, so the shader skips its depth reads on untouched sand */
  for(let j=Math.max(0,(j0>>4)-1),J=Math.min(DLH-1,(j1>>4)+1);j<=J;j++)for(let i=Math.max(0,(i0>>4)-1),I=Math.min(DLW-1,(i1>>4)+1);i<=I;i++)DLO[j*DLW+i]=255;dDirty=true}
 function domeLines(){for(const[cx,cz,a,b,base,k,ph]of DLN){const n=Math.ceil(Math.PI*(a+b)/.3);for(const s of[-1,1]){let px=0,pz=0;for(let q=0;q<=n;q++){const th=2*Math.PI*q/n,c=Math.cos(th),sn=Math.sin(th),nx=b*c,nz=a*sn,nl=Math.sqrt(nx*nx+nz*nz),x=cx+a*c+nx/nl*s*.78,z=cz+b*sn+nz/nl*s*.78;if(q>0)dig(px,pz,x,z,base*(.55+.45*Math.sin(k*th+ph)),.11,.45);px=x;pz=z}}}}
@@ -2677,8 +2693,11 @@ if(uCr>.5&&snowMask>.01){
  c=mix(c,vec3(.94,.96,1.),.42*dusk*snowMask*(1.-rt.b));
  c*=mix(vec3(1.),snow_light(up,normalize(cameraPosition-vWP),normalize(uMoon),dusk,gRd,gRim,edge,rt.b)*(1.+.21*slopes.z),snowMask);
 }
-/* track: packed snow at the bottom (denser, bluish), banks in the shade of the sky */
-c*=mix(vec3(1.),vec3(.72,.81,.96),smoothstep(0.,.02,gRd)*(.5+.5*smoothstep(.02,.1,gRd)));c*=1.-.32*smoothstep(.04,.4,length(gRg));
+/* The packed snow and the bright edges fade with the hollow as new snow fills it. */
+float trackSnow=(1.-ice)*(1.-rock),track=smoothstep(.002,.13,gRd),wall=smoothstep(.04,.4,length(gRg));
+c*=mix(vec3(1.),vec3(.64,.76,.93),track*trackSnow);
+c*=1.-.34*wall*trackSnow;
+c=mix(c,vec3(.8,.86,.96),.16*wall*(1.-smoothstep(.004,.045,gRd))*trackSnow);
 if(rock>.001){float st=vn2(vec2(vWP.y*1.3+vn2(p*.11)*3.,dot(p,vec2(.06,.035))));vec3 rk=mix(vec3(.29,.275,.314),vec3(.408,.376,.392),st)*(.82+.26*vn2(p*.8+vWP.y*.6));rk=mix(rk,vec3(.3,.47,.62),(1.-smoothstep(-15.,-4.,vWP.y))*(.35+.5*vn2(vec2(dot(p,vec2(.7,.4)),vWP.y*.12))));c=mix(c,akSL(rk)/.32,rock);}
 gCd=akLS(c);diffuseColor.rgb=c*.32;gIce=ice;gRock=rock;gGrain=grain;gRf=mix(rt.r,clamp(rt.r-.16+.3*g2,.3,1.),near*(1.-ice))-.14*smoothstep(.35,.8,crk);}`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=gRf;')
@@ -6220,7 +6239,9 @@ function gUp(){const p=renderer.properties.get(gTex),gl=renderer.getContext(),pb
 function stamp(){for(const c of cars){if(c.slp||c.sunk||c.sk)continue;const sp=Math.hypot(c.vx,c.vz),sh=Math.sin(c.h),ch=Math.cos(c.h),mf=Math.pow(c.m/2000,.3),snowHalfWidth=c.T.ww*.5+.035;
  if(c.alive&&!c.air&&(c.hp<45||c.zd[0]>65)&&Math.random()<(sp>.5?.3:.04)){const[ox,,oz]=c.w2(c.engPos[0]+rnd(-.2,.2),0,c.engPos[2]);scorch(ox,oz,rnd(.15,.32))}
  for(let k=0;k<4;k++){const w=c.wl[k],px=c.x+w.x*ch+w.z*sh,pz=c.z-w.x*sh+w.z*ch,pr=c.prevW[k];c.prevW[k]=[px,pz];if(c.air)continue;
-  if(A9&&!c.lost[k]&&(!pr||(sp<.3&&c.spin<.05))&&ICE[cell(px,pz)]<=.5&&rutAt(px,pz)<.1)dig(px,pz,px,pz,105,snowHalfWidth,1,false);
+  if(A9&&!c.lost[k]&&(!pr||(sp<.3&&c.spin<.05))&&ICE[cell(px,pz)]<=.5){
+   if(rutAt(px,pz)<.1)dig(px,pz,px,pz,105,snowHalfWidth,1,false);
+   else{const ix=clamp(Math.floor((px+OX)*DQ-.5),0,DW-2),iz=clamp(Math.floor((pz+OZ)*DQ-.5),0,DH-2);touchSnow(ix,iz,ix+1,iz+1)}}
   if(!pr||(sp<.3&&c.spin<.05))continue;
   const ci=cell(px,pz),m=Math.min(1,MUD[ci]+CHURN[ci]),slip=c.spin*((c.T.drive==='awd'||(c.T.drive==='fwd'?k<2:k>=2))?1:0)+Math.min(1,Math.abs(c.slipR)*.15);
   if(TAR[ci]>.5){if(c.tf[k]===2&&!c.lost[k]&&sp>2){gx.strokeStyle='rgba(205,200,190,.4)';gx.lineWidth=.1*GS;seg(pr[0],pr[1],px,pz)}/* gomme : patinage, glisse, et aussi freinage appuyé en marche avant ou frein à main (roues arrière) */const sb=slip+(c.vx*sh+c.vz*ch>5?(c.in.brk>.6?.45:0)+(c.in.hb&&k>1?.6:0):0);if(sb>.3){gx.strokeStyle=`rgba(14,14,14,${clamp((sb-.2)*.4,0,.5)})`;gx.lineWidth=c.T.ww*GS*.9;seg(pr[0],pr[1],px,pz)}continue}
@@ -6236,9 +6257,7 @@ function stamp(){for(const c of cars){if(c.slp||c.sunk||c.sk)continue;const sp=M
    const L=Math.hypot(px-pr[0],pz-pr[1]),fs=AKW.s;if(L<3){const mv=L>.05,ux=mv?(px-pr[0])/L:0,uz=mv?(pz-pr[1])/L:0;let ex=px+ux*(L+.2),ez=pz+uz*(L+.2);if(ICE[cell(ex,ez)]>.5){ex=px;ez=pz}
     const qx=ex+ux*1.5/DQ,qz=ez+uz*1.5/DQ,d0=DEP[clamp(Math.floor((qz+OZ)*DQ),0,DH-1)*DW+clamp(Math.floor((qx+OX)*DQ),0,DW-1)],st=(1.6+m*6.5)*mf*(1+slip*1.6)*(c.lost[k]?1.6:1);
     dig(pr[0],pr[1],ex,ez,Math.min(150,Math.max(102+10*m+45*fs,d0+(mv?Math.max(1,st*clamp(L/.25,.17,1)):st*.17*Math.min(1,slip*3)))),snowHalfWidth,1,mv)}
-   /* colour: packed blue-grey snow at the bottom of the track, light edge of thrown snow */
-   const a=clamp((.06+m*.1+slip*.22)*mf,0,.45)*(c.lost[k]?1.8:1);gx.strokeStyle=`rgba(236,241,248,${a*.5})`;gx.lineWidth=c.T.ww*GS*1.7;seg(pr[0],pr[1],px,pz);
-   gx.strokeStyle=m<.35?`rgba(150,168,196,${a})`:`rgba(132,152,186,${a})`;gx.lineWidth=c.T.ww*GS*(c.lost[k]?.6:1);seg(pr[0],pr[1],px,pz);continue}
+   /* The depth shader supplies both the packed colour and the raised edges. */continue}
   const a=clamp((.06+m*.1+slip*.22)*mf,0,.45)*(c.lost[k]?1.8:1);
   const e=A5||A8||A11?.35+.65*m:m;/* depth of the ruts: where the whole floor is bare damp earth (junkyard, corn field, woods) they are clear everywhere, deeper in the mud. Grip and drag only know m */
   if(A10||MR){/* Pacific Fury, sand, and the mud of the other arenas (e): the wheel sinks at once to its rest depth (6+80m mm for 2 t: 1 cm on the firm shore, 5 cm in dry sand, more under a heavy car), then each pass and each wheelspin dig a little more (same rate as the other arenas) up to the cap (25+85m mm). The hollow runs on a little past where the wheel will be at the next stamp (travel of one stamp + 0.2 m, 2 m at most): it always rolls at the bottom of its track. The painted track stays, flat (no painted groove): it reads from afar. Same law as ground_marks.gd */
@@ -6468,7 +6487,7 @@ const disp=o=>o.traverse(q=>{const g=q.geometry;if(g&&!g.userData.keep){if(g.use
 const MATS=new Set();const carFree=c=>{if(c.cmap)for(const m of c.cmap.values())m.dispose();if(!MATS.size)for(const k in MAT)MATS.add(MAT[k]);const n=c.paint.userData.u&&c.paint.userData.u.uNum.value;if(n)n.dispose();if(c.ck)c.ck.dispose()};
 const carDrop=c=>{c.wake();if(c.lot)c.lot.free();scene.remove(c.root);disp(c.root);carFree(c);c.paint.dispose();c.pMat.dispose();c.solid.dispose();if(c.glassMat)c.glassMat.dispose()};
 const skinFree=()=>{for(const k in SKT){SKT[k].dispose();delete SKT[k]}};
-function clearMatch(){nwReset();if(AKT)AKT.reset();for(const v of AU.eng||[]){v.car=null;v.mute()}for(const c of cars)carDrop(c);skinFree();
+function clearMatch(){nwReset();if(AKT)AKT.reset();if(A9)resetSnowRuts();for(const v of AU.eng||[]){v.car=null;v.mute()}for(const c of cars)carDrop(c);skinFree();
  FW.length=FIRES.length=FLS.length=0;for(const l of FPL)l.intensity=0;for(const j of JETS)j.t=0;cars=[];player=null;for(const d of debris)dbFree(d);debris.length=0;for(const P of DBP)dbZero(P);for(const k in PSY)PSY[k].clear();gx.globalCompositeOperation='copy';gx.drawImage(gBase,0,0,GW,GH);gx.globalCompositeOperation='source-over';bx.globalCompositeOperation='copy';bx.drawImage(bBase,0,0,GW,GH);bx.globalCompositeOperation='source-over';gTex.needsUpdate=bTex.needsUpdate=true;dirtyT.clear();CHURN.fill(0);RUT.fill(0);if(DEP0){DEP.set(DEP0);DLO.set(DLO0);dDirty=true;dT=1}else if(DEP){DEP.fill(0);DLO.fill(0);dDirty=true;dT=1}$('feed').innerHTML=''}
 /* Supports (supBuild) des modèles de la prochaine partie, préparés pendant la démo du menu : le tirage des voitures est fait d'avance
    (même tirage que newMatch, qui le reprend), puis une voiture hors scène par modèle (buildJ) et son calcul, le tout en tranches de 4 ms.
@@ -6549,6 +6568,7 @@ function phys(dt){simT+=dt;if(state==='play')matchT+=dt;if(A10&&state!=='attract
  if(mode==='nawak')nwStep(dt);
  for(const c of cars)if(!c.sunk)if(!c.sk)propHit(c);if(BARN){for(const c of cars)BARN.hit(c);BARN.step(H)}if(SHELT){for(const c of cars)SHELT.hit(c);SHELT.step(H)}if(A6){for(const c of cars)if(!c.slp)pkIsl(c);pkIslStep(H)}if(CORNF)for(const c of cars)if(!c.slp)CORNF.hit(c);propStep(dt);
  stampAcc+=dt;if(stampAcc>=1/30){stampAcc=0;stamp()}
+ if(A9)refillSnow(dt,AKW.s);
  if(AKT&&cars.length)AKT.step(dt);
  rules()}
 

@@ -13,6 +13,7 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const A = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; }));
 const src = fs.readFileSync(A.html || path.join(ROOT, 'docs', 'index.html'), 'utf8');
+const refill = src.includes('function refillSnow(');
 
 const at = a => { const i = src.indexOf(a); if (i < 0) throw Error('introuvable dans docs/index.html : ' + a); return i; };
 const line = a => { const i = at(a); return src.slice(i, src.indexOf('\n', i)); };
@@ -51,6 +52,7 @@ const jeu = arn => new Function('META', 'ARN', `
  ${line('function rutAt(')}
  ${upTo('function rutLine(', 'RUT[k]+d*w*.5)}}}')}
  ${src.includes('const MR=') ? line('const MR=') : line('const DQ=')}
+ ${refill ? upTo('const SNOW_TILE=', 'snowRuts.cursor=snowRuts.elapsed=snowRuts.fraction=0}') : ''}
  ${method('function dig(')}
  ${line('const mudAt=')}
  ${line('const tarAt=')}
@@ -67,13 +69,15 @@ const jeu = arn => new Function('META', 'ARN', `
  bentPull(){return 0} land(){} bodyHit(){} w2(){return[0,0,0]}
  ${method(' step(dt){if(this.slp)')}
  ${method(' vert(dt,ftx,ftz')}}
- return{Car,TYPES,DRV,MUD,CHURN,RUT,ICE,DEP:typeof DEP==='undefined'?null:DEP,cars,stamp,dig,rutAt,rutLine,mudAt,tick:()=>{simT+=H}};`)(META, arn);
+ return{Car,TYPES,DRV,MUD,CHURN,RUT,ICE,DEP:typeof DEP==='undefined'?null:DEP,cars,stamp,dig,rutAt,rutLine,mudAt,tick:()=>{simT+=H}
+ ${refill ? ',DLO,refillSnow,resetSnowRuts,AKW' : ''}};`)(META, arn);
 
 const H = 1 / 120, P = jeu(+(A.arene || 5)), BOUE = +(A.boue || .8), PLAFOND = 110, bad = [];
 let traces = true;
 /* sol vierge ; véhicule posé sur ses roues, avec les points bas de sa caisse (mkBP sans le toit) */
 function pose(id, x, z, h, v) {
   P.MUD.fill(BOUE); P.CHURN.fill(0); P.RUT.fill(0); if (P.DEP) P.DEP.fill(0);
+  if (refill && +A.arene === 9) { P.DLO.fill(0); P.resetSnowRuts(); P.AKW.s=0; }
   return remet(new P.Car(id), x, z, h, v);
 }
 function remet(c, x, z, h, v) {
@@ -141,6 +145,31 @@ if (+A.arene === 9) {
     const fin = parLargeur[0], large = parLargeur.at(-1), a = profil(fin), b = profil(large);
     console.log(`LARGEUR pneus ${(P.TYPES[fin].ww * 100).toFixed(1)} et ${(P.TYPES[large].ww * 100).toFixed(1)} cm, ornières ${(a * 100).toFixed(1)} et ${(b * 100).toFixed(1)} cm à 6 cm de profondeur`);
     if (!(a > 0 && b > a)) bad.push('Alaska : le pneu large doit creuser une ornière plus large');
+  }
+  if (refill) {
+    const c = pose(ids[0], 0, -40, 0, 0);
+    const rain = (seconds, strength, park = false) => {
+      P.AKW.s = strength;
+      for (let i=0;i<120*seconds;i++) {
+        if (park && i%4===0) P.stamp();
+        P.refillSnow(H, strength);
+      }
+    };
+    c.air = false;
+    P.stamp();
+    P.dig(-4,-45,-4,-35,120,.2,1,false);
+    const old = () => Math.round(P.rutAt(-4,-40)*1000);
+    rain(10,0); const dry=old();
+    rain(3,1,true); const recent=old();
+    rain(15,1,true); const half=old();
+    const parked=Math.min(...roues(c).map(p=>P.rutAt(...p)))*1000;
+    P.dig(-2,-45,-2,-35,120,.2,1,false);
+    rain(2,1,true); const fresh=Math.round(P.rutAt(-2,-40)*1000);
+    P.cars.length=0;
+    rain(40,1);
+    console.log(`COMBLEMENT WEB sec ${dry}, 3 s ${recent}, 18 s ${half}, repassage ${fresh}, pneus arrêtés ${parked} mm`);
+    if (dry!==120 || recent!==120 || half!==60 || parked<99.999 || fresh!==120 ||
+        P.DEP.some(v=>v!==0) || P.DLO.some(v=>v!==0)) bad.push('Alaska : comblement, protection ou masque de profondeur');
   }
 }
 bad.forEach(m => console.log('ECART', m));
