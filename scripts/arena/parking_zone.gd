@@ -72,7 +72,7 @@ var _lights: Array[OmniLight3D] = []
 var _sky_band: MeshInstance3D
 var _red_mat: StandardMaterial3D
 var _clad: StandardMaterial3D
-var _zone_mat: ShaderMaterial
+var _zone_mats: Array[ShaderMaterial] = []
 var _night := false
 ## Îlots franchissables : blocs de haie et touffes d'herbe qu'on écrase, arbres d'îlot qui plient au choc.
 var _hedges: Array = []           # {"i": îlot, "x", "z", "hx", "hz", "h", "h0", "col"}
@@ -288,8 +288,8 @@ func set_night(on: bool) -> void:
 		l.visible = on
 	if _sky_band:
 		_sky_band.visible = on
-	if _zone_mat:
-		_zone_mat.set_shader_parameter("nuit", 1.0 if on else 0.0)
+	for mat in _zone_mats:
+		mat.set_shader_parameter("nuit", 1.0 if on else 0.0)
 	if _clad:
 		# Hangars en silhouette sur le ciel bleu de l'heure bleue, bardage clair le jour.
 		_clad.albedo_color = Color(0.36, 0.38, 0.43) if on else Color(0.82, 0.84, 0.86)
@@ -1144,7 +1144,7 @@ func _build_red_light() -> void:
 
 ## Zone industrielle des quatre côtés (ZoneIndus : mêmes données que le jeu web).
 func _build_zone() -> void:
-	_zone_mat = ZoneIndus.build(self, ZONE_DATA, decor.OY)
+	_zone_mats = ZoneIndus.build(self, ZONE_DATA, decor.OY)
 
 
 # ---------------------------------------------------------------- éclairage public

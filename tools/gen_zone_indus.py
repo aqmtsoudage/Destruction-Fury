@@ -18,7 +18,8 @@ Sorties :
     --plan : la zone vue de dessus
 
 Format de zone_indus.bin (petit-boutiste, tableaux alignés sur 4 octets) : « ZIN1 », u8 nombre de secteurs ;
-par secteur : u8 secteur (0 est, 1 nord-ouest, 2 ouest, 3 sud-ouest, 4 nord-est, 5 sud-est), u8 octets par indice (2 ou 4), 2 octets nuls,
+par dessin : u8 secteur d'angle (0 centré sur l'est), u8 octets par indice (2 ou 4), u8 découpe (1 : grilles et échelles,
+à dessiner avec test alpha ; 0 : surfaces pleines), 1 octet nul,
 u32 sommets, u32 indices, puis position i16×4 (cm, la 4e libre), normale i8×4, uv u16×2 (origine en haut à
 gauche, les deux jeux), teinte u8×3 (× 2,5) + soleil u8, lumière de nuit u8×4, indices. Pas de 4 octets partout
 (Metal, sur iPhone et Mac).
@@ -2114,9 +2115,9 @@ def write_bin(sectors, nom="zone_indus"):
         out.extend(b"\0" * (-len(out) % 4))
 
     put(b"")
-    for sid, (P, Nn, UV, T, vis, ao, glow, I) in sectors:
+    for sid, percee, (P, Nn, UV, T, vis, ao, glow, I) in sectors:
         ib = 2 if len(P) < 65536 else 4
-        put(struct.pack("<BBBBII", sid, ib, 0, 0, len(P), len(I)))
+        put(struct.pack("<BBBBII", sid, ib, percee, 0, len(P), len(I)))
         if np.abs(P).max() > 327.0:
             raise SystemExit("Position hors des 327 m")
         put(np.round(pad4(P * 100)).astype("<i2").tobytes())
@@ -2185,17 +2186,36 @@ def plan(path):
     im.save(path)
 
 
-def cuire():
-    """Cuit les secteurs construits (ombres, occlusion, lampes) et dit leur taille."""
+DECOUPES = ("rail", "mesh", "ladder", "lattice", "grate")      # les seules cases percées
+
+
+def cuire(parts=3):
+    """Cuit tout (ombres, occlusion, lampes), puis range les triangles en « parts » secteurs d'angle (écartés hors
+    champ) et selon la découpe : les surfaces pleines se dessinent sans test alpha, donc ce qu'elles cachent ne coûte
+    rien ; grilles et échelles forment leurs propres dessins."""
     check()
+    meshes = [MESHES[k] for k in sorted(MESHES)]
+    base = np.cumsum([0] + [len(m.P) for m in meshes])
+    P, Nn, UV, T = (np.concatenate([np.array(getattr(m, k)) for m in meshes]) for k in ("P", "N", "UV", "T"))
+    I = np.concatenate([np.array(m.I) + b for m, b in zip(meshes, base)]).reshape(-1, 3)
+    vis, ao, glow = bake(P, Nn)
+    c = UV[I].mean(1)
+    percee = np.zeros(len(I), bool)
+    for name in DECOUPES:
+        u, v, w, h = rect(name)
+        percee |= (c[:, 0] >= u) & (c[:, 0] <= u + w) & (c[:, 1] >= v) & (c[:, 1] <= v + h)
+    centre = P[I].mean(1)
+    angle = np.degrees(np.arctan2(centre[:, 2], centre[:, 0]))
+    part = (((angle + 180 / parts) % 360) // (360 / parts)).astype(int)         # part 0 centrée sur l'est
     out = []
-    for sid in sorted(MESHES):
-        m = MESHES[sid]
-        P, Nn = np.array(m.P), np.array(m.N)
-        vis, ao, glow = bake(P, Nn)
-        out.append((sid, (P, Nn, np.array(m.UV), np.array(m.T), vis, ao, glow, m.I)))
-        name = next(k for k, v in SEC.items() if v == sid)
-        print(f"{name} : {len(P)} sommets, {len(m.I) // 3} triangles")
+    for s in range(parts):
+        for d in (0, 1):
+            t = I[(part == s) & (percee == d)]
+            if not len(t):
+                continue
+            g, J = np.unique(t, return_inverse=True)
+            out.append((s, d, (P[g], Nn[g], UV[g], T[g], vis[g], ao[g], glow[g], J.ravel())))
+            print(f"secteur {s}{' découpes' if d else ''} : {len(g)} sommets, {len(t)} triangles")
     return out
 
 
@@ -2222,7 +2242,7 @@ def main():
     for liste in (MESHES, OCC, FOOT, LAMPS, PLAN):
         liste.clear()
     zone_loin()
-    sectors = cuire()
+    sectors = cuire(2)
     bilan("zone_indus_loin", sectors, write_bin(sectors, "zone_indus_loin"))
 
 

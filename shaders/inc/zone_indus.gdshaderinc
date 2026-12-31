@@ -19,8 +19,11 @@ void fragment() {
 	vec4 c = texture(couleur, UV);
 	vec3 base = c.rgb * COLOR.rgb * 2.5 * mix(mix(0.5, 1.0, COLOR.a), 1.0, nuit);
 	ALBEDO = base;
+#ifdef DECOUPE
+	// seules les grilles et les échelles sont percées : les surfaces pleines restent sans test alpha
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
+#endif
 	vec4 zn = texture(relief, UV);
 	ROUGHNESS = zn.b;
 	METALLIC = 0.12;

@@ -1,24 +1,29 @@
 class_name ZoneIndus
 extends RefCounted
-## Zone industrielle (tools/gen_zone_indus.py, format « ZIN1 » décrit dans le script) : un atlas, un matériau, un
-## maillage par secteur (écarté hors champ). Ombres du jour et lumière des lampes cuites par sommet, aucune lampe
-## ni ombre portée de plus. Parking (six secteurs) et silhouettes hautes de la Casse auto ; mêmes octets que
+## Zone industrielle (tools/gen_zone_indus.py, format « ZIN1 » décrit dans le script) : un atlas, un maillage par
+## secteur (écarté hors champ) et par matière, pleine ou découpée (grilles, échelles). Ombres du jour et lumière des lampes cuites par sommet, aucune lampe
+## ni ombre portée de plus. Parking (six dessins) et silhouettes hautes de la Casse auto ; mêmes octets que
 ## docs/maps/zone_indus*.bin.
 
 
-## Ajoute les maillages à parent, le sol de la zone à la hauteur y ; rend le matériau (paramètre « nuit », 0 ou 1).
-static func build(parent: Node3D, donnees: String, y: float, loin := false) -> ShaderMaterial:
+## Ajoute les maillages à parent, le sol de la zone à la hauteur y ; rend les deux matériaux, plein puis découpé
+## (paramètre « nuit », 0 ou 1).
+static func build(parent: Node3D, donnees: String, y: float, loin := false) -> Array[ShaderMaterial]:
 	var raw := Marshalls.base64_to_raw(load(donnees).B64)
 	assert(raw.decode_u32(0) == 0x314e495a)
 	var hi := Quality.value("tx") >= 2 and not Quality.mobile()
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/zone_indus%s.gdshader" % ("_loin" if loin else ""))
-	m.set_shader_parameter("couleur", Tribune.tex("zone_indus_c" if hi else "zone_indus_c1k"))
-	m.set_shader_parameter("relief", Tribune.tex("zone_indus_n"))
-	m.set_shader_parameter("lumieres", Tribune.tex("zone_indus_e" if hi else "zone_indus_e1k"))
+	var ms: Array[ShaderMaterial] = []
+	for suffixe in ["", "_decoupe"]:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/zone_indus%s%s.gdshader" % ["_loin" if loin else "", suffixe])
+		m.set_shader_parameter("couleur", Tribune.tex("zone_indus_c" if hi else "zone_indus_c1k"))
+		m.set_shader_parameter("relief", Tribune.tex("zone_indus_n"))
+		m.set_shader_parameter("lumieres", Tribune.tex("zone_indus_e" if hi else "zone_indus_e1k"))
+		ms.append(m)
 	var o := 8
 	for s in raw.decode_u8(4):
 		var ib := raw.decode_u8(o + 1)
+		var percee := raw.decode_u8(o + 2)
 		var nv := raw.decode_u32(o + 4)
 		var ni := raw.decode_u32(o + 8)
 		o += 12
@@ -71,7 +76,7 @@ static func build(parent: Node3D, donnees: String, y: float, loin := false) -> S
 		var mi := MeshInstance3D.new()
 		mi.name = "ZoneIndustrielle%d" % s
 		mi.mesh = mesh
-		mi.material_override = m
+		mi.material_override = ms[percee]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
-	return m
+	return ms

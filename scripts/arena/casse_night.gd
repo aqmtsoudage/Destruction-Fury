@@ -122,7 +122,8 @@ static func tole_mat(box := false) -> ShaderMaterial:
 func _ready() -> void:
 	if decor.hq:
 		# La zone industrielle au loin : seules les pièces plus hautes que les terrasses (mêmes données que le web).
-		ZoneIndus.build(self, "res://assets/arenas/zone_indus_loin_data.gd", decor.OY, true).set_shader_parameter("nuit", 1.0)
+		for mat in ZoneIndus.build(self, "res://assets/arenas/zone_indus_loin_data.gd", decor.OY, true):
+			mat.set_shader_parameter("nuit", 1.0)
 	_build_shell()
 	_build_interior()
 	_build_exterior()
