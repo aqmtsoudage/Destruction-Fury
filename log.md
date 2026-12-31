@@ -9955,3 +9955,12 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `2ff3163` (`main`, PR 34
 - **Consigne.** `guides/agents/arenes.md` : bandes à refaire dans la PR qui change le décor, le ciel, le sol ou la lumière.
 - **Tests faits.** 34 fichiers en 1536 × 256, relus côte à côte avec les anciens : aucune face vide ni texture manquante. Écart moyen le plus fort sur la Casse auto et le Stade de jour web (7 à 9 sur 255).
 - **Pas vérifié.** Reflets sur les voitures en partie, iPhone, Mac M1. Aperçus `casse.webp` non refaits (autre fichier, menu).
+
+## 31 décembre 2026 — Reflets après la PR 335, aperçu de la Casse auto
+
+Claude Code · `claude/wizardly-edison-neepws`, départ `644334d` + fusion de `main` (`8cad944`) · web et Godot, images seulement
+
+- **Avant.** La PR 335 (pelouse dense, haie) avait changé l'herbe sans refaire les bandes ; `casse.webp` montrait encore les gradins.
+- **Changement.** `cenv_{1,6,11}_{0,1}` refaites dans les deux jeux, `cenv_0_{0,1}` sous Godot (celles du web étaient à jour, identiques à la régénération précédente). `casse.webp` refait (`tools/gen_map_previews.gd -- casse`), copié dans `docs/maps/`. Guide : relire les bandes.
+- **Tests faits.** Bandes relues contre les anciennes. La première `cenv_11_0` de Godot avait un sol noir absent du jeu (capture normale vérifiée) : relancée, correcte. Jeu web, Casse auto en reflets « Simples » : `cenv_5_0.jpg` chargée, voitures correctes, faite avant cette fusion.
+- **Pas vérifié.** iPhone, Mac M1, rendu Mobile ; aperçus des autres arènes non refaits.
