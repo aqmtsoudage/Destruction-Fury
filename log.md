@@ -9484,3 +9484,16 @@ Claude Code · `claude/relaxed-thompson-02yc4e` · base `7d7d960` puis fusions d
 - **Tests sur scène figée** — Low : sol, shader et touffes identiques à `main`, un lancement de chaque version donne la même image octet pour octet (les petits écarts entre lancements existent aussi sur `main` seul). Clairière, Bois, Parking : géométrie, shader et semis identiques à `main`. Standard, High, xHigh, téléphone (`?mob=1`), textures « Simples » : aucune erreur console ; 14 textures au plus sur le sol.
 - **Haie du Parking** — essayée au commit `a81ba8c` (`tools/gen_haie.py`, `maps/haie.glb`, scan CC0 LeafSet002), retirée de cette PR : elle viendra avec l'herbe du Parking.
 - **Reste** — Clairière, Parking, Bois, Godot (rien n'est porté), essai sur iPhone et Mac M1.
+
+## 31 décembre 2026 — Pelouse dense et usure au passage, Clairière
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `a916985` (`main` après la PR 331) · jeu web seulement · suite de l'entrée « Pelouse dense et usure au passage, Stade seul »
+
+- **Demande** — le propriétaire veut la Clairière au même niveau que le Stade (herbe et gazon, mêmes exigences).
+- **Avant** — plaques d'herbe en bouquets isolés sur la peinture ; au passage, touffes couchées d'un coup.
+- **`docs/index.html`** — `PEL` et `USU` s'appliquent à la Clairière (`A2`) comme au Stade : tapis, touffes larges, semis R2, pente, usure par paliers. Peinture propre à la Clairière : l'herbe pâle du long du mur et la poussière des bosses ramenées à 30 % sous `PEL`, sinon elles trouent le tapis. Disposition enrobé / herbe / boue, `MUD`, adhérence et nombre de touffes (30 000) inchangés.
+- **`guides/agents/arenes.md`** — pelouse dense et usure : Stade et Clairière.
+- **Coût** — même banc que le Stade (scène figée, ancien, témoin, nouveau), 960 × 540, rendu logiciel, à 1 m puis en caméra de jeu : Standard +1,5 et +3,3 % ; High +1,5 et −0,2 % ; xHigh +0,1 et −4,6 % (témoin de −3,6 à +0,1 %).
+- **Tests** — captures avant et après aux mêmes caméras (à 1 m, boue, de loin, après 1, 3 et 10 passages). Scène figée en Low (Stade, Clairière, Parking, Bois) : shader, géométrie et touffes identiques à `main`, écarts d'image dans le bruit entre lancements (Clairière et Bois identiques au pixel). Standard, High, xHigh, `?mob=1`, textures « Simples » : aucune erreur console ; 15 textures au plus sur le sol.
+- **Reste** — Parking (herbe et haies), Bois, Godot, essai sur iPhone et Mac M1.
+
