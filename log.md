@@ -9959,3 +9959,14 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `fc149d6` (`main`, PR 33
 - Contrôles (Chromium, SwiftShader) : Low en `?mob=1` (image figée, boucle jamais lancée) et Standard identiques au pixel près à `main` ; les captures Low avec la boucle varient d'un passage à l'autre. xHigh, High en `?mob=1`, textures « Simples » et la Clairière en High chargés sans erreur de page.
 - Pas fait : PR, Godot, bandes `cenv_*`, aperçu de l'arène. Pas vérifié : iPhone, Mac M1, carte graphique, nuit, pluie et brouillard au Stade.
 
+## 31 décembre 2026 — Paysage d'été : Godot et téléphone (Stade validé par le propriétaire)
+
+- Agent : Claude Code. Branche `claude/paysage-stade-5msl8e`, départ `bed44288`. Web et Godot.
+- Avant : paysage sur le web ordinateur seulement ; téléphone et Godot gardaient les crêtes dessinées.
+- `tools/gen_vallons.py` : `niveau`, `terrain(ang, nr)`, `arbres(part)`, `ecrit_bin(..., variante)` : version téléphone (`*_mob.bin`, images à demi-définition), 12 294 triangles (Clairière) et 10 046 (Stade) ; copie des données pour Godot (`assets/arenas/`, `assets/textures/`). Les fichiers ordinateur du web sont identiques à l'octet près.
+- `docs/index.html` : `PAY` ne dépend plus de `MOB` ; le téléphone charge les fichiers `_mob` (High et xHigh).
+- Godot : `scripts/arena/vallons.gd` (classe `Vallons`), `shaders/vallons_{sol,arbres,mont}.gdshader`, `shaders/inc/vallons.gdshaderinc` ; `weather.gd` (`_init`, `_bind_sky`, `_apply_weather`) : le paysage remplace les crêtes au Stade et à la Clairière en High et xHigh ; `arbres.gd` (`sans_brume`) : arbres de la Clairière sans brume le jour, comme sur le web ; `export_presets.cfg` : `assets/arenas/*.bin`.
+- `guides/agents/arenes.md` : Godot et téléphone.
+- Contrôles (rendu logiciel) : web `?mob=1` High et xHigh au Stade, High à la Clairière, sans erreur ; web de nuit au Stade ; Godot 4.7.1 (lavapipe, Forward+) au Stade et à la Clairière, High, de jour.
+- Pas vérifié : iPhone, Mac M1, carte graphique, coût en temps sous Godot et sur téléphone, pluie et brouillard, nuit sous Godot, export Godot.
+

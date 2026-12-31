@@ -21,8 +21,12 @@ i16x4 (dm), normales i8x4, uv u16x2 (u = 65535 : couleur du sommet), couleur u8x
 (brume, lueur de nuit), indices u16 ; puis les arbres : u32 sommets, u32 indices, positions i16x4,
 divers u8x4 (brume, x et z de la droite de la carte + 128, silhouette), coin u8x4 (u, v), indices u32 ;
 enfin 128 octets : hauteur de l'anneau des montagnes par arc (part de la hauteur de l'image).
+
+Téléphone (jeu web) : vallons*_mob.bin (15 000 triangles au plus) et vallons*_{sol,mont_c,mont_n}_mob.webp (moitié).
+Godot : copies des .bin dans assets/arenas/ et des images dans assets/textures/.
 """
 import os
+import shutil
 import struct
 import sys
 
@@ -32,7 +36,9 @@ from PIL import Image
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEX, MAPS = os.path.join(RACINE, "docs", "tex"), os.path.join(RACINE, "docs", "maps")
 
+ARENES, ASSETS = os.path.join(RACINE, "assets", "arenas"), os.path.join(RACINE, "assets", "textures")
 V = "clairiere"                 # paysage en cours de calcul
+MAILLE = None                   # maillage allégé en cours (téléphone) : les objets s'y posent
 R0, R1 = 146.0, 312.0          # anneau des vallons et coteaux (m) ; en deçà : le décor de l'arène
 SECTEURS, ANG, RAYONS = 2, 256, 30
 OEIL = 4.5
@@ -413,6 +419,20 @@ def clocher_fleche(P, N, C, A, I, cx, cz, y, cap, cote, haut):
               pt(e * sg, 1.1 * sg, haut - 1.6)], (48, 44, 46))
 
 
+def niveau(x, z):
+    """Hauteur du sol sous un objet : le relief, ou le maillage allégé du téléphone quand il est plus grossier."""
+    if MAILLE is None:
+        return float(relief(np.array([x]), np.array([z]))[0])
+    rayons, pas, y = MAILLE
+    r, a = float(np.hypot(x, z)), float(np.arctan2(z, x)) % (2 * np.pi)
+    j = min(int(a / pas), y.shape[1] - 2)
+    i = int(np.clip(np.searchsorted(rayons, r) - 1, 0, len(rayons) - 2))
+    u, v = a / pas - j, float(np.clip((r - rayons[i]) / (rayons[i + 1] - rayons[i]), 0, 1))
+    if u >= v:                                    # les deux triangles de la maille, comme dans terrain()
+        return float(y[i, j] + u * (y[i, j + 1] - y[i, j]) + v * (y[i + 1, j + 1] - y[i, j + 1]))
+    return float(y[i, j] + v * (y[i + 1, j] - y[i, j]) + u * (y[i + 1, j + 1] - y[i + 1, j]))
+
+
 def village(P, N, C, A, I):
     """Village perché du Stade : maisons serrées autour d'un clocher ; et une tour ruinée sur une autre crête."""
     rng = np.random.default_rng(17)
@@ -423,7 +443,7 @@ def village(P, N, C, A, I):
         r0 = float(rr[int(np.argmax(e))]) - 6
 
         def sol(x, z):
-            return float(relief(np.array([x], np.float32), np.array([z], np.float32))[0]) - 0.6
+            return niveau(np.float32(x), np.float32(z)) - 0.6
 
         x0, z0 = polaire(r0, faz)
         if clocher:
@@ -454,7 +474,7 @@ def fermes():
     P, N, C, A, I = [], [], [], [], []
     for n, (fr, faz, cap) in enumerate(FERMES):
         fx, fz = polaire(fr, faz)
-        y = float(relief(np.array([fx]), np.array([fz]))[0]) - 0.3
+        y = niveau(fx, fz) - 0.3
         boite(P, N, C, A, I, fx, fz, y, cap, 10, 6.5, 4.2, 2.6, (206, 194, 168),
               (162, 84, 58) if n != 1 else (96, 98, 108), True)
         gx, gz = fx + 9 * np.cos(cap + 1.3), fz + 9 * np.sin(cap + 1.3)
@@ -464,14 +484,19 @@ def fermes():
     return P, N, C, A, I
 
 
-def terrain():
-    t = np.linspace(0, 1, RAYONS + 1)
+def terrain(ang=ANG, nr=RAYONS):
+    global MAILLE
+    t = np.linspace(0, 1, nr + 1)
     rayons = R0 + (R1 - R0) * (0.55 * t + 0.45 * np.sin(t * np.pi / 2))     # mailles serrées au fond
     secteurs = []
+    MAILLE = None
+    if ang != ANG:
+        r, a = np.meshgrid(rayons, np.arange(ang + 1) / ang * 2 * np.pi, indexing="ij")
+        MAILLE = (rayons, 2 * np.pi / ang, relief((r * np.cos(a)).astype(np.float32), (r * np.sin(a)).astype(np.float32)))
     ferme = fermes()
     for sct in range(SECTEURS):
-        n = ANG // SECTEURS
-        az = (sct * n + np.arange(n + 1)) / ANG * 2 * np.pi
+        n = ang // SECTEURS
+        az = (sct * n + np.arange(n + 1)) / ang * 2 * np.pi
         r, a = np.meshgrid(rayons, az, indexing="ij")
         x, z = (r * np.cos(a)).astype(np.float32), (r * np.sin(a)).astype(np.float32)
         y = relief(x, z)
@@ -480,7 +505,7 @@ def terrain():
         uv = np.stack([np.broadcast_to(a / (2 * np.pi), r.shape), (r - R0) / (R1 - R0)], -1).reshape(-1, 2)
         C = np.zeros((len(P), 3))
         A = np.stack([brume_proche(r), np.zeros_like(r)], -1).reshape(-1, 2)
-        idx = np.arange((RAYONS + 1) * (n + 1)).reshape(RAYONS + 1, n + 1)
+        idx = np.arange((nr + 1) * (n + 1)).reshape(nr + 1, n + 1)
         q = np.stack([idx[:-1, :-1], idx[:-1, 1:], idx[1:, 1:], idx[:-1, :-1], idx[1:, 1:], idx[1:, :-1]], -1)
         I = q.reshape(-1)
         if V == "stade":                          # rien sous la ville : ces triangles seraient sous le sol
@@ -556,7 +581,8 @@ def silhouettes():
     webp(os.path.join(TEX, "vallons%s_arbres.webp" % suffixe()), img, 90)
 
 
-def arbres():
+def arbres(part=1.0):
+    """part < 1 : la même plantation, éclaircie (téléphone) ; aucune carte n'est agrandie."""
     rng = np.random.default_rng(5)
     pts = []                                        # x, z, hauteur, silhouette
     stade = V == "stade"
@@ -612,22 +638,24 @@ def arbres():
             continue
         ajoute(x, z, rng.uniform(5.0, 9.5), rng.uniform() < 0.25)
         n += 1
+    if part < 1.0:
+        pts = [p for i, p in enumerate(pts) if int((i + 1) * part) > int(i * part)]
     P, D, K, I = [], [], [], []
-    for x, z, haut, s in pts:
+    for x, z, ht, s in pts:
         r = np.hypot(x, z)
         rx, rz = -z / r, x / r                      # la droite de la carte, vue depuis l'aire
-        larg = haut * 0.5
-        y = float(relief(np.array([x]), np.array([z]))[0]) - 0.35
+        larg = ht * 0.5
+        y = niveau(x, z) - 0.35
         base = len(P)
         for cu, cv in ((0, 0), (1, 0), (1, 1), (0, 1)):
-            P.append((x + rx * (cu - 0.5) * larg, y + cv * haut, z + rz * (cu - 0.5) * larg))
+            P.append((x + rx * (cu - 0.5) * larg, y + cv * ht, z + rz * (cu - 0.5) * larg))
             D.append((int(brume_proche(r) * 255), int(round(rx * 127)) + 128, int(round(rz * 127)) + 128, s))
             K.append((cu * 255, cv * 255, 0, 0))
         I.extend([base, base + 1, base + 2, base, base + 2, base + 3])
     return np.array(P), np.array(D, np.uint8), np.array(K, np.uint8), np.array(I, np.uint32)
 
 
-def ecrit_bin(secteurs, arb, profil):
+def ecrit_bin(secteurs, arb, profil, variante=""):
     def pos(P):
         q = np.zeros((len(P), 4), "<i2")
         q[:, :3] = np.round(P * 10)
@@ -657,8 +685,11 @@ def ecrit_bin(secteurs, arb, profil):
     out += struct.pack("<II", len(P), len(I))
     out += pos(P) + D.tobytes() + K.tobytes() + I.astype("<u4").tobytes()
     out += profil.tobytes()
-    with open(os.path.join(MAPS, "vallons%s.bin" % suffixe()), "wb") as f:
-        f.write(out)
+    for dossier in (MAPS, ARENES):                # le jeu web et le jeu Godot lisent le même fichier
+        if variante and dossier == ARENES:        # Godot n'a pas de version téléphone
+            continue
+        with open(os.path.join(dossier, "vallons%s%s.bin" % (suffixe(), variante)), "wb") as f:
+            f.write(out)
     return len(out)
 
 
@@ -888,12 +919,20 @@ def paysage(nom):
     tri = [len(s[5]) // 3 for s in secteurs]
     print("[%s] triangles : terrain %s, arbres %d, anneau des montagnes %d ; total %d"
           % (V, tri, len(arb[3]) // 3, PANS * 2, sum(tri) + len(arb[3]) // 3 + PANS * 2))
+    leger, clair = terrain(160, 24), arbres(0.75)
+    ecrit_bin(leger, clair, profil, "_mob")
+    print("[%s, téléphone] %d triangles" % (V, sum(len(s[5]) // 3 for s in leger) + len(clair[3]) // 3 + PANS * 2))
     print("vallons%s.bin %d Kio" % (suffixe(), taille // 1024))
     print("crêtes des montagnes (degrés, tous les 30) : %s ; min %.1f, max %.1f"
           % ([round(float(v), 1) for v in elev[::MONT_W // 12]], elev.min(), elev.max()))
+    for f, qualite in (("sol", 88), ("mont_c", 90), ("mont_n", 90)):     # téléphone : moitié de la définition
+        im = Image.open(os.path.join(TEX, "vallons%s_%s.webp" % (suffixe(), f)))
+        im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(
+            os.path.join(TEX, "vallons%s_%s_mob.webp" % (suffixe(), f)), quality=qualite, method=6)
     for f in ("sol", "arbres", "mont_c", "mont_n"):
         p = os.path.join(TEX, "vallons%s_%s.webp" % (suffixe(), f))
         print(os.path.basename(p), Image.open(p).size, os.path.getsize(p) // 1024, "Kio")
+        shutil.copyfile(p, os.path.join(ASSETS, os.path.basename(p)))
 
 
 def main():
