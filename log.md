@@ -9136,3 +9136,13 @@ Claude · `claude/gifted-carson-vzze24` · base `72d84fd0` · Web et Godot, de L
 - **Tests effectués** : lancer de rayons du dehors (24 à 26 directions, pas de 11 mm), départ contre neuf, toutes pièces comprises (script hors dépôt) : de plusieurs milliers de rayons en saillie à quelques dizaines par voiture ; `WHEELCLASH 0` sur les quatre exports ; géométrie des paquets : aucune surface confondue, mêmes 2 arêtes à sens contraire sur `my`.
 - **Reste** : la coque affleure de 1 à 3 cm en quelques points vus de biais (voir les guides).
 - **En cours au moment du commit, non vérifié sur ces modèles** : `etancheite_web.js` (12 lancements), tous les bancs web et Godot, images « après » et fiches du menu.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Fiches du menu
+
+Claude · `claude/gifted-carson-vzze24` · base `7e8af6bf` · Web et Godot. Suite de l'entrée précédente.
+
+- **Avant.** Fiches d'avant le chantier, sans le nouvel habitacle ; la préparation de la fiche n'exécutait pas les retouches d'export et montrait des pièces qui dépassent.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `ts_rentrer(S, fiche)` et `fichefix` : mêmes rentrées qu'à l'export ; pour la seule fiche, qui dessine les faces de dos, rayon central à l'arrière et, sur `my`, deux faces reculées sous la pointe des feux. L'export est inchangé.
+- **[docs/fiches](docs/fiches)**, **[assets/ui/fiches](assets/ui/fiches)** — planches et vignettes de `mu` et `my` refaites.
+- **Tests effectués** : planches regardées à côté de celles de départ. Sur les modèles de `7e8af6bf`, bancs web (`mains_web.js`, `miroirs_web.js`, `pilote_web.js`, `enfoncement_web.js`, `VIDE` en Low et xHigh, `test_dfv_packages.py`, `test_web_vehicle_packages.js`) et Godot (`mains`, `miroirs`, `pilote`, `cockpit_fit`, `cockpit_match`, `enfoncement`, `roof_crush`, `echappement`, `lots`) : OK ; `crush_box.gd` : échec au départ par défaut (mu, mur), réussi à 8, 10 et 12 m.
+- **En cours** : `etancheite_web.js` sur ces modèles, non vérifié à ce commit.

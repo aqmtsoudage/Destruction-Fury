@@ -19765,7 +19765,7 @@ def ts_caches(S):
     """garnitures de porte, doublures d'aile et fonds sont modelés : ni intérieur de porte, ni structure d'aile, ni bac communs en plus"""
     g1_caches(S)
     ts_rentrer(S)
-def ts_rentrer(S):
+def ts_rentrer(S,fiche=False):
     """coque et doublures jamais hors de la carrosserie fermée : un sommet qui dépasse est ramené 4 mm sous la surface réelle, vue de côté (et au fond du passage de roue dans son
     ouverture), de dessus, de l'arrière ou de l'avant ; le plus extérieur de cinq rayons voisins, pour ne pas s'enfoncer dans un joint"""
     from mathutils.bvhtree import BVHTree
@@ -19775,12 +19775,14 @@ def ts_rentrer(S):
         ev=o.evaluated_get(dg);me=ev.to_mesh();n=len(V);V+=[o.matrix_world@v.co for v in me.vertices];F+=[[n+i for i in p.vertices] for p in me.polygons];ev.to_mesh_clear()
     bv=BVHTree.FromPolygons(V,F)
     def peau(p,axe,s,e=.012):
-        """cote la plus extérieure (dans le sens s de l'axe) touchée depuis le dehors autour de p, ou None"""
-        u,v=[k for k in range(3) if k!=axe];best=None
-        for du,dv in((0,0),(e,0),(-e,0),(0,e),(0,-e)):
+        """cote la plus extérieure (dans le sens s de l'axe) touchée depuis le dehors autour de p, ou None ; fiche : à l'arrière le seul rayon central, les feux avancent devant le creux où la coque les longe, et la fiche dessine les dos"""
+        u,v=[k for k in range(3) if k!=axe];hs=[]
+        for du,dv in((0,0),(e,0),(-e,0),(0,e),(0,-e))[:1 if fiche and axe==0 and s<0 else 5]:
             o=p.copy();o[u]+=du;o[v]+=dv;o[axe]=s*5.;d=Vector((0,0,0));d[axe]=-s;h=bv.ray_cast(o,d,9.)[0]
-            if h is not None and(best is None or s*h[axe]>s*best):best=h[axe]
-        return best
+            if h is not None:hs.append(h[axe])
+        if not hs:return None
+        hs.sort(key=lambda t:s*t)
+        return hs[-1]
     n_=0
     for o in obj:
         if o.name.split('.')[0] not in('coque','capot','volet','porte'):continue
@@ -19794,6 +19796,12 @@ def ts_rentrer(S):
             if(q-p).length>1e-5:v.co=Mi@q;n_+=1
         o.data.update()
     print('TS RENTRÉ',S['id'],n_,'sommets')
+    if fiche and S['id']=='my':      # sous la pointe du feu, deux faces affleurent entre leurs sommets (tôle en creux) : le jeu ne les montre pas, le rendu de fiche dessine leur dos
+        for o in obj:
+            if o.name.split('.')[0]=='coque':
+                for v in o.data.vertices:
+                    p=o.matrix_world@v.co
+                    if p.x<-2.08 and .54<abs(p.y)<.76 and .80<p.z<1.02:v.co=o.matrix_world.inverted()@Vector((p.x+.035,p.y,p.z))
 def ts_mur(S,p=.10):
     """peau de la caisse en cases de p m (clé mur) : demi-largeur l[x][z] sous la ceinture, hauteur t[x][|y|] au-dessus ; comme g1_mur, avec un domaine à la taille des deux Tesla (toit du Model Y)"""
     K=S['skin'];mu_=S['id']=='mu';o=(-2.40,.25,.95 if mu_ else 1.08);n=(39,14 if mu_ else 16,10);X=o[0]+p*np.arange(n[0]);Z=o[1]+p*np.arange(n[1]);Y=p*np.arange(n[2]);y=np.arange(1.0,0,-.002);z=np.arange(1.75,.40,-.002)
@@ -19991,7 +19999,7 @@ def ts_habitacle(S,m):
 def ts_fiche(v):
     """clés de la fiche propres à la coque de mu et my (voir TS)"""
     D=TS[v];i=('int','int','')
-    return dict(ts=D,interieur=ts_habitacle,hidfix=ts_caches,fichefix=ts_rentrer,intv=1,tab=D['tx'],lat=D['lat'],gate=D['gate'],gaten=-2.,capot=D['capot'],hcr=D['hcr'],hcb=D['hcb'],engar=D['engar'],
+    return dict(ts=D,interieur=ts_habitacle,hidfix=ts_caches,fichefix=lambda S:ts_rentrer(S,True),intv=1,tab=D['tx'],lat=D['lat'],gate=D['gate'],gaten=-2.,capot=D['capot'],hcr=D['hcr'],hcb=D['hcb'],engar=D['engar'],
         tient=dict(coque=('static','coque',''),capot=('static','capot','hood'),volet=('static','volet','trunk'),porte=('int','porte','door'),dash=i,seat=i,stw=i,stcol=i,drv=i,helm=i,visor=i,arm=i,leg=i),
         hidao=('moteur','trunkin'),aonu=(('coque','paint'),('coque','dashm')),aolis=.10,aopart=.45,aok=96,checkw_extra=('coque','capot','volet','porte','seat','dash','stw','stcol','moteur','bumper','bumpr','exh','drv','arm','leg'))
 # TS-BLOCK-END
