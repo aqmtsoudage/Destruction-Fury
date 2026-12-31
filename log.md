@@ -9649,3 +9649,9 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godo
 - **Consignes** : `degats.md`, `vehicule-de-reference.md`, `guides/a6.md`.
 - **Effets** : Standard 47 320, xHigh 128 901 triangles ; 25 matières, `WHEELCLASH` 0.
 - **Mesuré** : portes arrachées en Low, 1 225 rayons par côté dans le bas de l'ouverture, tous arrêtés par la tôle ; pointes des ailes : 1 de 8 cm par aile ; silhouette inchangée ; portes en Standard et xHigh : il ne reste que le bas de caisse (et l'encadrement de vitre en xHigh, code commun) ; ailes : la doublure et les bouts d'élargisseur restent à la caisse. Série complète et bancs : en cours à la date de ce commit. Performances non remesurées après la peau.
+
+## 31 décembre 2026 — Fulgurante (a6) · Fiches du menu et série finale
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`. `docs/fiches/a6.webp`, `a6_v.webp` et `assets/ui/fiches/a6.res`, `a6_v.res` régénérés sur le modèle final (`fiches.py`, `gen_fiches.gd`), `a6` seul.
+- **Série complète sur le modèle de l'entrée précédente** : `etancheite_web.js` six passages sans écart (q1 au plus 0,04 ‰ dedans, 0,03 ‰ dehors ; q3 0,01 et 0,04 ; percé 0) ; `crush_box`, `roof_crush`, `pilote`, `cockpit_fit`, `cockpit_match`, `echappement`, `lots`, `mains`, `miroirs`, `enfoncement` (web et Godot), `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK ; `VIDE` 0 morceau.
+- **Images** : six chocs web et Godot en Low et xHigh, planche avant/après, refaits pour les vues touchées.
