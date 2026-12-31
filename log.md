@@ -9633,3 +9633,9 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godo
 - **Exports** de `a6` seul : paquets Standard et xHigh, `.glb` (`hab_a6` identique).
 - **Effets** : Standard 46 758, xHigh 127 159 triangles ; 25 matières, `WHEELCLASH` 0.
 - **Mesuré** : porte arrachée de chaque côté, Standard et xHigh : il ne reste que le bas de caisse (et en xHigh l'encadrement de vitre, code commun). Série complète et bancs sur ces paquets : en cours à la date de ce commit.
+
+## 31 décembre 2026 — Fulgurante (a6) · Contrôles et performances du modèle final
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`, **base** `06d72881`. Aucun changement de code.
+- **Contrôles sur les paquets de `06d72881`** : `etancheite_web.js`, six passages (q1 et q3, graines 4242, 1111, 7777), 0 écart (maxima q1 0,04 dedans et 0,04 dehors, q3 0,01 et 0,05, percé 0). OK : `crush_box`, `roof_crush`, `pilote` (web et Godot), `cockpit_fit`, `cockpit_match`, `echappement`, `lots` (web et Godot), `mains` (web et Godot), `miroirs` (web et Godot), `enfoncement` (web et Godot), `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `VIDE` 0 morceau en q1 et q3 dans les deux jeux.
+- **Performances** (Xeon 2,60 GHz, 4 cœurs, SwiftShader, huit `a6`, avant = paquets de `2300acdf`) : xHigh +5 %, Standard mobile +7 % ; détail dans `guides/a6.md`. Seuil de 10 % non atteint.
