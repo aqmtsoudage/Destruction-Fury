@@ -9518,3 +9518,12 @@ Claude Code · `claude/sleepy-volta-5msl8e` · base `0df2c80` (main fusionné, `
 - Effet attendu : même image, surcoût de la zone nettement réduit. Triangles inchangés (73 386 au Parking, 6 168 à la Casse auto) ; 6 dessins au Parking, 4 à la Casse auto (2 auparavant).
 - Testé : contrôle du générateur passé ; `node --check` des scripts de `docs/index.html` ; import Godot 4.7.1 sans erreur de script ni de shader ; Parking de jour en Godot (Compatibilité, High, vues est, ouest, nord_large) sans erreur.
 - Pas encore vérifié à ce commit : images comparées au pixel, nuit et Casse auto en Godot, nouvelle mesure de coût. Rien n'est testé sur iPhone, Mac M1 ni carte graphique réelle.
+
+## 31 décembre 2026 — Parking · Zone industrielle : correction sur la cause du coût
+
+- Agent : Claude Code. Branche `claude/sleepy-volta-5msl8e`, départ `0df3619`. Corrige l'entrée « surfaces pleines sans test alpha ».
+- La cause qu'elle donne est fausse. La variante d'essai « sans test alpha » (662 ms) reprenait le crochet alpha-to-coverage, qui lit `ALPHATEST` : shader non compilé, zone non dessinée, d'où le chiffre de la zone cachée.
+- Essais refaits, erreurs de shader relevées (vue est) : découpes seules ≈ zone cachée ; les surfaces pleines portent tout le surcoût ; les sommets ne coûtent rien ; dessiner le ciel après le décor n'apporte rien de stable. La séparation plein/découpe ne réduit pas le coût mesuré (vue est 725,8 ms contre 656 à 661 pour l'ancienne version).
+- Séparation conservée : image inchangée, et plus de `discard` sur 97 % des triangles de la zone, ce qui devrait aider les GPU à tuiles d'Apple (non mesuré).
+- Essai annulé : retirer du matériau web les 10 lampes ponctuelles du Parking gagne 0 à 20 ms (dans le bruit) mais change l'image de nuit (silos et façades éclairés par ces lampes).
+- Changement de ce commit : `guides/agents/arenes.md`.
