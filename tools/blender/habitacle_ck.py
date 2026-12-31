@@ -135,7 +135,7 @@ FICHES = {
                     'chromes': 'ck_chrome', 'plate': 'ck_mark', 'tail': 'ck_red', 'suit': 'ck_red'}),
     # La Fulgurante : conduite à droite, combiné électronique (compte-tours en arc parcouru par un repère, vitesse chiffrée en direct)
     'a6': dict(volant=((.272, -.360, .792), 68., .188), bras='car', levier=((.120, 0., .399), (.109, 0., .566)), miroir=((.124, 0., 1.216), .08), noir=2.2, ciel=(1.19, 2.), curseur=(.0045, .018),
-               mat={'noirsat': 'ck_vinyl', 'dashm': 'ck_vinyl', 'seatm': 'ck_fabric', 'suit': 'ck_fabric', 'a6ciel': 'ck_fabric', 'a6lcd': 'ck_mark', 'a6lcdoff': 'ck_plastic',
+               mat={'noirsat': 'ck_vinyl', 'dashm': 'ck_vinyl', 'seatm': 'ck_fabric', 'a6velours': 'ck_fabric', 'a6ciel': 'ck_fabric', 'a6lcd': 'ck_mark', 'a6lcdoff': 'ck_plastic',
                     'tlfume': 'ck_red', 'chrome': 'ck_chrome', 'noirlaq': 'ck_plastic', 'plate': 'ck_mark', 'amber': 'ck_mark'}),
 }
 
