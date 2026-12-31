@@ -10106,3 +10106,13 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 3
 - **À savoir** — la bande `cenv_2_0` est commune à tous les niveaux : en Low, le reflet peint sur les carrosseries suit le nouveau sol. En Godot Standard, la sonde des reflets « Simples » (bande peinte de l'arène) éclaire aussi le sol des autres arènes ; ici elle faisait un voile bleu. Non touché ailleurs.
 - **Non vérifié** — changement de qualité des matériaux dans le menu sans rechargement (corrigé à la lecture, non rejoué) ; coût en Standard, xHigh, Mobile, et du relief ajouté ensuite au grain « Simples » ; iPhone, Mac M1, vrai GPU ; export Web de Godot ; pluie sur ce sol (l'arène n'a qu'un temps, couchant).
 - **Reprise** — PR 347, fusion demandée par le propriétaire ; essai sur iPhone et Mac M1 par le propriétaire ; rien d'autre d'ouvert.
+
+## 31 décembre 2026 — Parking : fond de vallée dans Godot (validé par le propriétaire)
+
+- Agent : Claude Code. Branche `claude/paysage-parking-5msl8e`, départ `3ee053b6`. Godot ; le web validé ne change pas.
+- Avant : Godot gardait les crêtes dessinées au Parking.
+- `scripts/arena/vallons.gd` (`_init`) : reçoit le préfixe des données au lieu d'un booléen Clairière.
+- `scripts/arena/weather.gd` (`_init`) : le paysage remplace les crêtes au Parking en High et xHigh.
+- `guides/agents/arenes.md` : Parking dans les deux jeux.
+- Contrôles (rendu logiciel) : Godot 4.7.1 (lavapipe, Forward+) au Parking, High, jour et nuit, quatre vues : même aspect que le web ; après fusion de `main` (PR 347), `node --check`, Parking web High ordinateur et `?mob=1` sans erreur.
+- Pas vérifié : iPhone, Mac M1, carte graphique, coût en temps sous Godot et sur téléphone, pluie et brouillard, xHigh ordinateur, export Godot.

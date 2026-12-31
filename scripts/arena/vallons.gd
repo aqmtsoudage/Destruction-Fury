@@ -1,6 +1,6 @@
 class_name Vallons
 extends Node3D
-## Paysage d'été au loin (Stade et Clairière, High et xHigh) : vallons et coteaux boisés en maillage léger, arbres en
+## Paysage d'été au loin (Stade, Clairière et Parking, High et xHigh) : vallons et coteaux boisés en maillage léger, arbres en
 ## cartes, montagnes en panorama sur un anneau. Mêmes données que le jeu web (tools/gen_vallons.py, format VAL1 décrit
 ## en tête du script) : assets/arenas/vallons*.bin et assets/textures/vallons*.webp. Quatre dessins, aucune ombre.
 
@@ -11,9 +11,9 @@ const ARCS := 128
 var materials: Array[ShaderMaterial] = []
 
 
-func _init(clairiere: bool) -> void:
+## pf : préfixe des données, « vallons » (Clairière), « vallons_stade » ou « vallons_parking ».
+func _init(pf: String) -> void:
 	name = "Vallons"
-	var pf := "vallons" if clairiere else "vallons_stade"
 	var sol := _mat(preload("res://shaders/vallons_sol.gdshader"))
 	sol.set_shader_parameter("sol", Tribune.tex(pf + "_sol"))
 	var arbres := _mat(preload("res://shaders/vallons_arbres.gdshader"))

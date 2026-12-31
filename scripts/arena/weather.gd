@@ -186,7 +186,7 @@ var _beams: Array[MeshInstance3D] = []
 var _ak := false              # Alaska
 var _tw := false              # Alaska au crépuscule polaire (réglage Jour)
 var _hills: MeshInstance3D
-var _vallons: Vallons        # paysage d'été au loin (Stade et Clairière, High et xHigh)
+var _vallons: Vallons        # paysage d'été au loin (Stade, Clairière et Parking, High et xHigh)
 var _head: SpotLight3D
 var _head2: SpotLight3D
 var _lamp_pos := {}           # voiture → [hauteur, avant] de ses phares (hlY / hlZ du jeu web)
@@ -244,8 +244,9 @@ func _ready() -> void:
 		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor) ;
 		# Pacific Fury : la baie et le cap (CoteDecor) ; volcan : ses montagnes (VolcanDecor).
 		# Dôme : salle fermée, rien dehors.
-		if arena.kind == Arena.STADE or arena.kind == Arena.CLAIRIERE:
-			_vallons = Vallons.new(arena.kind == Arena.CLAIRIERE)
+		const PAYSAGES := {Arena.STADE: "vallons_stade", Arena.CLAIRIERE: "vallons", Arena.PARKING: "vallons_parking"}
+		if arena.kind in PAYSAGES:
+			_vallons = Vallons.new(PAYSAGES[arena.kind])
 			add_child(_vallons)
 		elif arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and arena.kind != Arena.DOME and not _ak and not _bo and not _vo:
 			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night, arena.kind in Tribune.KINDS)
