@@ -9625,3 +9625,4 @@ Claude Code · `claude/optimistic-newton-yzyqfl` · Web et Godot
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (`mv_dessus`) : barre et tirants en noir. Géométrie inchangée.
 - **Comparaison aux photos.** Moteur, planche de bord et sièges regardés à côté des photos : disposition concordante ; écarts connus : finition noire contre grise sur les photos d'habitacle, écrans en deux panneaux.
 - **Tests** (rendu logiciel), relancés en entier : les mêmes que l'entrée précédente, tous OK. Les six chocs imagés datent d'avant les retouches des phares et de la barre.
+- **Silhouette**, GLB de `2300acd` contre GLB livré, projetés en profil, face et dessus (2 mm par pixel) : 31 cm² d'écart au plus sur le profil (8,4 m²), 9 cm² de face, 0 de dessus, Standard et xHigh.
