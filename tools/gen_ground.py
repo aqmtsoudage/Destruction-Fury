@@ -2690,7 +2690,8 @@ def beton():
     Image.fromarray(u(g.skate_mat), "RGB").save(web / "skatepark_beton_r.webp", quality=88, method=6)
     save(col, OUT / "skatepark_beton_c.webp", "RGB")
     save(bump, OUT / "skatepark_beton_b.webp", "L")
-    Image.fromarray(u(g.skate_mat), "RGB").save(OUT / "skatepark_beton_r.webp", quality=88, method=6)
+    # Godot : à 6 pixels par mètre, avec les autres textures (Tribune.tex en fabrique les niveaux réduits)
+    Image.fromarray(u(g.skate_mat), "RGB").resize((g.CW * 6, g.CH * 6), Image.BOX).save(ROOT / "assets" / "textures" / "skatepark_beton_r.webp", quality=90, method=6)
     print("   docs/maps/skatepark_beton_{c,b,r}.webp", [(web / ("skatepark_beton_%s.webp" % f)).stat().st_size // 1024 for f in "cbr"], "Ko")
 
 

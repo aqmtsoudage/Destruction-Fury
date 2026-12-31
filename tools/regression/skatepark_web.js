@@ -2,7 +2,8 @@
 // Huit voitures, Classique, jour, temps dégagé, Math.random à graine 4242, pas fixe de 1/60 s (horloge virtuelle) ;
 // Low en profil téléphone (?mob=1). Temps d'image : SwiftShader, valable en relatif seulement.
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
-//   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [FIGE=1] [DUREE=45] [ESSAIS=avant] node tools/regression/skatepark_web.js <qualité 0-3> <préfixe> <vues> [images_mesurées] [voiture] [largeur]
+//   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [FIGE=1] [DUREE=45] [ESSAIS=avant] node tools/regression/skatepark_web.js <qualité 0-3, 4 : PC> <préfixe> <vues> [images_mesurées] [voiture] [largeur]
+// SEUL=1 : rivaux hors du champ (comparaison au point près). MOB=1 : profil téléphone à tout niveau ; TX=0 : textures « Simples ».
 // NUIT et TEMPS n'agissent qu'avec ARENE=0, 1 ou 6 (lumière unique ailleurs).
 // Vues : poses et caméras de skatepark.gd, « parcours », « essais », « saut », « partie » (ces quatre-là abîment la voiture :
 // à lancer à part des poses). FIGE=1 : temps d'image avec les voitures à l'arrêt.
@@ -10,7 +11,8 @@ const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
 const [q, prefix, views, nTime, carId, width] = [+process.argv[2], process.argv[3], process.argv[4].split(',').filter(Boolean), +(process.argv[5] || 0), process.argv[6] || 'jp', +(process.argv[7] || 960)];
 const QP = [{mat:0,res:60,sh:1,rf:0,gr:0,cr:40,dc:40,pt:50,li:0,tx:0,lod:3},{mat:1,res:100,sh:3,rf:0,gr:0,cr:80,dc:70,pt:75,li:0,tx:1,lod:2},
-  {mat:2,res:100,sh:5,rf:1,gr:70,cr:100,dc:100,pt:100,li:2,tx:2,lod:2},{mat:3,res:100,sh:5,rf:2,gr:100,cr:100,dc:100,pt:100,li:2,tx:3,lod:1}];
+  {mat:2,res:100,sh:5,rf:1,gr:70,cr:100,dc:100,pt:100,li:2,tx:2,lod:2},{mat:3,res:100,sh:5,rf:2,gr:100,cr:100,dc:100,pt:100,li:2,tx:3,lod:1},
+  {mat:3,res:100,sh:5,rf:2,gr:100,cr:100,dc:100,pt:100,li:2,tx:4,lod:1}];
 const PI = Math.PI;
 const POSES = {depart:[0,24,PI,0],esplanade:[-34,14,PI/2,14],boucle:[-34,45,PI/2,18],virage:[66,40,2.2,14],canal:[44,-45,-PI/2,16],arche:[-30,10,-PI/2,14],fresque:[14,-8,PI,10],facade:[36,8,PI/2,14],rampe:[20,-59,-PI/2,12]};
 const CAMS = {reprise:[54,3,-39,42,0,-48],sol:[-47,1,51,-33,0,33],ensemble:[80,46,104,-4,0,-6],dessus:[0,150,-.1,0,0,0],village:[4,5,30,30,4,76],porte:[-52,6,4,-104,9,0],matiere:[12,2.4,-30,-2,1.4,-52],haut:[10,6,-59,-70,4,-24],hall:[46,5,14,110,9,-4],tribune:[6,6.5,52,34,5,80],regie:[60,9,40,96,6,72],secours:[-70,5,12,-112,2.5,-8],nord:[-10,5,-30,-40,8,-76]};
@@ -45,7 +47,7 @@ const srv = http.createServer((rq, rs) => {
     let s = 4242; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     let vt = 0, last = performance.now(); window.__frames = 0; window.__ft = [];
     window.requestAnimationFrame = cb => setTimeout(() => { const n = performance.now(); window.__ft.push(n - last); last = n; window.__frames++; vt += 1000 / 60; if (window.__park) window.__park(); if (window.__hook) window.__hook(); cb(vt); }, 0);
-  }, [QP[q], carId, process.env.NUIT === '1', process.env.TEMPS || 'clear', +(process.env.ARENE || 2)]);   // ARENE=<n> : une autre arène, pour vérifier le code partagé
+  }, [Object.assign({}, QP[q], process.env.TX ? { tx: +process.env.TX } : {}), carId, process.env.NUIT === '1', process.env.TEMPS || 'clear', +(process.env.ARENE || 2)]);   // ARENE=<n> : une autre arène, pour vérifier le code partagé
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
   p.on('console', m => { if ((m.type() === 'error' || /^grain/.test(m.text())) && !/fonts|ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 300)); });   // « grain » : un remplacement du shader du sol n'a pas trouvé son motif
@@ -56,7 +58,7 @@ const srv = http.createServer((rq, rs) => {
     r.continue();
   });
   const t0 = Date.now();
-  await p.goto(`http://127.0.0.1:${srv.address().port}/index.html${q === 0 ? '?mob=1' : ''}`);
+  await p.goto(`http://127.0.0.1:${srv.address().port}/index.html${q === 0 && process.env.MOB !== '0' || process.env.MOB === '1' ? '?mob=1' : ''}`);
   await p.waitForFunction("document.getElementById('ld').hidden && !document.getElementById('go').disabled", null, { timeout: 600000, polling: 300 });
   // Rendu coupé hors des captures et des mesures : la simulation tourne bien plus vite.
   await p.evaluate(() => { const R = window.__derby.renderer, r0 = R.render; window.__draw = false; R.render = function (...a) { if (window.__draw) return r0.apply(R, a); }; window.__derby.startGame(); });
@@ -150,7 +152,7 @@ const srv = http.createServer((rq, rs) => {
       for (let k = 0; k < 4; k++) { await p.evaluate(c => { const D = window.__derby; for (const x of D.cars) x.hold = true; D.state = 'count'; D.count = c; }, [3.3, 2.5, 1.7, .6][k]); await frames(2); await shot('allumage_' + k); }
       await p.evaluate(() => { window.__derby.state = 'play'; window.__derby.DBG.cam = null; }); continue;
     }
-    await p.evaluate(() => window.__riv());
+    await p.evaluate(s => s ? window.__seul() : window.__riv(), !!process.env.SEUL);
     if (POSES[v]) await p.evaluate(a => window.__pose(...a), POSES[v]);
     else await p.evaluate(c => { window.__derby.DBG.cam = c; }, CAMS[v]);
     await shot(v0);

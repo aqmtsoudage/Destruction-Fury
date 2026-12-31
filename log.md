@@ -10003,16 +10003,25 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `644334d` + fusion de `m
 - Pas vérifié : iPhone, Mac M1, carte graphique, coût en temps sous Godot et sur téléphone, pluie et brouillard, nuit sous Godot, export Godot.
 
 
-## 31 décembre 2026 — Skatepark · Sol en béton coulé lissé, essai web (en attente d'accord)
+## 31 décembre 2026 — Skatepark · Sol en béton coulé lissé (web et Godot)
 
-Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 343) · **Web seulement à ce stade**, Standard et plus. Suite des entrées « Public en rangs, lumière, tours du lointain, sol et arbres » (26 décembre) et « Textures de sol : scans CC0 » (28 décembre).
+Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 343) · web et Godot, Standard et plus ; Low inchangé. Suite des entrées « Public en rangs, lumière, tours du lointain, sol et arbres » (26 décembre) et « Textures de sol : scans CC0 » (28 décembre).
 
 - **Avant.** Dalles au grain d'enrobé (atlas commun à 0,65), joints de 3 cm perdus dans des points de 8 cm, peinture tirant sur le bleu, carte de rugosité ignorée sur le bitume : aucun reflet distinct.
 - **[tools/gen_beton.py](tools/gen_beton.py)**, nouveau — `beton_grain{1k,2k}.jpg` (3 m, scan CC0 Poly Haven « Concrete Floor Worn 001 ») et `beton_usure{1k,2k}.jpg` (6 m : microfissures, taches, gravillon ; idées de Patina, notice complétée). Elles remplacent les deux images de l'atlas : pas de texture de plus dans la matière.
-- **[tools/gen_ground.py](tools/gen_ground.py)** `paint_skate` (drapeau `beton`), `beton()` nouvelle, argument `beton` — gris neutre, auréoles, huile à bord irrégulier, 14 reprises en asphalte, gomme mate, sans trait de joint. Fichiers à part `skatepark_beton_{c,b,r}.webp` (r : R asphalte, V rugosité, B dalles) ; `skatepark_sol_*` non touchés, pour le Low.
-- **[docs/index.html](docs/index.html)** `BTL` (Skatepark, Standard et plus), `BTG`, `PBR.load`, matériau du sol — chaque dalle lit son propre endroit des deux images (pas de motif répété), joints sciés calculés au pixel, rugosité de la peinture lue, relief par couches retiré.
-- **[tools/regression/skatepark_web.js](tools/regression/skatepark_web.js)** — caméras `sol` (1 m du sol) et `reprise`.
-- **Essais** (rendu logiciel) — High : trois vues avant et après en 1280 × 720, Standard : une vue (premier essai) ; 0 erreur de console. Sol en caméra de jeu, rouge/vert/bleu : 90/92/106 avant, 90/90/91 après. Temps d'image High 480 px, voitures à l'arrêt, deux passages alternés, médianes : avant 617 et 625 ms, après 525 ms puis 510.8 ms ; relevé indicatif, sans témoin ancien contre ancien.
-- **Défaut ouvert** — face au couchant, le reflet du béton poli brûle à blanc (2 % des pixels du sol dans la vue `reprise`, 0 avant) et efface les chevrons. Correction prévue : limiter le reflet direct du soleil comme au Parking (`uGs`).
-- **Non fait** — Godot, images PC (`_pc`), téléphone High et xHigh, Low au point près, « Simples », coût en alternance, `cenv_2_0`, guides.
-- **Reprise** — sur accord du propriétaire : corriger le reflet, puis Godot. Pas de PR ouverte. Images Godot (`assets/arenas/ground/skatepark_beton_*`, `assets/textures/beton_*`) déjà dans la branche, encore lues par aucun code Godot.
+- **[tools/gen_ground.py](tools/gen_ground.py)** `paint_skate` (drapeau `beton`), `beton()` nouvelle, argument `beton` — gris neutre, auréoles, huile à bord irrégulier, 14 reprises en asphalte, gomme mate, sans trait de joint. Fichiers à part `skatepark_beton_{c,b,r}.webp` (r : R asphalte, V rugosité, B dalles) ; `skatepark_sol_*` et `skatepark_{c,b,rt}` non touchés, pour le Low ; `2 pc` écrit le béton dans les fichiers `_pc` des deux jeux. Godot lit la carte r à 6 pixels par mètre dans `assets/textures/`.
+- **[docs/index.html](docs/index.html)** `BTL` (Skatepark, Standard et plus), `BTG`, `PBR.load`, matériau du sol — chaque dalle lit son propre endroit des deux images (pas de motif répété), joints sciés calculés au pixel, rugosité de la peinture lue, relief par couches retiré ; reflet direct plafonné en douceur (`reflectedLight.directSpecular`).
+- **[shaders/ground_beton.gdshader](shaders/ground_beton.gdshader)**, nouveau, **[scripts/arena/arena.gd](scripts/arena/arena.gd)** `beton()` et `_build_ground`, **[scripts/arena/ground_marks.gd](scripts/arena/ground_marks.gd)** `_paint` — mêmes calculs que le web, même plafond du reflet dans `light()`. `reflet` à 0 quand les reflets sont en « Simples ».
+- **Reflets des voitures** — `cenv_2_0.jpg` refaits dans les deux jeux et regardés. Côté web, une voiture passe parfois devant et laisse son ombre au sol : relancer.
+- **[tools/regression/skatepark_web.js](tools/regression/skatepark_web.js)** — caméras `sol` (1 m du sol) et `reprise`, niveau 4 (PC), `MOB=1`, `TX=0`, `SEUL=1` ; `skatepark.gd` : mêmes caméras, `TX=0`.
+- **Essais** (rendu logiciel, llvmpipe et SwiftShader)
+  - Low : web, vue `sol`, voitures cachées, aucun point différent dans la zone du sol (152 points d'écart 7 au plus, au-dessus de l'horizon ; témoin ancien contre ancien : 1330) ; Godot, 0 point différent sur le sol. Les autres vues web bougent d'elles-mêmes d'un lancement à l'autre : non concluantes.
+  - Vues sans erreur : web Standard « Simples », High, High et xHigh en `?mob=1`, xHigh, PC ; Godot Mobile Standard, High, xHigh, Compatibility High, Standard « Simples », PC.
+  - Teinte du sol en caméra de jeu (rouge/vert/bleu) : web High 90/92/106 → 90/90/91 ; Godot Mobile High 92/94/108 → 91/92/95, Standard 101/104/121 → 90/90/88.
+  - Reflet face au couchant (`reprise`, web High) : 2 % de pixels du sol brûlés à blanc au premier essai, 0 après le plafond.
+  - `essais` : 21 sur 21 dans les deux jeux, lignes identiques à l'ancienne version ; `saut` : identique en Godot, un écart de 0,1 m/s à une réception sur le web (aucun code de conduite touché).
+  - Coût, High, 480 px, voitures à l'arrêt, médianes en ms. Témoin ancien/ancien puis alternance : web 470, 513 | 383, 463, 403 (nouveau, ancien, nouveau) ; Godot Compatibility 999, 1079 | 458, 1027, 467. Le nouveau sol est moins cher : il n'a plus de relief par couches.
+  - Mouvement, web High, quatre images décalées de 5 cm : écart à la moyenne des voisines rapporté au contraste, au loin 0,21 à 0,34 contre 0,29 à 0,44 avant, à mi-distance 0,63 contre 0,65, de près 1,05 contre 0,91 (grain plus fin) ; joints continus.
+- **À savoir** — en Godot Standard, la sonde des reflets « Simples » (bande peinte de l'arène) éclaire aussi le sol des autres arènes ; ici elle faisait un voile bleu. Non touché ailleurs.
+- **Non vérifié** — iPhone, Mac M1, vrai GPU ; export Web de Godot ; pluie sur ce sol (l'arène n'a qu'un temps, couchant).
+- **Reprise** — essai sur iPhone et Mac M1 par le propriétaire ; rien d'autre d'ouvert.
