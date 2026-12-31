@@ -10087,3 +10087,12 @@ Claude · `claude/gifted-carson-vzze24`, départ `8a66c1b7` · web et Godot (paq
 - **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : face intérieure 1 mm derrière, le long de la normale. Paquets, GLB et métadonnées de `mu` et `my` réexportés.
 - **Tests effectués à ce commit.** `etancheite_web.js` `my`, graine 4242, q1 et q3, `neuf` et `capot` : 0 écart ; `WHEELCLASH` 0, vitres ouvertes 0.
 - **En cours.** Les 12 passages complets et les bancs web et Godot : non vérifiés à ce commit.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Bord de la face intérieure des joints
+
+Claude · `claude/gifted-carson-vzze24`, départ `74bd8b66` · web et Godot (paquets). Corrige l'entrée précédente.
+
+- **Avant.** `my` restait à 0,06 à 0,09 ‰ sur deux des 12 passages (xHigh, `neuf` et `ailes`) : fente d'environ 1 mm au raccord entre la face intérieure reculée et la tôle de caisse. Même commande relancée six fois : 0,09 une fois, 0,00 ou 0,01 sinon (paquet d'avant la correction : 0,00 six fois).
+- **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : le bord libre de la face intérieure déborde de 2 mm sous la tôle voisine. Paquets, GLB et métadonnées de `mu` et `my` réexportés.
+- **Tests effectués à ce commit.** `etancheite_web.js` `my` xHigh, `neuf` et `ailes`, neuf passages (graines 7777 et 4242) : 0,05 ‰ au plus, 0 écart. `WHEELCLASH` 0, vitres ouvertes 0.
+- **En cours.** Les 12 passages complets et les bancs web et Godot : non vérifiés à ce commit.

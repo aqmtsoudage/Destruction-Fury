@@ -21255,9 +21255,17 @@ def ts_joints(S):
         # face intérieure 1 mm derrière, le long de la normale : en pièce de porte le joint n'est dessiné que de face (jour vu de l'habitacle)
         b=bmesh.new();b.from_mesh(o.data);b.normal_update();cl=b.verts.layers.float_vector.get('cn');q=[f for f in b.faces if f.material_index==cle]
         g=bmesh.ops.duplicate(b,geom=q+list({e for f in q for e in f.edges})+list({v for f in q for v in f.verts}))['geom']
+        deb={}      # son bord déborde de 2 mm sous la tôle voisine : au raccord, la face reculée laissait une fente
+        F={f for f in g if isinstance(f,bmesh.types.BMFace)}
+        for e in {e for f in F for e in f.edges}:
+            lf=[f for f in e.link_faces if f in F]
+            if len(lf)!=1:continue
+            d=(e.verts[1].co-e.verts[0].co).cross(lf[0].normal).normalized()
+            if d.dot((e.verts[0].co+e.verts[1].co)/2-lf[0].calc_center_median())<0:d=-d
+            for v in e.verts:deb[v]=deb.get(v,Vector())+d
         for v in g:
             if isinstance(v,bmesh.types.BMVert):
-                v.co-=v.normal*.001
+                v.co+=deb.get(v,Vector()).normalized()*.002-v.normal*.001
                 if cl:v[cl]=-v[cl]
         bmesh.ops.reverse_faces(b,faces=[f for f in g if isinstance(f,bmesh.types.BMFace)])
         b.to_mesh(o.data);b.free()
