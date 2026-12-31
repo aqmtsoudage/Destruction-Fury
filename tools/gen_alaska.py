@@ -23,7 +23,7 @@ Format du fichier (AKD1, petit-boutiste) : « AKD1 », nombre de blocs, puis par
 niveau de qualité minimal, décalage de l'échelle, variante, nombre de sommets, nombre d'indices, réservé) suivi des
 tables de sommets (x, y, z en int16 / 2^décalage ; normales int8 ; r, g, b, a ; e ; chaque table alignée sur
 deux octets) et des indices uint16.
-Natures : 0 lointain (a : ombre de la Lune ; e : crépuscule × 16 + matière), 1 construction (couleur = albédo),
+Natures : 0 lointain (a : ombre de la Lune ; e : crépuscule × 16 + matière), 1 construction (couleur = albédo, variante 2 du paddock : e = 8 × niveau + matière),
 2 lumière pleine (couleur affichée), 3 sapin proche, 4 sapin lointain, 5 table d'instances (normale : variante,
 cap, rang ; r : taille × 64 ; g : distance à la barrière, par 0,5 m ; b : classe), 6 halos (a : taille × 8 ; e : nature), 7 panneaux à texte (r, g : u sur
 16 bits ; b, a : v), 8 nappes de lumière ajoutées à l'image.
@@ -695,7 +695,7 @@ def forest_k(x, z, h, ny, info):
     return np.clip(k, 0, 1) * ~road * ~paddock * (info["s"] > 8.5) * (P.gorge_d(x, z) > 5.0)
 
 
-def far_terrain(m):
+def far_terrain(m, contacts):
     """Maillage en anneaux autour de la barrière."""
     NA, NK = 360, 70
     th = (np.arange(NA) + .5) / NA * 2 * np.pi
@@ -714,6 +714,15 @@ def far_terrain(m):
     # le talus reste de la neige, même sur sa face raide ; la paroi de la montagne et celles du gouffre sont de la roche
     bias = bias - 1.2 * smooth(.1, .5, info["bank"]) + .5 * info["cliff"] * (1 - smooth(6.0, 14.0, info["s"])) + .5 * (1 - smooth(0.0, 4.0, P.gorge_d(x, z)))
     col = np.stack([128 + 127 * np.clip(bias, -1, 1), 255 * fbm(x / 46.0 + 9.0, z / 46.0 + 3.0), 255 * smooth(.2, .7, fk)], -1)
+    # Occlusion sous les engins du paddock : même canal que les sous-bois,
+    # uniquement sur le sol extérieur. Aucune passe ou projection dynamique.
+    for cx, cz, angle, width, length in contacts:
+        co, si = np.cos(angle), np.sin(angle)
+        lx = (x-cx)*co - (z-cz)*si
+        lz = (z-cz)*co + (x-cx)*si
+        edge = np.maximum(abs(lx)-width, abs(lz)-length)
+        shade = 1 - smooth(-.62, 1.14, edge)
+        col[..., 2] = np.maximum(col[..., 2], 255 * shade)
     mat = np.zeros(x.shape, np.int64)
     # Torrent gelé et lac (2) : teinte de la glace selon la profondeur ; les plaques de neige soufflée sont dessinées
     # par le shader. Glacier (3) : névé clair en haut, glace vive sur la langue et où la pente est forte.
@@ -981,13 +990,15 @@ def split(mesh, kind, lod, shift, var=0, limit=65000):
 def main():
     rng = np.random.default_rng(1907)
     chunks, stats = [], {}
+    import alaska_build as B                    # constructions (tools/alaska_build.py)
+    M = dict(near=Mesh(), hi=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[], contacts=[])
+    fleet = ("fleet", "trim", "fine", "micro")
+    M.update({key: Mesh() for key in fleet})
+    B.build(sys.modules[__name__], M)
     far = Mesh()
-    T = far_terrain(far)
+    T = far_terrain(far, M["contacts"])
     thin_ice(far)
     stats["lointain"] = (far.nv, sum(len(i) for i in far.i) // 3)
-    import alaska_build as B                    # constructions (tools/alaska_build.py)
-    M = dict(near=Mesh(), hi=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[])
-    B.build(sys.modules[__name__], M)
     # Rochers fixes de l'aire, blocs épars hors de l'enceinte.
     rk_lo, rk_hi = Mesh(), Mesh()
     for x, z, r, h, sd in P.ROCKS:
@@ -1017,6 +1028,15 @@ def main():
     stats["front glaciaire"] = (seracs.nv, sum(len(i) for i in seracs.i) // 3)
     chunks += split(M["near"], NEAR, 0, 6)
     chunks += split(M["hi"], NEAR, 1, 6)
+    # Un seul dessin pour les six engins. split numérote les sommets dans
+    # l'ordre de première apparition. e interdit le partage entre niveaux :
+    # le lecteur peut tronquer les deux tables au premier triangle exclu.
+    machines = Mesh()
+    for lod, key in enumerate(fleet):
+        p, n, c, e, idx = M[key].arrays()
+        machines.add(p, n, c, idx, e + 8 * lod)
+        stats[key] = (len(p), len(idx) // 3)
+    chunks += split(machines, NEAR, 0, 8, 2)  # pas de 3,9 mm pour les petites pièces
     chunks += split(cliff, NEAR, 0, 6, 1)  # variante 1, matériau de falaise uniquement
     chunks += split(rk_lo, ROCK, 0, 6, 0)
     chunks += split(rk_hi, ROCK, 2, 6, 1)

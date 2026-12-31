@@ -3,7 +3,7 @@
 arche de l'épreuve, pont, grand chalet de l'expédition, paddock (chasse-neige, dameuse de secours, 4x4 des
 commissaires, motoneiges, tente, commissaires), ancienne station d'expédition, mâts d'éclairage, cabane du trappeur,
 cabanes de pêche sur la glace, station d'altitude, panneaux des partenaires (tous inventés), halos et nappes de
-lumière chaude. Tout est fait de boîtes, de cylindres et de pans coupés colorés par sommet : aucune ressource externe.
+lumière chaude. Maillages procéduraux colorés par sommet : aucune ressource externe.
 
 Usage : aucun en direct ; `python3 tools/gen_alaska.py` appelle build() puis atlas().
 Sorties (par gen_alaska.py) : blocs « construction », « lumière », « nappe », « panneau » et « halos » du fichier
@@ -305,86 +305,348 @@ def bridge(G, M):
         G.cyl(M["near"], [xw - .75, yd - .2, z], [xw + .6, yd - .2, z], .2, .2, LOG2, 6, col_b=LOG_END)
 
 
-def wheel(G, m, x, y, z, r, w):
-    G.cyl(m, [x - w / 2, y, z], [x + w / 2, y, z], r, r, RUBBER, 8)
-    G.cyl(m, [x - w / 2 - .01, y, z], [x - w / 2 - .02, y, z], r * .5, r * .5, STEEL * 1.3, 6)
+# Parc de secours. Les quatre couches sont additives ; un seul matériau
+# opaque pour les six engins. L'octet e distingue les surfaces dans le shader.
+PAINT, WINDOW, ALLOY, TYRE, POWDER = range(5)
+SEAL = np.array([24., 28, 33])
+ZINC = np.array([132., 140, 148])
+SAFETY = np.array([191., 136, 55])
+SIDES = (-1, 1)
+
+
+class Machine(Local):
+    KEYS = ("fleet", "trim", "fine", "micro", "lit", "panel")
+
+    def park(self, M, gy, x, z, yaw, half_width, half_length, sink=.07):
+        M["contacts"].append((x, z, yaw, half_width * SK, half_length * SK))
+        self.put(M, x, float(gy(np.array([x]), np.array([z]))[0]) - sink, z, yaw, SK)
+
+
+def shell(m, sections, color, surface=PAINT, bevel=.13):
+    """Sections horizontales octogonales (hauteur, demi-largeur, arrière, avant).
+    Chanfrein limité par la plus petite section. Les extrémités peuvent se décaler."""
+    rings = []
+    for y, w, a, b in sections:
+        d = min(bevel, w * .6, (b - a) * .35)
+        rings.append(np.array([[-w+d, y, a], [w-d, y, a], [w, y, a+d], [w, y, b-d],
+                               [w-d, y, b], [-w+d, y, b], [-w, y, b-d], [-w, y, a+d]]))
+    side = color
+    if surface == WINDOW:
+        # Bande teintée en haut du vitrage, claire vers la planche de bord.
+        side = np.array(color) * np.array([1., .49, .49, 1., .49, 1.])[:, None]
+    for lo, hi in zip(rings, rings[1:]):
+        for i in range(8):
+            # Le tour des sections vu du haut est horaire.
+            m.flat([[lo[i-1], hi[i-1], hi[i]], [lo[i-1], hi[i], lo[i]]], side, surface)
+    for r, up in ((rings[0], -1), (rings[-1], 1)):
+        m.add(r, np.tile([0, up, 0], (8, 1)), color,
+              [[0, i+1, i] if up > 0 else [0, i, i+1] for i in range(1, 7)], surface)
+
+
+def roof(L, h, w, a, b, color):
+    # Joint sombre, visière en porte-à-faux, neige plus épaisse au fond du toit.
+    shell(L.fleet, [(h, w, a, b), (h+.11, w-.04, a+.02, b-.03)], color)
+    shell(L.fleet, [(h+.10, w-.07, a+.05, b-.08), (h+.18, w*.76, a+.12, b-.36)], SNOW, POWDER, .21)
+
+
+def cab(L, lower, upper, color, posts):
+    """Pare-brise incliné, montants de cabine, joints et essuie-glaces."""
+    y, w, a, b = lower
+    h, v, c, d = upper
+    shell(L.fleet, [lower, upper], [48, 69, 86], WINDOW)
+    roof(L, h, v+.07, c-.06, d+.13, color)
+    for s in SIDES:
+        for i, j in ((a+.08, c+.08), (b-.08, d-.08)):
+            L.G.cyl(L.fleet, [s*(w-.045), y, i], [s*(v-.045), h, j], .089, .07, SEAL, 5, False, TYRE)
+        for t in posts:
+            L.G.cyl(L.fleet, [s*w, y, t], [s*v, h, t], .048, .052, SEAL, 5, False, TYRE)
+        L.G.cyl(L.trim, [s*w, y+.1, b-.18], [s*(w+.2), y+.27, b-.14], .027, .027, SEAL, 5, False)
+        L.G.box(L.trim, [s*(w+.22), y+.28, b-.14], [.16, (h-y)*.34, .12], SEAL, s*.24, top=SNOW)
+        for t0, t1, x0, x1 in ((.01, .16, .15, .55), (.14, .21, .29, .79)):
+            def point(t, x):
+                return [s*w*x, y+(h-y)*t, b+(d-b)*t+.023]
+            L.G.cyl(L.fine, point(t0, x0), point(t1, x1), .014, .014, SEAL, 4, False, TYRE)
+    for t in (.04, .94):
+        L.G.cyl(L.trim, [-v+.1, y+(h-y)*t, b+(d-b)*t], [v-.1, y+(h-y)*t, b+(d-b)*t],
+                .034, .034, SEAL, 5, False, TYRE)
+
+
+def beacon(L, x, h, z):
+    L.G.cyl(L.fleet, [x, h-.05, z], [x, h+.085, z], .16, .14, SEAL, 8)
+    L.G.cyl(L.lit, [x, h+.08, z], [x, h+.24, z], .125, .094, [241, 150, 45], 8)
+    L.sprites.append([x, h+.17, z, 255, 150, 40, 2.1, 2])
+
+
+def lamps(L, x, h, z, width, height, bright=False):
+    for s in SIDES:
+        L.G.box(L.fleet, [s*x, h, z], [width+.08, height+.08, .14], SEAL)
+        quad(L.lit, [[s*x+dx*width, h+dy*height, z+.081] for dx, dy in
+                     ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))],
+             WHITE if bright else [208, 190, 149], [0, 0, 1])
+        if width >= .26:
+            L.G.box(L.fine, [s*x+width*.18*s, h, z+.088], [.022, height, .021], STEEL)
+        if bright:
+            L.sprites.append([s*x, h, z+.1, 236, 240, 255, 1.45, 0])
+
+
+def wheel(L, s, x, y, z, r, w):
+    # Pneumatique à épaule biseautée, jante creuse et moyeu tournés vers l'extérieur.
+    G = L.G
+    edge = x + w/2
+    def axle(t):
+        return [s*(edge+t), y, z]
+    G.cyl(L.fleet, axle(-w), axle(-.05), r, r, RUBBER, 12, False, TYRE)
+    G.cyl(L.fleet, axle(-.05), axle(0), r, .88*r, RUBBER, 12, True, TYRE)
+    G.cyl(L.fleet, axle(0), axle(.024), .56*r, .51*r, ZINC, 10, True, ALLOY)
+    G.cyl(L.trim, axle(.024), axle(.038), .41*r, .39*r, STEEL, 10, True, ALLOY)
+    G.cyl(L.trim, axle(.038), axle(.084), .21*r, .17*r, ZINC, 8, True, ALLOY)
+    for t in np.arange(6)*np.pi/3:
+        p = np.array([0, np.cos(t), np.sin(t)]) * (.29*r)
+        G.cyl(L.micro, axle(.038)+p, axle(.058)+p, .024, .024, ZINC, 4, True, ALLOY)
+    # Ailes rapportées autour des découpes de caisse.
+    angles = np.linspace(-1.35, 1.35, 7)
+    for a, b in zip(angles, angles[1:]):
+        def arc(u, rad, dx):
+            return [s*(edge+dx), y+np.cos(u)*rad, z+np.sin(u)*rad]
+        quad(L.fleet, [arc(a,r+.025,.024), arc(a,r+.11,.024), arc(b,r+.11,.024), arc(b,r+.025,.024)],
+             STEEL, [s, 0, 0], TYRE)
+        quad(L.fleet, [arc(a,r+.11,-w), arc(a,r+.11,.024), arc(b,r+.11,.024), arc(b,r+.11,-w)],
+             SNOW*.88 if abs(a+b)<1 else STEEL, [0, np.cos(a), np.sin(a)], TYRE)
+
+
+def blade(L, z, w, h, cat):
+    """Versoir cintré, ailes rabattues ou lame en biais. Les tiges chromées
+    suivent l'axe des vérins entre le châssis et le dos du versoir."""
+    G = L.G
+    def lip(x, t):
+        bend = max(abs(x)-w*.68, 0)*.62 if cat else -.235*x
+        return np.array([x, .10+h*t, z+bend+.29*(2*t-1)**2])
+    xs = [-w, -.68*w, .68*w, w] if cat else [-w, w]
+    heights = [0, .11, .26, .49, .72, .93, 1]
+    for x0, x1 in zip(xs, xs[1:]):
+        for a, b in zip(heights, heights[1:]):
+            edge = a == 0 or b == 1
+            color = ZINC if edge else (STEEL*1.52 if cat else SAFETY*.86)
+            q = [lip(x0,a), lip(x1,a), lip(x1,b), lip(x0,b)]
+            quad(L.fleet, q, color, [0, 0, 1], ALLOY if edge or cat else PAINT)
+            quad(L.fleet, np.array(q)-[0, 0, .08], STEEL, [0, 0, -1], ALLOY)
+            if edge:
+                t = 0 if a == 0 else 1
+                u, v = lip(x0,t), lip(x1,t)
+                quad(L.fleet, [u, v, v-[0,0,.09], u-[0,0,.09]], SNOW if t else STEEL, [0, 2*t-1, 0], POWDER if t else ALLOY)
+        for x in np.linspace(x0+.09, x1-.09, max(2, round((x1-x0)*4))):
+            p = (lip(x,0)+lip(x,.11))*.5
+            G.cyl(L.micro, p, p+[0,0,.026], .027, .023, STEEL, 5, True, ALLOY)
+        # Neige retenue sur le retour du versoir, sans bande uniforme.
+        xsnow = np.linspace(x0, x1, max(3, round((x1-x0)*5)))
+        ridge = [lip(x,1)+[0, .058+.026*np.sin(x*7)+.014*np.cos(x*16), -.05] for x in xsnow]
+        for j, (u, v) in enumerate(zip(ridge, ridge[1:])):
+            quad(L.trim, [lip(xsnow[j], .965), lip(xsnow[j+1], .965), v, u], SNOW, [0,1,1], POWDER)
+            quad(L.trim, [lip(xsnow[j], 1)-[0,0,.09], lip(xsnow[j+1], 1)-[0,0,.09], v, u], SNOW, [0,1,-1], POWDER)
+    for s in SIDES:
+        for a, b in zip(heights, heights[1:]):
+            u, v = lip(s*w,a), lip(s*w,b)
+            quad(L.fleet, [u, v, v-[0,0,.095], u-[0,0,.095]], SAFETY, [s,0,0])
+        tip = lip(s*(w-.06),1)
+        G.cyl(L.fleet, tip, tip+[0, .5, 0], .033, .023, SAFETY, 5)
+        G.cyl(L.trim, tip+[0,.31,0], tip+[0,.43,0], .036, .036, WHITE*.82, 5)
+        for t in (.27, .73):
+            u = np.array([s*.47, 1.06 if t>.5 else .51, z-1.42])
+            v = lip(s*.91,t)-[0,0,.24]
+            G.cyl(L.fleet, u, v, .057, .057, ZINC, 6, False, ALLOY)
+            G.cyl(L.trim, u, u*.43+v*.57, .116, .116, STEEL, 8, True, ALLOY)
+            G.cyl(L.trim, v, v+[0,0,.18], .08, .08, STEEL, 5, False, ALLOY)
+            G.cyl(L.trim, v-[.13,0,0], v+[.13,0,0], .106, .106, SAFETY, 6)
+        for t in (.2, .53, .85):
+            x = s*w*t
+            for a, b in zip(heights, heights[1:]):
+                u, v = lip(x,a), lip(x,b)
+                G.cyl(L.fine, u-[0,0,.1], v-[0,0,.1], .05, .05, STEEL, 4, False, ALLOY)
 
 
 def plough(G, M, gy, x, z, yaw):
-    """Chasse-neige (inventé) : cabine avancée, benne à sel, grande lame, gyrophare."""
-    L = Local(G)
-    body = np.array([168., 116, 54])
-    G.box(L.near, [0, .95, -.3], [2.2, .4, 7.0], DARK)
-    for zz in (2.3, -1.9, -3.1):
-        for sx in (-1, 1):
-            wheel(G, L.near, sx * 1.05, .56, zz, .56, .42)
-    G.box(L.near, [0, 2.0, 2.3], [2.4, 1.7, 2.0], body, top=SNOW)
-    G.box(L.near, [0, 2.3, 3.31], [2.1, .8, .05], GLASS)
-    for sx in (-1, 1):
-        G.box(L.near, [sx * 1.21, 2.3, 2.4], [.05, .7, 1.3], GLASS)
-    G.box(L.near, [0, 2.0, -1.6], [2.5, 1.5, 4.6], np.array([70., 80, 78]), top=SNOW)
-    G.box(L.near, [0, 1.0, -4.2], [2.2, .7, .8], DARK)
-    G.box(L.near, [0, .85, 4.45], [3.7, 1.25, .16], body * .92, .32)
-    G.box(L.near, [0, .28, 4.5], [3.7, .16, .2], DARK, .32)
-    for sx in (-1, 1):
-        G.box(L.near, [sx * .7, .8, 3.8], [.16, .16, 1.2], DARK)
-        G.box(L.lit, [sx * .85, 1.35, 3.33], [.3, .2, .06], np.array([210., 196, 150]))
-    G.box(L.lit, [0, 2.98, 2.3], [.5, .2, .24], np.array([236., 150, 50]))
-    L.sprites.append([0, 3.0, 2.3, 255, 150, 40, 2.6, 2])
-    L.put(M, x, float(gy(np.array([x]), np.array([z]))[0]) - .08, z, yaw, SK)
+    """Porteur 6×4 à cabine avancée, épandeur à trémie et lame orientable."""
+    L = Machine(G)
+    body = np.array([184., 111, 34])
+    bin_col = np.array([71., 90, 91])
+    shell(L.fleet, [(.64, .79, -3.76, 3.28), (1.19, .84, -3.82, 3.39)], SEAL, TYRE)
+    shell(L.fleet, [(1.15, 1.21, 1.05, 3.42), (1.88, 1.21, 1.05, 3.46),
+                    (2.03, 1.19, 1.07, 3.39)], body)
+    cab(L, (2.03, 1.19, 1.07, 3.39), (2.95, 1.12, 1.12, 3.11), body, [1.71])
+    shell(L.fleet, [(1.14, .72, -3.54, .5), (2.29, 1.22, -4.02, .83),
+                    (2.66, 1.22, -4.02, .83)], bin_col)
+    shell(L.fleet, [(2.65, 1.24, -4.04, .85), (2.74, 1.2, -4., .81)], body)
+    shell(L.fleet, [(2.73, 1.17, -3.96, .77), (2.9, .74, -3.54, .49)], SNOW, POWDER)
+    # Pare-chocs, grille à lamelles et prise de force de l'épandeur.
+    G.box(L.fleet, [0, .89, 3.41], [2.41, .35, .29], STEEL, e=ALLOY)
+    G.box(L.fleet, [0, 1.51, 3.45], [1.28, .72, .07], SEAL)
+    for h in np.arange(1.23, 1.87, .125):
+        G.box(L.trim, [0, h, 3.50], [1.25, .038, .04], STEEL*1.35, e=ALLOY)
+    G.cyl(L.trim, [0, 1.42, -3.68], [0, .48, -4.08], .31, .19, STEEL, 8)
+    G.cyl(L.trim, [0, .47, -4.08], [0, .39, -4.08], .49, .49, SEAL, 10)
+    for s in SIDES:
+        for zz in (2.24, -1.72, -3.08):
+            wheel(L, s, 1.04, .56, zz, .56, .44)
+        beacon(L, .87*s, 3.06, 2.67)
+        G.box(L.fleet, [s*.98, .83, -.28], [.48, .55, 1.38], STEEL*1.45, e=ALLOY)
+        for t in (.53, .78):
+            G.box(L.trim, [1.12*s, t, 1.34], [.39, .07, .5], ZINC, e=ALLOY)
+        for zz in np.linspace(-3.62, .39, 5):
+            G.cyl(L.trim, [s*.75, 1.19, zz], [s*1.24, 2.36, zz], .057, .057, STEEL*1.38, 5, False, ALLOY)
+        G.box(L.trim, [s*1.23, 2.47, -1.6], [.033, .1, 4.46], SNOW)
+        G.box(L.trim, [s*1.22, 1.83, 1.55], [.07, .07, .32], SEAL)
+        G.box(L.trim, [s*1.04, 1.4, 3.45], [.15, .16, .08], SAFETY)
+        for k in range(3):
+            center = s*(.37+k*.32)
+            quad(L.fine, [[center+dx+s*dy*.54, .91+dy, 3.565] for dx,dy in
+                          ((-.08,-.13),(.08,-.13),(.08,.13),(-.08,.13))], SNOW, [0,0,1])
+    G.cyl(L.fleet, [-1.04, 1., .93], [-1.04, 3.43, .93], .092, .081, STEEL, 8, True, ALLOY)
+    lamps(L, .89, 1.64, 3.46, .38, .20)
+    lamps(L, .51, 3.19, 3.02, .26, .13)
+    blade(L, 4.56, 1.95, 1.24, False)
+    L.park(M, gy, x, z, yaw, 1.28, 3.89)
+
+
+def belt(L, s, x, width, r, a, b, small=False):
+    """Ruban continu autour de deux axes, galets porteurs et barrettes transversales."""
+    G = L.G
+    k = 3 if small else 6
+    ring = [(r+r*np.sin(t), z+r*np.cos(t)) for z, start in ((b, -.5), (a, .5))
+            for t in np.linspace(np.pi*start, np.pi*(start+1), k+1)]
+    outer = s*(x+width/2)
+    inner = s*(x-width/2)
+    for i, (h, z) in enumerate(ring):
+        y, u = ring[i-1]
+        quad(L.fleet, [[inner, y, u], [outer, y, u], [outer, h, z], [inner, h, z]],
+             RUBBER, [0, u-z, h-y], TYRE)
+    for xx, normal in ((outer, s), (inner, -s)):
+        for i in range(2, len(ring)):
+            tri(L.fleet, [[xx, *ring[j]] for j in (0, i-1, i)], SEAL, [normal, 0, 0], TYRE)
+    for z in np.linspace(a, b, 4 if small else 6):
+        G.cyl(L.trim, [outer, r, z], [outer+s*.027, r, z], r*.79, r*.76, STEEL, 8, True, ALLOY)
+        G.cyl(L.fine, [outer+s*.027, r, z], [outer+s*.067, r, z], r*.43, r*.42, ZINC, 8, True, ALLOY)
+    if not small:
+        for z in np.linspace(a, b, 17):
+            G.box(L.fine, [s*x, 2*r, z], [width+.08, .08, .066], STEEL, top=SNOW*.76, e=ALLOY)
+        for y, z in ring:
+            if a < z < b or y < .06:
+                continue
+            G.box(L.trim, [s*x, y, z], [width+.08, .085, .085], STEEL*1.2, e=ALLOY)
 
 
 def snowcat(G, M, gy, x, z, yaw):
-    """Dameuse de secours : chenilles larges, cabine vitrée, lame avant, fraise arrière, rampe de phares."""
-    L = Local(G)
-    body = np.array([146., 54, 46])
-    for sx in (-1, 1):
-        G.box(L.near, [sx * 1.3, .5, 0], [.95, .78, 4.4], RUBBER, top=SNOW * .8)
-        for zz in (-2.2, 2.2):
-            G.cyl(L.near, [sx * 1.3 - .47, .5, zz], [sx * 1.3 + .47, .5, zz], .46, .46, RUBBER, 8)
-    G.box(L.near, [0, 1.25, -.4], [2.3, .8, 3.6], body)
-    G.box(L.near, [0, 2.2, .5], [2.1, 1.15, 2.0], body * .95, top=SNOW)
-    G.box(L.near, [0, 2.3, 1.51], [1.8, .75, .05], GLASS * 1.6)
-    for sx in (-1, 1):
-        G.box(L.near, [sx * 1.06, 2.3, .5], [.05, .7, 1.5], GLASS * 1.6)
-        sign(L.panel, "secours", [[sx * 1.17, 1.02, sx * 1.5 - .4], [sx * 1.17, 1.02, -sx * 1.5 - .4], [sx * 1.17, 1.52, -sx * 1.5 - .4], [sx * 1.17, 1.52, sx * 1.5 - .4]])
-    G.box(L.near, [0, .7, 3.1], [3.9, .95, .14], STEEL)
-    for sx in (-1, 1):
-        G.box(L.near, [sx * .8, .8, 2.6], [.14, .14, 1.1], STEEL * .8)
-    G.box(L.near, [0, .45, -3.0], [3.7, .55, .9], STEEL * .8, top=SNOW * .85)
-    for sx in (-.6, .6):
-        G.box(L.lit, [sx, 2.9, 1.3], [.3, .2, .12], WHITE)
-        L.sprites.append([sx, 2.9, 1.36, 236, 240, 255, 1.7, 0])
-    L.put(M, x, float(gy(np.array([x]), np.array([z]))[0]) - .05, z, yaw, SK)
+    """Dameuse à cabine panoramique, capot arrière bas et fraise articulée."""
+    L = Machine(G)
+    red = np.array([160., 48, 37])
+    shell(L.fleet, [(.47, .77, -2.44, 1.97), (1.12, .98, -2.58, 2.08)], STEEL, ALLOY)
+    shell(L.fleet, [(1.01, 1.16, -2.46, 1.82), (1.47, 1.18, -2.32, 2.04),
+                    (1.61, 1.13, -2.18, 2.08)], red, bevel=.24)
+    cab(L, (1.61, 1.13, -.49, 2.08), (2.77, 1.02, -.39, 1.66), red, [.15])
+    G.cyl(L.fleet, [0, 1.6, 2.08], [0, 2.77, 1.66], .038, .032, SEAL, 5, False)
+    shell(L.fleet, [(1.61, .94, -2.13, -.48), (1.84, .79, -1.90, -.61)], STEEL, ALLOY)
+    for s in SIDES:
+        belt(L, s, 1.33, 1.04, .46, -1.98, 1.93)
+        sign(L.panel, "secours", [[s*1.19, h, -.52+s*t] for h,t in
+                                  ((1.09,1.42),(1.09,-1.42),(1.43,-1.42),(1.43,1.42))])
+        G.cyl(L.trim, [.8*s, 1.89, -.61], [.8*s, 1.89, -2.1], .05, .05, STEEL, 6)
+        for z0 in (-.68, -2.07):
+            G.cyl(L.trim, [.8*s, 1.58, z0], [.8*s, 1.89, z0], .04, .04, STEEL, 5)
+        G.cyl(L.fleet, [s*.63, 1.16, -2.18], [s*1.24, .57, -3.26], .11, .11, STEEL, 6)
+        G.box(L.trim, [s*1.87, .58, -3.28], [.09, .64, .96], red)
+        for z0 in np.linspace(-1.78, -.81, 8):
+            G.box(L.trim, [s*.42, 1.85, z0], [.52, .03, .061], SEAL)
+    G.cyl(L.fleet, [-1.83, .48, -3.26], [1.83, .48, -3.26], .43, .43, STEEL, 10, True, ALLOY)
+    G.box(L.fleet, [0, .28, -3.8], [3.77, .12, .56], red, pitch=-.28)
+    for x0 in np.arange(-1.8, 1.84, .13):
+        G.box(L.micro, [x0, .18, -4.05], [.052, .15, .16], SEAL)
+    lamps(L, .8, 2.99, 1.61, .29, .145, True)
+    lamps(L, .72, 1.41, 2.04, .37, .16)
+    beacon(L, 0, 2.93, .12)
+    blade(L, 2.97, 2.2, .99, True)
+    L.park(M, gy, x, z, yaw, 1.92, 2.71)
 
 
-def marshal_car(G, M, gy, x, z, yaw, body, beacon):
-    """4x4 des commissaires (inventé) : caisse, pavillon vitré, galerie, rampe lumineuse."""
-    L = Local(G)
-    G.box(L.near, [0, .92, 0], [1.9, .72, 4.5], body)
-    G.box(L.near, [0, 1.58, -.35], [1.72, .62, 2.5], GLASS * 1.3)
-    G.box(L.near, [0, 1.93, -.35], [1.78, .1, 2.6], body * .9, top=SNOW)
-    for zz in (1.45, -1.45):
-        for sx in (-1, 1):
-            wheel(G, L.near, sx * .9, .42, zz, .42, .3)
-    G.box(L.near, [0, .7, 2.3], [1.9, .3, .16], DARK)
-    for sx in (-1, 1):
-        sign(L.panel, "commissaires", [[sx * .96, .78, sx * .95], [sx * .96, .78, -sx * .95], [sx * .96, 1.14, -sx * .95], [sx * .96, 1.14, sx * .95]])
-    G.box(L.lit, [0, 2.06, .2], [1.0, .12, .2], np.array([230., 150, 50]) if beacon else np.array([90., 60, 30]))
-    if beacon:
-        L.sprites.append([0, 2.1, .2, 255, 150, 40, 2.0, 2])
-    L.put(M, x, float(gy(np.array([x]), np.array([z]))[0]) - .05, z, yaw, SK)
+def marshal_car(G, M, gy, x, z, yaw, body, beacon_on):
+    """Break de liaison long ou pick-up d'intervention avec coffre de secours."""
+    L = Machine(G)
+    a, c = (-2.21, -2.02) if beacon_on else (-.71, -.58)
+    shell(L.fleet, [(.41, .73, -2.31, 2.26), (.79, .84, -2.41, 2.42)], SEAL, TYRE)
+    shell(L.fleet, [(.76, .9, -2.39, 2.38), (1.1, .97, -2.43, 2.36),
+                    (1.26, .94, -2.37, 1.27)], body)
+    cab(L, (1.26, .94, a, 1.27), (1.97, .795, c, .76), body, [-1.25, -.17] if beacon_on else [-.38])
+    shell(L.fleet, [(1.13, .825, 1.2, 2.33), (1.29, .72, 1.24, 1.55)], body, bevel=.11)
+    G.box(L.fleet, [0, .955, 2.39], [1.01, .37, .1], SEAL)
+    G.box(L.fleet, [0, .66, 2.39], [1.91, .21, .22], STEEL, e=ALLOY)
+    G.box(L.trim, [0, .52, 2.39], [.78, .12, .17], ZINC, e=ALLOY)
+    G.cyl(L.trim, [0, .7, 2.5], [0, .7, 2.62], .1, .11, SEAL, 8)
+    for t in np.arange(-.4, .45, .16):
+        G.box(L.trim, [t, .96, 2.45], [.035, .29, .033], STEEL*1.6, e=ALLOY)
+    for s in SIDES:
+        for zz in (1.52, -1.49):
+            wheel(L, s, .92, .442, zz, .442, .34)
+            G.cyl(L.trim, [s*.48, .42, zz], [s*.84, .83, zz-.19], .06, .06, SAFETY, 6)
+        sign(L.panel, "commissaires", [[s*.984, h, s*t] for h,t in
+                                       ((.857,.94),(.857,-.94),(1.172,-.94),(1.172,.94))])
+        G.cyl(L.fleet, [s, .46, -1.01], [s, .46, 1.01], .063, .063, STEEL*1.5, 6, True, ALLOY)
+        G.box(L.trim, [s*.95, 1.216, -.02], [.044, .049, .22], SEAL)
+        G.box(L.trim, [s*.74, .94, -2.425], [.25, .26, .063], [150, 44, 31])
+        for zz in (c+.23, .48):
+            G.cyl(L.trim, [s*.64, 2.04, zz], [s*.64, 2.24, zz], .045, .045, SEAL, 5)
+        G.cyl(L.fleet, [s*.64, 2.21, c+.1], [s*.64, 2.21, .61], .046, .046, STEEL, 6, True, ALLOY)
+    lamps(L, .72, 1.016, 2.36, .34, .145)
+    if beacon_on:
+        G.box(L.fleet, [0, 2.23, .43], [1.47, .08, .27], STEEL)
+        for s in SIDES:
+            G.box(L.lit, [s*.49, 2.32, .43], [.34, .12, .22], [233, 152, 55])
+        L.sprites.append([0, 2.34, .43, 255, 150, 40, 2., 2])
+        G.cyl(L.fleet, [0, 1.15, -2.34], [0, 1.15, -2.67], .43, .43, RUBBER, 12, True, TYRE)
+        G.cyl(L.trim, [0, 1.15, -2.67], [0, 1.15, -2.7], .24, .24, STEEL, 8, True, ALLOY)
+        G.cyl(L.trim, [-.66, 2.2, -1.89], [-.72, 2.94, -2.01], .018, .013, SEAL, 4)
+        shell(L.trim, [(2.13, .52, -1.82, -.51), (2.43, .48, -1.77, -.58)], STEEL)
+        for t in (-1.47, -.85):
+            G.box(L.fine, [0, 2.445, t], [1.02, .037, .07], SAFETY)
+    else:
+        shell(L.fleet, [(1.25, .88, -2.36, -.72), (1.54, .82, -2.27, -.79)], STEEL, ALLOY)
+        shell(L.fleet, [(1.54, .69, -2.15, -.88), (1.86, .65, -2.12, -.92)], [145, 55, 38])
+        for s in SIDES:
+            G.box(L.trim, [s*.39, 1.71, -1.52], [.06, .35, 1.26], SEAL)
+            G.box(L.trim, [s*.69, 1.73, -1.53], [.037, .24, .076], WHITE*.72)
+            G.box(L.trim, [s*.69, 1.73, -1.53], [.037, .075, .24], WHITE*.72)
+        lamps(L, .38, 2.25, .61, .28, .12)
+    L.park(M, gy, x, z, yaw, 1.08, 2.39)
 
 
-def snowmobile(G, M, gy, x, z, yaw, body):
-    L = Local(G)
-    G.box(L.hi, [0, .42, -.2], [.62, .4, 1.9], body, top=RUBBER)
-    G.box(L.hi, [0, .7, .7], [.55, .34, .8], body * .9)
-    G.box(L.hi, [0, .98, .55], [.5, .3, .05], GLASS * 2)
-    for sx in (-1, 1):
-        G.box(L.hi, [sx * .42, .08, 1.1], [.14, .06, 1.2], STEEL)
-    G.box(L.hi, [0, .18, -.6], [.42, .3, 1.5], RUBBER)
-    L.put(M, x, float(gy(np.array([x]), np.array([z]))[0]), z, yaw, SK)
+def snowmobile(G, M, gy, x, z, yaw, body, cargo=False):
+    """Châssis à tunnel, chenille centrale, doubles skis relevés, selle et bulle."""
+    L = Machine(G)
+    belt(L, 1, 0, .47, .205, -1.24, .12, True)
+    shell(L.fleet, [(.36, .31, -1.54, .77), (.52, .35, -1.49, 1.09)], STEEL, ALLOY)
+    shell(L.fleet, [(.47, .35, -.27, 1.08), (.69, .48, -.11, 1.18),
+                    (.974, .33, .09, .65)], body, bevel=.20)
+    shell(L.fleet, [(.90, .34, .15, .76), (1.35, .252, -.03, .14)], [47, 73, 92], WINDOW)
+    shell(L.fleet, [(.51, .28, -1.18, .24), (.76, .23, -1.12, .14),
+                    (.81, .21, -1.08, -.41)], SEAL, TYRE)
+    if cargo:
+        shell(L.fleet, [(.53, .32, -1.57, -1.09), (.92, .31, -1.51, -1.12)], SAFETY)
+        G.box(L.trim, [0, .93, -1.31], [.63, .055, .42], STEEL, top=SNOW)
+    lamps(L, .145, .79, 1.015, .18, .09)
+    G.cyl(L.fleet, [0, .69, .03], [0, 1.07, -.15], .041, .033, SEAL, 5)
+    G.cyl(L.fleet, [-.44, 1.07, -.15], [.44, 1.07, -.15], .031, .031, SEAL, 6)
+    for s in SIDES:
+        # Ski en plusieurs sections et poignée de relevage.
+        profile = [(0, .13), (.27, .075), (1.21, .075), (1.52, .16), (1.71, .35)]
+        for (u,y), (v,h) in zip(profile, profile[1:]):
+            G.box(L.fleet, [s*.53, (y+h)*.5, (u+v)*.5], [.166, .068, np.hypot(v-u,h-y)],
+                  SEAL, pitch=-np.arctan2(h-y,v-u), e=TYRE)
+        G.cyl(L.trim, [s*.53, .088, 1.21], [s*.53, .35, 1.71], .032, .027, body, 5)
+        G.cyl(L.fleet, [s*.53, .10, .8], [s*.31, .69, .52], .042, .055, ZINC, 6, False, ALLOY)
+        for t in (.23, 1.04):
+            G.cyl(L.trim, [s*.53, .25, .75], [s*.25, .45, t], .035, .035, STEEL, 5)
+        G.cyl(L.trim, [s*.52, .18, .76], [s*.41, .43, .65], .071, .07, SAFETY, 6)
+        G.box(L.trim, [s*.34, .45, -.49], [.16, .046, 1.07], SEAL)
+        for t in (.48, .63, .78):
+            G.box(L.micro, [s*.45, .736, t], [.042, .093, .056], SEAL, pitch=.48)
+    L.park(M, gy, x, z, yaw, .58, 1.52, .038)
 
 
 def person(G, M, gy, x, z, yaw, jacket, hi=True, arm=0.0):
@@ -618,12 +880,12 @@ def build(G, M):
     for mx, mz, mh in P.MASTS:
         mast(G, M, gy, mx, mz, mh)
     # Paddock, entre le chalet et la barrière ouest.
-    plough(G, M, gy, -113.5, 27.0, 2.55)
-    snowcat(G, M, gy, -110.0, -3.0, 1.25)
-    marshal_car(G, M, gy, -112.0, -15.5, 1.05, np.array([72., 92, 112]), True)
-    marshal_car(G, M, gy, -116.5, 3.5, 2.0, np.array([126., 120, 98]), False)
-    snowmobile(G, M, gy, -106.2, 4.0, 1.4, np.array([60., 84, 110]))
-    snowmobile(G, M, gy, -106.6, 19.5, 1.8, np.array([150., 70, 48]))
+    plough(G, M, gy, -113.5, 27.0, 2.24)
+    snowcat(G, M, gy, -110.0, -3.0, .97)
+    marshal_car(G, M, gy, -112.0, -15.5, .82, np.array([72., 92, 112]), True)
+    marshal_car(G, M, gy, -116.5, 3.5, 2.37, np.array([126., 120, 98]), False)
+    snowmobile(G, M, gy, -106.2, 4.0, .58, np.array([54., 96, 123]), True)
+    snowmobile(G, M, gy, -106.6, 19.5, 2.54, np.array([150., 70, 48]))
     tent(G, M, gy, -113.0, -31.0, 0.0)
     for k, (x, z, yaw, col, hi, arm) in enumerate([(-103.4, -6.0, 1.5, [168, 98, 48], False, 1), (-103.6, 3.2, 1.7, [150, 150, 70], False, 0), (-108.5, -28.5, 1.2, [168, 98, 48], True, 0),
                                                    (-110.6, -33.0, .6, [70, 96, 124], True, 0), (-111.5, 21.5, 2.6, [150, 150, 70], True, 0), (-121.0, -2.5, 1.4, [124, 60, 54], True, 0),
