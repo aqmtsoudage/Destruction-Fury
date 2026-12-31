@@ -1,21 +1,25 @@
 class_name CasseNight
 extends Node3D
 ## Casse auto, une nuit au crépuscule après la pluie (Arena.after_rain) : un atelier est resté éclairé.
-## - Hangar ouvert sur la piste, à la place de 26 m de tribune est (ArenaDecor ouvre la tribune) : dalle de
+## - Hangar ouvert sur la piste, côté est, dans une ouverture de 26 m du rempart d'épaves (CasseRempart) : dalle de
 ##   béton taché, murs de tôle mouillée, auvent qui goutte, tubes, baladeuse, bureau avec une lampe allumée
 ##   derrière sa vitre, servante à outils laissée ouverte, carrosserie à moitié démontée, fûts, établi.
-## - Trois dessins en tout, quel que soit le réglage : l'atelier (un maillage, lampes fixes calculées une fois ici,
+## - Trois dessins pour l'atelier, quel que soit le réglage : l'atelier (un maillage, lampes fixes calculées une fois ici,
 ##   shaders/casse_atelier.gdshader), ce qui brille (casse_lampe.gdshader) et la baladeuse.
 ## - Lumières : projecteur ambré (découpe la zone du hangar sur la piste) et lampe d'atelier. Le sol les calcule à ses
 ##   sommets avec les phares (ground.gdshader) ; les vraies lampes n'éclairent que les voitures, les épaves et la
 ##   barrière (LAMP_MASK), sans ombre. Pas de halo sur toute la carte.
+## - Au loin, à partir de High, les cheminées, silos, tours et pylônes de la zone industrielle (ZoneIndus, deux dessins).
 ## - Mouvements discrets et désynchronisés : gouttes de l'auvent, baladeuse qui se balance, un tube qui hoquette.
 ## - Matières : shaders/inc/casse_wet.gdshaderinc (tôle mouillée, rouille mate, béton taché) et tôle de toit du jeu.
 ## Tout est visuel : aucune collision, aucun changement de tracé, d'adhérence, de dégâts ni de son.
 
-## Demi-largeur de la baie (m) : la tribune est ouverte sur 2 × HZ le long de la ligne droite est.
+## Demi-largeur de la baie (m) : le hangar occupe 2 × HZ le long de la ligne droite est.
 const HZ := 13.0
 const WET := preload("res://shaders/casse_wet.gdshader")
+const SHEET := preload("res://shaders/casse_tole.gdshader")
+## Teintes d'origine des épaves à partir de Standard (TVIVES du jeu web).
+const VIVES := [0xa4362c, 0x2f639e, 0xaeb2ae, 0x42784a, 0xc9a632, 0xdcd6c4, 0x2c7a80, 0xb9622a]
 ## Ce que les lampes de l'atelier et les phares éclairent vraiment : voitures, débris, épaves et barrière.
 const LAMP_MASK := 1 | Reflections.L_CARS | Arena.NEAR_LAYER | CarMirrors.L_CKPIT
 ## Matières de l'atelier (casse_atelier.gdshader).
@@ -24,7 +28,7 @@ enum { TOLE, ROUILLE, BETON, ONDULEE }
 const CELL := 1.6
 
 var decor: ArenaDecor
-var fx := 0.0                   # plan de la façade (début des gradins)
+var fx := 0.0                   # plan de la façade
 var bx := 0.0                   # fond du hangar
 var gy := 1.43                  # dessus de la dalle
 var _glow: ShaderMaterial
@@ -91,7 +95,8 @@ func _init(p_decor: ArenaDecor) -> void:
 		_lamps.append([Vector3(fx - 1.7, gy + 1.25, -10.4), 1.1, 7.0, 1.3])      # lueur du brasero, cuite avec les autres
 
 
-## Épaves empilées : couleur de chaque instance (peinture passée), rouille mate par-dessus.
+## Épaves empilées : couleur de chaque instance (peinture passée), rouille mate par-dessus. À partir de Standard, tôle
+## écaillée (tole_mat) ; Low garde cette matière.
 static func stack_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = WET
@@ -99,7 +104,26 @@ static func stack_mat() -> ShaderMaterial:
 	return m
 
 
+## Teinte d'origine n° i, en linéaire.
+static func srgb_vive(i: int) -> Color:
+	return ArenaDecor.srgb(VIVES[i % VIVES.size()])
+
+
+## Tôle des épaves à partir de Standard ; rempart : la même, avec sa lumière sans lampes. L'instance donne sa couleur et,
+## en données propres, (sous une autre épave, graine, usure, assombrissement).
+static func tole_mat(rempart := false) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SHEET
+	m.set_shader_parameter("tole_tex", Tribune.tex("casse_tole%s.jpg" % ("1k" if Quality.value("tx") > 0 else "512")))
+	m.set_shader_parameter("rempart", rempart)
+	return m
+
+
 func _ready() -> void:
+	if decor.hq:
+		# La zone industrielle au loin : seules les pièces plus hautes que les terrasses (mêmes données que le web).
+		for mat in ZoneIndus.build(self, "res://assets/arenas/zone_indus_loin_data.gd", decor.OY, true):
+			mat.set_shader_parameter("nuit", 1.0)
 	_build_shell()
 	_build_interior()
 	_build_exterior()

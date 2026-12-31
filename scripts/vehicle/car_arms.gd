@@ -120,7 +120,7 @@ class Drive:
 
 static var _data := {}
 static var _sleeve := PackedFloat64Array()         # doses des correctifs : coude habituel, course tendu, course plié, torsion (degrés), maximum
-static var _kinds := {}                      # "car", "x4", "truck" -> Kind
+static var _kinds := {}                      # "car", "x4", "fourgon", "truck" -> Kind
 static var _nodes := PackedFloat64Array()    # places tabulées (degrés)
 static var _reach := 0.0
 static var _grip := 0.0
@@ -267,7 +267,7 @@ static func _load() -> void:
 	_fingers(rest, o)
 	for x in o:
 		_fi.append(x.affine_inverse())
-	for n: String in ["car", "x4", "truck"]:
+	for n: String in ["car", "x4", "fourgon", "truck"]:
 		var q: Dictionary = (L["car"] as Dictionary).duplicate()
 		q.merge(L[n], true)
 		var k := Kind.new()
@@ -380,6 +380,10 @@ static func arms_mesh(src: Mesh, key: String) -> ArrayMesh:
 		out.surface_set_material(s, sm)
 	_meshes[key] = out
 	return out
+
+
+## Place la plus basse des mains sur la jante (rad). Volant à méplat : elles s'arrêtent avant le coin (car_cockpit.gd, _build_hab).
+var low := -9.0
 
 
 func _init(kind_name := "car") -> void:
@@ -542,7 +546,7 @@ func reset(steer: float, gear := 1) -> void:
 	for i in 2:
 		var h := hands[i]
 		var w := -_x if i else _x
-		h.a = maxf(minf(K.psi0[i], K.U - w), K.D - w)
+		h.a = maxf(maxf(minf(K.psi0[i], K.U - w), K.D - w), low)
 		h.m = 0
 		h.m1 = 0
 		h.g = 1.0
@@ -670,7 +674,7 @@ func _sub(h: float) -> void:
 		_hold()
 	for i in 2:
 		var w := (-1.0 if i else 1.0) * (_x + vw * _lead)
-		hands[i].nx = hands[i].t if _held else maxf(minf(K.psi0[i], K.U2 - w), K.D2 - w)
+		hands[i].nx = hands[i].t if _held else maxf(maxf(minf(K.psi0[i], K.U2 - w), K.D2 - w), low)
 	if lever:
 		_box(h, live)
 	if not live:
@@ -949,7 +953,7 @@ func _hold() -> void:
 		var w := -_x if i else _x
 		var p := q.a + w
 		var c := K.cm if w > 0.0 else K.cd
-		q.t = q.a if absf(p - c) < 0.36 and _avoid(q.a) == q.a else _avoid(c - w)
+		q.t = q.a if absf(p - c) < 0.36 and _avoid(q.a) == q.a and q.a >= low else maxf(_avoid(c - w), low)
 
 
 ## Chaîne épaule, coude, poignet, doigts d'une main : 20 matrices.

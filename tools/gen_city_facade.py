@@ -26,10 +26,14 @@ Sorties (les mêmes pour Godot et le Web) :
     docs/tex/city_fac_a1k.jpg                                        couleur, 1024 x 1024 (téléphones)
     assets/textures/city_fac_e.jpg et docs/tex/city_fac_e.jpg       lumières, 1024 x 1024
 """
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import facade_matieres as M  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SS = 2                    # sur-échantillonnage
@@ -38,6 +42,7 @@ S = TP * 8
 ANTON = str(ROOT / "assets" / "fonts" / "Anton-Regular.ttf")
 BARLOW = str(ROOT / "assets" / "fonts" / "BarlowCondensed-Bold.ttf")
 rng = np.random.default_rng(1947)
+NEUF = False             # vrai : matières usées de facade_matieres.py (Skatepark, images _a_u). Les tirages d'origine restent consommés : fenêtres et lumières ne bougent pas
 
 
 def noise(shape, blur, amp):
@@ -79,9 +84,15 @@ class Tile:
         """Colle un fond (tableau H x W x 3, 0-255) sur toute la tuile."""
         im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB").resize((self.W, self.H))
         self.im.paste(im, (self.x0, self.y0))
+        if NEUF:
+            M.FONDS[(self.x0, self.y0)] = np.asarray(im)
 
     def streak(self, x, y, wd, ln, k=.82):
         """Coulure sombre sous un appui ou une descente : assombrit vers le bas en s'effaçant."""
+        if NEUF:                                      # posée à la fin, sur le mur seul (M.finit)
+            ln = min(ln, y - .05)                     # finit dans la tuile : pas de coupure sur l'étage du dessous
+            M.COULURES.append((max(self.x0, int(self.X(x - wd * .8))), int(self.Y(y)), min(self.x0 + self.W, int(self.X(x + wd * .8))), int(self.Y(y - ln)), k))
+            return
         x0, x1 = int(self.X(x - wd / 2)), int(self.X(x + wd / 2))
         y0, y1 = int(self.Y(y)), int(self.Y(max(0, y - ln)))
         if x1 <= x0 or y1 <= y0:
@@ -122,7 +133,7 @@ def stone(n=TP, bh=.4, bw=.86, h=3.2):
     return a
 
 
-def brick(n=TP, h=3.2):
+def brick(n=TP, h=3.2, tuile=None, **opt):
     """Brique : 22 x 6,5 cm, joint clair, teintes inégales, quelques briques noircies."""
     ppm = n / h
     a = np.zeros((n, n, 3), np.float32)
@@ -147,7 +158,7 @@ def brick(n=TP, h=3.2):
         r += 1
     a += noise((n, n), 1.0, 5.0)[..., None]
     a += noise((n, n), 40, 9.0)[..., None]
-    return a
+    return M.brique(tuile, **opt) if NEUF and tuile is not None else a
 
 
 def slate(n=TP, h=2.5):

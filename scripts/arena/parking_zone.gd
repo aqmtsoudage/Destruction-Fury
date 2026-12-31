@@ -11,7 +11,9 @@ extends Node3D
 ##   allée de service, bandes plantées avec arbres et lampadaires, clôture rigide de la zone.
 ## - Repère : l'entrée de la zone à l'est, portail coulissant fermé sous un portique à enseigne, poste de
 ##   garde allumé, lampe au-dessus du portail ; voiture de police devant le poste. À l'ouest, une ambulance
-##   attend devant un accès dégagé. Derrière la clôture, silhouettes de hangars et une cheminée.
+##   attend devant un accès dégagé. Derrière la clôture : en High et xHigh, la zone industrielle des quatre
+##   côtés (_build_zone, tools/gen_zone_indus.py, mêmes données que le jeu web) ; en Low et Standard,
+##   silhouettes de hangars et une cheminée.
 ## - Nuit (« heure bleue ») : lampadaires ambrés de teintes un peu différentes, flaques de lumière au sol
 ##   (quads additifs, dès Low), lumières réelles sur six d'entre eux à partir de High, une lampe d'îlot qui
 ##   grésille, ciel bleu profond à l'horizon derrière les hangars (bande dégradée), gyrophares lents.
@@ -47,6 +49,8 @@ const HANGARS := [[150.0, -28.0, 44.0, 36.0, 11.0, 1], [150.0, 30.0, 40.0, 30.0,
 	[-30.0, 112.0, 72.0, 30.0, 12.0, 1], [52.0, 114.0, 56.0, 34.0, 10.0, 0], [-12.0, -114.0, 90.0, 32.0, 11.0, 0],
 	[78.0, -120.0, 40.0, 30.0, 14.0, 1], [-150.0, 18.0, 36.0, 60.0, 10.0, 0], [-150.0, -60.0, 40.0, 40.0, 9.0, 1]]
 const CHIMNEY := Vector2(124.0, -78.0)
+## Géométrie de la zone industrielle (High et xHigh), chargée seulement quand elle est construite.
+const ZONE_DATA := "res://assets/arenas/zone_indus_data.gd"
 const DATA := preload("res://assets/arenas/parking_cars_data.gd")
 ## Couleurs des classes de triangles des voitures cuites (0 peinture : couleur de l'instance).
 const CLS := [0xffffff, 0x141416, 0x1c2630, 0x8a8c8e, 0xd8d6cc, 0x6e1410, 0xc8741c, 0xd6d4cc]
@@ -68,6 +72,7 @@ var _lights: Array[OmniLight3D] = []
 var _sky_band: MeshInstance3D
 var _red_mat: StandardMaterial3D
 var _clad: StandardMaterial3D
+var _zone_mats: Array[ShaderMaterial] = []
 var _night := false
 ## Îlots franchissables : blocs de haie et touffes d'herbe qu'on écrase, arbres d'îlot qui plient au choc.
 var _hedges: Array = []           # {"i": îlot, "x", "z", "hx", "hz", "h", "h0", "col"}
@@ -81,6 +86,17 @@ var _crown_mm: MultiMesh
 var _crown_b: Array[Basis] = []
 var _fumees: Array = []            # fumée : [matériau, teinte de jour, teinte de nuit]
 var _cartes: PackedInt32Array = []      # arbres en cartes (Standard et plus sur ordinateur) : rang de chaque arbre d'îlot dans Arbres
+## Au-delà de Low (hors téléphones) : haie aérée et usure de l'herbe des îlots, 32 × 128 cases par îlot.
+const TUW := [1.0, 0.98, 0.82, 0.55]          # touffe foulée : largeur, hauteur, penchée, teinte (TUW… du jeu web)
+const TUS := [1.0, 0.6, 0.4, 0.22]
+const TUT := [0.0, 0.06, 0.1, 0.12]
+const TUC := [Color(1, 1, 1), Color(0.93, 0.86, 0.66), Color(0.98, 0.82, 0.55), Color(1.0, 0.78, 0.5)]
+var _haie: ParkingHaie
+var _use_data := PackedByteArray()
+var _use_img: Image
+var _use_tex: ImageTexture
+var _use_sale := 0                      # îlots à revoir (un bit chacun)
+var _use_t := 0.0
 var _t := 0.0
 var _flick_t := 0.0
 var _flick_on := 1.0
@@ -125,7 +141,11 @@ func _ready() -> void:
 	_build_gate()
 	_build_emergency()
 	_build_wrecks()
-	_build_hangars()
+	if decor.hq:
+		_build_zone()
+	else:
+		_build_hangars()
+	_build_red_light()
 	_build_smoke()
 	_build_lamps()
 	_build_sky_band()
@@ -159,7 +179,10 @@ func _physics_process(dt: float) -> void:
 	if cs is Array:
 		for c in cs:
 			if is_instance_valid(c) and c is Car:
-				_island_hit(c as Car)
+				_island_hit(c as Car, dt)
+	if _haie:
+		_haie.step(dt)
+		_usure_pas(dt)
 	for k in _bend.size():
 		var q: Dictionary = _bend[k]
 		q["cd"] = maxf(0.0, float(q["cd"]) - dt)
@@ -190,7 +213,7 @@ static func _tilt(t: Vector2) -> Basis:
 	return Basis(Vector3(t.y, 0.0, -t.x) / a, a)
 
 
-func _island_hit(car: Car) -> void:
+func _island_hit(car: Car, pas: float) -> void:
 	var p := car.global_position
 	var near := -1
 	for k in ISL.size():
@@ -223,15 +246,19 @@ func _island_hit(car: Car) -> void:
 		if absf(d.dot(fwd)) > hl + absf(fwd.x) * ex + absf(fwd.z) * ez or absf(d.dot(side)) > hw + absf(side.x) * ex + absf(side.z) * ez:
 			continue
 		hd["h"] = 0.2
-		_hedge_mm.set_instance_transform(_hedges.find(hd), _hedge_xf(hd))
+		if _hedge_mm:
+			_hedge_mm.set_instance_transform(_hedges.find(hd), _hedge_xf(hd))
 		car.linear_velocity = Vector3(v.x * 0.88, v.y, v.z * 0.88)
 		if Fx.inst:
 			for k in 18:
 				Fx.inst.mud.emit(Vector3(hd["x"], 0.6, hd["z"]) + Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-1.0, 1.0)),
 					Vector3(v.x * 0.3 + randf_range(-2.0, 2.0), randf_range(1.0, 3.5), v.z * 0.3 + randf_range(-2.0, 2.0)),
 					randf_range(0.8, 1.6), randf_range(0.05, 0.11), 0.0, Color(0.24, 0.36, 0.14, 1.0), 6.0)
-	# Touffes sous la voiture : couchées pour le reste du match.
-	for i in _tufts.size():
+	# Haie aérée : les bouquets traversés partent ; herbe : usure sous les roues. En Low : touffes couchées d'un coup.
+	if _haie:
+		_haie.choc(near, p, fwd, side, hl, hw, v)
+		_usure(car, near, sp, pas)
+	for i in (0 if _haie else _tufts.size()):
 		var t: Dictionary = _tufts[i]
 		if t["f"] or int(t["i"]) != near:
 			continue
@@ -279,6 +306,8 @@ func set_night(on: bool) -> void:
 		l.visible = on
 	if _sky_band:
 		_sky_band.visible = on
+	for mat in _zone_mats:
+		mat.set_shader_parameter("nuit", 1.0 if on else 0.0)
 	if _clad:
 		# Hangars en silhouette sur le ciel bleu de l'heure bleue, bardage clair le jour.
 		_clad.albedo_color = Color(0.36, 0.38, 0.43) if on else Color(0.82, 0.84, 0.86)
@@ -472,8 +501,13 @@ func _build_ground() -> void:
 			var z0: float = seg[0]
 			var z1: float = seg[1]
 			_box_tris(Vector3(sx * (XF - 2.0), 0.08, (z0 + z1) * 0.5), Vector3(3.0, 0.16, z1 - z0), 0.0, grass, tris)
-	var gm := _verdure(false) if _vert() else ArenaDecor.grime(0xffffff, 1.0, 0.6, 0.45, 0.0, false, true)
-	_mesh_node(ArenaDecor._flat_mesh(tris), gm)
+	if _vert():
+		_use_data.resize(256 * 128)
+		_use_img = Image.create_from_data(256, 128, false, Image.FORMAT_R8, _use_data)
+		_use_tex = ImageTexture.create_from_image(_use_img)
+		_mesh_node(_tapis_mesh(tris, false), _tapis_mat())
+	else:
+		_mesh_node(ArenaDecor._flat_mesh(tris), ArenaDecor.grime(0xffffff, 1.0, 0.6, 0.45, 0.0, false, true))
 
 
 ## Anneau rectangulaire au sol entre les demi-tailles a (trou) et b (bord), à la hauteur y.
@@ -513,6 +547,7 @@ func _build_islands() -> void:
 			var h := 0.6 + 0.14 * h1(cx + k, cz)
 			_hedges.append({"i": ii, "x": cx, "z": z0, "hz": 1.15, "hx": IHX - 0.42, "h": h, "h0": h,
 				"col": ArenaDecor.srgb(0x3e5a2c).lerp(ArenaDecor.srgb(0x58723a), h1(cz + k, cx))})
+		var n0 := _tufts.size()
 		# Touffes d'herbe sur la pelouse (écrasables), hors des haies et du pied de l'arbre et de la lampe.
 		var s := -IHZ + 0.55
 		while s < IHZ - 0.5:
@@ -525,16 +560,26 @@ func _build_islands() -> void:
 					_tufts.append({"i": ii, "x": xx, "z": zj, "a": h1(xx, zj) * TAU, "s": 0.8 + 0.5 * h1(zj, xx), "f": false})
 					tc.append(ArenaDecor.srgb(0x4f6e2e).lerp(ArenaDecor.srgb(0x7a8c3a), h1(xx * 3.0, zj * 3.0)))
 			s += 0.45
+		if _vert():
+			_semis_dense(ii, cx, cz, (_tufts.size() - n0) * 3, n0, tc)
 	var km := ArenaDecor.grime(0xffffff, 0.9, 1.4, 0.4, 0.8, false, true)
 	_mesh_node(ArenaDecor._flat_mesh(kerb), km, decor.hq)
-	_mesh_node(ArenaDecor._flat_mesh(top), _verdure(false) if _vert() else ArenaDecor.grime(0xffffff, 1.0, 1.2, 0.5, 0.0, false, true))
+	if _vert():
+		_mesh_node(_tapis_mesh(top, true), _tapis_mat())
+	else:
+		_mesh_node(ArenaDecor._flat_mesh(top), ArenaDecor.grime(0xffffff, 1.0, 1.2, 0.5, 0.0, false, true))
 	# Haies : un cube par bloc (MultiMesh), hauteur et couleur par instance.
 	var cube: Array = []
 	_box_tris(Vector3(0, 0.5, 0), Vector3.ONE, 0.0, Color.WHITE, cube)
-	var hm := _verdure(true) if _vert() else ArenaDecor.grime(0xffffff, 1.0, 3.0, 0.55, 0.0, false, true)
-	for hd in _hedges:
-		tl.append(_hedge_xf(hd))
-	_hedge_mm = _multi(ArenaDecor._flat_mesh(cube), hm, tl, _hedges.map(func(hd: Dictionary) -> Color: return hd["col"]), decor.hq).multimesh
+	if _vert():
+		_haie = ParkingHaie.new()
+		add_child(_haie)
+		_haie.build(_hedges, decor.hq)
+	else:
+		var hm := ArenaDecor.grime(0xffffff, 1.0, 3.0, 0.55, 0.0, false, true)
+		for hd in _hedges:
+			tl.append(_hedge_xf(hd))
+		_hedge_mm = _multi(ArenaDecor._flat_mesh(cube), hm, tl, _hedges.map(func(hd: Dictionary) -> Color: return hd["col"]), decor.hq).multimesh
 	# Touffes : trois brins croisés, couleur par instance.
 	var bl: Array = []
 	for k in 3:
@@ -546,18 +591,18 @@ func _build_islands() -> void:
 	for t in _tufts:
 		txf.append(_tuft_xf(t))
 	if _vert():
-		# Au-delà de Low : les vraies touffes de la pelouse du Stade.
+		# Au-delà de Low : cartes simples de la pelouse dense du Stade, trois fois plus nombreuses (mêmes triangles).
 		var tm := ShaderMaterial.new()
 		tm.shader = preload("res://shaders/grass_tuft.gdshader")
-		tm.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft.webp"))
+		tm.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft_dense.webp"))
+		tm.set_shader_parameter("base_ombre", 0.85)
+		tm.set_shader_parameter("pied_dechire", true)
+		tm.set_shader_parameter("lumiere_haut", true)
 		tm.set_shader_parameter("feuille", 1.0)
 		tm.set_shader_parameter("reflet", 0.12)
 		_tuft_mat = tm
 		decor._wind_mats.append(tm)
-		for i in tc.size():
-			var t: Dictionary = _tufts[i]
-			tc[i] = Color(1.1 + 0.6 * h1(float(t["x"]) * 3.0, float(t["z"]) * 3.0), 1.02, 0.8)
-		_tuft_mm = _multi(ArenaGrass._tuft_mesh(), tm, txf, tc).multimesh
+		_tuft_mm = _multi(ArenaGrass._tuft_mesh(true, 1), tm, txf, tc).multimesh
 	else:
 		var gm := _detail_mat(true)
 		gm.roughness = 0.95
@@ -583,10 +628,180 @@ func _hedge_xf(hd: Dictionary) -> Transform3D:
 
 
 func _tuft_xf(t: Dictionary) -> Transform3D:
-	var sc: float = float(t["s"]) * (0.72 if _vert() else 1.0)
+	if _vert():          # f : palier d'usure, 0 à 3
+		var f: int = t["f"]
+		var sd: float = t["s"]
+		var l: float = t.get("l", 0.0)      # carte couchée : elle bascule autour de sa propre base
+		var base := Basis(Vector3.UP, t["a"]) * Basis(Vector3.RIGHT, TUT[f] + l) if l != 0.0 \
+			else Basis(Vector3.RIGHT, TUT[f]) * Basis(Vector3.UP, t["a"])
+		return Transform3D(base * Basis.from_scale(Vector3(sd * TUW[f], sd * float(t["hk"]) * TUS[f], sd * TUW[f])),
+			Vector3(t["x"], 0.175 + 0.004 * f, t["z"]))
+	var sc: float = t["s"]
 	if t["f"]:
 		return Transform3D(Basis(Vector3.UP, t["a"]) * Basis.from_scale(Vector3(sc * 1.5, 0.18, sc * 1.5)), Vector3(t["x"], 0.195, t["z"]))
 	return Transform3D(Basis(Vector3.UP, t["a"]).scaled(Vector3(sc, sc, sc)), Vector3(t["x"], 0.19, t["z"]))
+
+
+## Herbe sèche (dI du jeu web), 0 à 1.
+static func _sec(x: float, z: float) -> float:
+	return clampf((ArenaGrass._vnoise(x * 0.09 + 31.0, z * 0.09 + 7.0) - 0.42) * 2.6, 0.0, 1.0)
+
+
+## Cartes d'un îlot, semées régulièrement (suite R2) sur toute l'herbe, hors haies et tronc : elles remplacent les
+## touffes posées depuis le rang n0. Aux bouts arrondis, sans haie, les cartes sont couchées (l) pour couvrir le tapis,
+## et les douze plus proches du bord suivent la bordure à intervalles réguliers, penchées vers l'intérieur.
+func _semis_dense(ii: int, cx: float, cz: float, n: int, n0: int, tc: Array) -> void:
+	var sg := signf(cz)
+	var d := _sec(cx, cz)
+	_tufts.resize(n0)
+	tc.resize(n0)
+	var bouts: Array = [[], []]      # [écart au bord, carte] pour chaque bout arrondi
+	var j := 1
+	while _tufts.size() - n0 < n and j < n * 40:
+		var x := cx + (fposmod(0.5 + j * 0.7548776662466927, 1.0) * 2.0 - 1.0) * (IHX - 0.2) + (h1(j, ii) - 0.5) * 0.3
+		var z := cz + (fposmod(0.5 + j * 0.5698402909980532, 1.0) * 2.0 - 1.0) * (IHZ - 0.2) + (h1(ii + 9, j) - 0.5) * 0.3
+		j += 1
+		var qx := absf(x - cx) - (IHX - IR)
+		var qz := absf(z - cz) - (IHZ - IR)
+		var eb := Vector2(maxf(qx, 0.0), maxf(qz, 0.0)).length() + minf(maxf(qx, qz), 0.0) - IR
+		if eb > -0.14 or Vector2(x - cx, z - cz - sg * (IHZ - 1.6)).length() < 0.24:
+			continue
+		var haie := false
+		var sous := false
+		for o in [-2.7, -0.1]:
+			if absf(z - cz - sg * o) < 1.05:
+				haie = haie or absf(x - cx) < 0.45
+				sous = sous or absf(x - cx) < 0.95
+		if haie or (sous and h1(j - 1, ii + 31) > 0.2):
+			continue
+		var v := 0.9 + 0.2 * h1(z * 5.0, x * 5.0)
+		var col := Color((1.2 + 0.6 * d) * v * 0.82, (1.02 + 0.12 * d) * v * 0.78, (0.86 - 0.16 * d) * v * 0.9)
+		var t := {"i": ii, "x": x, "z": z, "a": h1(x, z) * TAU, "l": 0.0,
+			"s": (0.85 + 0.4 * h1(z, x)) * (0.55 if eb > -0.34 else 1.0), "hk": 1.0, "f": 0, "c": col}
+		if absf(z - cz) > IHZ - 2.0:
+			t["l"] = (1.0 if h1(j - 1, ii + 57) > 0.5 else -1.0) * (0.85 + 0.3 * h1(ii + 3, j - 1))
+			t["s"] = (0.85 + 0.4 * h1(z, x)) * 1.05
+			t["hk"] = 1.7
+			bouts[1 if z > cz else 0].append([eb, t])
+		_tufts.append(t)
+		tc.append(col)
+	var r := IR - 0.3                # arrondi suivi par le bord : 6 cm en dedans de la bordure
+	var zc := IHZ - IR
+	var droit := zc - 3.6
+	var arc := PI * r / 2.0
+	var tour := 2.0 * (droit + arc + IHX - IR)
+	for e in 2:
+		var ez := 1.0 if e == 1 else -1.0
+		var bord: Array = bouts[e]
+		bord.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		for q in mini(12, bord.size()):
+			var t: Dictionary = bord[q][1]
+			var u := (q + 0.5) * tour / 12.0
+			var sd := 1.0
+			if u > tour / 2.0:
+				u = tour - u
+				sd = -1.0
+			var o := clampf((u - droit) / r, 0.0, PI / 2.0)
+			t["x"] = cx + sd * (-(IHX - IR + r * cos(o)) + maxf(u - droit - arc, 0.0))
+			t["z"] = cz + ez * (3.6 + u if u < droit else zc + r * sin(o))
+			t["a"] = atan2(sd * cos(o), -ez * sin(o)) + (h1(q, ii + 7 + e) - 0.5) * 0.5
+			t["l"] = 0.55 + 0.25 * h1(q + e, ii)
+			t["s"] = (0.85 + 0.4 * h1(t["z"], t["x"])) * 0.85
+
+
+## Usure de l'herbe d'un îlot sous les quatre roues : chaque passage ajoute la même quantité quelle que soit la
+## vitesse (environ un tiers) ; le patinage use aussi (pkUsure du jeu web).
+func _usure(car: Car, n: int, sp: float, pas: float) -> void:
+	var v := maxf(sp, car.spin * 5.0)
+	if car.in_air or v < 0.4:
+		return
+	var cx: float = ISL[n][0]
+	var cz: float = ISL[n][1]
+	var r := car.ww * 0.5 + 0.03
+	var du := 2.0 * IHX / 32.0
+	var dv := 2.0 * IHZ / 128.0
+	var add := 85.0 * v * pas / (2.0 * r)
+	for w in car.wheels:
+		var pw: Vector3 = car.global_transform * Vector3(w["x"], 0.0, w["z"])
+		var lx := pw.x - cx
+		var lz := pw.z - cz
+		if absf(lx) > IHX - 0.12 + r or absf(lz) > IHZ - 0.12 + r:
+			continue
+		for j in range(maxi(0, floori((lz + IHZ - r) / dv)), mini(127, floori((lz + IHZ + r) / dv)) + 1):
+			for i in range(maxi(0, floori((lx + IHX - r) / du)), mini(31, floori((lx + IHX + r) / du)) + 1):
+				var d := Vector2((i + 0.5) * du - IHX - lx, (j + 0.5) * dv - IHZ - lz).length() / r
+				if d >= 1.0:
+					continue
+				var o := j * 256 + n * 32 + i
+				var q := _use_data[o]
+				if q < 255:
+					_use_data[o] = mini(255, int(q + add * (1.0 if d < 0.6 else (1.0 - d) * 2.5) + randf()))
+					_use_sale |= 1 << n
+
+
+## Texture d'usure renvoyée et touffes revues, au plus huit fois par seconde.
+func _usure_pas(dt: float) -> void:
+	_use_t += dt
+	if _use_sale == 0 or _use_t < 0.12:
+		return
+	_use_t = 0.0
+	_use_img.set_data(256, 128, false, Image.FORMAT_R8, _use_data)
+	_use_tex.update(_use_img)
+	for k in _tufts.size():
+		var t: Dictionary = _tufts[k]
+		var n: int = t["i"]
+		if not _use_sale & (1 << n):
+			continue
+		var x: float = float(t["x"]) - ISL[n][0]
+		var z: float = float(t["z"]) - ISL[n][1]
+		var q := 0
+		for o in [Vector2.ZERO, Vector2(0.18, 0.0), Vector2(-0.18, 0.0), Vector2(0.0, 0.18), Vector2(0.0, -0.18)]:
+			var i := clampi(floori((x + o.x + IHX) / (2.0 * IHX) * 32.0), 0, 31)
+			var j := clampi(floori((z + o.y + IHZ) / (2.0 * IHZ) * 128.0), 0, 127)
+			q = maxi(q, _use_data[j * 256 + n * 32 + i])
+		var f := 3 if q >= 185 else 2 if q >= 115 else 1 if q >= 45 else 0
+		if f > int(t["f"]):
+			t["f"] = f
+			_tuft_mm.set_instance_transform(k, _tuft_xf(t))
+			_tuft_mm.set_instance_color(k, (t["c"] as Color) * (TUC[f] as Color))
+	_use_sale = 0
+
+
+## Tapis des zones plantées : triangles de _flat_mesh avec, par sommet, la case d'usure (îlots) et l'herbe sèche.
+func _tapis_mesh(tris: Array, ilots: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for t in tris:
+		var a: Vector3 = t[0]
+		var b: Vector3 = t[1]
+		var c: Vector3 = t[2]
+		var nm := (c - b).cross(a - b).normalized()
+		var ii := -1
+		if ilots:
+			var m := (a + b + c) / 3.0
+			for k in ISL.size():
+				if absf(m.x - float(ISL[k][0])) < 3.0 and absf(m.z - float(ISL[k][1])) < 8.0:
+					ii = k
+		for p: Vector3 in [a, c, b]:
+			if ii >= 0:
+				var cx: float = ISL[ii][0]
+				var cz: float = ISL[ii][1]
+				st.set_uv(Vector2((ii + clampf((p.x - cx + IHX) / (2.0 * IHX), 0.0, 1.0)) / 8.0, clampf((p.z - cz + IHZ) / (2.0 * IHZ), 0.0, 1.0)))
+				st.set_uv2(Vector2(_sec(cx, cz), 0.0))
+			else:
+				st.set_uv(Vector2(-1.0, 0.0))
+				st.set_uv2(Vector2(_sec(p.x, p.z), 0.0))
+			st.set_normal(nm)
+			st.add_vertex(p)
+	return st.commit()
+
+
+func _tapis_mat() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/ilot_pelouse.gdshader")
+	m.set_shader_parameter("pel_tex", preload("res://assets/arenas/ground/pelouse.webp"))
+	m.set_shader_parameter("use_tex", _use_tex)
+	return m
 
 
 ## Bordure haute d'un îlot : anneau de 0,24 m de large et 0,22 m de haut qui suit le rectangle arrondi
@@ -1119,10 +1334,21 @@ func _build_hangars() -> void:
 	for y in [30.0, 40.0]:
 		ArenaDecor._cyl_tris(1.48, 1.52, 1.2, 14, Transform3D(Basis(), Vector3(CHIMNEY.x, y, CHIMNEY.y)), ArenaDecor.srgb(0x2c2a28), ch)
 	_mesh_node(ArenaDecor._flat_mesh(ch), _detail_mat(), decor.hq)
+
+
+## Feu rouge lent au sommet de la cheminée de 44 m (hangars ou zone industrielle).
+func _build_red_light() -> void:
 	_red_mat = _emis(0xff2a1a, 2.5)
 	var rb := BoxMesh.new()
 	rb.size = Vector3(0.6, 0.4, 0.6)
 	_mesh_node(rb, _red_mat).position = Vector3(CHIMNEY.x, 44.3, CHIMNEY.y)
+
+
+# ---------------------------------------------------------------- zone industrielle
+
+## Zone industrielle des quatre côtés (ZoneIndus : mêmes données que le jeu web).
+func _build_zone() -> void:
+	_zone_mats = ZoneIndus.build(self, ZONE_DATA, decor.OY)
 
 
 # ---------------------------------------------------------------- éclairage public

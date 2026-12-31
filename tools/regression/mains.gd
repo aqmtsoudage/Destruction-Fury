@@ -19,6 +19,7 @@ var _bad := 0
 var _a := {}
 var _car: Node3D
 var _ck: Node3D
+var _rim_line := PackedVector2Array()   # contour de la jante à méplat
 var _m: Node
 
 
@@ -180,8 +181,31 @@ func _rim(truck: bool) -> Array:
 	return out
 
 
+## Écart au cercle de la jante ; volant à méplat (habitacle_ck.py, tore) : écart au contour, du côté de sa normale.
+func _radial(p: Vector2, R: float) -> float:
+	var x: Dictionary = _ck.hab["volant"]["x"] if _ck.hab.has("volant") else {}
+	if not x.has("meplat") or p.y > float(x["meplat"][1]) - float(x["meplat"][0]) + 0.03:
+		return p.length() - R
+	if _rim_line.is_empty():
+		var k := float(x["meplat"][1])
+		var y0 := k - float(x["meplat"][0])
+		for i in range(360, 721):
+			var q := Vector2.from_angle(i * PI / 360.0) * R
+			_rim_line.append(Vector2(q.x, y0 - k * tanh((y0 - q.y) / k) if q.y < y0 else q.y))
+	var best := 1e9
+	var side := 1.0
+	for i in _rim_line.size() - 1:
+		var a := _rim_line[i]
+		var u := _rim_line[i + 1] - a
+		var e := p - Geometry2D.get_closest_point_to_segment(p, a, a + u)
+		if e.length() < best:
+			best = e.length()
+			side = -1.0 if e.cross(u) < 0.0 else 1.0
+	return best * side
+
+
 func _sd(p: Vector3, R: float, r: float, rz: float) -> float:
-	var d := Vector2(p.x, p.y).length() - R
+	var d := _radial(Vector2(p.x, p.y), R)
 	var t := atan2(p.z / rz, d / r)
 	for k in 4:
 		var c := Vector2(r * cos(t), rz * sin(t))
@@ -373,7 +397,7 @@ func run() -> void:
 			if i1 != i0 or (b - a) * 1000.0 / fps > (120.0 if truck else 80.0) or hi > 1.05:
 				_ko("volant", wheel)
 		if sc[0] == "repos":
-			var z := _rim(truck)
+			var z := _rim(truck and (_ck.hab.is_empty() or _ck.hab["volant"]["x"]["bras"] == "truck"))      # camion à habitacle modelé et bras de voiture : jante du kit
 			for k in 2:
 				var h: Dictionary = L[-1]["h"][k]
 				var lo: float = (z[k] as Dictionary).values().min()

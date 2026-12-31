@@ -67,8 +67,10 @@ func run() -> void:
 
 func _shoot(m: Node, path: String, eye: Vector2) -> void:
 	paused = true
+	for car in m.cars:
+		car.visible = false
 	for n in m.get_children():
-		if n is CanvasLayer or n in m.cars or n.get_script() == load("res://scripts/fx/fx.gd"):
+		if n is CanvasLayer or n.get_script() == load("res://scripts/fx/fx.gd"):
 			n.visible = false
 	var env: Environment = m.weather.env
 	var photo: Material = env.sky.sky_material if env.sky else null      # Dôme : salle fermée, ni ciel ni pixel de ciel

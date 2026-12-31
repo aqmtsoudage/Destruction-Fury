@@ -68,7 +68,7 @@ function pageSkin() {
 }
 /* mesures lourdes à un instant : vue dégagée, mains à l'image, contact avec la jante, contacts interdits */
 function pageMeas() {
-  const c = player, ck = c.ck, f = ckFit(c.T.id), E = f.eye, G = window.__skin(), out = {}, truck = ck.lock > 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const c = player, ck = c.ck, f = ckFit(c.T.id), E = f.eye, G = window.__skin(), out = {}, truck = ck.lock > 2 && (!c.T.hab || ckHab(c.T.id).volant.userData.nd.extras.bras === 'truck') /* camion à habitacle modelé et bras de voiture : jante du kit */, V = (x, y, z) => new THREE.Vector3(x, y, z);
   // vue : œil au repos, regard du jeu (0,3 m plus bas à 12 m), 68 degrés en paysage, 88 en portrait
   const view = (asp, fov) => { const h = 240, w = Math.round(h * asp), buf = new Uint8Array(w * h), zb = new Float32Array(w * h).fill(1e9), t = Math.tan(fov * Math.PI / 360), pi = Math.atan(.3 / 12), cp = Math.cos(pi), sp = Math.sin(pi);
     const pr = (x, y, z) => { x -= E.x; y -= E.y; z -= E.z; const Z = z * cp - y * sp, Y = y * cp + z * sp; return [(-x / (Z * t * asp) * .5 + .5) * w, (.5 - Y / (Z * t) * .5) * h, Z] };
@@ -84,7 +84,10 @@ function pageMeas() {
   out.vue = view(16 / 9, 68); out.portrait = view(9 / 19.5, 88);
   // contact : distance signée de chaque point du gant à la jante (section elliptique), en mm
   const Mi = new THREE.Matrix4().multiplyMatrices(ck.piv.matrix, ck.spin.matrix).invert(), R = truck ? .235 : .18, r = truck ? .0135 : .0155, rz = truck ? .015 : .019, v = V(0, 0, 0);
-  const sd = (x, y, z) => { const d = Math.hypot(x, y) - R; let k = Math.atan2(z / rz, d / r); for (let i = 0; i < 4; i++) { const cx = r * Math.cos(k), cz = rz * Math.sin(k), ex = d - cx, ez = z - cz, tx = -r * Math.sin(k), tz = rz * Math.cos(k), g = -(ex * tx + ez * tz), hh = tx * tx + tz * tz + ex * cx + ez * cz; k -= g / Math.max(hh, 1e-7) } const cx = r * Math.cos(k), cz = rz * Math.sin(k), l = Math.hypot(d - cx, z - cz); return (d / r) ** 2 + (z / rz) ** 2 < 1 ? -l : l };
+  /* volant à méplat (habitacle_ck.py, tore) : distance au contour, comptée du côté de sa normale */
+  const MP = c.T.hab && ckHab(c.T.id).volant.userData.nd.extras.meplat, CT = MP && Array.from({ length: 721 }, (_, i) => { const a = i * Math.PI / 360, X = R * Math.cos(a), Y = R * Math.sin(a), y0 = MP[1] - MP[0]; return [X, Y < y0 ? y0 - MP[1] * Math.tanh((y0 - Y) / MP[1]) : Y] });
+  const ray = (x, y) => { if (!MP || y > MP[1] - MP[0] + .03) return Math.hypot(x, y) - R; let b = 1e9, s = 1; for (let i = 360; i < 720; i++) { const [p, q] = CT[i], u = CT[i + 1][0] - p, v = CT[i + 1][1] - q, t = Math.max(0, Math.min(1, ((x - p) * u + (y - q) * v) / (u * u + v * v))), e = x - p - t * u, f = y - q - t * v, l = Math.hypot(e, f); if (l < b) { b = l; s = e * v - f * u < 0 ? -1 : 1 } } return b * s };
+  const sd = (x, y, z) => { const d = ray(x, y); let k = Math.atan2(z / rz, d / r); for (let i = 0; i < 4; i++) { const cx = r * Math.cos(k), cz = rz * Math.sin(k), ex = d - cx, ez = z - cz, tx = -r * Math.sin(k), tz = rz * Math.cos(k), g = -(ex * tx + ez * tz), hh = tx * tx + tz * tz + ex * cx + ez * cz; k -= g / Math.max(hh, 1e-7) } const cx = r * Math.cos(k), cz = rz * Math.sin(k), l = Math.hypot(d - cx, z - cz); return (d / r) ** 2 + (z / rz) ** 2 < 1 ? -l : l };
   const zn = ck.hd && ck.hd.mesh.geometry.userData.zn, gl = new Set(); for (let t3 = 0; t3 < G.K.length; t3++) if (!G.K[t3]) for (let k = 0; k < 3; k++) gl.add(G.I[t3 * 3 + k]);
   // chaque facette est mesurée à ses sommets, au milieu de ses côtés et en son centre : en Low, une facette touche la jante sans que ses sommets la touchent
   { const L = [0, 1].map(() => ({ pen: 1e9, z: {} })), pt = (s, q, l) => { let x = 0, y = 0, w = 0; for (const i of l) { x += G.P[i * 3]; y += G.P[i * 3 + 1]; w += G.P[i * 3 + 2] } v.set(x, y, w).multiplyScalar(1 / l.length).applyMatrix4(Mi); if (Math.abs(v.z) > .06) return; const d = sd(v.x, v.y, v.z) * 1000, o = L[s]; o.pen = Math.min(o.pen, d); if (!(o.z[q] <= d)) o.z[q] = d };

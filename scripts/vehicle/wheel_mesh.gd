@@ -208,6 +208,48 @@ static func _tri(st: SurfaceTool, p0: Vector3, n0: Vector3, u0: Vector2, p1: Vec
 		st.add_vertex(v[0])
 
 
+## Version d'une roue d'épave sur téléphone (CarWreck), gardée avec le maillage d'origine : pneu en 16 pans et trois bandes
+## (96 triangles au lieu de 832), jante et moyeu en moins de pans ; mêmes textures.
+static func light(m: Mesh) -> Mesh:
+	if m == null or not m is ArrayMesh or m.get_surface_count() != 1:
+		return m
+	if m.has_meta("epave"):
+		return m.get_meta("epave")
+	var o: Mesh = m
+	var a := m.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if a[Mesh.ARRAY_INDEX] != null and v.size() % (SEG + 1) == 0:
+		# Profil tourné : un pan sur deux, quatre à cinq points du profil.
+		var np := v.size() / (SEG + 1)
+		var rows := [0, 3, 10, 13] if np == 14 else range(0, np)
+		if np != 14 and np > 5:
+			rows = range(5).map(func(i: int) -> int: return roundi(i * (np - 1) / 4.0))
+		var id := PackedInt32Array()
+		for i in range(0, SEG, 2):
+			for j in rows.size() - 1:
+				var a0: int = i * np + rows[j]
+				var a1: int = i * np + rows[j + 1]
+				id.append_array([a0, a1 + 2 * np, a0 + 2 * np, a0, a1, a1 + 2 * np])
+		o = ArrayMesh.new()
+		(o as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, CarWreck.pack(a, id))
+	elif a[Mesh.ARRAY_INDEX] == null and v.size() % 12 == 0 and v.size() >= 120:
+		# Cylindre fermé (_cyl) : rayons relevés aux deux bouts.
+		var b := m.get_aabb()
+		var r0 := 0.0
+		var r1 := 0.0
+		for p in v:
+			var r := Vector2(p.y, p.z).length()
+			if p.x > 0.0:
+				r1 = maxf(r1, r)
+			else:
+				r0 = maxf(r0, r)
+		o = _cyl(r1, r0, b.size.x, 12 if v.size() >= 240 else 6, a[Mesh.ARRAY_TANGENT] != null)
+	if o != m:
+		(o as ArrayMesh).surface_set_material(0, m.surface_get_material(0))
+	m.set_meta("epave", o)
+	return o
+
+
 ## Clous du garage Fury (mkStuds) : 14 x 2 cônes (r 0,032, h 0,1) en quinconce.
 static func studs(r: float, w: float) -> ArrayMesh:
 	var key := "studs_%.3f_%.3f" % [r, w]
