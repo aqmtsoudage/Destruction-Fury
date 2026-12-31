@@ -85,6 +85,7 @@ func _ready() -> void:
 	panel_mat.emission_energy_multiplier = 0.12
 	var wall: Material = near_mat
 	var fleet: Material = near_mat
+	var lodge: Material = near_mat
 	var detailed := ql >= 2 and not Quality._phone() and not Phone.app()
 	if detailed:
 		_ice_depth = _detail_map("depth")
@@ -102,6 +103,10 @@ func _ready() -> void:
 		satin.shader = preload("res://shaders/alaska_fleet.gdshader")
 		_tree_mats.append(satin)
 		fleet = satin
+		var wood := ShaderMaterial.new()
+		wood.shader = preload("res://shaders/alaska_lodge.gdshader")
+		_tree_mats.append(wood)
+		lodge = wood
 	var far_mat := _far_material(0.0)
 	var tree_far_mat := _far_material(1.0 if ql >= 1 else 0.0)
 	var tree_mat := ShaderMaterial.new()
@@ -136,8 +141,8 @@ func _ready() -> void:
 		if kind == K_INST or kind == K_SPRITE:
 			inst[kind] = [raw, op, on, oc, oe, nv, sc]
 			continue
-		var machine := kind == K_NEAR and variant == 2
-		if machine:
+		var layered := kind == K_NEAR and variant in [2, 3]
+		if layered:
 			# e = 8 × niveau minimal + matière. Le premier indice de chaque
 			# couche pointe vers son premier sommet. Conserver un seul dessin.
 			var limit := 8 * (1 + (ql if detailed else mini(ql, 1)))
@@ -182,7 +187,7 @@ func _ready() -> void:
 				var c := Color(raw.decode_u8(oc + i * 4) / 255.0, raw.decode_u8(oc + i * 4 + 1) / 255.0, raw.decode_u8(oc + i * 4 + 2) / 255.0, raw.decode_u8(oc + i * 4 + 3) / 255.0)
 				col[i] = c.srgb_to_linear() if lin else c
 			arr[Mesh.ARRAY_COLOR] = col
-			if machine and detailed:
+			if layered and detailed:
 				var parts := PackedVector2Array()
 				parts.resize(nv)
 				for i in nv:
@@ -215,7 +220,7 @@ func _ready() -> void:
 			K_FAR:
 				mi.material_override = far_mat
 			K_NEAR:
-				mi.material_override = fleet if machine else (wall if variant == 1 else near_mat)
+				mi.material_override = [near_mat, wall, fleet, lodge][variant]
 			K_ROCK:
 				mi.material_override = rock_mat if variant == 1 else near_mat
 			K_LIT:

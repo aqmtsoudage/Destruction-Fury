@@ -1221,7 +1221,7 @@ const cenvUn=(()=>{const L=new Float32Array(256);for(let i=0;i<256;i++){const c=
    dans les reflets il reprend cette lumière (moyenne en cosinus, gain de 1 à 2,2) et l'écart entre clair et sombre que l'écran a tassé (puissance 1,4), puis 1,7 fois plus (plafond 3,9 ; à 2,5 un voile laiteux couvrait les flancs, à 6 les capots) :
    le ciel est la source la plus claire que renvoie une tôle vernie ; à 0,3 pour 1 de tôle au soleil, le vernis ne se voyait pas. La lumière ambiante tirée du cube baisse d'autant (CEA 0,34 au lieu de 0,4) */
 function cenvShot(Z,p){const rt=new THREE.WebGLCubeRenderTarget(Z,{generateMipmaps:false,format:THREE.RGBAFormat}),A=sky.material.uniforms.uAl;rt.texture.encoding=THREE.sRGBEncoding;const cc=new THREE.CubeCamera(.4,2700,rt),H=[],hide=o=>{if(o&&o.visible){o.visible=false;H.push(o)}};
- for(const c of cars)hide(c.root);for(const k in PSY)hide(PSY[k].pts);cc.position.copy(p);const sp=sky.position.clone(),ra=roofA;sky.position.copy(p);A.value=0;if(ra<1)roofSet(1);cc.update(renderer,scene);if(ra<1)roofSet(ra);A.value=1;sky.position.copy(sp);for(const o of H)o.visible=true;
+ for(const c of cars)hide(c.root);for(const k in PSY)hide(PSY[k].pts);if(A9&&NFX.ak)hide(NFX.ak.fl);cc.position.copy(p);const sp=sky.position.clone(),ra=roofA;sky.position.copy(p);A.value=0;if(ra<1)roofSet(1);cc.update(renderer,scene);if(ra<1)roofSet(ra);A.value=1;sky.position.copy(sp);for(const o of H)o.visible=true;
  const F=[],lum=(a,i)=>(.2126*a[i]*a[i]+.7152*a[i+1]*a[i+1]+.0722*a[i+2]*a[i+2])/65025*4;let S=0,W=0;for(let f=0;f<6;f++){const b=new Uint8Array(Z*Z*4),q=[];renderer.readRenderTargetPixels(rt,0,0,Z,Z,b,f);for(let i=0,j=3;j<b.length;i++,j+=4)if(b[j]<128&&!A4/* Dôme : salle fermée, aucun pixel de ciel ; ceux du public (alpha bas) ne reçoivent pas son gain */)q.push(i);F.push(cenvUn(b,renderer.toneMappingExposure));b.sky=q;
   if(f!==3)for(const i of q){const u=(i%Z+.5)/Z*2-1,v=((i/Z|0)+.5)/Z*2-1,l=1/Math.sqrt(1+u*u+v*v),y=f===2?l:-v*l,w=Math.max(0,y)*l*l*l;S+=lum(b,i*4)*w;W+=w}}
  const h=HEMI.color,g=W?Math.min(2.2,Math.max(1,Math.pow((.2126*h.r+.7152*h.g+.0722*h.b)*HEMI.intensity/(S/W),.6))):1,m=S/W||1;for(const b of F)for(const i of b.sky){const l=lum(b,i*4),f=g*Math.pow(Math.max(.05,l/m),.4),fk=f*1.7,k=Math.sqrt(1.15*fk/(1+l*fk/3.4));for(let c=i*4;c<i*4+3;c++)b[c]=Math.min(255,b[c]*k+.5)}F.g=[g,S/W];rt.dispose();return F}
@@ -3222,6 +3222,32 @@ void main(){gl_FragColor=ice_break(vP,vW,vK,max(uNow-vK.w,0.),normalize(cameraPo
  T.reset();return T}
 /* Alaska scenery (AlaskaDecor in Godot, same file): maps/alaska_decor.bin, format AKD1 of tools/gen_alaska.py. Per chunk: kind, lowest quality level, scale shift, variant, then positions (int16), normals (int8), colours (uint8 x 4), e (uint8) and uint16 triangles. 0 far landscape (valley, great lake, glacier, mountains, mountain station: light computed in display colour by AKF, rock detail from the scan in desktop High and xHigh), 1 buildings lit by the engine (rock wall in variant 1, snow banks' boulders, arch, bridge, lodge, paddock, masts), 2 lit windows and lamps, 3 firs (4 shapes) and 4 far firs (2), 5 fir instances, 6 halos, 7 text panels (maps/alaska_atlas.webp), 8 warm light pools added on the snow. The level sets the number of detailed firs and of flakes; mountains, glacier, aurora and composition are the same in Low */
 /* Marble Cliff 04, Amal Kumar / Poly Haven, CC0. Same projection as alaska_cliff.gdshader. */
+const AK_LODGE=`vec3 lodge_surface(vec3 base, vec3 p, float part, float snowfall, out float rough) {
+	float u = p.x + p.z;
+	float v = p.y;
+	rough = 0.88;
+	if (part < 1.5) {
+		// Fil horizontal des fûts et vertical des montants.
+		if (part > 0.5) {
+			u = p.y;
+			v = p.x + p.z;
+		}
+		float warp = sin(u * 3.2 + v * 8.0) + 0.42 * sin(u * 6.3 - v * 12.0);
+		float grain = v * 96.0 + warp * 1.53 + 0.9 * sin(u * 0.85);
+		float fibre = 1.0 - smoothstep(0.7, 2.8, fwidth(grain));
+		base *= 0.96 + 0.08 * sin(v * 26.0 + warp) + fibre * (0.125 * sin(grain) + 0.054 * sin(grain * 2.4));
+		rough = 0.74;
+	} else if (part < 2.5) {
+		base *= 0.97 + 0.12 * sin(u * 23.0 + sin(v * 31.0)) * cos(v * 20.0 - u * 13.0);
+	} else if (part < 3.5) {
+		rough = 0.48;
+	} else if (part < 4.5) {
+		base = mix(base, vec3(0.245, 0.284, 0.37), snowfall * 0.46);
+	} else {
+		rough = 0.23;
+	}
+	return base;
+}`;
 const AK_FLEET=`vec3 fleet_surface(vec3 base, vec3 p, vec3 n, vec3 eye, float part, float snowfall, out float rough, out float metal) {
 	// Les dépôts suivent la verticale, la neige tient sur les replats.
 	vec2 st = vec2(p.x + p.z * 0.73, p.z - p.x * 0.62);
@@ -3397,6 +3423,15 @@ float fg=1.-exp(-dcam*uHzK*mix(1.,.5,smoothstep(30.,260.,vW.y)));c=mix(c,uHaze,f
  const panel=new THREE.MeshStandardMaterial({map:atlas,roughness:.8,metalness:0,emissive:0xffffff,emissiveMap:atlas,emissiveIntensity:.12,side:THREE.DoubleSide}),
  /* firs of the area: engine light (Moon, shadows), display-colour sky fill, branches the wind barely moves (shaders/alaska_tree.gdshader) */
  tree=new THREE.MeshStandardMaterial({roughness:1,metalness:0});
+ const lodge=scanned?new THREE.MeshStandardMaterial({vertexColors:true}):near;
+ if(scanned)lodge.onBeforeCompile=sh=>{
+  sh.uniforms.uFresh=AKU.uFresh;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aE;varying float part;varying vec3 lodge_p;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\npart=aE;lodge_p=position;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uFresh;varying float part;varying vec3 lodge_p;\n'+AK_LODGE)
+   .replace('#include <color_fragment>','#include <color_fragment>\nfloat lr;diffuseColor.rgb=lodge_surface(diffuseColor.rgb,lodge_p,part,uFresh,lr);')
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=lr;');
+ };
  const fleet=scanned?new THREE.MeshStandardMaterial({vertexColors:true}):near;
  if(scanned)fleet.onBeforeCompile=sh=>{
   sh.uniforms.uFresh=AKU.uFresh;
@@ -3440,12 +3475,12 @@ if(uSway>0.){vec3 o=instanceMatrix[3].xyz;float r=length(transformed.xz),ph=o.x*
 `);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTC;uniform float uFresh;'+AKUN+'\n').replace('#include <color_fragment>','diffuseColor.rgb=akSL(mix(vTC,vec3(.89,.91,.96),uFresh*.5))*.32;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=akUn(vTC*vec3(.07,.09,.14));')};
  AKT=akThin(FU,farMat);
- fetch('maps/alaska_decor.bin?v=6').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
+ fetch('maps/alaska_decor.bin?v=7').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
   const trees=[],treesF=[];let inst=null,spr=null,o=8;
   for(let k=0,n=dv.getUint32(4,true);k<n;k++){let kind=u8[o],lod=u8[o+1],sc=1/(1<<u8[o+2]),vr=u8[o+3],nv=dv.getUint32(o+4,true),ni=dv.getUint32(o+8,true),op=o+16,on=op+nv*6,oc=on+nv*3+((nv*3)&1),oe=oc+nv*4,oi=oe+nv+(nv&1);o=oi+ni*2;if(lod>ql||MOB&&kind===0&&vr===1||MOB&&kind===3&&vr>3||kind===9&&(vr?MOB:ql>1&&!MOB))continue;/* firs with separate boughs (variants 4 to 7) and detailed rocks of the area (kind 9, variant 1; variant 0 otherwise): High and above, never on a phone */
-   // Parc de secours : e = niveau minimal × 8 + matière. Sommets et indices sont ordonnés par couche.
-   const machine=kind===1&&vr===2;
-   if(machine){
+   // Parc de secours et refuge : e = niveau minimal × 8 + matière. Sommets et indices sont ordonnés par couche.
+   const layered=kind===1&&(vr===2||vr===3);
+   if(layered){
     const limit=8*(1+(scanned?ql:Math.min(ql,1)));
     for(let j=0;j<ni;j+=3){const first=dv.getUint16(oi+j*2,true);if(u8[oe+first]>=limit){nv=first;ni=j;break}}
    }
@@ -3455,17 +3490,17 @@ if(uSway>0.){vec3 o=instanceMatrix[3].xyz;float r=length(transformed.xz),ph=o.x*
    if(kind===7||kind===3&&vr>=8){const uv=new Float32Array(nv*2);for(let i=0;i<nv;i++){uv[i*2]=(u8[oc+i*4]*256+u8[oc+i*4+1])/65535;uv[i*2+1]=(u8[oc+i*4+2]*256+u8[oc+i*4+3])/65535}g.setAttribute('uv',F32(uv,2));if(kind===3)g.setAttribute('aE',new THREE.BufferAttribute(u8.slice(oe,oe+nv),1))}
    else if(kind===1||kind===9){const c=new Float32Array(nv*3);for(let i=0;i<nv;i++)for(let j=0;j<3;j++){const v=u8[oc+i*4+j]/255;c[i*3+j]=v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}g.setAttribute('color',F32(c,3))}
    else{g.setAttribute('aC',new THREE.BufferAttribute(u8.slice(oc,oc+nv*4),4,true));const e=new Float32Array(nv);if(kind===0)for(let i=0;i<nv;i++)e[i]=u8[oe+i];else e.fill(4);g.setAttribute('aE',F32(e,1))}
-   if(machine&&scanned)g.setAttribute('aE',new THREE.BufferAttribute(u8.subarray(oe,oe+nv).map(e=>e&7),1));
+   if(layered&&scanned)g.setAttribute('aE',new THREE.BufferAttribute(u8.subarray(oe,oe+nv).map(e=>e&7),1));
    if(kind===3){trees[vr]=g;continue}if(kind===4){treesF[vr]=g;continue}
-   const m=new THREE.Mesh(g,[far,machine?fleet:vr===1?wall:near,lit,,,,,panel,add,vr?rockM:near][kind]);m.castShadow=m.receiveShadow=kind===1||kind===9;if(kind===8)m.renderOrder=2;G.add(m)}
+   const m=new THREE.Mesh(g,[far,[near,wall,fleet,lodge][vr],lit,,,,,panel,add,vr?rockM:near][kind]);m.castShadow=m.receiveShadow=kind===1||kind===9;if(kind===8)m.renderOrder=2;G.add(m)}
   /* firs: those of the area (class 0) with the engine light and shadows; around, detailed near the edge, simplified beyond */
   if(inst){const fir=trees[8]?akFir():null,NEAR=[14,35,60,200][ql],HERO=[0,0,14,35][ql],KEEP=[.62,.82,1,1][ql],L=[[],[],[],[],[],[],[],[],[],[],[],[],[],[]],o3=new THREE.Object3D();
    for(let i=0;i<inst.nv;i++){const vr=inst.n[i*3],rank=inst.n[i*3+2]/126,dist=inst.c[i*4+1]*.5,cls=inst.c[i*4+2];if(cls===0)L[vr&3].push(i);else if(cls===1&&dist<HERO&&trees[4+(vr&3)])L[10+(vr&3)].push(i);else if(cls===1&&dist<NEAR)L[4+(vr&3)].push(i);else if(cls===1||rank<KEEP)L[8+(vr&1)].push(i)}
    L.forEach((l,k)=>{const g=k<4?trees[8+k]||trees[4+k]||trees[k]:k<8?trees[k&3]:k<10?treesF[k-8]:trees[k-6];if(!l.length||!g)return;const im=new THREE.InstancedMesh(g,k<4?(fir?fir.mat:tree):farT,l.length);if(k<4&&fir)im.customDepthMaterial=fir.depth;l.forEach((i,j)=>{const sz=inst.c[i*4]/64;o3.position.set(inst.P[i*3],inst.P[i*3+1],inst.P[i*3+2]);o3.rotation.set(0,inst.n[i*3+1]/126*Math.PI*2,0);o3.scale.set(sz,sz,sz);o3.updateMatrix();im.setMatrixAt(j,o3.matrix)});im.frustumCulled=false;im.castShadow=k<4;G.add(im)})}
-  /* halos: one camera-facing square per lamp (size in metres; kind 2: red beacon with a slow beat); far away a halo keeps a visible size (the chalets of the station stay warm points of light) */
+  /* halos: one camera-facing square per lamp (size in metres; kind 2: red beacon with a slow beat, 3 to 6: chimney); far away a halo keeps a visible size (the chalets of the station stay warm points of light) */
   if(spr){const g=new THREE.InstancedBufferGeometry(),c=new Float32Array(spr.nv*4),kd=new Float32Array(spr.nv);for(let i=0;i<spr.nv;i++){for(let j=0;j<3;j++)c[i*4+j]=spr.c[i*4+j]/255;c[i*4+3]=spr.c[i*4+3]/8;kd[i]=spr.e[i]}
    g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.setAttribute('iP',new THREE.InstancedBufferAttribute(spr.P,3));g.setAttribute('iC',new THREE.InstancedBufferAttribute(c,4));g.setAttribute('iK',new THREE.InstancedBufferAttribute(kd,1));
-   const m=new THREE.Mesh(g,new THREE.ShaderMaterial({fog:false,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:AKU.uT},vertexShader:'attribute vec3 iP;attribute vec4 iC;attribute float iK;uniform float uT;varying vec2 vU;varying vec3 vC;varying float vK;void main(){vU=uv*2.-1.;vK=iK>1.5?.35+.65*smoothstep(.2,1.,sin(uT*1.1+iP.x)):1.;vC=iC.rgb;vec4 vp=viewMatrix*vec4(iP,1.);vp.xy+=vU*max(iC.a,-vp.z*.004);gl_Position=projectionMatrix*vp;}',fragmentShader:'varying vec2 vU;varying vec3 vC;varying float vK;void main(){float d=dot(vU,vU),a=.55*vK*exp(-d*5.5)*(1.-smoothstep(.7,1.,d));gl_FragColor=vec4(min(vC*a,vec3(.95)),1.);}'}));m.frustumCulled=false;m.renderOrder=3;G.add(m)}
+   const m=new THREE.Mesh(g,new THREE.ShaderMaterial({fog:false,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:AKU.uT},vertexShader:'attribute vec3 iP;attribute vec4 iC;attribute float iK;uniform float uT;varying vec2 vU;varying vec3 vC;varying float vK;void main(){vU=uv*2.-1.;vec3 p=iP;float sz=iC.a;vK=1.;if(iK>2.5){float t=fract(uT*.13+(iK-3.)*.25);p.y+=t*3.85;p.z+=t*(2.05+.43*sin(uT*1.2+5.*t));sz=.82+1.78*t;vK=smoothstep(0.,.11,t)*(1.-smoothstep(.28,1.,t));}else if(iK>1.5)vK=.35+.65*smoothstep(.2,1.,sin(uT*1.1+iP.x));vC=iC.rgb;vec4 vp=viewMatrix*vec4(p,1.);vp.xy+=vU*max(sz,-vp.z*.004);gl_Position=projectionMatrix*vp;}',fragmentShader:'varying vec2 vU;varying vec3 vC;varying float vK;void main(){float d=dot(vU,vU),a=.55*vK*exp(-d*5.5)*(1.-smoothstep(.7,1.,d));gl_FragColor=vec4(min(vC*a,vec3(.95)),1.);}'}));m.frustumCulled=false;m.renderOrder=3;G.add(m)}
   /* light snow: small squares in a box that follows the camera; each flake drifts in the wind, lights up crossing the floodlight beams and the headlights of the followed car, stays faint elsewhere. One in four in clear weather, all of them at the height of the snowfall (shaders/alaska_flakes.gdshader) */
   const NF=[2400,5200,9000,13000][ql],fp=new Float32Array(NF*12),fu=new Float32Array(NF*8),fs=new Float32Array(NF*8),fi=new Uint32Array(NF*6);let sd=1907;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const [dx,dz]=AK.DW;
@@ -3496,7 +3531,7 @@ vA=(.1+.16*min(lit,1.2))*(.65+.35*uFall)*fade*on*mix(1.,.34,powder);
 gl_Position=projectionMatrix*vp;}`,fragmentShader:'varying vec2 vU;varying float vA;void main(){float a=vA*(1.-smoothstep(.25,1.,dot(vU,vU)));gl_FragColor=vec4(vec3(.92,.96,1.)*a,1.);}'}));fl.frustumCulled=false;fl.renderOrder=4;G.add(fl);
   scene.add(G);const hz=new V3(),hs=new V3();
   /* time: polar twilight or polar night (light of the far landscape, haze of the horizon colour); snow: the snowfall (0 to 1) brings the haze closer, veils half of the aurora, whitens rock, ice and firs, packs the flakes */
-  NFX.ak={G,time(){const l=LIGHT[NIGHT?1:0];for(const k of['uAmbS','uAmbG','uMoC','uTwi','uAurC'])FU[k].value.set(...l[k]);AKU.uSkLo.value.set(...l.sl);AKU.uSkHi.value.set(...l.sh);AKU.uEx.value=renderer.toneMappingExposure;FLU.uBase.value=NIGHT?.08:.11;this.snow(AKW.s,0)},
+  NFX.ak={G,fl,time(){const l=LIGHT[NIGHT?1:0];for(const k of['uAmbS','uAmbG','uMoC','uTwi','uAurC'])FU[k].value.set(...l[k]);AKU.uSkLo.value.set(...l.sl);AKU.uSkHi.value.set(...l.sh);AKU.uEx.value=renderer.toneMappingExposure;FLU.uBase.value=NIGHT?.08:.11;this.snow(AKW.s,0)},
    snow(s){const l=LIGHT[NIGHT?1:0];hz.set(...l.hz);hs.set(AKW.fs.r,AKW.fs.g,AKW.fs.b);FU.uHaze.value.copy(hz).lerp(hs,.6*s);FU.uHzK.value=lerp(l.hk,.0036,s);FU.uFk.value=AKU.uAk.value=l.ak*(1-.5*s);AKU.uFresh.value=s;FLU.uFall.value=s;
     const c=player&&player.alive&&state!=='menu'?player:null;if(c){const fx=Math.sin(c.h),fz=Math.cos(c.h);FLU.uHead.value.set(c.x+fx*1.6,c.y+.7,c.z+fz*1.6,1);FLU.uHd.value.set(fx,0,fz)}else FLU.uHead.value.w=0}};
   NFX.ak.time();dn()}).catch(e=>{console.warn('Alaska : décor illisible',e);dn()})}

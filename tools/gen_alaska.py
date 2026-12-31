@@ -714,7 +714,7 @@ def far_terrain(m, contacts):
     # le talus reste de la neige, même sur sa face raide ; la paroi de la montagne et celles du gouffre sont de la roche
     bias = bias - 1.2 * smooth(.1, .5, info["bank"]) + .5 * info["cliff"] * (1 - smooth(6.0, 14.0, info["s"])) + .5 * (1 - smooth(0.0, 4.0, P.gorge_d(x, z)))
     col = np.stack([128 + 127 * np.clip(bias, -1, 1), 255 * fbm(x / 46.0 + 9.0, z / 46.0 + 3.0), 255 * smooth(.2, .7, fk)], -1)
-    # Occlusion sous les engins du paddock : même canal que les sous-bois,
+    # Occlusion sous le refuge et les engins du paddock : même canal que les sous-bois,
     # uniquement sur le sol extérieur. Aucune passe ou projection dynamique.
     for cx, cz, angle, width, length in contacts:
         co, si = np.cos(angle), np.sin(angle)
@@ -993,7 +993,7 @@ def main():
     import alaska_build as B                    # constructions (tools/alaska_build.py)
     M = dict(near=Mesh(), hi=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[], contacts=[])
     fleet = ("fleet", "trim", "fine", "micro")
-    M.update({key: Mesh() for key in fleet})
+    M.update({key: Mesh() for key in fleet + B.Refuge.LAYERS})
     B.build(sys.modules[__name__], M)
     far = Mesh()
     T = far_terrain(far, M["contacts"])
@@ -1028,15 +1028,16 @@ def main():
     stats["front glaciaire"] = (seracs.nv, sum(len(i) for i in seracs.i) // 3)
     chunks += split(M["near"], NEAR, 0, 6)
     chunks += split(M["hi"], NEAR, 1, 6)
-    # Un seul dessin pour les six engins. split numérote les sommets dans
-    # l'ordre de première apparition. e interdit le partage entre niveaux :
-    # le lecteur peut tronquer les deux tables au premier triangle exclu.
-    machines = Mesh()
-    for lod, key in enumerate(fleet):
-        p, n, c, e, idx = M[key].arrays()
-        machines.add(p, n, c, idx, e + 8 * lod)
-        stats[key] = (len(p), len(idx) // 3)
-    chunks += split(machines, NEAR, 0, 8, 2)  # pas de 3,9 mm pour les petites pièces
+    # Un dessin par ensemble. split numérote les sommets dans l'ordre de
+    # première apparition. e interdit le partage entre niveaux, ce qui
+    # permet de tronquer les deux tables au premier triangle exclu.
+    for variant, layers, shift in [(2, fleet, 8), (3, B.Refuge.LAYERS, 7)]:
+        obj = Mesh()
+        for lod, key in enumerate(layers):
+            p, n, c, e, idx = M[key].arrays()
+            obj.add(p, n, c, idx, e + 8 * lod)
+            stats[key] = (len(p), len(idx) // 3)
+        chunks += split(obj, NEAR, 0, shift, variant)
     chunks += split(cliff, NEAR, 0, 6, 1)  # variante 1, matériau de falaise uniquement
     chunks += split(rk_lo, ROCK, 0, 6, 0)
     chunks += split(rk_hi, ROCK, 2, 6, 1)

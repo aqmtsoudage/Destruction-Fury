@@ -138,18 +138,6 @@ def gable_roof(G, L, w, d, y0, rh, over, under=DARK, snow_t=.42, mesh=None, snow
         quad(m, [b, b2, c2, c], snow * .9, [0, 0, 1])
 
 
-def log_walls(G, L, w, d, y0, wh, rng, lh=.34, t=.32):
-    """Murs en rondins empilés, croisés aux angles."""
-    n = int(round(wh / lh))
-    lh = wh / n
-    for i in range(n):
-        c = LOG * (1 - (i % 2) * .08) * rng.uniform(.9, 1.12)
-        y = y0 + (i + .5) * lh
-        for sg in (-1, 1):
-            G.box(L.near, [sg * w / 2, y, 0], [t, lh * .96, d + .55], c)
-            G.box(L.near, [0, y + lh * .5 if i < n - 1 else y, sg * d / 2], [w + .55, lh * .96, t], c * 1.05)
-
-
 def window(G, L, c0, nrm, right, w, h, col, bars=True, shutter=None, far=False):
     """Fenêtre allumée : vitre lumineuse, cadre, croisillons, volets."""
     c0, nrm, right = np.asarray(c0, np.float64), np.asarray(nrm, np.float64), np.asarray(right, np.float64)
@@ -166,54 +154,349 @@ def window(G, L, c0, nrm, right, w, h, col, bars=True, shutter=None, far=False):
             G.box(L.hi, c0 + right * sg * (w / 2 + .34) + nrm * .04, [.06, h + .1, .5], shutter, yaw)
 
 
+class Refuge(Local):
+    """Le bloc opaque a quatre couches cumulatives. Vitres, enseigne et halos restent dans les lots communs."""
+    LAYERS = ("lodge", "joinery", "carving", "hardware")
+    KEYS = LAYERS + ("lit", "panel")
+
+    def __init__(self, G):
+        super().__init__(G)
+        self.rng = np.random.default_rng(814)
+        self.box = G.box
+        self.cyl = G.cyl
+
+    def timber(self, m, a, b, size, c=LOG2, e=0):
+        """Pièce de section carrée entre deux points."""
+        a, b = np.array(a), np.array(b)
+        x, y, z = b - a
+        self.box(m, (a+b)/2, [size, size, np.linalg.norm(b-a)], c, np.arctan2(x, z),
+                 pitch=-np.arctan2(y, np.hypot(x, z)), e=e)
+
+    def disc(self, m, center, axis, radius, col):
+        # Un octogone plein sans flanc caché dans le rondin.
+        t = np.arange(8)*np.pi/4
+        ring = np.outer(np.cos(t), np.cross(axis, [0, 1, 0])) + np.outer(np.sin(t), [0, -1, 0])
+        m.add(center+radius*ring, [axis]*8, col, [[0, j, j+1] for j in range(1, 7)], 1)
+
+    def masonry(self, x, z, w, d, y, h, rows, pieces):
+        """Moellons décalés, parements saillants et arêtes cassées sur un noyau de mortier."""
+        self.box(self.lodge, [x, y+h/2, z], [w, h, d], STONE*.65, e=2)
+        for side in range(4):
+            normal = self.G.rot_y(side*np.pi/2)[:, 0]
+            along = np.array([-normal[2], 0, normal[0]])
+            width, depth = (w, d) if side % 2 else (d, w)
+            for i in range(rows):
+                n = round(width*pieces) + i%2
+                cuts = np.linspace(-width/2, width/2, n+1)
+                cuts[1:-1] += self.rng.uniform(-.26, .26, n-1)*width/n
+                for a, b in zip(cuts, cuts[1:]):
+                    y0, y1 = y+i*h/rows+.012, y+(i+1)*h/rows-.012
+                    c = STONE*self.rng.uniform(.78, 1.17) + [self.rng.uniform(-6, 8), 0, 0]
+                    lip = self.rng.uniform(.045, .115)
+                    def point(u, v, r):
+                        return [x, v, z] + along*u + normal*(depth/2+r)
+                    corners = [(a, y0), (b, y0), (b, y1), (a, y1)]
+                    outer = [point(u, v, 0) for u, v in corners]
+                    face = [point(u+np.sign(a+b-2*u)*self.rng.uniform(.018, .065),
+                                  v+(.035 if v == y0 else -.035), lip) for u, v in corners]
+                    quad(self.joinery, face, c, normal, 2)
+                    for k in range(4):
+                        quad(self.joinery, [outer[k-1], outer[k], face[k], face[k-1]], c*.91, normal, 2)
+
+    def shell(self, rng):
+        self.masonry(0, 0, 11.84, 19.8, -.24, 1.09, 3, 1.15)
+        for i in range(12):  # conserver exactement les douze tirages partagés avec les constructions suivantes
+            c = LOG*rng.uniform(.9, 1.12)*(1-.08*(i%2))
+            y = 1.015+i/3
+            for side in range(4):
+                wall, span = (9.5, 5.5) if side % 2 else (5.5, 9.5)
+                rot = self.G.rot_y(side*np.pi/2)
+                center = rot @ [wall, y+.165*(side%2), 0]
+                end = rot[:, 2]*(span+self.rng.uniform(.36, .51))
+                self.cyl(self.lodge, center-end, center+end, .21, .21, c, 8, False)
+                for s in (-1, 1):
+                    p, axis = center+s*end, s*rot[:, 2]
+                    # Écorce sombre, bois de bout et cœur excentré.
+                    self.disc(self.lodge, p, axis, .21, LOG_END*.84)
+                    self.disc(self.carving, p+axis*.021, axis, .155, LOG2)
+        for s in (-1, 1):
+            tri(self.lodge, [[-5.67, 4.78, s*9.5], [5.67, 4.78, s*9.5], [0, 9.75, s*9.5]], LOG, [0, 0, s])
+            self.box(self.lodge, [0, 5.08, s*9.66], [11.4, .27, .33], LOG2)
+            for k in range(-10, 11):
+                h = 4.43-abs(k)*.42
+                self.box(self.carving, [k*.51, 5.17+h/2, s*9.54], [.48, h, .12], LOG2*self.rng.uniform(.7, 1.), e=1)
+            for t in (-1, 1):
+                self.timber(self.lodge, [5.96*t, 4.62, 10.1*s], [0, 9.58, 10.1*s], .27)
+                self.timber(self.joinery, [4.64*t, 5.1, 9.78*s], [1.32*t, 7.93, 9.78*s], .22)
+
+    def roof(self, cross, s, start, stop, count):
+        """Un versant. La neige tourne sur la rive en trois bandes avec un débord variable."""
+        height, reach, fall = (11.04, 4.06, 5.66) if cross else (9.75, 6.63, 5.34)
+
+        def at(u, t, lift=0):
+            r, y = s*reach*t, height-fall*t+lift
+            return np.array([u, y, r] if cross else [r, y, u])
+
+        end = [1, 0, 0] if cross else [0, 0, 1]
+        normal = [0, 0, s] if cross else [s, 0, 0]
+        self.timber(self.lodge, at(start, 1, -.02), at(stop, 1, -.02), .25, DARK)
+        self.cyl(self.joinery, at(start, 1.021), at(stop, 1.021), .112, .112, STEEL, 8, e=3)
+        if not cross:
+            u = start+.61 if start < -9 else stop-.61
+            self.cyl(self.joinery, at(u, 1.02), at(u, .895, -1.08), .092, .092, STEEL, 7, False, 3)
+            self.cyl(self.joinery, at(u, .895, -1.08), at(u, .895, -4.73), .092, .092, STEEL, 7, False, 3)
+        edges = [0, .48, .93, 1.01, 1.039, .985]
+        prev = None
+        valley = None
+        for i, u in enumerate(np.linspace(start, stop, count+1)):
+            drift = .095*np.sin(u*1.6)+.052*np.cos(u*2.7)
+            lip = self.rng.uniform(-.055, .055)
+            profile = [.79+.08*np.cos(u*1.26), .69+drift*.51, .65+drift, .55+drift+lip, .34+drift+lip, -.07]
+            row = [at(u, t, v) for t, v in zip(edges, profile)]
+            if prev:
+                for j, tint in enumerate([1., .99, .98, .93, .79]):
+                    quad(self.lodge, [prev[j], row[j], row[j+1], prev[j+1]], SNOW*tint,
+                         np.array(normal)+[0, 1 if j < 3 else -.28, 0], 4)
+            if not cross and s == 1 and abs(u) < 3.2:
+                # Raccord du grand toit à la lucarne, jusqu'à la noue sous le second versant.
+                valley = [row[0], row[1], row[1]+(row[2]-row[1])*.52]
+            if i in (0, count):
+                hint = np.array(end)*(-1 if i == 0 else 1)
+                for j in range(3):
+                    quad(self.lodge, [row[j], row[j+1], at(u, edges[j+1], -.07), at(u, edges[j], -.07)], SNOW*.88, hint, 4)
+                tri(self.lodge, row[3:], SNOW*.85, hint, 4)
+                self.timber(self.lodge, at(u, 0, -.12), at(u, 1, -.12), .24, LOG2)
+            prev = row
+        if cross:
+            for t in self.rng.uniform(.22, .97, 17):
+                p = at(stop, t, -.06)
+                self.cyl(self.carving, p+[.068, 0, 0], p+[.079, -self.rng.uniform(.29, .72), 0],
+                         .052, .012, SNOW*.93, 5, False, 5, SNOW*1.18)
+        quad(self.lodge, [at(start, 0), at(stop, 0), at(stop, 1), at(start, 1)], DARK, [0, -1, 0])
+        for u in np.linspace(start+.4, stop-.4, count//2):
+            self.timber(self.joinery, at(u, 0, -.1), at(u, 1, -.1), .16, LOG)
+        for u in self.rng.uniform(start+.1, stop-.1, count):
+            for j in range(self.rng.integers(2, 5)):
+                p = at(u+j*.082, 1.02, .08)
+                self.cyl(self.hardware if j > 0 else self.carving, p, p+[.018, -self.rng.uniform(.25, .87), 0],
+                         self.rng.uniform(.038, .072), .012, SNOW*.77, 5, False, 5, SNOW*1.21)
+
+        return valley
+
+    def skyline(self):
+        self.roof(False, -1, -10.68, 10.68, 24)
+        valleys = []
+        for s in (-1, 1):
+            valleys.append(self.roof(False, 1, *sorted([s*3.18, s*10.68]), 11))
+            self.roof(True, s, -.48, 9.05, 14)
+            # Joues de la lucarne et raccord au faîtage.
+            self.box(self.lodge, [2.67, 5.58, s*3.2], [5.7, 1.72, .2], LOG)
+            tri(self.lodge, [[-.48, 6.08, s*3.53], [-.48, 6.08, 0], [-.48, 11.04, 0]], LOG, [-1, 0, 0])
+        a, b = valleys
+        for j in (0, 1):
+            quad(self.lodge, [a[j], b[j], b[j+1], a[j+1]], SNOW*(1-.01*j), [0, 1, 0], 4)
+        # Voligeage continu au-dessus de la galerie, derrière la ferme.
+        self.box(self.lodge, [6.79, 4.98, 0], [2.67, .21, 6.66], LOG*.72)
+        self.box(self.lodge, [5.47, 5.55, 0], [.28, 1.6, 6.5], LOG)
+        tri(self.lodge, [[5.61, 6.32, -3.32], [5.61, 6.32, 3.32], [5.61, 11.04, 0]], LOG, [1, 0, 0])
+        x, z = 2.26, -6.73
+        self.masonry(x, z, 1.32, 1.41, 7.02, 4.36, 10, 1.5)
+        for y, w, h, c, e in [(11.36, 1.63, .22, STONE, 2), (11.53, 1.69, .14, SNOW, 4),
+                              (11.84, .83, .55, RUBBER, 3), (12.09, 1.22, .11, STEEL, 3), (12.2, 1.18, .16, SNOW, 4)]:
+            self.box(self.lodge, [x, y, z], [w, h, w], c, e=e)
+        # Quatre volutes discrètes dans les instances des halos, sans émetteur de particules.
+        for i in range(4):
+            self.sprites.append([x, 12.24, z, 32, 38, 47, 1, 3+i])
+
+    def glass(self, origin, side, w, left, right, power, curtains=True):
+        """Baie trapézoïdale. Du givre en périphérie, des plis de rideau derrière les petits bois."""
+        R = self.G.rot_y(side*np.pi/2)
+        n = R[:, 0]
+        def p(u, v, r=0):
+            return origin + R @ [r, v, u]
+        def height(t):
+            return left*(1-t)+right*t
+        self.box(self.lodge, p(0, -.07, .04), [.32, .16, w+.32], LOG2, side*np.pi/2, top=SNOW*.88)
+        self.timber(self.lodge, p(-w/2, left), p(w/2, right), .17, LOG2)
+        # Quatre lignes colorées par sommet, sur un plan en avant du mur.
+        ramp = np.array([[195, 175, 149], [237, 142, 57], [255, 207, 120], [203, 100, 46], [209, 166, 128]])
+        levels = [0, .08, .55, .91, 1]
+        for j, (a, b) in enumerate(zip(levels, levels[1:])):
+            pts = [p(w*(u-.5), v*height(u)) for u, v in [(0,a), (0,b), (1,b), (1,a)]]
+            self.lit.add(pts, [n]*4, ramp[[j,j+1,j+1,j]]*power, [0,1,2,0,2,3])
+        for s, h in [(-1, left), (1, right)]:
+            self.box(self.lodge, p(s*(w+.11)/2, h/2, .03), [.2, h+.16, .15], LOG2, side*np.pi/2, e=1)
+            if curtains:
+                for k, c in enumerate([[117, 51, 35], [178, 78, 40], [215, 116, 67]]):
+                    def hem(i, v):
+                        t = .5+s*(.5-(.04+.052*i)*v)
+                        return p(w*(t-.5), height(t), .024) if v == 1 else p(w*(t-.5), 0, .024)
+                    quad(self.lit, [hem(k,.43), hem(k+1,.43), hem(k+1,1), hem(k,1)], np.array(c)*power, n)
+        self.timber(self.lodge, p(0, 0, .086), p(0, height(.5), .086), .074, DARK, 1)
+        self.timber(self.lodge, p(-w/2, .68*min(left,right), .09), p(w/2, .68*min(left,right), .09), .07, DARK)
+        if curtains:
+            for s in (-1, 1):
+                u = s*(w/2+.39)
+                self.box(self.joinery, p(u, left/2, -.04), [.085, left, .46], [41, 66, 64], side*np.pi/2, e=1)
+                for v in (.23, left-.23):
+                    self.box(self.carving, p(u, v, .016), [.04, .075, .38], STEEL*.6, side*np.pi/2, e=3)
+                for i in (.15, .29):
+                    quad(self.hardware, [p(s*i*w+d, v, .076) for d, v in [(-.019, 0), (.019, 0), (.019, left), (-.019, left)]], LOG, n, 1)
+            if self.rng.random() < .47:
+                return
+            # Une carafe ou un vase sur l'appui.
+            a = self.rng.choice([-1, 1])*.26*w
+            self.cyl(self.joinery, p(a, .04, .059), p(a, .33, .059), .11, .073, DARK, 6)
+            self.cyl(self.joinery, p(a, .33, .059), p(a, .44, .059), .035, .04, DARK, 6)
+
+    def rooms(self):
+        for z, power in zip([-7.38, -4.28, 4.28, 7.38], [.78, 1., .94, .68]):
+            self.glass([5.84, 1.94, z], 0, 1.82, 1.94, 1.94, power)
+            self.sprites.append([6.12, 2.98, z, 63, 31, 10, 2.03, 0])
+        for z in (-6., .5, 6.4):
+            self.glass([-5.84, 2, z], 2, 1.52, 1.78, 1.78, .76)
+        for s in (-1, 1):
+            self.glass([0, 5.57, s*9.87], -s, 2.08, 1.83, 1.83, .91)
+            for x in (-2.9, 2.9):
+                self.glass([x, 1.93, s*9.87], -s, 1.67, 1.79, 1.79, .84 if x*s > 0 else .7)
+        for s in (-1, 1):
+            for i, (a, b) in enumerate([(4.24, 2.71), (2.51, 1.)]):
+                self.glass([5.8, 5.53, s*(.644+i*1.285)], 0, 1.1, a if s > 0 else b,
+                           b if s > 0 else a, .99-i*.18, False)
+            self.sprites.append([6.15, 6.9, s*.8, 111, 54, 17, 3.04, 0])
+        self.box(self.lodge, [5.82, 2.27, 0], [.23, 2.88, 1.82], DARK)
+        self.box(self.lodge, [5.97, 2.26, 0], [.105, 2.71, 1.53], [44, 63, 61], e=1)
+        self.glass([6.09, 2.27, 0], 0, 1.09, 1.06, 1.06, .95, False)
+        for s in (-1, 1):
+            self.box(self.joinery, [6.06, 1.54, s*.33], [.08, .84, .51], [35, 50, 46], e=1)
+            self.box(self.lodge, [5.94, 2.3, s*.91], [.32, 2.94, .18], LOG2, e=1)
+            self.box(self.joinery, [6.04, 3.77, s*.44], [.51, .16, 1.38], LOG2)
+        self.cyl(self.joinery, [6., 2.04, -.58], [6.23, 2.04, -.58], .1, .076, LOG_END, 8, e=3)
+
+    def gallery(self):
+        """Porche à ferme apparente. La galerie s'arrête avant le commissaire côté sud."""
+        self.box(self.lodge, [7.03, .44, 0], [2.83, .85, 5.54], LOG*.76)
+        for k in range(10):
+            self.box(self.joinery, [5.93+k*.255, .89, 0], [.238, .085, 5.5], PLANK*self.rng.uniform(.87, 1.11))
+        for k in range(4):
+            self.box(self.lodge, [8.62+k*.35, .36-k*.086, 0], [.36, .86-k*.212, 2.06], LOG, top=SNOW*(.67+k*.08))
+        for s in (-1, 1):
+            z = s*2.52
+            self.box(self.lodge, [8.03, 3.79, z], [.37, 5.94, .37], LOG2, e=1)
+            self.box(self.lodge, [8.03, 1.21, z], [.53, .69, .53], STONE*.88, e=2)
+            for y in (1.6, 3.24, 4.61):
+                self.box(self.joinery, [8.03, y, z], [.42, .12, .42], STEEL*.62, e=3)
+            self.box(self.lodge, [7.17, 6.97, z], [4.1, .32, .31], LOG)
+            self.timber(self.lodge, [8.04, 3.56, z], [8.04, 4.84, s*1.37], .23)
+            self.timber(self.lodge, [8.17, 5.06, z], [8.17, 7.91, s*.96], .24)
+            self.timber(self.lodge, [8.03, 5.78, z], [6.6, 6.89, z], .23)
+            self.timber(self.lodge, [8.45, 10.71, 0], [8.45, 5.12, 4*s], .3)
+            self.timber(self.joinery, [8.17, 5, 2.04*s], [8.17, 7.93, 2.04*s], .19)
+            for i in range(4):
+                t = 3.47-i*.94
+                self.box(self.joinery, [7.57, 10.76-t*1.39, t*s], [3.58, .2, .23], LOG, e=0)
+            for a, b in [([6., 1.89, z], [8., 1.89, z]), ([8., 1.89, z], [8., 1.89, 1.12*s])]:
+                self.timber(self.lodge, a, b, .14)
+                for t in (0, 1):
+                    self.timber(self.joinery, np.array(a)-[0, .83*t, 0], np.array(b)-[0, .83*(1-t), 0], .093, LOG)
+            self.box(self.lodge, [8., 1.45, 1.16*s], [.17, 1.14, .17], LOG, top=SNOW, e=1)
+            # Lanternes de la galerie.
+            self.timber(self.joinery, [8., 3.55, z], [8.56, 3.55, z], .082, STEEL, 3)
+            self.cyl(self.lit, [8.45, 2.97, z], [8.45, 3.37, z], .114, .154, AMBER, 6)
+            self.cyl(self.lodge, [8.45, 3.37, z], [8.45, 3.55, z], .225, .063, RUBBER, 6, e=3)
+            self.box(self.lodge, [8.45, 2.94, z], [.31, .092, .31], RUBBER, e=3)
+            for dz in (-.11, .11):
+                self.timber(self.carving, [8.54, 2.98, z+dz], [8.56, 3.37, z+dz], .028, STEEL, 3)
+            self.sprites.append([8.68, 3.2, z, 255, 152, 57, 1.81, 0])
+        self.box(self.lodge, [8.04, 4.98, 0], [.46, .33, 6.91], LOG2)
+        self.box(self.lodge, [8.16, 7.91, 0], [.41, .21, 4.29], LOG)
+        self.box(self.lodge, [8.14, 9.18, 0], [.28, 2.79, .26], LOG2, e=1)
+        self.box(self.lodge, [7.4, 10.82, 0], [3.91, .35, .36], LOG2)
+        # Rose des vents en laiton martelé, sur la clef de ferme.
+        def tip(j):
+            ang = np.pi*j/8
+            radius = .144 if j%2 else (.49 if j%4 == 0 else .282)
+            return [8.44, 8.29+radius*np.cos(ang), radius*np.sin(ang)]
+        for k in range(16):
+            tri(self.joinery, [[8.54, 8.29, 0], tip(k), tip(k+1)],
+                LOG_END*(.95 if k%2 else 1.32), [1, 0, 0], 3)
+        self.box(self.lodge, [8.22, 4.41, 0], [.17, .98, 4.62], DARK)
+        sign(self.panel, "refuge", [[8.36, 4.01, 2.23], [8.36, 4.01, -2.23], [8.36, 4.81, -2.23], [8.36, 4.81, 2.23]])
+        for y in (3.98, 4.86):
+            self.box(self.joinery, [8.32, y, 0], [.21, .075, 4.77], LOG_END*.76)
+
+    def outfitting(self):
+        # Réserve de bouleau sous l'appui nord, bancs en madriers le long des fenêtres.
+        for i in range(5):
+            for j in range(9-i):
+                z, y = -8.63+(j+i*.5)*.303, .27+i*.263
+                x = self.rng.uniform(6.76, 6.95)
+                self.cyl(self.joinery, [5.89, y, z], [x, y, z], .15, .151, LOG, 7)
+                self.disc(self.carving, [x+.022, y, z], [1, 0, 0], .121, LOG_END*self.rng.uniform(.72, 1.))
+        for z in (-4.46, 7.24):
+            self.box(self.joinery, [6.43, .76, z], [.65, .16, 2.67], LOG2, top=SNOW*.88)
+            for s in (-1, 1):
+                self.box(self.joinery, [6.43, .42, z+s], [.5, .61, .22], LOG)
+                self.box(self.carving, [6.21, 1.01, z+s], [.13, 1.08, .14], LOG, roll=.17)
+            self.box(self.joinery, [6.09, 1.39, z], [.13, .36, 2.66], LOG2, roll=.17)
+        for i, c in enumerate(([146, 55, 37], [146, 55, 37], [39, 72, 93], [39, 72, 93])):
+            z = -2.07+i*.216
+            h = 2.43 if i < 2 else 2.13
+            self.box(self.joinery, [6.24, .93+h/2, z], [.075, h, .158], c, roll=.16)
+            self.box(self.carving, [6.24-.08*h+.047, .91+h, z], [.071, .27, .146], c, roll=-.48)
+            for y in (1.7, 2.06, .71+h):
+                self.box(self.carving, [6.31+(.93+h/2-y)*.16, y, z], [.099, .109, .157],
+                         RUBBER if y < 2.2 else LOG_END, roll=.16, e=3)
+        # Plaques de neige tassées sur le tas de bûches, les rebords et les bancs.
+        for x, y, z, w, d in [(6.43, 1.475, -7.34, .55, 1.58), (6.48, .86, 7.72, .29, 1.36),
+                              (6.49, .85, -4.11, .26, 1.74), (8., 1.95, 1.87, .126, 1.33),
+                              (8., 1.95, -1.87, .126, 1.33), (6.01, .11, 5.19, .68, 3.42),
+                              (7.02, .1, -8.13, .57, 2.71), (8.39, .1, 1.96, .65, 1.74),
+                              (8.47, .1, -1.97, .44, 1.68)]:
+            last = None
+            for t in np.linspace(-1, 1, 10):
+                h = min(.26, .36*w)*(1-t**4)*self.rng.uniform(.65, 1.18)
+                row = [[x+w*u, y+lift*h-.019, z+d*t/2] for u, lift in [(-1, 0), (-.36, 1), (.48, .85), (1, 0)]]
+                if last:
+                    for j in range(3):
+                        quad(self.carving, [last[j], last[j+1], row[j+1], row[j]], SNOW*.93, [0, 1, 0], 4)
+                last = row
+        # Luge à patins recourbés, caisse sanglée, rouleau de couchage et corde lovée.
+        for x in (6.84, 7.48):
+            pts = [[x, .21, z] for z in (-5.53, -3.58)] + [[x, .34, -3.33], [x, .57, -3.26], [x, .69, -3.49]]
+            for a, b in zip(pts, pts[1:]):
+                self.timber(self.carving, a, b, .077, LOG2)
+            for z in (-5.21, -3.79):
+                self.timber(self.carving, [x, .23, z], [x, .59, z], .079, STEEL, 3)
+        for x in np.linspace(6.8, 7.52, 5):
+            self.box(self.carving, [x, .61, -4.58], [.145, .09, 1.79], LOG_END*.84)
+        self.box(self.joinery, [6.62, 1.21, 1.67], [.77, .59, 1.05], [51, 72, 60])
+        self.cyl(self.joinery, [6.62, 1.73, 1.12], [6.62, 1.73, 2.22], .22, .22, [132, 72, 37], 10)
+        for z in (1.33, 2.):
+            self.box(self.carving, [6.62, 1.21, z], [.79, .63, .078], DARK, e=3)
+            self.cyl(self.carving, [6.62, 1.73, z], [6.62, 1.73, z+.078], .237, .237, DARK, 10, False, 3)
+        self.cyl(self.carving, [8.17, 2.71, -2.52], [8.37, 2.71, -2.52], .049, .053, STEEL, 6, e=3)
+        for r in (.19, .23, .27):
+            ring = [[8.269+.018*np.sin(t*2), 2.29+1.6*r*np.cos(t), -2.52+r*np.sin(t)*(.79-.21*np.cos(t))] for t in np.linspace(0, 2*np.pi, 17)]
+            for a, b in zip(ring, ring[1:]):
+                self.cyl(self.hardware, a, b, .024, .024, LOG_END, 5, False, 1)
+
+
 def chalet(G, M, rng, gy):
-    """Grand chalet de l'expédition : rondins, soubassement de pierre, toit chargé de neige, fenêtres ambrées."""
-    L = Local(G)
-    w, d, wh, rh = 11.0, 19.0, 4.0, 4.6
-    G.box(L.near, [0, .1, 0], [w + .9, 1.5, d + .9], STONE, top=SNOW * .95)
-    log_walls(G, L, w, d, .85, wh, rng)
-    y1 = .85 + wh
-    for sg in (-1, 1):       # pignons en planches
-        tri(L.near, [[-w / 2, y1, sg * d / 2], [w / 2, y1, sg * d / 2], [0, y1 + rh, sg * d / 2]], LOG2 * .95, [0, 0, sg])
-        window(G, L, [0, y1 + 1.5, sg * (d / 2 + .02)], [0, 0, sg], [1, 0, 0], 1.5, 1.4, AMBER * (1.0 if sg > 0 else .82), shutter=np.array([50., 70, 62]))
-        for k in (-1, 1):
-            window(G, L, [k * 2.9, 2.9, sg * (d / 2 + .17)], [0, 0, sg], [1, 0, 0], 1.4, 1.6, AMBER2 if k * sg > 0 else AMBER, shutter=np.array([50., 70, 62]))
-    gable_roof(G, L, w, d, y1, rh, 1.15)
-    # Façade est (vers l'arène) : cinq fenêtres, la porte au milieu, une galerie couverte.
-    for k, z in enumerate((-7.2, -4.0, 4.0, 7.2)):
-        window(G, L, [w / 2 + .17, 2.9, z], [1, 0, 0], [0, 0, 1], 1.7, 1.7, (AMBER, AMBER2, AMBER, AMBER * .9)[k], shutter=np.array([50., 70, 62]))
-    for z in (-6.0, 0.5, 6.4):
-        window(G, L, [-w / 2 - .17, 2.9, z], [-1, 0, 0], [0, 0, 1], 1.5, 1.6, AMBER * .85)
-    G.box(L.near, [w / 2 + .2, 2.2, 0], [.14, 2.8, 1.5], LOG * .8)
-    quad(L.lit, [[w / 2 + .29, 2.7, -.4], [w / 2 + .29, 2.7, .4], [w / 2 + .29, 3.3, .4], [w / 2 + .29, 3.3, -.4]], AMBER2, [1, 0, 0])
-    G.box(L.near, [w / 2 + 1.7, .72, 0], [3.0, .28, 8.4], PLANK, top=SNOW * .9)
-    for z in (-4.0, 4.0):
-        G.cyl(L.near, [w / 2 + 3.0, .8, z], [w / 2 + 3.0, 3.9, z], .16, .14, LOG2, 6, cap=False)
-    pr = [[w / 2 + .2, 4.75, -4.6], [w / 2 + 3.5, 3.85, -4.6], [w / 2 + 3.5, 3.85, 4.6], [w / 2 + .2, 4.75, 4.6]]
-    quad(L.near, pr, DARK, [0, -1, 0])
-    up = np.array([.12, .38, 0])
-    quad(L.near, [np.array(p) + up for p in pr], SNOW, [0, 1, 0])
-    quad(L.near, [pr[1], pr[2], np.array(pr[2]) + up, np.array(pr[1]) + up], SNOW * .86, [1, 0, 0])
-    for sg in (0, 3):
-        quad(L.near, [pr[sg], pr[1 if sg == 0 else 2], np.array(pr[1 if sg == 0 else 2]) + up, np.array(pr[sg]) + up], SNOW * .9, [0, 0, -1 if sg == 0 else 1])
-    G.box(L.lit, [w / 2 + .5, 3.75, 1.3], [.26, .34, .26], AMBER)
-    L.sprites.append([w / 2 + .5, 3.75, 1.3, 255, 170, 84, 2.4, 0])
-    # Cheminée de pierre, tas de bois, luge, skis.
-    G.box(L.near, [-1.8, y1 + rh * .62 + 1.2, -3.0], [1.3, 3.6, 1.3], STONE * .92, top=SNOW)
-    for i in range(4):
-        for j in range(7 - i):
-            G.cyl(L.hi, [-w / 2 - 1.1, 1.0 + i * .36, -2.0 + (j + i * .5) * .4], [-w / 2 - 2.9, 1.0 + i * .36, -2.0 + (j + i * .5) * .4], .19, .19, LOG2 if (i + j) % 2 else LOG, 5, col_b=LOG_END)
-    G.box(L.hi, [-w / 2 - 2.0, 2.5, -1.0], [2.3, .12, 3.4], SNOW)
-    for k in range(4):
-        G.box(L.hi, [w / 2 + .36, 1.9, -1.9 - k * .22], [.05, 2.2, .1], (np.array([150., 60, 50]), np.array([60., 90, 130]), LOG2, np.array([170., 150, 90]))[k], roll=.1)
-    sign(L.panel, "refuge", [[w / 2 + 3.56, 3.2, 2.6], [w / 2 + 3.56, 3.2, -2.6], [w / 2 + 3.56, 3.95, -2.6], [w / 2 + 3.56, 3.95, 2.6]])
-    G.box(L.near, [w / 2 + 3.5, 3.57, 0], [.08, .9, 5.4], LOG * .9)
+    """Refuge des Aurores. Même assise, lumière resserrée autour du perron."""
+    L = Refuge(G)
+    L.shell(rng)
+    L.skyline()
+    L.rooms()
+    L.gallery()
+    L.outfitting()
     x, z = P.CHALET
     y = float(gy(np.array([x]), np.array([z]))[0]) - .1
     L.put(M, x, y, z, 0.0, 1.12)
+    M["contacts"].extend([(x, z, 0., 7.8, 11.2), (x+8.41, z, 0., 2.17, 3.26)])
     # Lumière chaude sur la neige devant les fenêtres et la porte.
     for dz in (-8.0, -4.4, 0.0, 4.4, 8.0):
-        fan(G, M["add"], x + 10.6, z + dz, 6.5 if dz else 8.5, [92, 52, 20] if dz else [112, 64, 26], gy)
+        fan(G, M["add"], x + 10.6, z + dz, 5.1 if dz else 6.2, [44, 27, 9] if dz else [53, 32, 12], gy)
     for sg in (-1, 1):
         fan(G, M["add"], x, z + sg * 14.2, 6.0, [74, 42, 16], gy)
     fan(G, M["add"], x - 9.6, z, 7.5, [54, 30, 12], gy)
