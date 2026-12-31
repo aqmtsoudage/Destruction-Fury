@@ -9701,3 +9701,27 @@ Claude Code · `claude/optimistic-newton-yzyqfl` · Web et Godot
 - **Comparaison aux photos.** Moteur, planche de bord et sièges regardés à côté des photos : disposition concordante ; écarts connus : finition noire contre grise sur les photos d'habitacle, écrans en deux panneaux.
 - **Tests** (rendu logiciel), relancés en entier : les mêmes que l'entrée précédente, tous OK. Les six chocs imagés datent d'avant les retouches des phares et de la barre.
 - **Silhouette**, GLB de `2300acd` contre GLB livré, projetés en profil, face et dessus (2 mm par pixel) : 31 cm² d'écart au plus sur le profil (8,4 m²), 9 cm² de face, 0 de dessus, Standard et xHigh.
+
+## 30 décembre 2026 — Casse auto · Rempart d'épaves à la place des gradins (essai web, en attente d'accord)
+
+Claude Code · `claude/wizardly-edison-neepws` · base `82ea862` (PR 323 fusionnée) · **web seulement** : Godot inchangé
+
+- **Avant.** Aire entourée de gradins de stade en béton (carcasses à 260 triangles et dalles sur les terrasses), bandeau publicitaire, mur du fond, toit et poteaux, mâts, panneaux, route et parkings de spectateurs. Épaves des piles : cinq carrosseries simplifiées par regroupement de sommets (900 triangles, vitres et capot peu lisibles).
+- **`tools/gen_casse_epaves.py`** (réécrit : `Carrosserie`, `loft`, `ecrit`). Épaves reconstruites depuis les carrosseries actuelles par sections reliées : capot, vitres et passages de roue lisibles. Piles : sept modèles (ajout de deux utilitaires), 728 triangles, 0,80 m de haut. Fond : dix modèles (dont un camion), 216 triangles. Même format EPV1. `docs/maps/casse_epaves.bin` et `casse_carcasses.bin` régénérés ; les fichiers `.gd` de Godot sont laissés tels quels pour l'instant.
+- **`tools/gen_casse_rempart.py`** (nouveau) → `docs/maps/casse_rempart.bin`. Tirage fixe : talus, ferraille au pied, premier rang détaillé de 3 à 6 niveaux avec deux éboulements, second plan plus haut et plus sombre. Chaque épave s'assied sur ses appuis, la tôle cédant de 24 cm au plus.
+- **`docs/index.html`.** `epvGeo` lit un bloc EPV quelconque, avec ou sans remise à l'échelle. `toleM(m,rp)` : variante rempart (braise, lueur de l'atelier, pied mouillé, brume du second plan), branche des dalles retirée. Bloc A5 : chargement du rempart (une `InstancedMesh` par modèle et par zone, talus avec la matière du sol). Bloc CN : la lumière des lampes de l'atelier devient `cn.lm` (sol et talus), terrasses retirées. Pour la Casse auto seulement : plus de gradins, bandeau, mur du fond, toit, poteaux, mâts, panneaux, route ni parkings ; collines lointaines abaissées.
+- **`tools/regression/casse_nuit_web.py`** : vues `pile`, `bord`, `bord2`, `pied`, `aerienne`.
+- **`guides/agents/arenes.md`** : section Casse auto.
+- **Effet attendu.** Plus rien du stade, un rempart d'épaves tout autour. Sans le toit, son ombre disparaît : le sol reçoit davantage le couchant (réglages de lumière inchangés). Physique, collisions, tracé et places de départ inchangés.
+- **Tests faits** (rendu logiciel). `node --check` OK. `departs_web.js arene=5` : 0 écart. High, 1280 × 720, mêmes départs et mêmes voitures, cinq vues (poursuite, large, pied, atelier, aérienne), ancien → nouveau : dessins 132→126, 228→214, 89→81, 78→73, 263→246 ; triangles 588 464→576 872, 1 019 908→998 846, 377 755→371 392, 370 034→360 660, 1 056 730→1 037 804. Temps d'image indicatif (960 × 540, une passe chacun, sans alternance ni témoin) : poursuite 1183→1133 ms, large 1133→1067, pied 667→533.
+- **Pas fait / pas vérifié.** Low, Standard, xHigh, téléphone, textures « Simples », Godot, autres arènes au pixel près, partie d'IA complète, coût en alternance, reflets `cenv_*`, aperçus `casse.webp`, iPhone et Mac M1.
+
+## 31 décembre 2026 — Casse auto · Rempart : intégration de main et fusion demandée par le propriétaire
+
+Claude Code · `claude/wizardly-edison-neepws` · fusion de `origin/main` (`1516884`, PR 328 à 332, puis `2493029`, PR 333, 334 et 337, puis `57d4104`, PR 325 : seul conflit `log.md`) · web seulement
+
+- **Conflits** dans `docs/index.html` (gradins et mâts repris par les charpentes de `main`) et `log.md`, les deux côtés gardés : `mur()` de `main` avec les gardes `!CN` du rempart ; boucle des mâts de `main` avec `if(CN)continue`.
+- **`docs/index.html`** : `CH=ST` (la Casse auto n'a plus ni toit ni mâts : leurs images d'acier ne sont plus chargées pour elle). **`guides/agents/arenes.md`** : la charpente de la Casse auto ne vaut plus que sous Godot.
+- **Tests faits** (rendu logiciel). `node --check` OK ; `departs_web.js arene=5`. Casse auto chargée sans erreur de page : Low ordinateur et téléphone, Standard et High téléphone, xHigh ordinateur. Stade (High, météo fixée), comparé à `main` : mêmes objets, instances et programmes, aucun pixel à plus de 16 niveaux d'écart.
+- **Budget dépassé, non corrigé** (triangles, `main` → ici, vues large / pied du rempart) : Low téléphone 311 275 → 432 314 (+39 %) / 176 796 → 308 145 (+74 %) ; Standard téléphone 430 453 → 501 870 (+17 %) / 212 224 → 311 836 (+47 %) ; High téléphone 458 568 → 522 753 (+14 %) / 230 488 → 325 228 (+41 %) ; Low ordinateur 729 626 → 846 026 (+16 %) / 194 509 → 318 754 (+64 %). La version légère du rempart n'existe pas.
+- **Pas fait / pas vérifié.** Godot (garde les gradins), coût en alternance, temps d'image sur téléphone, partie d'IA complète, reflets `cenv_*`, aperçus `casse.webp`, iPhone et Mac M1.
