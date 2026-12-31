@@ -9615,3 +9615,12 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godo
 - **`tools/blender/blend_cars.py`, `a6_teintes`** : l'aile n'emporte plus ce bout (z ≤ 0,2615 et x ≤ 0,80), qui reste au bas de caisse.
 - **Exports** de `a6` seul : paquets Standard et xHigh, `.glb` (`hab_a6` et métadonnées identiques).
 - **Mesuré** : `etancheite_web.js` q1, graine 4242, ailes : dehors 0,03 ‰, OK. Série complète et bancs rejoués sur ces paquets : en cours à la date de ce commit.
+
+## 31 décembre 2026 — Fulgurante (a6) · Seconde peau au coin du tablier
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`, **base** `9a06544e`. Web et Godot (géométrie commune). Suite de l'entrée « Bout du bas de caisse ».
+- **Avant.** Choc d'angle en xHigh, bouclier, capot et ailes partis : la tôle pliée laissait voir le pilote de dehors par le coin du tablier, 0,11 ‰ pour 0,10 permis (graine 4242). Le jour existait sur les paquets de `912e2dbb` (0,06 ‰).
+- **`tools/blender/blend_cars.py`, `a6c_coque`** : cloison à deux faces 85 mm derrière le tablier, à chaque coin (|y| 0,50 à la tôle, z 0,56 à 0,86), cachée par la planche.
+- **Exports** de `a6` seul : paquets Standard et xHigh, `.glb`, `hab_a6`.
+- **Effets** : Standard 46 718, xHigh 127 107 triangles ; 25 matières, `WHEELCLASH` 0.
+- **Mesuré** : `etancheite_web.js` q3, graine 4242, coin : dehors 0,00 ‰. Série complète et bancs sur ces paquets : en cours à la date de ce commit.

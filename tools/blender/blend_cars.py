@@ -27674,6 +27674,8 @@ def a6c_coque(S,m,X):
     g1_lame(N,[[tuple(q) for q in r] for r in np.stack(L,1)],PL,(-.4,0,.4),lisse=False);g1_lame(N,[[tuple(q+np.array((.0015,0.,0.))) for q in r] for r in np.stack(L,1)],PA,(1.6,0.,.75),lisse=False)
     zp=[.915,.932,.950,.968];P0=np.array([(T2-.016,fl(T2-.016,min(z,.915),.0042),z) for z in zp]);P1=np.array([tuple(B['pco'](np.float64(max(z,.940)))) for z in zp]);Pz=[g1_rentre(K,P0,.0042),g1_rentre(K,(P0+P1)/2,.0042),P1]
     for dx,mat,vers in((0.,PL,(-.4,0.,.4)),(.0015,PA,(1.6,0.,.75))):g1_lame(N,[[tuple(q+np.array((dx,0.,0.))) for q in r] for r in np.stack(Pz,1)],mat,vers,lisse=False)
+    # seconde peau au coin du tablier, derrière lui : plié par un choc d'angle, il laissait voir le pilote de dehors
+    for v,dx in(((3.,0.,.7),0.),((-.6,0.,.7),-.0015)):g1_lame(N,[[(.735+dx,min(y,fl(.735,z,.0048)),z) for z in(.56,.68,.78,.86)] for y in(.50,.60,.69,.80)],PL,v,lisse=False)
     # plancher et tunnel de transmission, puis bas de caisse
     xs=[A6_TAB,.66,.46,.26,.06,-.14,-.34,-.54,-.670] if X else [A6_TAB,.66,.40,-.20,-.670];tz=lambda x:.078+.040*float(_ss((x-.40)/.34))
     g1_lame(N,[[(x,0.,zf+tz(x)),(x,.072,zf+tz(x)-.006),(x,.112,zf+.026),(x,.132,zf),(x,.32,zf),(x,.522,zf)] for x in xs],MO,(-.1,.33,2.),lisse=True,ang=30)
