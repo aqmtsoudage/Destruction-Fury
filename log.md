@@ -2,6 +2,16 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 30 décembre 2026 — Marmotte (ra) : résultats sur le code fusionné
+
+Claude Code · `claude/gallant-lovelace-9xafkx` · PR 329 fusionnée · Web et Godot · journal et guide seuls
+
+- **`etancheite_web.js`.** 0 écart sur les six lancements (q1 et q3, tirages 4242, 1111, 7777).
+- **Web.** `enfoncement`, `pilote`, `vitres_portes`, `mains`, `miroirs`, `echappement`, `vide` (0 morceau) : code 0. `lots_web` : 1 écart en q1 (5 points sur 49) et en q3 (7 sur 49), voiture neuve.
+- **Godot.** `pilote`, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, `mains`, `miroirs`, `echappement`, `vitres_portes`, `enfoncement`, `lots` : code 0, sans erreur de script (`lots` rejoué après réimport).
+- **Choc latéral Godot xHigh.** Rendu refait après réimport : plus de bandes noires sur les portes. Ce qui les a fait disparaître n'est pas établi. La paroi du caisson de porte n'était pas leur seule cause : elles restaient après son retrait.
+- **Non rejoué après fusion.** Coût avec huit exemplaires, `veh_mur.py`, tests des paquets, les cinq autres chocs des planches.
+
 ## 30 décembre 2026 — Marmotte (ra) : fusion de main
 
 Claude Code · `claude/gallant-lovelace-9xafkx` · `dc7fa5b3` + `origin/main` (`82ea8621`) · Web et Godot
