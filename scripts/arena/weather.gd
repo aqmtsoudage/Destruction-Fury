@@ -245,6 +245,9 @@ func _ready() -> void:
 		# Dôme : salle fermée, rien dehors.
 		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and arena.kind != Arena.DOME and not _ak and not _bo and not _vo:
 			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night, arena.kind in Tribune.KINDS)
+			if arena.after_rain:      # Casse auto : sans toit de stade, des collines basses au loin
+				_hills.scale.y = 0.4
+				_hills.position.y = 10.8
 	elif arena.kind == Arena.CLAIRIERE and Quality.level() > 0:      # Standard : le fond de la forêt a aussi ses crêtes
 		_hills = Backdrop.build_hills(self, false, night, true)
 	start()

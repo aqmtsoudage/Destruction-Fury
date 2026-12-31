@@ -400,6 +400,9 @@ void fragment() {
 	float gb = hq ? 0.0 : 0.585;
 	float db = hq ? 0.0 : 1.0;
 	vec2 uvg = (wp.xz + g_origin) / g_size;
+	if (after_rain > 0.5) {      // talus de la Casse auto : hors de l'aire, la peinture se replie en miroir (sans traînées)
+		uvg = mix(abs(uvg), 2.0 - uvg, vec2(greaterThan(uvg, vec2(1.0))));
+	}
 	vec4 rt = texture(ground_rt, uvg);
 	float v_tar = lamp_k > 0.0 ? 1.0 : rt.g;      // City : tout est enrobé ou pierre, le canal G sert aux îlots
 	vec2 p = wp.xz, p0 = wp.xz;
