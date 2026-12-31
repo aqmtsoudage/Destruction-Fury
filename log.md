@@ -9525,6 +9525,64 @@ Agent : Claude Code. Branche `claude/focused-hamilton-36wqir`, main fusionné à
 - **Retouche** : branches basses du volant à -74° et -106° (`mains_web` : une main les touchait à braquage maximal ; MAINS OK ensuite). xHigh 165 958 triangles.
 - **Fin de chantier** : bancs et six passes d'étanchéité à OK sur les fichiers définitifs (WHEELCLASH 0, VIDE 0), planche `guides/vehicules/u4-details.jpg` refaite avec les rendus actuels, trois méthodes ajoutées à la consigne de référence. **Non vérifié** : matériel réel, Godot Mobile, multijoueur, étanchéité Godot et Low, chargement avec compilation des shaders.
 
+## 30 décembre 2026 — Parking · Zone industrielle, essai web à l'est, au nord et au sud
+
+Claude Code · `claude/sleepy-volta-5msl8e` · base `82ea862` · Web uniquement (Godot à faire) · essai en High et xHigh, en attente de l'accord du propriétaire
+
+- **Avant.** Autour du Parking : hangars simples (`HG`, neuf boîtes bardées avec `zone_clad.png`) et une cheminée.
+- **Demande.** Une vraie zone industrielle, essai à l'est ; en cours de travail, le propriétaire a demandé d'occuper aussi le nord et le sud.
+- **[tools/gen_zone_indus.py](tools/gen_zone_indus.py)** (nouveau) — Atlas unique 2048 (couleur, relief et rugosité, lumières de nuit) et `docs/maps/zone_indus.bin` : cinq secteurs (est, nord-ouest, nord-est, sud-ouest, sud-est), ombre du jour, occlusion et lumière des lampes cuites par sommet. Sept familles (usine, silos et cuves, rack, quais, énergie, toitures, cour), une fonction chacune, posées par `at()`. `check` refuse deux emprises qui se chevauchent. Scans CC0 d'ambientCG (CorrugatedSteel007A, Concrete034, Bricks097, Rust004, Asphalt025C, Planks012), non commités. Enseignes inventées.
+- **[docs/index.html](docs/index.html)**, bloc `if(A6)` des alentours et `pkSet` — En High et xHigh, chargement de l'atlas et de la géométrie (un matériau, un maillage par secteur, sans lampe ni ombre portée de plus) ; les hangars 0 à 6 de `HG` et l'ancienne cheminée ne sont plus construits, les deux de l'ouest restent. Low et Standard : ancien décor.
+- **[tools/regression/parking_web.py](tools/regression/parking_web.py)** — Vues `est*`, `jeu_est`, `nord*`, `sud*`, ligne `STATS` (dessins, triangles), `FURY_SCALE`.
+- **[guides/agents/arenes.md](guides/agents/arenes.md)** — Puce « Zone industrielle » sous Parking.
+- **Tests faits** (SwiftShader, 960 × 540, High). Générateur : `check` sans chevauchement, 53 996 triangles, 46 lampes, 2,4 Mo. `node --check` des scripts de la page : sans erreur. Captures jour et nuit de la première version (est seul) : aucune erreur de page hors polices bloquées.
+- **Pas vérifié.** Rendu de la version avec le nord et le sud (captures en cours). Low identique au pixel près, Standard, xHigh, téléphone, textures « Simples », coût par image. Godot non modifié. Aucun test sur iPhone, Mac M1 ni GPU réel.
+
+## 30 décembre 2026 — Parking · Zone industrielle : contrôle du nord et du sud
+
+Claude Code · `claude/sleepy-volta-5msl8e` · suite de l'entrée précédente · Web uniquement
+
+- **[tools/regression/parking_web.py](tools/regression/parking_web.py)**, `CAMS` — Vues `nord` et `sud` recadrées : un poteau masquait le bord de l'image.
+- **Tests** (SwiftShader, 960 × 540, High). Version avec l'est, le nord et le sud : huit vues de jour et huit de nuit, aucune erreur de page, bâtiments posés au sol, fenêtres et lampes cohérentes de nuit à l'œil.
+
+## 30 décembre 2026 — Parking · Zone industrielle : avant/après et temps d'image de référence
+
+Claude Code · `claude/sleepy-volta-5msl8e` · base `8a4cf88` · aucun code modifié · Web uniquement
+
+- **Tests** (SwiftShader, High). Avant/après en 1920 × 1080, jour et nuit, vues `jeu_est`, `est`, `nord`, `sud`, `nord_large`, `sud_large` : aucune erreur de page hors polices bloquées.
+- **Temps d'image** (960 × 540, jour, poursuite, 8 voitures, 60 images). Ancienne version, trois passages : 1262, 1168 et 1407 ms. Nouvelle, deux passages en alternance : 1457 et 1396 ms. L'ancienne varie de 20 % contre elle-même : le seuil de +3 % n'est ni tenu ni dépassé de façon établie.
+
+## 30 décembre 2026 — Parking · Zone industrielle : côté ouest, portage Godot, silhouettes à la Casse auto
+
+Claude Code · `claude/sleepy-volta-5msl8e` · base `0df2c80` (main fusionné, `log.md` seul en conflit) · web et Godot · accord du propriétaire après l'essai
+
+- **Avant.** Zone industrielle sur trois côtés, web seul ; Godot avec ses hangars ; rien à la Casse auto.
+- **[tools/gen_zone_indus.py](tools/gen_zone_indus.py)** — `zone_ouest` (secteur « O » : usine en brique, tour de criblage et convoyeur, sphère, cuves, portique roulant, bobines, halle voûtée, silos, réfrigérant lointain) ; nouvelles pièces `vault_hall`, `sphere`, `gantry`, `coil`, `cooling_tower`. `zone_loin` et `etirer` : seules les pièces hautes (cheminées, silos, tours, pylônes) à 190-245 m, hauteurs × 1,5 pour dépasser le toit des tribunes, dans `docs/maps/zone_indus_loin.bin`. Sorties Godot en plus : `assets/textures/zone_indus_*.webp`, `assets/arenas/zone_indus*_data.gd`.
+- **[docs/index.html](docs/index.html)** — `zindus(bin,u,y,nsp)` (chargement sorti du bloc `if(A6)`), appelé par le Parking et par la Casse auto (High et xHigh) ; à la Casse auto, brume limitée à 55 %. Hangars et cheminée construits seulement si la zone ne l'est pas.
+- **[scripts/arena/zone_indus.gd](scripts/arena/zone_indus.gd)** (nouveau, `ZoneIndus.build`), **shaders/zone_indus.gdshader**, **zone_indus_loin.gdshader**, **inc/zone_indus.gdshaderinc** ; **parking_zone.gd** (`_build_zone`, `_build_red_light`, `set_night`) ; **casse_night.gd** (`_ready`).
+- **Bancs** — Vues `ouest*` (`parking_web.py`), vues de la zone dans `parking.gd`, vues `haut`, `vers_est`, `vers_ouest` dans `casse_nuit.gd` et `casse_nuit_web.py`.
+- **Tests faits** (rendu logiciel). Générateur : `check` sans chevauchement ; 73 386 triangles en 6 dessins (Parking), 6 168 en 2 dessins (Casse auto). Syntaxe de la page. Web High : Parking ouest et vues larges de jour et de nuit, Casse auto, sans erreur de page hors polices bloquées. Godot 4.7.1 Compatibility, High : import sans erreur à la seconde passe, Parking jour et nuit et Casse auto sans erreur de script ni de shader.
+- **Pas vérifié.** Low identique au pixel près, Standard, xHigh, téléphone, textures « Simples », coût par image, rendu Mobile de Godot ; aucun test sur iPhone, Mac M1 ni GPU réel.
+
+## 31 décembre 2026 — Parking · Zone industrielle : surfaces pleines sans test alpha
+
+- Agent : Claude Code. Branche `claude/sleepy-volta-5msl8e`, départ `fbc553c`. Portée : web et Godot. Suite de « Parking · Zone industrielle : côté ouest, portage Godot, silhouettes à la Casse auto ».
+- Avant : un seul matériau, avec test alpha, pour toute la zone. Coût mesuré (Chromium, rendu logiciel, High, scène figée, 960 × 540, ancien et nouveau alternés, témoin ancien contre ancien à 3 % près) : Parking jeu +0,4 %, sud +0,5 %, nord +5,8 %, ouest +6,5 %, est +9,1 % ; Casse auto vers_est +0,7 %, vers_ouest −0,4 %, jeu +5,5 % (l'ancien y varie lui-même de 810 à 928 ms).
+- Cause, par essais dans une même partie (vue est) : 729 ms avec le matériau d'origine, 662 ms sans test alpha, 659 ms zone cachée. Les sommets (zone réduite à des points), l'ordre de dessin et le tri des triangles n'expliquent pas le surcoût.
+- Changement : `tools/gen_zone_indus.py` (`DECOUPES`, `cuire`, `write_bin`, `main`) range les triangles par secteur d'angle et selon la découpe (3 secteurs au Parking, 2 à la Casse auto ; octet « découpe » dans l'en-tête de chaque dessin) ; données régénérées (`docs/maps/zone_indus*.bin`, `assets/arenas/zone_indus*_data.gd`). `docs/index.html` (`zindus`) : un matériau plein et un découpé. Godot : `zone_indus.gd` (`ZoneIndus.build` rend les deux matériaux), `parking_zone.gd`, `casse_night.gd`, `shaders/inc/zone_indus.gdshaderinc` (`DECOUPE`), nouveaux `zone_indus_decoupe.gdshader` et `zone_indus_loin_decoupe.gdshader`. Guide Arènes.
+- Effet attendu : même image, surcoût de la zone nettement réduit. Triangles inchangés (73 386 au Parking, 6 168 à la Casse auto) ; 6 dessins au Parking, 4 à la Casse auto (2 auparavant).
+- Testé : contrôle du générateur passé ; `node --check` des scripts de `docs/index.html` ; import Godot 4.7.1 sans erreur de script ni de shader ; Parking de jour en Godot (Compatibilité, High, vues est, ouest, nord_large) sans erreur.
+- Pas encore vérifié à ce commit : images comparées au pixel, nuit et Casse auto en Godot, nouvelle mesure de coût. Rien n'est testé sur iPhone, Mac M1 ni carte graphique réelle.
+
+## 31 décembre 2026 — Parking · Zone industrielle : correction sur la cause du coût
+
+- Agent : Claude Code. Branche `claude/sleepy-volta-5msl8e`, départ `0df3619`. Corrige l'entrée « surfaces pleines sans test alpha ».
+- La cause qu'elle donne est fausse. La variante d'essai « sans test alpha » (662 ms) reprenait le crochet alpha-to-coverage, qui lit `ALPHATEST` : shader non compilé, zone non dessinée, d'où le chiffre de la zone cachée.
+- Essais refaits, erreurs de shader relevées (vue est) : découpes seules ≈ zone cachée ; les surfaces pleines portent tout le surcoût ; les sommets ne coûtent rien ; dessiner le ciel après le décor n'apporte rien de stable. La séparation plein/découpe ne réduit pas le coût mesuré (vue est 725,8 ms contre 656 à 661 pour l'ancienne version).
+- Séparation conservée : image inchangée, et plus de `discard` sur 97 % des triangles de la zone, ce qui devrait aider les GPU à tuiles d'Apple (non mesuré).
+- Essai annulé : retirer du matériau web les 10 lampes ponctuelles du Parking gagne 0 à 20 ms (dans le bruit) mais change l'image de nuit (silos et façades éclairés par ces lampes).
+- Changement de ce commit : `guides/agents/arenes.md`.
+
 ## 30 décembre 2026 — Pelouse dense et usure au passage, Stade seul
 
 Claude Code · `claude/relaxed-thompson-02yc4e` · base `7d7d960` puis fusions de `main` (`2300acd`, `82ea862`, `6b0ffe9`) · jeu web seulement
@@ -10002,3 +10060,13 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `644334d` + fusion de `m
 - Contrôles (rendu logiciel) : web `?mob=1` High et xHigh au Stade, High à la Clairière, sans erreur ; web de nuit au Stade ; Godot 4.7.1 (lavapipe, Forward+) au Stade et à la Clairière, High, de jour.
 - Pas vérifié : iPhone, Mac M1, carte graphique, coût en temps sous Godot et sur téléphone, pluie et brouillard, nuit sous Godot, export Godot.
 
+## 31 décembre 2026 — Parking · Zone industrielle : coût final, contrôles et fusion de main
+
+- Agent : Claude Code. Branche `claude/sleepy-volta-5msl8e`, départ `3af0a9a`, fusion de `main` à `1516884` (PR 331 et 332 ; seul `log.md` en conflit, les deux côtés gardés).
+- Coût web (Chromium, SwiftShader, High, 960 × 540, partie en pause, ancienne et nouvelle version alternées, moyennes de 2 à 4 passes) : Parking sud +1,7 %, nord +2,8 %, ouest +6,8 %, est +9,0 % (ancien contre ancien ±2,5 %) ; vue de jeu −6 % (partie non reproductible d'une passe à l'autre) ; Casse auto jeu −1,4 %, vers_est 0,0 %, vers_ouest +2,1 %.
+- **Le seuil de 3 % est dépassé sur les vues est et ouest du Parking.** Le coût suit la surface d'écran couverte par la zone : un essai en matière sans éclairage restait à 677 ms contre 635 zone cachée (vue est).
+- Coût Godot (Compatibilité, llvmpipe, High, hangars et zone alternés dans la même partie en pause, 4 passes de 20 images) : est +2,9 %, ouest +1,0 %.
+- Low et Standard contre `main` avant fusion (boucle arrêtée, rendu lancé à la main) : Casse auto 0 pixel différent ; Parking 0 pixel différent d'une des deux passes de l'ancienne version, qui diffèrent entre elles de 241 à 11 179 pixels. Aucun fichier de la zone chargé.
+- xHigh, téléphone (`?mob=1`) High et xHigh, textures « Simples » : zone chargée, aucune erreur de page. Après fusion : `node --check`, Parking et Casse auto en High sans erreur.
+- Bandes `cenv_*` non refaites : elles ne servent qu'aux reflets « Simples » (Low et Standard), inchangés. Aperçus non refaits, à la demande du propriétaire.
+- Pas vérifié : iPhone, Mac M1, carte graphique réelle, rendu Mobile de Godot, coût en xHigh et sur téléphone.

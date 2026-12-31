@@ -11,7 +11,9 @@ extends Node3D
 ##   allée de service, bandes plantées avec arbres et lampadaires, clôture rigide de la zone.
 ## - Repère : l'entrée de la zone à l'est, portail coulissant fermé sous un portique à enseigne, poste de
 ##   garde allumé, lampe au-dessus du portail ; voiture de police devant le poste. À l'ouest, une ambulance
-##   attend devant un accès dégagé. Derrière la clôture, silhouettes de hangars et une cheminée.
+##   attend devant un accès dégagé. Derrière la clôture : en High et xHigh, la zone industrielle des quatre
+##   côtés (_build_zone, tools/gen_zone_indus.py, mêmes données que le jeu web) ; en Low et Standard,
+##   silhouettes de hangars et une cheminée.
 ## - Nuit (« heure bleue ») : lampadaires ambrés de teintes un peu différentes, flaques de lumière au sol
 ##   (quads additifs, dès Low), lumières réelles sur six d'entre eux à partir de High, une lampe d'îlot qui
 ##   grésille, ciel bleu profond à l'horizon derrière les hangars (bande dégradée), gyrophares lents.
@@ -47,6 +49,8 @@ const HANGARS := [[150.0, -28.0, 44.0, 36.0, 11.0, 1], [150.0, 30.0, 40.0, 30.0,
 	[-30.0, 112.0, 72.0, 30.0, 12.0, 1], [52.0, 114.0, 56.0, 34.0, 10.0, 0], [-12.0, -114.0, 90.0, 32.0, 11.0, 0],
 	[78.0, -120.0, 40.0, 30.0, 14.0, 1], [-150.0, 18.0, 36.0, 60.0, 10.0, 0], [-150.0, -60.0, 40.0, 40.0, 9.0, 1]]
 const CHIMNEY := Vector2(124.0, -78.0)
+## Géométrie de la zone industrielle (High et xHigh), chargée seulement quand elle est construite.
+const ZONE_DATA := "res://assets/arenas/zone_indus_data.gd"
 const DATA := preload("res://assets/arenas/parking_cars_data.gd")
 ## Couleurs des classes de triangles des voitures cuites (0 peinture : couleur de l'instance).
 const CLS := [0xffffff, 0x141416, 0x1c2630, 0x8a8c8e, 0xd8d6cc, 0x6e1410, 0xc8741c, 0xd6d4cc]
@@ -68,6 +72,7 @@ var _lights: Array[OmniLight3D] = []
 var _sky_band: MeshInstance3D
 var _red_mat: StandardMaterial3D
 var _clad: StandardMaterial3D
+var _zone_mats: Array[ShaderMaterial] = []
 var _night := false
 ## Îlots franchissables : blocs de haie et touffes d'herbe qu'on écrase, arbres d'îlot qui plient au choc.
 var _hedges: Array = []           # {"i": îlot, "x", "z", "hx", "hz", "h", "h0", "col"}
@@ -136,7 +141,11 @@ func _ready() -> void:
 	_build_gate()
 	_build_emergency()
 	_build_wrecks()
-	_build_hangars()
+	if decor.hq:
+		_build_zone()
+	else:
+		_build_hangars()
+	_build_red_light()
 	_build_smoke()
 	_build_lamps()
 	_build_sky_band()
@@ -297,6 +306,8 @@ func set_night(on: bool) -> void:
 		l.visible = on
 	if _sky_band:
 		_sky_band.visible = on
+	for mat in _zone_mats:
+		mat.set_shader_parameter("nuit", 1.0 if on else 0.0)
 	if _clad:
 		# Hangars en silhouette sur le ciel bleu de l'heure bleue, bardage clair le jour.
 		_clad.albedo_color = Color(0.36, 0.38, 0.43) if on else Color(0.82, 0.84, 0.86)
@@ -1323,10 +1334,21 @@ func _build_hangars() -> void:
 	for y in [30.0, 40.0]:
 		ArenaDecor._cyl_tris(1.48, 1.52, 1.2, 14, Transform3D(Basis(), Vector3(CHIMNEY.x, y, CHIMNEY.y)), ArenaDecor.srgb(0x2c2a28), ch)
 	_mesh_node(ArenaDecor._flat_mesh(ch), _detail_mat(), decor.hq)
+
+
+## Feu rouge lent au sommet de la cheminée de 44 m (hangars ou zone industrielle).
+func _build_red_light() -> void:
 	_red_mat = _emis(0xff2a1a, 2.5)
 	var rb := BoxMesh.new()
 	rb.size = Vector3(0.6, 0.4, 0.6)
 	_mesh_node(rb, _red_mat).position = Vector3(CHIMNEY.x, 44.3, CHIMNEY.y)
+
+
+# ---------------------------------------------------------------- zone industrielle
+
+## Zone industrielle des quatre côtés (ZoneIndus : mêmes données que le jeu web).
+func _build_zone() -> void:
+	_zone_mats = ZoneIndus.build(self, ZONE_DATA, decor.OY)
 
 
 # ---------------------------------------------------------------- éclairage public
