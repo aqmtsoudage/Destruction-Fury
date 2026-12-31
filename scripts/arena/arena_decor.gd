@@ -12,6 +12,7 @@ extends Node3D
 ## HQ (Matériaux High / xHigh) : drapeaux, dirigeable, sapins bruités qui se balancent, cheminées,
 ## flashs et confettis du public (pyrotechnie : scripts/fx/pyro.gd).
 
+const Structures := preload("res://scripts/arena/structures.gd")
 const NC := 16              # points par quart de virage dans les anneaux des tribunes
 var D0 := 3.2               # distance entre le bord de l'arène et le pied des gradins (m)
 var TD := 1.4               # profondeur d'un gradin (m)
@@ -219,6 +220,7 @@ func _ready() -> void:
 		pyro = Pyro.new(self)
 		add_child(pyro)
 		return
+	Structures.relief = kind != Arena.DOME
 	_build_stands()
 	if not pk:
 		_build_roof()
@@ -446,7 +448,7 @@ func _roof_apply() -> void:
 			stm.albedo_color.a = a
 		elif m is ShaderMaterial:
 			var shm := m as ShaderMaterial
-			shm.shader = e[2] if a > 0.999 else preload("res://shaders/grime_fade.gdshader")
+			shm.shader = e[2] if a > 0.999 else shm.get_meta("fondu", preload("res://shaders/grime_fade.gdshader"))
 			shm.set_shader_parameter("opacity", a)
 	if kind == Arena.DOME:
 		for sp in _halos:      # les halos des projecteurs partent avec eux
@@ -545,9 +547,13 @@ func _north_cut(nz: float) -> bool:
 
 
 ## Balaye des profils [[d0, y0], [d1, y1]] tout autour de l'arène (gradins, murs, toit).
-func sweep(segs: Array, mat: Material, u_scale: float, cast := false) -> MeshInstance3D:
+## u_ref : u pris sur ce seul anneau (les rangs inclinés n'ont pas la même longueur, l'image partait en biais), v
+## multiplié par v_m. cotes : béton à coulures ; u pris sur l'anneau du premier point de chaque segment, UV2 =
+## distance sous le haut et au pied.
+func sweep(segs: Array, mat: Material, u_scale: float, cast := false, u_ref := NAN, v_m := 1.0, cotes := false) -> MeshInstance3D:
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
+	var uv2 := PackedVector2Array()
 	var idx := PackedInt32Array()
 	var base := 0
 	for seg in segs:
@@ -556,12 +562,22 @@ func sweep(segs: Array, mat: Material, u_scale: float, cast := false) -> MeshIns
 		var ra := ring(a[0])
 		var rb := ring(b[0])
 		var n := ra.size()
+		var rua: Array = ra if cotes or is_nan(u_ref) else ring(u_ref)
+		var rub: Array = ra if cotes else rb if is_nan(u_ref) else rua
 		for i in n:
 			verts.append(Vector3(ra[i][0], a[1], ra[i][1]))
-			uvs.append(Vector2(float(ra[i][4]) / u_scale, 0.0))
+			uvs.append(Vector2(float(rua[i][4]) / u_scale, 0.0))
 		for i in n:
 			verts.append(Vector3(rb[i][0], b[1], rb[i][1]))
-			uvs.append(Vector2(float(rb[i][4]) / u_scale, 1.0))
+			uvs.append(Vector2(float(rub[i][4]) / u_scale, v_m))
+		if cotes:
+			var debout: bool = is_equal_approx(a[0], b[0])
+			var haut := maxf(a[1], b[1])
+			var pied := minf(a[1], b[1])
+			var loin := maxf(a[0], b[0])
+			for q: Array in [a, b]:
+				for i in n:
+					uv2.append(Vector2(haut - q[1] if debout else -1.0, q[1] - pied if debout else loin - q[0]))
 		for i in n - 1:
 			if _north_cut(ra[i][3]) or _north_cut(ra[i + 1][3]):
 				continue
@@ -576,6 +592,8 @@ func sweep(segs: Array, mat: Material, u_scale: float, cast := false) -> MeshIns
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in verts.size():
 		st.set_uv(uvs[i])
+		if cotes:
+			st.set_uv2(uv2[i])
 		st.add_vertex(verts[i])
 	for i in idx:
 		st.add_index(i)
@@ -716,9 +734,10 @@ func _build_stands() -> void:
 		# Parking : trottoir de béton derrière la barrière, bordure haute côté rangées ; le public y est debout.
 		sweep([[[0.75, H0], [DB + 0.5, H0]], [[DB + 0.5, H0], [DB + 0.5, 0.0]]], grime(0x77736b, 0.92, 0.9, 0.35, 1.0), 4.0)
 		return
-	sweep([[[0.75, BANK + 0.015], [D0, BANK + 0.015]]], sm(0x4d473f, 0.95), 4.0)
 	var tb := is_stadium()
-	sweep([[[D0, 0.0], [D0, BANK]]], sm(0x7a756b if tb else 0x5a544c, 0.9), 4.0)
+	var use := Structures.actif() and (tb or kind == Arena.DOME)    # béton à coulures, bouches en béton coulé
+	_mur([[[0.75, BANK + 0.015], [D0, BANK + 0.015]]], 0x4d473f, 0.95, use)
+	_mur([[[D0, 0.0], [D0, BANK]]], 0x7a756b if tb else 0x5a544c, 0.9, use)
 	var ads := std()
 	ads.albedo_texture = preload("res://assets/textures/ads.png")
 	ads.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -737,13 +756,13 @@ func _build_stands() -> void:
 		tr.append([[dd, h], [dd + TD, h]])
 		if t < NT - 1:
 			rs.append([[dd + TD, h], [dd + TD, row_h(t + 1)]])
-	sweep(tr, sm(0x6f6b63 if tb else 0x323845, 0.85), 4.0, true)
-	sweep(rs, sm(0x3c3935 if cn else 0x625e57 if tb else 0x5e5852, 0.9), 4.0, true)    # Casse auto : contremarches moins claires, il fait nuit
+	_mur(tr, 0x6f6b63 if tb else 0x323845, 0.85, use, true)
+	_mur(rs, 0x3c3935 if cn else 0x625e57 if tb else 0x5e5852, 0.9, use, true)    # Casse auto : contremarches moins claires, il fait nuit
 	if kind == Arena.CITY:
 		return
 	# Mur du fond.
-	sweep([[[DB, HB], [DB, HB + 1.3]], [[DB, HB + 1.3], [DB + 0.5, HB + 1.3]], [[DB + 0.5, HB + 1.3], [DB + 0.5, OY]]],
-		sm(0x7d786e if tb else 0x4b4038, 0.9), 4.0, true)
+	_mur([[[DB, HB], [DB, HB + 1.3]], [[DB, HB + 1.3], [DB + 0.5, HB + 1.3]], [[DB + 0.5, HB + 1.3], [DB + 0.5, OY]]],
+		0x7d786e if tb else 0x4b4038, 0.9, use, true)
 	if kind == Arena.CLAIRIERE:
 		# Flancs des tribunes, là où elles s'arrêtent.
 		var cap := sm(0x7d786e, 0.9)
@@ -766,11 +785,19 @@ func _build_stands() -> void:
 		if not cn:
 			_build_seats()
 	var dm := BoxMesh.new()
-	var det := _multimesh(dm, grime(0xffffff, 0.85, 0.7, 0.2, 0.6, false, true), _det.size(), true, false, true)
+	var det := _multimesh(dm, Structures.beton(0, 0.92, true) if use else grime(0xffffff, 0.85, 0.7, 0.2, 0.6, false, true), _det.size(), true, false, true)
 	for i in _det.size():
 		det.set_instance_transform(i, _det[i][0])
 		det.set_instance_color(i, _det[i][1])
 	_det.clear()
+
+
+## Béton des gradins : uni (sm), ou coulé avec coulures et pied sali (use).
+func _mur(segs: Array, hex: int, rough: float, use: bool, cast := false) -> void:
+	if use:
+		sweep(segs, Structures.beton(hex, rough), 4.0, cast, NAN, 1.0, true)
+	else:
+		sweep(segs, sm(hex, rough), 4.0, cast)
 
 
 ## Escaliers : un tous les 14 m environ au fond des gradins, entre deux poteaux du toit.
@@ -992,14 +1019,33 @@ func _build_roof() -> void:
 		roof.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		roof.albedo_color = Color(1.0, 1.0, 1.0, op)
 		cast = false
-	_reflect.append(sweep([[[DB + 0.6, RB], [RD, RF]]], roof, 1.6, cast))
-	_roof_add(roof, op)
+	var tb := is_stadium()
+	# Charpente et tôle usées (Structures) : arènes à gradins ; Casse auto : sous-face, bandeau, poteaux, poutres, mâts.
+	var use := Structures.actif() and (tb or kind == Arena.DOME)
+	var ch_use := use or (Structures.actif() and kind == Arena.CASSE)
+	var rk := _rouille()
+	var dessus: Material = roof
+	if use:
+		var t := Structures.tole(Structures.TOLE, roof.albedo_texture, 0xffffff, roof.roughness, roof.metallic, 0.0, Vector2(1.0, 1.0))
+		t.set_shader_parameter("tole_n", roof.normal_texture)
+		t.set_shader_parameter("relief", true)
+		t.set_shader_parameter("relief_k", roof.normal_scale)
+		t.set_shader_parameter("doux", false)
+		dessus = t
+	_reflect.append(sweep([[[DB + 0.6, RB], [RD, RF]]], dessus, 1.6, cast, DB + 0.6 if use else NAN))
+	_roof_add(dessus, op)
 	if kind != Arena.SKATEPARK:
-		var under: Material = _under_mat() if is_stadium() else sm(0x2e2b28, 0.8, 0.5)
-		sweep([[[DB + 0.6, RB - 0.32], [RD, RF - 0.32]]], under, 4.0)
+		var under: Material
+		if ch_use:
+			# La sous-face reçoit peu de lumière : un rien de la couleur ; u sur un seul anneau, v en mètres.
+			under = Structures.tole(Structures.TOLE, Structures.tex("toit"), 0xffffff if tb else 0x66625c, 0.8, 0.0, 0.11 if tb else 0.02, Vector2(1.0, -1.0))
+			sweep([[[DB + 0.6, RB - 0.32], [RD, RF - 0.32]]], under, 4.0, false, DB + 0.6, Vector2(DB + 0.6 - RD, RF - RB).length() / 4.0)
+		else:
+			under = _under_mat() if tb else sm(0x2e2b28, 0.8, 0.5)
+			sweep([[[DB + 0.6, RB - 0.32], [RD, RF - 0.32]]], under, 4.0)
 		_roof_add(under)
-	var frame := sm(0x4a5560 if is_stadium() else 0x26231f, 0.7)
-	var frame_mi := sweep([[[RD, RF - 0.9], [RD, RF + 0.06]], [[RD, RF - 0.9], [RD + 0.5, RF - 0.9]]], frame, 4.0)
+	var frame: Material = Structures.acier(Structures.ACIER_2F, Vector3.ZERO, 0, 1, 0x56626e if tb else 0x26231f, rk) if ch_use else sm(0x4a5560 if tb else 0x26231f, 0.7)
+	var frame_mi := sweep([[[RD, RF - 0.9], [RD, RF + 0.06]], [[RD, RF - 0.9], [RD + 0.5, RF - 0.9]]], frame, 4.0, false, RD if ch_use else NAN)
 	_over_sheet(frame_mi, frame)
 	_roof_add(frame)
 	_fascia_mat = emissive_mat(0xffe0aa, 1.8)
@@ -1016,9 +1062,10 @@ func _build_roof() -> void:
 	var beam_mesh := BoxMesh.new()
 	beam_mesh.size = Vector3(0.32, 0.5, 1.0)
 	# Poteaux et poutres : ombres portées, pas reçues (comme le jeu web).
-	var steel := 0x8b9092 if is_stadium() else 0x3a3632
-	var beam_m := sm(steel, 0.6, 0.7, false)
-	var cols := _multimesh(col_mesh, sm(steel, 0.6, 0.7, false), n, false, false, true)
+	var steel := 0x8b9092 if tb else 0x3a3632
+	var beam_m: Material = Structures.acier(Structures.ACIER_NS, Vector3(0.16, 0.25, 0.5), 2, 0, steel, rk, true) if ch_use else sm(steel, 0.6, 0.7, false)
+	var col_m: Material = Structures.acier(Structures.ACIER_NS, Vector3(0.25, ch * 0.5, 0.25), 1, 0, steel, rk, true) if ch_use else sm(steel, 0.6, 0.7, false)
+	var cols := _multimesh(col_mesh, col_m, n, false, false, true)
 	var beams := _multimesh(beam_mesh, beam_m, n * 2, false, false, true)
 	_over_sheet(get_child(get_child_count() - 1), beam_m)
 	_roof_add(beam_m)
@@ -1199,11 +1246,16 @@ static func _sphere_mesh(ws: int, hs: int) -> ArrayMesh:
 	return st.commit()
 
 
+## Rouille assombrie sous les toits sombres (Dôme, Casse auto).
+func _rouille() -> float:
+	return 0.35 if kind == Arena.DOME else 0.45 if kind == Arena.CASSE else 1.0
+
+
 ## Repère du Stade : écran géant (12 x 6,75 m) sur deux pylônes d'acier derrière la tribune nord,
 ## au-dessus du toit, tourné vers le terrain. Visible de toute l'arène.
 func _build_screen() -> void:
 	var z := -(AZ + DB + 3.2)
-	var steel := sm(0x4a4c50, 0.6, 0.6, false)
+	var steel: Material = Structures.acier(Structures.ACIER_NS, Vector3(0.35, 11.0, 0.35), 1, 0, 0x55595e, 1.0) if Structures.actif() else sm(0x4a4c50, 0.6, 0.6, false)
 	var lm := BoxMesh.new()
 	lm.size = Vector3(0.7, 22.0, 0.7)
 	for sx in [-3.5, 3.5]:
@@ -1252,17 +1304,20 @@ func _build_dome() -> void:
 	cm.metallic = 0.3
 	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cm.disable_receive_shadows = true
-	_roof_add(cm)
+	var plafond: Material = cm
+	if Structures.actif():
+		plafond = Structures.tole(Structures.TOLE_NS, Structures.tex("toit"), 0xc4c6ca, 0.85, 0.3, 0.0, Vector2(W / 4.0, -D / 4.0))
+	_roof_add(plafond)
 	var ceil := MeshInstance3D.new()
 	ceil.mesh = pm
-	ceil.material_override = cm
+	ceil.material_override = plafond
 	ceil.position.y = HB + 7.5
 	ceil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ceil)
 	var nt := int(W / 9.0)
 	var tm := BoxMesh.new()
 	tm.size = Vector3(0.5, 1.1, D)
-	var trm := sm(0x4a4c50, 0.6, 0.6, false)
+	var trm: Material = Structures.acier(Structures.ACIER_NS, Vector3(0.25, 0.55, D * 0.5), 2, 0, 0x4a4c50, _rouille(), true) if Structures.actif() else sm(0x4a4c50, 0.6, 0.6, false)
 	_roof_add(trm)
 	var truss := _multimesh(tm, trm, nt)
 	for k in nt:
@@ -1688,22 +1743,31 @@ func _build_lights() -> void:
 	var gq := QuadMesh.new()
 	gq.size = Vector2.ONE
 	var tb := is_stadium()
-	var lat_m: StandardMaterial3D
+	var lat_m: Material
 	var case_m: ShaderMaterial
+	var use := tb and Structures.actif()
+	var mat_casse: ShaderMaterial = null
+	if kind == Arena.CASSE and Structures.actif():
+		mat_casse = Structures.acier(Structures.ACIER_NS, Vector3(0.0, 16.0, 0.0), 1, 2, 0x5a5a58, _rouille())
 	if tb:
 		# Mât en treillis (tôle découpée) et têtes à 18 optiques, comme latM et hdM du jeu web.
-		lat_m = std()
-		lat_m.albedo_texture = Tribune.tex("stade_treillis")
-		lat_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		lat_m.alpha_scissor_threshold = 0.45
-		if Quality.a2c():
-			lat_m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
-			lat_m.alpha_antialiasing_edge = 0.3
-		lat_m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		lat_m.roughness = 0.55
-		lat_m.metallic = 0.4
-		lat_m.uv1_scale = Vector3(4.0, 28.0 * AS, 1.0)       # la hauteur d'un CylinderMesh n'occupe que la moitié de l'image
-		case_m = sm(0x3a3f44, 0.6, 0.7, false)
+		if use:
+			lat_m = Structures.treillis(32.0 * k)
+			case_m = Structures.acier(Structures.ACIER_NS, Vector3(2.5, 1.45, 0.25), 0, 0, 0x4a5056, 1.0)
+		else:
+			var lat := std()
+			lat.albedo_texture = Tribune.tex("stade_treillis")
+			lat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			lat.alpha_scissor_threshold = 0.45
+			if Quality.a2c():
+				lat.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+				lat.alpha_antialiasing_edge = 0.3
+			lat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			lat.roughness = 0.55
+			lat.metallic = 0.4
+			lat.uv1_scale = Vector3(4.0, 28.0 * AS, 1.0)     # la hauteur d'un CylinderMesh n'occupe que la moitié de l'image
+			lat_m = lat
+			case_m = sm(0x3a3f44, 0.6, 0.7, false)
 		lamp_m.albedo_texture = Tribune.tex("stade_projo")
 		lamp_m.emission_texture = lamp_m.albedo_texture
 		lamp_m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
@@ -1723,7 +1787,7 @@ func _build_lights() -> void:
 				cyl.radial_segments = 8
 				var p := MeshInstance3D.new()
 				p.mesh = cyl
-				p.material_override = pole_m
+				p.material_override = mat_casse if mat_casse else pole_m
 				p.position = Vector3(x, (9.0 if mast else 16.0 * k), z)
 				if tb:
 					cyl.top_radius = 0.62
