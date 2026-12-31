@@ -1,7 +1,7 @@
 class_name CasseNight
 extends Node3D
 ## Casse auto, une nuit au crépuscule après la pluie (Arena.after_rain) : un atelier est resté éclairé.
-## - Hangar ouvert sur la piste, à la place de 26 m de tribune est (ArenaDecor ouvre la tribune) : dalle de
+## - Hangar ouvert sur la piste, côté est, dans une ouverture de 26 m du rempart d'épaves (CasseRempart) : dalle de
 ##   béton taché, murs de tôle mouillée, auvent qui goutte, tubes, baladeuse, bureau avec une lampe allumée
 ##   derrière sa vitre, servante à outils laissée ouverte, carrosserie à moitié démontée, fûts, établi.
 ## - Trois dessins en tout, quel que soit le réglage : l'atelier (un maillage, lampes fixes calculées une fois ici,
@@ -13,7 +13,7 @@ extends Node3D
 ## - Matières : shaders/inc/casse_wet.gdshaderinc (tôle mouillée, rouille mate, béton taché) et tôle de toit du jeu.
 ## Tout est visuel : aucune collision, aucun changement de tracé, d'adhérence, de dégâts ni de son.
 
-## Demi-largeur de la baie (m) : la tribune est ouverte sur 2 × HZ le long de la ligne droite est.
+## Demi-largeur de la baie (m) : le hangar occupe 2 × HZ le long de la ligne droite est.
 const HZ := 13.0
 const WET := preload("res://shaders/casse_wet.gdshader")
 const SHEET := preload("res://shaders/casse_tole.gdshader")
@@ -27,7 +27,7 @@ enum { TOLE, ROUILLE, BETON, ONDULEE }
 const CELL := 1.6
 
 var decor: ArenaDecor
-var fx := 0.0                   # plan de la façade (début des gradins)
+var fx := 0.0                   # plan de la façade
 var bx := 0.0                   # fond du hangar
 var gy := 1.43                  # dessus de la dalle
 var _glow: ShaderMaterial
@@ -108,13 +108,13 @@ static func srgb_vive(i: int) -> Color:
 	return ArenaDecor.srgb(VIVES[i % VIVES.size()])
 
 
-## Tôle des épaves à partir de Standard ; box : dalles des terrasses. L'instance donne sa couleur et, en données propres,
-## (sous une autre épave, graine, usure, assombrissement).
-static func tole_mat(box := false) -> ShaderMaterial:
+## Tôle des épaves à partir de Standard ; rempart : la même, avec sa lumière sans lampes. L'instance donne sa couleur et,
+## en données propres, (sous une autre épave, graine, usure, assombrissement).
+static func tole_mat(rempart := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SHEET
 	m.set_shader_parameter("tole_tex", Tribune.tex("casse_tole%s.jpg" % ("1k" if Quality.value("tx") > 0 else "512")))
-	m.set_shader_parameter("box", box)
+	m.set_shader_parameter("rempart", rempart)
 	return m
 
 

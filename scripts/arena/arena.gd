@@ -68,7 +68,7 @@ const STACK_H := 0.78       # hauteur d'une épave aplatie (m)
 
 var data: ArenaData
 var kind := STADE
-## Casse auto, une nuit après la pluie : sol détrempé, hangar éclairé, terrasses de carcasses
+## Casse auto, une nuit après la pluie : sol détrempé, hangar éclairé, rempart d'épaves
 ## (voir CasseNight). Aspect seulement : tracé, collisions, adhérence, dégâts et sons ne changent pas.
 var after_rain := false
 ## Obstacles fixes que l'IA contourne (Casse auto, Parking, City) : Vector3(x, z, rayon).
@@ -200,6 +200,17 @@ func height_at(x: float, z: float) -> float:
 func _cell(x: float, z: float) -> int:
 	return clampi(floori(z + data.origin_z), 0, data.cells_z - 1) * data.cells_x \
 		+ clampi(floori(x + data.origin_x), 0, data.cells_x - 1)
+
+
+## Boue de départ interpolée entre les centres des cases (mudBase du jeu web), pour le tapis de la pelouse dense.
+func _mud_lisse(x: float, z: float) -> float:
+	var fx := clampf(x + data.origin_x - 0.5, 0.0, data.cells_x - 1.001)
+	var fz := clampf(z + data.origin_z - 0.5, 0.0, data.cells_z - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var k := j * data.cells_x + i
+	var m := data.mud
+	return lerpf(lerpf(m[k], m[k + 1], fx - i), lerpf(m[k + data.cells_x], m[k + data.cells_x + 1], fx - i), fz - j)
 
 
 ## Proportion de boue (0 = herbe ou goudron, 1 = boue profonde), terre retournée comprise.
@@ -735,6 +746,14 @@ func _build_ground() -> void:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_INDEX] = idx
+	var pel := ArenaGrass.pelouse(kind)
+	if pel:                  # pelouse dense : part hors boue et herbe sèche à chaque sommet (aPel du jeu web)
+		var uv2 := PackedVector2Array()
+		uv2.resize(n)
+		for k in n:
+			var v := verts[k]
+			uv2[k] = Vector2(1.0 - smoothstep(0.26, 0.38, _mud_lisse(v.x, v.z)), 0.0 if kind == BOIS else ArenaGrass.seche(v.x, v.z, hgt[k]))
+		arrays[Mesh.ARRAY_TEX_UV2] = uv2
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	# Peinture du sol (couleur, relief) que les traces du match viennent modifier.
@@ -795,6 +814,11 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("rut_steps", [0, 8, 12, 20][lr])
 		mat.set_shader_parameter("sh_steps", 0 if kind == CASSE else [0, 4, 6, 8][lr])
 		mat.set_shader_parameter("rut_gain", 1.8 if lr == 0 else 1.4)
+	if pel:
+		mat.set_shader_parameter("pel_on", true)
+		if kind == BOIS:
+			mat.set_shader_parameter("pel_vert", Vector4(0.8, 0.95, 0.8, 0.95))
+		mat.set_shader_parameter("pel_tex", load("res://assets/arenas/ground/pelouse.webp"))
 	mat.set_shader_parameter("ground_col", marks.col_tex)
 	mat.set_shader_parameter("ground_bump", marks.bump_tex)
 	mat.set_shader_parameter("ground_rt", load("res://assets/arenas/ground/%s_rt.webp" % FILES[kind]))

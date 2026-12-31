@@ -1,11 +1,11 @@
 class_name CasseEpaves
 extends RefCounted
-## Épaves empilées de la Casse auto : les carrosseries du jeu (compacte, break, berline, deux 4x4),
-## simplifiées et écrasées par tools/gen_casse_epaves.py, sans roues ni intérieur.
+## Épaves empilées de la Casse auto : des carrosseries du jeu, simplifiées et écrasées par
+## tools/gen_casse_epaves.py, sans roues ni intérieur.
 ## Données : assets/arenas/casse_epaves_data.gd (même contenu que docs/maps/casse_epaves.bin, lu par le web).
 
 const DATA := preload("res://assets/arenas/casse_epaves_data.gd")
-## Les mêmes voitures en 260 triangles au plus : carcasses des terrasses (ArenaDecor), vues à 20 m et plus.
+## Voitures et camion en 260 triangles au plus : rangs hauts et second plan du rempart (CasseRempart).
 const DATA_LOIN := preload("res://assets/arenas/casse_carcasses_data.gd")
 ## Couleur de sommet : 0 peinture (prend la couleur de l'instance), 1 bas de caisse, 2 vitre.
 ## CUSTOM0 (casse_tole.gdshader) : distance à chaque côté du triangle qui est une arête vive ou un pli (9 : non) et
@@ -19,27 +19,32 @@ static var _cache: Array[ArrayMesh] = []
 static var _cache_loin: Array[ArrayMesh] = []
 
 
-## Une surface par voiture, ombrée à plat, ramenée dans l'emprise de la pile ; avant vers +Z, base au sol.
+## Épaves des piles : une surface par voiture, ombrée à plat, ramenée dans l'emprise de la pile ; avant vers +Z, base au sol.
 static func meshes() -> Array[ArrayMesh]:
 	if _cache.is_empty():
-		_decode(DATA.B64, _cache)
+		_decode(DATA.B64, true, _cache)
 	return _cache
 
 
-## Carcasses simplifiées des terrasses, mêmes cinq voitures, même emprise.
+## Carcasses simplifiées du rempart (les modèles de son premier rang, dans le même ordre).
 static func carcasses() -> Array[ArrayMesh]:
 	if _cache_loin.is_empty():
-		_decode(DATA_LOIN.B64, _cache_loin)
+		_decode(DATA_LOIN.B64, false, _cache_loin)
 	return _cache_loin
 
 
-static func _decode(b64: String, out: Array[ArrayMesh]) -> void:
+static func _decode(b64: String, emprise: bool, out: Array[ArrayMesh]) -> void:
 	var raw := Marshalls.base64_to_raw(b64)
 	if raw.size() < 5 or raw.slice(0, 4).get_string_from_ascii() != "EPV1":
 		push_error("CasseEpaves : données illisibles")
 		return
-	var n := raw.decode_u8(4)
-	var off := 5
+	lire(raw, 5, raw.decode_u8(4), emprise, out)
+
+
+## Lit n voitures (blocs EPV1) à partir de l'octet off ; renvoie l'octet qui les suit.
+## emprise : ramenée dans l'emprise d'une pile, base au sol (piles) ; sinon cotes gardées, centrée en plan, base au sol,
+## sa demi-hauteur dans la méta « demi » (le tirage du rempart pose le milieu de la boîte).
+static func lire(raw: PackedByteArray, off: int, n: int, emprise: bool, out: Array[ArrayMesh]) -> int:
 	for _c in n:
 		var nv := raw.decode_u16(off + 2)
 		var nt := raw.decode_u16(off + 4)
@@ -61,16 +66,17 @@ static func _decode(b64: String, out: Array[ArrayMesh]) -> void:
 		for p in pos:
 			lo = lo.min(p)
 			hi = hi.max(p)
-		var fit := minf(1.0, minf(FOOT_L / (hi.z - lo.z), FOOT_W / (hi.x - lo.x)))
+		var fit := minf(1.0, minf(FOOT_L / (hi.z - lo.z), FOOT_W / (hi.x - lo.x))) if emprise else 1.0
+		var centre := Vector3.ZERO if emprise else Vector3((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5)
 		var v := PackedVector3Array()
 		var nrm := PackedVector3Array()
 		var col := PackedColorArray()
 		var plis := _plis(pos, tri, fit)
 		var cu := PackedFloat32Array()
 		for t in nt:
-			var a := pos[tri[t * 3]] * Vector3(fit, 1.0, fit)
-			var b := pos[tri[t * 3 + 1]] * Vector3(fit, 1.0, fit)
-			var c := pos[tri[t * 3 + 2]] * Vector3(fit, 1.0, fit)
+			var a := (pos[tri[t * 3]] - centre) * Vector3(fit, 1.0, fit)
+			var b := (pos[tri[t * 3 + 1]] - centre) * Vector3(fit, 1.0, fit)
+			var c := (pos[tri[t * 3 + 2]] - centre) * Vector3(fit, 1.0, fit)
 			var nm := (b - a).cross(c - a).normalized()
 			var s: float = SHADE[mat[t]]
 			# Godot affiche les faces dont les sommets tournent dans le sens horaire.
@@ -91,7 +97,9 @@ static func _decode(b64: String, out: Array[ArrayMesh]) -> void:
 		arr[Mesh.ARRAY_CUSTOM0] = cu
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		m.set_meta("demi", (hi.y - lo.y) * 0.5)
 		out.append(m)
+	return off
 
 
 ## Par triangle et par côté (opposé au sommet k) : hauteur du sommet k au-dessus de ce côté s'il est une arête vive

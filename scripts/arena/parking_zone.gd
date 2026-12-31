@@ -81,6 +81,17 @@ var _crown_mm: MultiMesh
 var _crown_b: Array[Basis] = []
 var _fumees: Array = []            # fumée : [matériau, teinte de jour, teinte de nuit]
 var _cartes: PackedInt32Array = []      # arbres en cartes (Standard et plus sur ordinateur) : rang de chaque arbre d'îlot dans Arbres
+## Au-delà de Low (hors téléphones) : haie aérée et usure de l'herbe des îlots, 32 × 128 cases par îlot.
+const TUW := [1.0, 0.98, 0.82, 0.55]          # touffe foulée : largeur, hauteur, penchée, teinte (TUW… du jeu web)
+const TUS := [1.0, 0.6, 0.4, 0.22]
+const TUT := [0.0, 0.06, 0.1, 0.12]
+const TUC := [Color(1, 1, 1), Color(0.93, 0.86, 0.66), Color(0.98, 0.82, 0.55), Color(1.0, 0.78, 0.5)]
+var _haie: ParkingHaie
+var _use_data := PackedByteArray()
+var _use_img: Image
+var _use_tex: ImageTexture
+var _use_sale := 0                      # îlots à revoir (un bit chacun)
+var _use_t := 0.0
 var _t := 0.0
 var _flick_t := 0.0
 var _flick_on := 1.0
@@ -159,7 +170,10 @@ func _physics_process(dt: float) -> void:
 	if cs is Array:
 		for c in cs:
 			if is_instance_valid(c) and c is Car:
-				_island_hit(c as Car)
+				_island_hit(c as Car, dt)
+	if _haie:
+		_haie.step(dt)
+		_usure_pas(dt)
 	for k in _bend.size():
 		var q: Dictionary = _bend[k]
 		q["cd"] = maxf(0.0, float(q["cd"]) - dt)
@@ -190,7 +204,7 @@ static func _tilt(t: Vector2) -> Basis:
 	return Basis(Vector3(t.y, 0.0, -t.x) / a, a)
 
 
-func _island_hit(car: Car) -> void:
+func _island_hit(car: Car, pas: float) -> void:
 	var p := car.global_position
 	var near := -1
 	for k in ISL.size():
@@ -223,15 +237,19 @@ func _island_hit(car: Car) -> void:
 		if absf(d.dot(fwd)) > hl + absf(fwd.x) * ex + absf(fwd.z) * ez or absf(d.dot(side)) > hw + absf(side.x) * ex + absf(side.z) * ez:
 			continue
 		hd["h"] = 0.2
-		_hedge_mm.set_instance_transform(_hedges.find(hd), _hedge_xf(hd))
+		if _hedge_mm:
+			_hedge_mm.set_instance_transform(_hedges.find(hd), _hedge_xf(hd))
 		car.linear_velocity = Vector3(v.x * 0.88, v.y, v.z * 0.88)
 		if Fx.inst:
 			for k in 18:
 				Fx.inst.mud.emit(Vector3(hd["x"], 0.6, hd["z"]) + Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-1.0, 1.0)),
 					Vector3(v.x * 0.3 + randf_range(-2.0, 2.0), randf_range(1.0, 3.5), v.z * 0.3 + randf_range(-2.0, 2.0)),
 					randf_range(0.8, 1.6), randf_range(0.05, 0.11), 0.0, Color(0.24, 0.36, 0.14, 1.0), 6.0)
-	# Touffes sous la voiture : couchées pour le reste du match.
-	for i in _tufts.size():
+	# Haie aérée : les bouquets traversés partent ; herbe : usure sous les roues. En Low : touffes couchées d'un coup.
+	if _haie:
+		_haie.choc(near, p, fwd, side, hl, hw, v)
+		_usure(car, near, sp, pas)
+	for i in (0 if _haie else _tufts.size()):
 		var t: Dictionary = _tufts[i]
 		if t["f"] or int(t["i"]) != near:
 			continue
@@ -472,8 +490,13 @@ func _build_ground() -> void:
 			var z0: float = seg[0]
 			var z1: float = seg[1]
 			_box_tris(Vector3(sx * (XF - 2.0), 0.08, (z0 + z1) * 0.5), Vector3(3.0, 0.16, z1 - z0), 0.0, grass, tris)
-	var gm := _verdure(false) if _vert() else ArenaDecor.grime(0xffffff, 1.0, 0.6, 0.45, 0.0, false, true)
-	_mesh_node(ArenaDecor._flat_mesh(tris), gm)
+	if _vert():
+		_use_data.resize(256 * 128)
+		_use_img = Image.create_from_data(256, 128, false, Image.FORMAT_R8, _use_data)
+		_use_tex = ImageTexture.create_from_image(_use_img)
+		_mesh_node(_tapis_mesh(tris, false), _tapis_mat())
+	else:
+		_mesh_node(ArenaDecor._flat_mesh(tris), ArenaDecor.grime(0xffffff, 1.0, 0.6, 0.45, 0.0, false, true))
 
 
 ## Anneau rectangulaire au sol entre les demi-tailles a (trou) et b (bord), à la hauteur y.
@@ -513,6 +536,7 @@ func _build_islands() -> void:
 			var h := 0.6 + 0.14 * h1(cx + k, cz)
 			_hedges.append({"i": ii, "x": cx, "z": z0, "hz": 1.15, "hx": IHX - 0.42, "h": h, "h0": h,
 				"col": ArenaDecor.srgb(0x3e5a2c).lerp(ArenaDecor.srgb(0x58723a), h1(cz + k, cx))})
+		var n0 := _tufts.size()
 		# Touffes d'herbe sur la pelouse (écrasables), hors des haies et du pied de l'arbre et de la lampe.
 		var s := -IHZ + 0.55
 		while s < IHZ - 0.5:
@@ -525,16 +549,26 @@ func _build_islands() -> void:
 					_tufts.append({"i": ii, "x": xx, "z": zj, "a": h1(xx, zj) * TAU, "s": 0.8 + 0.5 * h1(zj, xx), "f": false})
 					tc.append(ArenaDecor.srgb(0x4f6e2e).lerp(ArenaDecor.srgb(0x7a8c3a), h1(xx * 3.0, zj * 3.0)))
 			s += 0.45
+		if _vert():
+			_semis_dense(ii, cx, cz, (_tufts.size() - n0) * 3, n0, tc)
 	var km := ArenaDecor.grime(0xffffff, 0.9, 1.4, 0.4, 0.8, false, true)
 	_mesh_node(ArenaDecor._flat_mesh(kerb), km, decor.hq)
-	_mesh_node(ArenaDecor._flat_mesh(top), _verdure(false) if _vert() else ArenaDecor.grime(0xffffff, 1.0, 1.2, 0.5, 0.0, false, true))
+	if _vert():
+		_mesh_node(_tapis_mesh(top, true), _tapis_mat())
+	else:
+		_mesh_node(ArenaDecor._flat_mesh(top), ArenaDecor.grime(0xffffff, 1.0, 1.2, 0.5, 0.0, false, true))
 	# Haies : un cube par bloc (MultiMesh), hauteur et couleur par instance.
 	var cube: Array = []
 	_box_tris(Vector3(0, 0.5, 0), Vector3.ONE, 0.0, Color.WHITE, cube)
-	var hm := _verdure(true) if _vert() else ArenaDecor.grime(0xffffff, 1.0, 3.0, 0.55, 0.0, false, true)
-	for hd in _hedges:
-		tl.append(_hedge_xf(hd))
-	_hedge_mm = _multi(ArenaDecor._flat_mesh(cube), hm, tl, _hedges.map(func(hd: Dictionary) -> Color: return hd["col"]), decor.hq).multimesh
+	if _vert():
+		_haie = ParkingHaie.new()
+		add_child(_haie)
+		_haie.build(_hedges, decor.hq)
+	else:
+		var hm := ArenaDecor.grime(0xffffff, 1.0, 3.0, 0.55, 0.0, false, true)
+		for hd in _hedges:
+			tl.append(_hedge_xf(hd))
+		_hedge_mm = _multi(ArenaDecor._flat_mesh(cube), hm, tl, _hedges.map(func(hd: Dictionary) -> Color: return hd["col"]), decor.hq).multimesh
 	# Touffes : trois brins croisés, couleur par instance.
 	var bl: Array = []
 	for k in 3:
@@ -546,18 +580,17 @@ func _build_islands() -> void:
 	for t in _tufts:
 		txf.append(_tuft_xf(t))
 	if _vert():
-		# Au-delà de Low : les vraies touffes de la pelouse du Stade.
+		# Au-delà de Low : cartes simples de la pelouse dense du Stade, trois fois plus nombreuses (mêmes triangles).
 		var tm := ShaderMaterial.new()
 		tm.shader = preload("res://shaders/grass_tuft.gdshader")
-		tm.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft.webp"))
+		tm.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft_dense.webp"))
+		tm.set_shader_parameter("base_ombre", 0.85)
+		tm.set_shader_parameter("pied_dechire", true)
 		tm.set_shader_parameter("feuille", 1.0)
 		tm.set_shader_parameter("reflet", 0.12)
 		_tuft_mat = tm
 		decor._wind_mats.append(tm)
-		for i in tc.size():
-			var t: Dictionary = _tufts[i]
-			tc[i] = Color(1.1 + 0.6 * h1(float(t["x"]) * 3.0, float(t["z"]) * 3.0), 1.02, 0.8)
-		_tuft_mm = _multi(ArenaGrass._tuft_mesh(), tm, txf, tc).multimesh
+		_tuft_mm = _multi(ArenaGrass._tuft_mesh(true, 1), tm, txf, tc).multimesh
 	else:
 		var gm := _detail_mat(true)
 		gm.roughness = 0.95
@@ -583,10 +616,149 @@ func _hedge_xf(hd: Dictionary) -> Transform3D:
 
 
 func _tuft_xf(t: Dictionary) -> Transform3D:
-	var sc: float = float(t["s"]) * (0.72 if _vert() else 1.0)
+	if _vert():          # f : palier d'usure, 0 à 3
+		var f: int = t["f"]
+		var sd: float = t["s"]
+		var base := Basis(Vector3.RIGHT, TUT[f]) * Basis(Vector3.UP, t["a"])
+		return Transform3D(base * Basis.from_scale(Vector3(sd * TUW[f], sd * float(t["hk"]) * TUS[f], sd * TUW[f])),
+			Vector3(t["x"], 0.175 + 0.004 * f, t["z"]))
+	var sc: float = t["s"]
 	if t["f"]:
 		return Transform3D(Basis(Vector3.UP, t["a"]) * Basis.from_scale(Vector3(sc * 1.5, 0.18, sc * 1.5)), Vector3(t["x"], 0.195, t["z"]))
 	return Transform3D(Basis(Vector3.UP, t["a"]).scaled(Vector3(sc, sc, sc)), Vector3(t["x"], 0.19, t["z"]))
+
+
+## Herbe sèche (dI du jeu web), 0 à 1.
+static func _sec(x: float, z: float) -> float:
+	return clampf((ArenaGrass._vnoise(x * 0.09 + 31.0, z * 0.09 + 7.0) - 0.42) * 2.6, 0.0, 1.0)
+
+
+## Cartes d'un îlot, semées régulièrement (suite R2) sur toute l'herbe, hors haies et tronc : elles remplacent les
+## touffes posées depuis le rang n0. Aux bouts, sans haie, cartes plus larges et à peine plus hautes (hk).
+func _semis_dense(ii: int, cx: float, cz: float, n: int, n0: int, tc: Array) -> void:
+	var sg := signf(cz)
+	var d := _sec(cx, cz)
+	_tufts.resize(n0)
+	tc.resize(n0)
+	var j := 1
+	while _tufts.size() - n0 < n and j < n * 40:
+		var x := cx + (fposmod(0.5 + j * 0.7548776662466927, 1.0) * 2.0 - 1.0) * (IHX - 0.2) + (h1(j, ii) - 0.5) * 0.3
+		var z := cz + (fposmod(0.5 + j * 0.5698402909980532, 1.0) * 2.0 - 1.0) * (IHZ - 0.2) + (h1(ii + 9, j) - 0.5) * 0.3
+		j += 1
+		var qx := absf(x - cx) - (IHX - IR)
+		var qz := absf(z - cz) - (IHZ - IR)
+		var eb := Vector2(maxf(qx, 0.0), maxf(qz, 0.0)).length() + minf(maxf(qx, qz), 0.0) - IR
+		if eb > -0.14 or Vector2(x - cx, z - cz - sg * (IHZ - 1.6)).length() < 0.24:
+			continue
+		var haie := false
+		var sous := false
+		for o in [-2.7, -0.1]:
+			if absf(z - cz - sg * o) < 1.05:
+				haie = haie or absf(x - cx) < 0.45
+				sous = sous or absf(x - cx) < 0.95
+		if haie or (sous and h1(j - 1, ii + 31) > 0.2):
+			continue
+		var v := 0.9 + 0.2 * h1(z * 5.0, x * 5.0)
+		var bout := absf(z - cz) > IHZ - 2.0
+		var k := (0.6 if bout else 0.55) if eb > -0.34 else (1.4 if bout else 1.0)
+		var col := Color((1.2 + 0.6 * d) * v * 0.82, (1.02 + 0.12 * d) * v * 0.78, (0.86 - 0.16 * d) * v * 0.9)
+		_tufts.append({"i": ii, "x": x, "z": z, "a": h1(x, z) * TAU, "s": (0.85 + 0.4 * h1(z, x)) * k, "hk": 0.9 if k > 1.0 else 1.0, "f": 0, "c": col})
+		tc.append(col)
+
+
+## Usure de l'herbe d'un îlot sous les quatre roues : chaque passage ajoute la même quantité quelle que soit la
+## vitesse (environ un tiers) ; le patinage use aussi (pkUsure du jeu web).
+func _usure(car: Car, n: int, sp: float, pas: float) -> void:
+	var v := maxf(sp, car.spin * 5.0)
+	if car.in_air or v < 0.4:
+		return
+	var cx: float = ISL[n][0]
+	var cz: float = ISL[n][1]
+	var r := car.ww * 0.5 + 0.03
+	var du := 2.0 * IHX / 32.0
+	var dv := 2.0 * IHZ / 128.0
+	var add := 85.0 * v * pas / (2.0 * r)
+	for w in car.wheels:
+		var pw: Vector3 = car.global_transform * Vector3(w["x"], 0.0, w["z"])
+		var lx := pw.x - cx
+		var lz := pw.z - cz
+		if absf(lx) > IHX - 0.12 + r or absf(lz) > IHZ - 0.12 + r:
+			continue
+		for j in range(maxi(0, floori((lz + IHZ - r) / dv)), mini(127, floori((lz + IHZ + r) / dv)) + 1):
+			for i in range(maxi(0, floori((lx + IHX - r) / du)), mini(31, floori((lx + IHX + r) / du)) + 1):
+				var d := Vector2((i + 0.5) * du - IHX - lx, (j + 0.5) * dv - IHZ - lz).length() / r
+				if d >= 1.0:
+					continue
+				var o := j * 256 + n * 32 + i
+				var q := _use_data[o]
+				if q < 255:
+					_use_data[o] = mini(255, int(q + add * (1.0 if d < 0.6 else (1.0 - d) * 2.5) + randf()))
+					_use_sale |= 1 << n
+
+
+## Texture d'usure renvoyée et touffes revues, au plus huit fois par seconde.
+func _usure_pas(dt: float) -> void:
+	_use_t += dt
+	if _use_sale == 0 or _use_t < 0.12:
+		return
+	_use_t = 0.0
+	_use_img.set_data(256, 128, false, Image.FORMAT_R8, _use_data)
+	_use_tex.update(_use_img)
+	for k in _tufts.size():
+		var t: Dictionary = _tufts[k]
+		var n: int = t["i"]
+		if not _use_sale & (1 << n):
+			continue
+		var x: float = float(t["x"]) - ISL[n][0]
+		var z: float = float(t["z"]) - ISL[n][1]
+		var q := 0
+		for o in [Vector2.ZERO, Vector2(0.18, 0.0), Vector2(-0.18, 0.0), Vector2(0.0, 0.18), Vector2(0.0, -0.18)]:
+			var i := clampi(floori((x + o.x + IHX) / (2.0 * IHX) * 32.0), 0, 31)
+			var j := clampi(floori((z + o.y + IHZ) / (2.0 * IHZ) * 128.0), 0, 127)
+			q = maxi(q, _use_data[j * 256 + n * 32 + i])
+		var f := 3 if q >= 185 else 2 if q >= 115 else 1 if q >= 45 else 0
+		if f > int(t["f"]):
+			t["f"] = f
+			_tuft_mm.set_instance_transform(k, _tuft_xf(t))
+			_tuft_mm.set_instance_color(k, (t["c"] as Color) * (TUC[f] as Color))
+	_use_sale = 0
+
+
+## Tapis des zones plantées : triangles de _flat_mesh avec, par sommet, la case d'usure (îlots) et l'herbe sèche.
+func _tapis_mesh(tris: Array, ilots: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for t in tris:
+		var a: Vector3 = t[0]
+		var b: Vector3 = t[1]
+		var c: Vector3 = t[2]
+		var nm := (c - b).cross(a - b).normalized()
+		var ii := -1
+		if ilots:
+			var m := (a + b + c) / 3.0
+			for k in ISL.size():
+				if absf(m.x - float(ISL[k][0])) < 3.0 and absf(m.z - float(ISL[k][1])) < 8.0:
+					ii = k
+		for p: Vector3 in [a, c, b]:
+			if ii >= 0:
+				var cx: float = ISL[ii][0]
+				var cz: float = ISL[ii][1]
+				st.set_uv(Vector2((ii + clampf((p.x - cx + IHX) / (2.0 * IHX), 0.0, 1.0)) / 8.0, clampf((p.z - cz + IHZ) / (2.0 * IHZ), 0.0, 1.0)))
+				st.set_uv2(Vector2(_sec(cx, cz), 0.0))
+			else:
+				st.set_uv(Vector2(-1.0, 0.0))
+				st.set_uv2(Vector2(_sec(p.x, p.z), 0.0))
+			st.set_normal(nm)
+			st.add_vertex(p)
+	return st.commit()
+
+
+func _tapis_mat() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/ilot_pelouse.gdshader")
+	m.set_shader_parameter("pel_tex", preload("res://assets/arenas/ground/pelouse.webp"))
+	m.set_shader_parameter("use_tex", _use_tex)
+	return m
 
 
 ## Bordure haute d'un îlot : anneau de 0,24 m de large et 0,22 m de haut qui suit le rectangle arrondi
