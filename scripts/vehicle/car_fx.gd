@@ -12,6 +12,7 @@ extends Node
 ## Les feux, la fumée du moteur et l'épave en feu sont dans car_damage.gd.
 
 var car: Car
+var _powder_acc := 0.0
 var _e_acc := 0.0                       # eA : gerbes des roues motrices
 var _m_acc := 0.0                       # sA2 : projections de boue (HQ)
 var _r_acc := [0.0, 0.0, 0.0, 0.0]      # rA : étincelles des jantes
@@ -148,7 +149,7 @@ func _physics_process(dt: float) -> void:
 				fx.mud.emit(Vector3(p.x + randf_range(-0.15, 0.15), gy + 0.15, p.z + randf_range(-0.15, 0.15)),
 					Vector3(vel.x * 1.1, randf_range(1.6, 3.2) + spin * 3.0, vel.z * 1.1),
 					randf_range(0.6, 1.1), randf_range(0.04, 0.1), 0.0, Color(0.82 * cs, 0.85 * cs, 0.9 * cs, 1.0), 9.8)
-				if car.ice < 0.5 and randf() < (0.34 if _lv > 0 else 0.12):
+				if not fx.powder and car.ice < 0.5 and randf() < (0.34 if _lv > 0 else 0.12):
 					fx.smoke.emit(Vector3(p.x, gy + 0.25, p.z), Vector3(vel.x * 0.3, randf_range(0.5, 1.2) + spin, vel.z * 0.3),
 						randf_range(1.1, 1.8), randf_range(0.4, 0.7), 1.6, Color(0.74, 0.77, 0.82, 0.19), 0.5)
 				continue
@@ -172,7 +173,9 @@ func _physics_process(dt: float) -> void:
 	# Alaska : traînée de neige soulevée derrière la voiture, claire dans les projecteurs, puis qui retombe
 	# (rare en Low, presque rien sur la glace vive).
 	if _snow:
-		if not air and spd > 7.0 and randf() < dt * spd * (0.5 if _hq else 0.25 if _lv > 0 else 0.1) * (1.0 - 0.85 * car.ice):
+		if fx.powder:
+			_powder(fx.powder, dt, spd, fw, lx)
+		elif not air and spd > 7.0 and randf() < dt * spd * (0.5 if _hq else 0.25 if _lv > 0 else 0.1) * (1.0 - 0.85 * car.ice):
 			var dp := xf * Vector3(randf_range(-0.5, 0.5) * _W, 0.0, -_L * 0.5)
 			fx.smoke.emit(Vector3(dp.x, gy + 0.3, dp.z),
 				Vector3(v.x * 0.3 + randf_range(-0.6, 0.6), randf_range(0.4, 1.0), v.z * 0.3 + randf_range(-0.6, 0.6)),
@@ -267,3 +270,39 @@ func body_hit(wp: Vector3) -> void:
 		else:
 			fx.mud.emit(wp + Vector3.UP * 0.1, Vector3(cos(a) * k + v.x * 0.3, randf_range(1.0, 3.0), sin(a) * k + v.z * 0.3),
 				randf_range(0.7, 1.2), randf_range(0.1, 0.2), 0.0, Color(0.25, 0.19, 0.12, 1.0), 9.8)
+
+
+## La poudre sort du dernier essieu à passer sur la neige, y compris en marche arrière.
+## Les grains lourds restent balistiques. Les fines ralentissent dans l’air et retombent.
+func _powder(pool: ParticlePool, dt: float, speed: float, fw: Vector3, lx: Vector3) -> void:
+	var slip := clampf(car.spin + absf(car.slip_r) * 0.08, 0.0, 1.0)
+	if car.in_air or speed < 1.5 or car.tar > 0.5:
+		_powder_acc = 0.0
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_squared_to(car.global_position) > 1024.0:
+		return
+	_powder_acc += dt * minf(24.0, speed * 1.35 + slip * 5.0)
+	if _powder_acc < 1.0:
+		return
+	_powder_acc -= floorf(_powder_acc)
+	var v := car.linear_velocity
+	var first := 2 if v.dot(fw) >= 0.0 else 0
+	var force := clampf(speed * 0.043 + slip * 0.42, 0.0, 1.0)
+	var night := Weather.wants_night(car.arena.kind)
+	var tint := Color(0.62, 0.73, 0.92) if night else Color(1.0, 1.0, 1.0)
+	for i in range(first, first + 2):
+		var w: Dictionary = car.wheels[i]
+		if car.lost[i] or not w["contact"]:
+			continue
+		var p := car.global_transform * Vector3(w["x"], 0.0, w["z"])
+		if car.arena.ice_at(p.x, p.z) > 0.5:
+			continue
+		var loose := clampf(car.arena.mud_at(p.x, p.z) + 0.52 * Weather.snow, 0.0, 1.0)
+		var pulse := sin(p.x * 11.0 + p.z * 8.0 + 23.0 * i)
+		var side := signf(float(w["x"]))
+		p.y = car.arena.height_at(p.x, p.z) + 0.09
+		var vel := v * 0.23 + lx * side * (1.2 + force * (2.5 + 0.9 * pulse)) + Vector3(0.5, 0.0, 0.15)
+		vel.y = 0.75 + force * (1.85 + loose * 0.67 + 0.58 * pulse)
+		tint.a = force * (0.64 + 0.65 * loose)
+		pool.emit(p, vel, 0.75 + loose * 0.35, car.ww * 1.8, 1.1 + force * 0.9, tint, 5.4)

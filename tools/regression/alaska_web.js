@@ -194,14 +194,16 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
       const run = (n, fn) => new Promise(res => { let i = 0; window.__hook = () => { fn(i); if (++i >= n) { window.__hook = null; res(); } }; });
       const wheels = () => { const sh = Math.sin(c.h), ch = Math.cos(c.h); return c.wl.map(w => [c.x + w.x * ch + w.z * sh, c.z - w.x * sh + w.z * ch]); };
       // Un passage vers l'est à 8 m/s tenus pendant 3 s : creux sous les roues, creux laissé derrière, garde de la caisse.
-      const pass = async (x, z) => { window.__put(c, x, z, PI / 2, 8); c.gear = 2; c.hp = 100; const dw = [], hy = []; let x1 = x, vm = 99;
+      const pass = async (x, z) => { window.__put(c, x, z, PI / 2, 8); c.gear = 2; c.hp = 100; const dw = [], dm = [], hy = []; let x1 = x, vm = 99;
         await run(180, i => { const v = Math.hypot(c.vx, c.vz); if (v < 8) K('ArrowUp', true); else K('ArrowUp', false);
-          if (i >= 90) { dw.push(Math.max(...wheels().map(w => D.rutAt(w[0], w[1])))); hy.push(c.y - D.hgt(c.x, c.z)); vm = Math.min(vm, v); } x1 = c.x; });
+          if (i >= 90) { dw.push(Math.max(...wheels().map(w => D.rutAt(w[0], w[1])))); dm.push(Math.min(...wheels().map(w => D.rutAt(w[0], w[1])))); hy.push(c.y - D.hgt(c.x, c.z)); vm = Math.min(vm, v); } x1 = c.x; });
         K('ArrowUp', false); const mean = a => a.reduce((s, v) => s + v, 0) / a.length, wy = c.wl[2] ? Math.abs(c.wl[2].x) : .8;
         let tr = 0; for (let q = x + 4; q < x1 - 3; q += .25) tr = Math.max(tr, D.rutAt(q, z + wy), D.rutAt(q, z - wy));
         let mid = 0; for (let q = x + 4; q < x1 - 3; q += .25) mid = Math.max(mid, D.rutAt(q, z));
-        return { roue: mean(dw) * 1000, trace: tr * 1000, milieu: mid * 1000, caisse: mean(hy), vmin: vm, pv: c.hp, mud: D.mudAt(x + 8, z), ice: D.iceAt(x + 8, z) }; };
+        return { roue: mean(dw) * 1000, roueMin: Math.min(...dm) * 1000, trace: tr * 1000, milieu: mid * 1000, caisse: mean(hy), vmin: vm, pv: c.hp, mud: D.mudAt(x + 8, z), ice: D.iceAt(x + 8, z) }; };
       D.AKW.t = 0; D.AKW.said = 1;
+      window.__put(c, -20, -18, 0, 0); c.hold = true; await run(120, () => {});
+      out.arret = wheels().map(w => D.rutAt(w[0], w[1]) * 1000); c.hold = false;
       out.tassee = await pass(-44, -3); out.tassee2 = await pass(-44, -3);
       out.glace = await pass(-34, 64);
       D.AKW.t = 73.6; await run(3, () => {}); out.neige = D.AKW.s;
@@ -210,7 +212,10 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
     const f = o => `roue ${f1(o.roue)} mm, trace ${f1(o.trace)} mm, entre les roues ${f1(o.milieu)} mm, caisse ${(o.caisse * 1000).toFixed(0)} mm, vitesse mini ${f1(o.vmin)} m/s, pv ${o.pv.toFixed(0)}`;
     console.log(`TRACES ${car} : neige tassée (mud ${f2(r.tassee.mud)}) ${f(r.tassee)} ; 2e passage ${f(r.tassee2)}`);
     console.log(`  glace ${f(r.glace)} ; chutes de neige ${f2(r.neige)} : ${f(r.fraiche)} ; 2e passage ${f(r.fraiche2)} ; 8e ${f(r.fraicheN)}`);
-    if (r.tassee.trace < 10) fail(`traces ${car} : pas de creux sur la neige tassée (${f1(r.tassee.trace)} mm)`);
+    console.log(`  arrêt roues ${r.arret.map(f1).join('/')} mm`);
+    if (Math.min(...r.arret) < 99.999) fail(`traces ${car} : à l'arrêt une roue s'enfonce de moins de 10 cm (${r.arret.map(f1).join('/')} mm)`);
+    if (r.tassee.roueMin < 99.999) fail(`traces ${car} : une roue s'enfonce de moins de 10 cm (${f1(r.tassee.roueMin)} mm)`);
+    if (r.tassee.trace < 100) fail(`traces ${car} : creux de moins de 10 cm sur la neige tassée (${f1(r.tassee.trace)} mm)`);
     if (r.tassee2.trace < r.tassee.trace) fail(`traces ${car} : le 2e passage ne creuse pas`);
     if (r.glace.trace > 0) fail(`traces ${car} : creux sur la glace (${f1(r.glace.trace)} mm)`);
     if (r.fraiche.trace < r.tassee.trace + 40) fail(`traces ${car} : la neige fraîche ne s'enfonce pas plus (${f1(r.fraiche.trace)} contre ${f1(r.tassee.trace)} mm)`);

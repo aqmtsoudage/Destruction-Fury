@@ -175,14 +175,15 @@ func _build_marks() -> void:
 	for i in q.size():
 		var a: Vector2 = q[i]
 		var b: Vector2 = q[(i + 1) % q.size()]
-		st.set_color(Color(0.93, 0.98, 1.0))
 		st.set_normal(Vector3.UP)
 		for t: Vector3 in [Vector3(0, 0.05, 0), Vector3(a.x, 0.05, a.y), Vector3(b.x, 0.05, b.y)]:
+			# Le cœur de la tranche laisse voir le bleu de l'eau, les bords sont givrés.
+			st.set_color(Color(0.39, 0.68, 0.8) if t.x == 0.0 and t.z == 0.0 else Color(0.89, 0.96, 1.0))
 			st.add_vertex(t)
 		var m := (a + b).normalized()
-		st.set_color(Color(0.46, 0.74, 0.86))
 		st.set_normal(Vector3(m.x, 0.0, m.y))
 		for t: Vector3 in [Vector3(a.x, 0.05, a.y), Vector3(a.x, -0.07, a.y), Vector3(b.x, -0.07, b.y), Vector3(a.x, 0.05, a.y), Vector3(b.x, -0.07, b.y), Vector3(b.x, 0.05, b.y)]:
+			st.set_color(Color(0.59, 0.81, 0.91) if t.y > 0 else Color(0.1, 0.32, 0.46))
 			st.add_vertex(t)
 	var fm := ShaderMaterial.new()
 	fm.shader = preload("res://shaders/alaska_far.gdshader")
@@ -313,7 +314,10 @@ func _process(dt: float) -> void:
 		var p: Vector3 = s["p"] + (s["v"] as Vector3) * (1.0 - exp(-t * 2.2))
 		p.y = -0.5 + float(s["h"]) * 4.0 * fly * (1.0 - fly) + 0.05 * sin(t * 3.1 + float(s["a"])) * e
 		var tilt := (float(s["r"]) * fly + 0.32 * sin(t * 2.3 + float(s["a"]) * 2.0) * e + 0.03)
-		_slabs.set_instance_transform(int(s["i"]), Transform3D((Basis(s["x"], tilt) * Basis(Vector3.UP, float(s["a"]))).scaled(Vector3.ONE * float(s["z"])), p))
+		var size := float(s["z"])
+		var shape := Vector3(size, size, size * (0.75 + 0.32 * sin(float(s["a"]))))
+		var rot := Basis(s["x"], tilt) * Basis(Vector3.UP, float(s["a"]))
+		_slabs.set_instance_transform(int(s["i"]), Transform3D(rot.scaled_local(shape), p))
 		if t > 8.0:
 			_sl.remove_at(k)
 		else:
