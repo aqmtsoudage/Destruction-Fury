@@ -10527,3 +10527,10 @@ Claude · `claude/gifted-carson-vzze24`, départ `fc7f7990` · web et Godot (paq
 - **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : ce cache, de la ceinture au pavillon, passe aussi aux portes. Paquets, GLB et métadonnées réexportés ; guides à jour.
 - **Tests effectués à ce commit.** Export : `mu` 51 533 / 120 317 triangles, 55 objets ; `my` 49 606 / 118 735, 51 ; `WHEELCLASH` 0, vitres ouvertes 0 ; capture web en xHigh, portes arrachées : montants nets.
 - **En cours.** Étanchéité et bancs web et Godot sur ce paquet : non vérifiés à ce commit.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Vérification finale de la porte arrachée
+
+Claude · `claude/gifted-carson-vzze24`, départ `15d9dffa` · web et Godot. Clôt les entrées précédentes ; aucun code modifié.
+
+- **Tests effectués sur les paquets finaux** (`main` fusionné) : `etancheite_web.js` 12 sur 12 OK ; web : mains, miroirs, pilote, enfoncement, `VIDE` 0, paquets : OK ; Godot : mains, miroirs, pilote, `cockpit_fit`, `cockpit_match`, enfoncement, `crush_box.gd` à 8, 10 et 12 m, échappement, lots : OK (`crush_box.gd` au départ par défaut : échec « mur » de `mu` connu, noté plus haut).
+- **Non vérifié** : Godot en rendu Mobile, téléphone réel, exports de bureau, multijoueur.
