@@ -9660,6 +9660,19 @@ Claude Code · `claude/relaxed-thompson-02yc4e` · départ `4b03ecd` · jeu web 
 - **Tests** — captures à 1 m, en jeu, vue haute et après 2 passages (haie 40 morceaux arrachés sur 45, touffes usées) : aucune erreur console. `?mob=1` en High : seuls les trois avertissements `toNonIndexed` déjà présents sur `main`. Low au Parking : même image que `main`, au pixel près.
 - **Limites** — à 1 m, le bout arrondi laisse encore voir le tapis entre des rangs de cartes : à nombre de triangles égal, la densité reste en dessous de celle du Stade. Aucun essai sur iPhone ni Mac M1.
 
+## 31 décembre 2026 — Parking : bouts arrondis des îlots couverts
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `8cad944` (`main`, PR 335 fusionnée) · web et Godot · suite de l'entrée suivante (limite « un peu de tapis reste visible »)
+
+- **Demande** — régler le bout arrondi des îlots, puis PR et fusion.
+- **Avant** — au bout arrondi, le tapis se voyait entre les rangs de cartes droites et le long de la bordure ; une partie des cartes du bord était cachée dans la bordure.
+- **`docs/index.html`** (semis `PKP` des îlots, `I.tufX`, matériau des cartes) et **`scripts/arena/parking_zone.gd`** (`_semis_dense`, `_tuft_xf`) — dans les 2 derniers mètres, les cartes sont couchées (`l`), et les douze plus proches du bord suivent la bordure à intervalles réguliers, penchées vers l'intérieur. Leur lumière reste celle d'une carte droite (web : normale vers le haut dans le shader ; Godot : `lumiere_haut` de `grass_tuft.gdshader`, faux partout ailleurs).
+- **Inchangé** — nombre de cartes et de triangles, Low, téléphones sous Godot, physique, haies, reste des îlots.
+- **Tests web** (Chromium, SwiftShader) — Low au Parking identique au pixel près à l'avant ; q1, q2, q3, `?mob=1` et textures « Simples » sans erreur console ; captures à 1 m et de haut avant et après ; un passage de voiture sur un bout : les cartes du passage se couchent.
+- **Coût** (Parking, High, scène figée, ancien, témoin, nouveau) — à 1 m +1,8 % (témoin +2,0), en jeu −1,1 % (témoin −1,0), mêmes triangles. L'écart du Parking avec `main` d'avant la PR 335 reste celui de l'entrée suivante.
+- **Tests Godot** (Compatibilité, rendu logiciel) — captures d'un bout sous trois angles, sans erreur de script ni de shader.
+- **Pas vérifié** — iPhone, Mac M1, carte graphique, rendu Mobile de Godot.
+
 ## 31 décembre 2026 — Pelouse dense aux Bois, bouts d'îlots, avertissement WebGL, portage Godot
 
 Claude Code · `claude/relaxed-thompson-02yc4e` · départ `f055526` (`main` `0eba1b2` intégrée) · web et Godot · suite des trois entrées précédentes
@@ -9945,6 +9958,25 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `fc149d6` (`main`, PR 33
 - **Images** (Web xHigh, 58 véhicules, portes retirées) : cadre de `a6` parti ; les quatre autres ne changent que de petits morceaux.
 - **Bancs** : `web_test.js` et `damage_test.tscn` `vide` sur les cinq véhicules, q1 et q3 : 0 morceau ; `etancheite_web.js` `a6` q1 et q3 (neuf, portes, nu, côté, épave) : 0 écart ; `lots` `a6` web et Godot q1 : 0 écart.
 - **Limites** : un cadre d'un seul tenant autour de plusieurs vitres (vu sur `x3`, `ra`) reste sur la caisse. Godot Standard non relevé triangle par triangle. Coût au chargement non chronométré. Appareils réels non vérifiés.
+
+## 31 décembre 2026 — Bandes de reflets `cenv_*` refaites (les deux jeux)
+
+Claude Code · `claude/wizardly-edison-neepws`, départ `2ff3163` (`main`, PR 341 fusionnée) · web et Godot, images seulement
+
+- **Avant.** Les bandes dataient du 26 au 28 décembre : en reflets « Simples », les voitures de la Casse auto reflétaient encore les gradins, le toit et les mâts supprimés (PR 338 et 341) ; le sol du Stade et le sable de Pacific Fury et du Dôme avaient aussi changé.
+- **Changement.** Les 17 bandes de chaque jeu refaites sans retoucher les outils : `docs/tex/cenv_*.jpg` (`tools/gen_cenv_web.js`) et `assets/textures/env/cenv_*.jpg` (`tools/gen_cenv.gd`, Godot 4.7.2 Compatibilité). Les demandes reportées des entrées précédentes (« `cenv_*` non refaits ») sont soldées.
+- **Consigne.** `guides/agents/arenes.md` : bandes à refaire dans la PR qui change le décor, le ciel, le sol ou la lumière.
+- **Tests faits.** 34 fichiers en 1536 × 256, relus côte à côte avec les anciens : aucune face vide ni texture manquante. Écart moyen le plus fort sur la Casse auto et le Stade de jour web (7 à 9 sur 255).
+- **Pas vérifié.** Reflets sur les voitures en partie, iPhone, Mac M1. Aperçus `casse.webp` non refaits (autre fichier, menu).
+
+## 31 décembre 2026 — Reflets après la PR 335, aperçu de la Casse auto
+
+Claude Code · `claude/wizardly-edison-neepws`, départ `644334d` + fusion de `main` (`8cad944`) · web et Godot, images seulement
+
+- **Avant.** La PR 335 (pelouse dense, haie) avait changé l'herbe sans refaire les bandes ; `casse.webp` montrait encore les gradins.
+- **Changement.** `cenv_{1,6,11}_{0,1}` refaites dans les deux jeux, `cenv_0_{0,1}` sous Godot (celles du web étaient à jour, identiques à la régénération précédente). `casse.webp` refait (`tools/gen_map_previews.gd -- casse`), copié dans `docs/maps/`. Guide : relire les bandes.
+- **Tests faits.** Bandes relues contre les anciennes. La première `cenv_11_0` de Godot avait un sol noir absent du jeu (capture normale vérifiée) : relancée, correcte. Jeu web, Casse auto en reflets « Simples » : `cenv_5_0.jpg` chargée, voitures correctes, faite avant cette fusion.
+- **Pas vérifié.** iPhone, Mac M1, rendu Mobile ; aperçus des autres arènes non refaits.
 
 ## 31 décembre 2026 — Paysage d'été au Stade : essai (en attente d'accord)
 

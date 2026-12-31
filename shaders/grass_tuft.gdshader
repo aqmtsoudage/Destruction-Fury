@@ -18,6 +18,7 @@ uniform float soleil = 1.0;       // sa force : 0 la nuit, moins sous les nuages
 uniform vec3 key_dir = vec3(0.0, 1.0, 0.0);      // vers le soleil (Weather)
 uniform float reflet = 1.0;       // Stade, Clairière : soleil bas, le reflet rasant blanchissait l'herbe sèche
 uniform bool pied_dechire = false; // cartes simples (îlots du Parking) : bords fondus et pied déchiqueté
+uniform bool lumiere_haut = false; // cartes couchées des îlots : éclairées comme une carte droite, sinon elles noircissent
 uniform float base_ombre = 0.62;  // ombre du pied (0,85 pour la pelouse dense : ses cartes basses restent claires)
 uniform bool use_on = false;      // pelouse dense : usure d'après le creux des ornières (tuftUpd du jeu web)
 uniform sampler2D rut_tex : filter_linear, repeat_disable, hint_default_black;      // profondeur d'ornière (1 = 255 mm)
@@ -69,7 +70,7 @@ void vertex() {
 		v_use = n_use == 1 ? vec3(0.93, 0.86, 0.66) : n_use == 2 ? vec3(0.98, 0.82, 0.55) : vec3(1.0, 0.78, 0.5);
 	}
 	vec3 w = m * v + pli;
-	vec3 n = m * vec3(0.0, 1.0, 0.0);
+	vec3 n = lumiere_haut ? vec3(0.0, 1.0, 0.0) : m * vec3(0.0, 1.0, 0.0);
 	if (tilt > 0.0) {
 		float c = cos(tilt), s = sin(tilt);
 		w = vec3(w.x, w.y * c - w.z * s, w.y * s + w.z * c);
