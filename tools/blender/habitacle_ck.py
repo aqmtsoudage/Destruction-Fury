@@ -36,6 +36,7 @@ PILOTE = ('drv', 'helm', 'visor', 'arm', 'leg')
 # Fiche d'un véhicule : glace (facultatif) : matière qui, près du miroir, reçoit l'image arrière (écran de caméra d'un camion) ; volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
 # (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), rug (rugosité imposée par matière du modèle : cadrans mats sous le soleil), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire), jante=1 (garder la jante du modèle : volant à méplat), auto=1 (sélecteur immobile : la main s'y pose, rien ne bouge), meplat=(distance du centre au plat, rayon de raccord, place la plus basse des mains en degrés ; repère du kit) : la jante refaite suit ce méplat et les mains s'arrêtent avant son coin, et correspondance matière du modèle -> matière du kit, curseur=1 (instruments à écran : un repère remplace l'aiguille).
 # roue='truck' (facultatif, avec bras='truck') : catégorie camion du jeu ; ses mains serrent la grande jante fine du kit, pas celle des voitures.
+# cone (facultatif) : rayons (.072, .036) du cône qui prend le levier (base, baisse au pommeau) ; élargi pour un pommeau gros ou un levier très couché.
 # curseur (facultatif) : 1 = repère mobile à la place des aiguilles ; (demi-largeur, longueur) en mètres de Blender pour un repère de taille fixe sur un grand rayon (combiné numérique en arc).
 # colonne=1 (facultatif) : levier de boîte au volant, pris dans la colonne (« stcol ») : les morceaux tenus tout entiers autour du trait base-pommeau.
 # molette (facultatif) : commande de boîte ronde à la place du levier : centre sur le panneau, axe vers le conducteur, rayon, avancées mini et maxi.
@@ -59,6 +60,9 @@ FICHES = {
     'u5': dict(volant=((1.330, .470, 1.420), 56., .182), bras='fourgon', levier=((1.402, .052, 1.052), (1.350, .056, 1.205)), miroir=((1.480, 0., 2.030), .16), noir=2.2, ciel=(2.10, 3.),
                mat={'dashm': 'ck_vinyl', 'u5_clair': 'ck_plastic', 'u5_noir': 'ck_plastic', 'u5_sol': 'ck_vinyl', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'seatm': 'ck_fabric', 'u5_tissu': 'ck_fabric', 'suit': 'ck_red'}),
+    'u4': dict(volant=((.735, .425, 1.165), 56., .190), bras='fourgon', levier=((.858, .140, .885), (.742, .140, .995)), cone=(.090, .032), miroir=((1.060, 0., 1.655), .16), noir=2.2, ciel=(1.70, 3.), glace='u4chr',
+               mat={'dashm': 'ck_vinyl', 'u4gris': 'ck_plastic', 'seatm': 'ck_fabric', 'u4tissu': 'ck_fabric', 'noirsat': 'ck_plastic', 'plate': 'ck_mark', 'u4chr': 'ck_chrome',
+                    'u4amb': 'ck_mark', 'tlrouge': 'ck_red', 'suit': 'ck_red', 'dark': 'ck_plastic'}),
     'wg': dict(volant=((.465, .375, .820), 64., .188), bras='x4', levier=((.392, 0., .440), (.358, .004, .615)), miroir=((.372, 0., 1.262), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'wg_vinyle': 'ck_vinyl', 'wg_sol': 'ck_fabric', 'tissuwg': 'ck_fabric', 'wg_ciel': 'ck_leather', 'wg_noir': 'ck_plastic', 'chrome': 'ck_chrome',
                     'plate': 'ck_mark', 'suit': 'ck_red', 'wg_ecran': 'ck_plastic', 'dark': 'ck_plastic'}),
@@ -113,6 +117,10 @@ FICHES = {
     # porteur à cabine avancée : volant presque à plat (36°), redressé comme celui du fourgon ; sélecteur à droite du siège, la main s'y pose sans le déplacer
     'mx': dict(volant=((3.430, .500, 2.135), 36., .222), bras='x4', levier=((3.22, .18, 1.76), (3.22, .18, 1.86)), miroir=((3.690, .020, 2.245), .09), glace='ecran', noir=2.2, ciel=(2.95, 2.5), auto=1,
                mat={'dashm': 'ck_vinyl', 'noirp': 'ck_plastic', 'garni': 'ck_fabric', 'seatm': 'ck_leather', 'alubr': 'ck_alu', 'ecran': 'ck_mark', 'plate': 'ck_mark', 'ceint': 'ck_red'}),
+    # Tribu (mv) : volant à méplat (jante du kit au même méplat), boîte manuelle, dalle unique (deux cadrans à aiguilles vivantes)
+    'mv': dict(volant=((.215, .385, .865), 67., .1810), bras='x4', levier=((.285, 0., .578), (.252, 0., .737)), miroir=((.170, 0., 1.240), .13), noir=2.2, ciel=(1.17, 3.), meplat=(.1537, .0225, -40),
+               mat={'mv_vinyle': 'ck_vinyl', 'mv_cuir': 'ck_leather', 'mv_carbone': 'ck_plastic', 'mv_alu': 'ck_alu', 'noirlaq': 'ck_plastic', 'mv_ecran': 'ck_plastic', 'plate': 'ck_mark',
+                    'mv_fil': 'ck_mark', 'drlyel': 'ck_mark', 'chrome': 'ck_chrome', 'suit': 'ck_red', 'helmet': 'ck_plastic'}),
     # G 63 : volant AMG à méplat, sélecteur au volant (pas de levier au plancher), double écran
     'ml': dict(volant=((.345, .365, 1.300), 64., .180), bras='x4', levier=((.428, .325, 1.254), (.433, .158, 1.205)), miroir=((.462, 0., 1.780), .12), glace='ml_ecran', noir=1.5, ciel=(1.75, 1.3), rug={'seatm': .8}, meplat=(.140, .0225, -40), auto=1,
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'satin': 'ck_alu', 'ml_rouge': 'ck_red', 'ml_ecran': 'ck_mark', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
@@ -140,6 +148,10 @@ FICHES = {
     'rr': dict(volant=((.450, .430, 1.100), 68., .180), bras='x4', levier=((.452, .030, .750), (.452, .030, .852)), miroir=((.365, 0., 1.640), .14), noir=2.2, rug={'rr_ecran': .9}, ciel=(1.60, 2.5), jante=1,
                mat={'rr_cuir': 'ck_leather', 'rr_ebene': 'ck_vinyl', 'rr_bois': 'ck_plastic', 'rr_ciel': 'ck_fabric', 'rr_ecran': 'ck_plastic', 'pianob': 'ck_plastic',
                     'chromes': 'ck_chrome', 'plate': 'ck_mark', 'tail': 'ck_red', 'suit': 'ck_red'}),
+    # Le Furieux : fourgon de course à conduite à droite, gros boudin noir à trois branches, levier à gauche du pilote sur le caisson central
+    'u8': dict(volant=((.845, -.360, 1.045), 66., .158), bras='x4', levier=((.720, -.070, .460), (.690, -.090, .690)), miroir=((.970, 0., 1.405), .13), glace='mirrorg', noir=2.2, ciel=(1.35, 3.),
+               mat={'dark': 'ck_vinyl', 'steel': 'ck_alu', 'u8gris': 'ck_plastic', 'u8bleu': 'ck_fabric', 'u8rouge': 'ck_red', 'u8sangle': 'ck_red', 'u8or': 'ck_mark', 'mirrorg': 'ck_mirror',
+                    'plate': 'ck_mark', 'stripe': 'ck_mark', 'trim': 'ck_plastic', 'suit': 'ck_red'}),
     # La Fulgurante : conduite à droite, combiné électronique (compte-tours en arc parcouru par un repère, vitesse chiffrée en direct)
     'a6': dict(volant=((.272, -.360, .792), 68., .188), bras='car', levier=((.120, 0., .399), (.109, 0., .566)), miroir=((.124, 0., 1.216), .08), noir=2.2, ciel=(1.19, 2.), curseur=(.0045, .018),
                mat={'noirsat': 'ck_vinyl', 'dashm': 'ck_vinyl', 'seatm': 'ck_fabric', 'a6velours': 'ck_fabric', 'a6ciel': 'ck_fabric', 'a6lcd': 'ck_mark', 'a6lcdoff': 'ck_plastic',
@@ -406,7 +418,8 @@ def main():
             return (e > h[0]) & (e < h[1]) & ((q * q).sum(-1) - e * e < r * r)
         t = (p[..., 1] - lb[2]) / (lk[2] - lb[2])
         a = lb + (lk - lb) * t[..., None]
-        return (t > -.002) & (np.hypot(p[..., 2] - a[..., 0], p[..., 0] - a[..., 1]) < VSC * (.072 - .036 * np.clip(t, 0, 1.2)))
+        r0, r1 = F.get('cone', (.072, .036))
+        return (t > -.002) & (np.hypot(p[..., 2] - a[..., 0], p[..., 0] - a[..., 1]) < VSC * (r0 - r1 * np.clip(t, 0, 1.2)))
     def du_volant(p, t):                                                  # levier au volant : morceaux d'un seul tenant, à moins de 4 cm du trait base-pommeau
         _, g = np.unique(p.round(5), axis=0, return_inverse=True)
         g = g.ravel()[t]
