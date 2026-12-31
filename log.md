@@ -9567,3 +9567,19 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godo
 
 - **Godot** (Compatibilité, High) : la voiture lancée dans le maïs couche 175 plants ; lot proche de 386 plants ; mare et roseaux inchangés.
 - **Coût `?mob=1`, High** (SwiftShader ; processeur / horloge) : contre-jour +0,9 / +5,8 % (témoin +10,1 / +8,7), voiture dans les rangs +6,0 / −1,5 % (témoin −3,0 / −1,8). Non concluant : témoins trop variables.
+
+## 31 décembre 2026 — Paysage d'été : essai à la Clairière (en attente d'accord)
+
+- Agent : Claude Code. Branche `claude/paysage-vallons-5msl8e`, départ `1516884` (`main`). Jeu web seulement ; Godot inchangé.
+- Avant : le fond est un cylindre de 300 m portant des crêtes dessinées dans un canvas (`NFX.hills`), à la Clairière dès Standard.
+- `tools/gen_vallons.py` (nouveau) : vallons et coteaux (maillage, champs, haies, bois, chemins, trois fermes), arbres en cartes, montagnes en panorama. Sorties : `docs/maps/vallons.bin`, `docs/tex/vallons_{sol,arbres,mont_c,mont_n}.webp`.
+- `docs/index.html` : drapeau `PAY` (Clairière, High et xHigh, ordinateur) ; bloc « paysage d'été » après les collines, qui ne sont plus créées quand `PAY`. Soleil, nuit, nuages et couleur du lointain viennent du ciel du jeu. Physique, arène et véhicules inchangés ; Low, Standard et téléphone ne passent pas par ce code.
+- `guides/agents/arenes.md` : ligne du générateur et paragraphe.
+- Forêt et tribune montent à environ 10 degrés : les vallons ne se voient que dans les trouées et en vue haute. Les arbres de la forêt du jeu paraissent blancs devant les coteaux : c'est leur brume (`uHz` dans `treeSet`), déjà ainsi sur `main`. Essai jetable avec `uHz.x=0` : arbres verts et détaillés ; rien n'est changé dans le jeu.
+- Essai retiré : des crêtes en aiguilles (bruit à arêtes vives), remplacées par des massifs arrondis.
+- Contrôles (Chromium, SwiftShader) : panorama et trois vues de jeu en High, et de nuit les trois vues, avec le code final, sans erreur de page ; pluie, brouillard et vue aérienne contrôlés avant l'allègement, non rejoués. 4 dessins, 21 392 triangles.
+- Temps d'image de référence (étape 2, `main`, High, partie figée, 960 × 540, rendu logiciel) : 1,2 à 1,6 s selon la vue et la passe.
+- Coût (partie figée, 960 × 540, fond affiché puis caché à chaque image, 12 paires par vue, deux passes par version) : par rapport aux anciennes crêtes +0,8 %, +0,8 % et +1,6 % selon la vue, avec un bruit d'environ ±3 % par passe. Avant allègement (ciel lu deux fois au pixel, anneau jusqu'à 24 degrés) : environ +1 à +5 %. La mesure rend la scène sans la finition d'image.
+- Pas vérifié : iPhone, Mac M1, carte graphique, xHigh, Low et Standard au pixel près, `?mob=1`, textures « Simples ».
+- Reste à faire après accord : Stade, Parking, Godot, téléphone, bandes `cenv_*`, aperçus.
+

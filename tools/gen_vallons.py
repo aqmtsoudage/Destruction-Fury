@@ -1,0 +1,672 @@
+#!/usr/bin/env python3
+"""Paysage d'été au loin : vallons, coteaux boisés, montagnes (essai à la Clairière, jeu web).
+
+Rôle : tout est calculé (aucune photo) et la lumière est donnée par le jeu (normales gardées), pour que
+le même paysage serve de jour, de nuit et tourné d'une arène à l'autre.
+Usage : python3 tools/gen_vallons.py          (numpy, Pillow ; deux minutes)
+Sorties :
+- docs/maps/vallons.bin     maillage des vallons et coteaux (deux secteurs), cartes des arbres ; format VAL1
+- docs/tex/vallons_sol.webp     couleur des champs, haies, bois et chemin (u : azimut, v : rayon)
+- docs/tex/vallons_arbres.webp  huit silhouettes d'arbres, éclairées par la gauche
+- docs/tex/vallons_mont_c.webp  montagnes en panorama : couleur et découpe du ciel
+- docs/tex/vallons_mont_n.webp  montagnes : normale (rouge x, vert z) et brume (bleu)
+
+Repère : azimut en degrés, direction (cos, sin) sur les axes (x, z) du jeu ; il croît vers la droite
+pour qui regarde depuis l'aire.
+
+VAL1 (petit-boutiste) : « VAL1 », u32 secteurs ; par secteur : u32 sommets, u32 indices, positions
+i16x4 (dm), normales i8x4, uv u16x2 (u = 65535 : couleur du sommet), couleur u8x4, divers u8x4
+(brume, lueur de nuit), indices u16 ; puis les arbres : u32 sommets, u32 indices, positions i16x4,
+divers u8x4 (brume, x et z de la droite de la carte + 128, silhouette), coin u8x4 (u, v), indices u32 ;
+enfin 128 octets : hauteur de l'anneau des montagnes par arc (part de la hauteur de l'image).
+"""
+import os
+import struct
+
+import numpy as np
+from PIL import Image
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEX, MAPS = os.path.join(RACINE, "docs", "tex"), os.path.join(RACINE, "docs", "maps")
+
+R0, R1 = 146.0, 312.0          # anneau des vallons et coteaux (m) ; en deçà : la forêt du jeu
+SECTEURS, ANG, RAYONS = 2, 256, 30
+OEIL = 4.5
+MONT_R = 396.0                 # anneau des montagnes (le ciel est à 400 m)
+MONT_W, MONT_H = 4096, 640
+PANS = 128                     # arcs de l'anneau (4096 / 128 : 32 colonnes chacun)
+TMIN, TMAX = np.tan(np.radians(-2.0)), np.tan(np.radians(24.0))
+VALLEE = 25.0                  # azimut de la vallée ouverte : le soleil de la Clairière
+
+
+# ---------------------------------------------------------------- bruits
+_G = np.stack([np.cos(np.linspace(0, 2 * np.pi, 1024, endpoint=False)),
+               np.sin(np.linspace(0, 2 * np.pi, 1024, endpoint=False))], 1).astype(np.float32)
+
+
+def _h(ix, iy, seed):
+    h = (ix * 374761393 + iy * 668265263 + seed * 1274126177) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1103515245) & 0xFFFFFFFF
+    return h ^ (h >> 16)
+
+
+def hasard(ix, iy, seed):
+    return (_h(ix, iy, seed) & 0xFFFF).astype(np.float32) / 65535.0
+
+
+def bruit(x, y, seed):
+    """Bruit de gradient, -1 à 1 environ."""
+    xi, yi = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
+    xf, yf = (x - xi).astype(np.float32), (y - yi).astype(np.float32)
+
+    def g(dx, dy):
+        k = _h(xi + dx, yi + dy, seed) & 1023
+        return _G[k, 0] * (xf - dx) + _G[k, 1] * (yf - dy)
+
+    u, v = xf * xf * xf * (xf * (xf * 6 - 15) + 10), yf * yf * yf * (yf * (yf * 6 - 15) + 10)
+    a, b = g(0, 0) + u * (g(1, 0) - g(0, 0)), g(0, 1) + u * (g(1, 1) - g(0, 1))
+    return (a + v * (b - a)) * 1.5
+
+
+def fbm(x, y, seed, octaves=4, gain=0.5):
+    s, a, t = 0.0, 1.0, 0.0
+    for o in range(octaves):
+        s = s + a * bruit(x * 2 ** o + o * 17.3, y * 2 ** o - o * 9.1, seed + o)
+        t += a
+        a *= gain
+    return s / t
+
+
+def crete(x, y, seed, octaves=6):
+    """Bruit à arêtes vives, 0 à 1."""
+    s, a, p, t = 0.0, 1.0, 1.0, 0.0
+    for o in range(octaves):
+        b = bruit(x * 2.03 ** o + o * 31.7, y * 2.03 ** o + o * 11.9, seed + o)
+        n = 1.0 - np.sqrt(b * b + 0.012)          # arête arrondie : pas d'aiguilles
+        n = n * n
+        s = s + a * n * p
+        p = np.clip(n * 1.6, 0, 1)
+        t += a
+        a *= 0.46
+    return s / t
+
+
+def doux(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def par_azimut(az, points):
+    """Valeur interpolée en douceur autour du tour, points = [(azimut en degrés, valeur)]."""
+    xs = np.array([p[0] for p in points], np.float64)
+    ys = np.array([p[1] for p in points], np.float64)
+    xs = np.concatenate([xs[-2:] - 360, xs, xs[:2] + 360])
+    ys = np.concatenate([ys[-2:], ys, ys[:2]])
+    a = np.mod(az, 360.0)
+    i = np.clip(np.searchsorted(xs, a, side="right") - 1, 0, len(xs) - 2)
+    t = (a - xs[i]) / (xs[i + 1] - xs[i])
+    t = t * t * (3 - 2 * t)
+    return (ys[i] + (ys[i + 1] - ys[i]) * t).astype(np.float32)
+
+
+def teinte(rgb):
+    return np.array(rgb, np.float32) / 255.0
+
+
+def mele(base, coul, m):
+    return base + (coul - base) * m[..., None]
+
+
+def webp(chemin, a, qualite):
+    Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(chemin, quality=qualite, method=6)
+
+
+# ---------------------------------------------------------------- vallons et coteaux
+def relief(x, z):
+    """Hauteur du terrain proche (m)."""
+    r = np.hypot(x, z)
+    az = np.degrees(np.arctan2(z, x))
+    vallon = doux(212, 244, r) * np.clip(4.0 + 9.0 * fbm(x / 38, z / 38, 11), 0, None)
+    haut = par_azimut(az, [(0, 30), (25, 9), (48, 44), (68, 72), (95, 40), (128, 76), (162, 38),
+                           (196, 62), (232, 34), (272, 66), (312, 50), (344, 22)])
+    forme = 0.62 + 0.55 * crete(x / 95 + 3.1, z / 95 - 1.7, 23, 4)
+    coteau = doux(232, 292, r) * haut * forme * (1.0 - 0.3 * doux(296, R1, r))
+    return (vallon + coteau + 0.06).astype(np.float32)
+
+
+def parcelles(x, z, pas, seed):
+    """Découpage en champs : numéro de parcelle et distance à sa limite (m)."""
+    gx, gz = np.floor(x / pas).astype(np.int64), np.floor(z / pas).astype(np.int64)
+    d1 = np.full(x.shape, 1e9, np.float32)
+    d2 = d1.copy()
+    num = np.zeros(x.shape, np.int64)
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            cx = (gx + i + 0.15 + 0.7 * hasard(gx + i, gz + j, seed)) * pas
+            cz = (gz + j + 0.15 + 0.7 * hasard(gx + i, gz + j, seed + 1)) * pas
+            d = np.hypot(x - cx, z - cz).astype(np.float32)
+            proche = d < d1
+            d2 = np.where(proche, d1, np.minimum(d2, d))
+            num = np.where(proche, (gx + i) * 4099 + (gz + j), num)
+            d1 = np.minimum(d1, d)
+    return num, (d2 - d1) * 0.5
+
+
+def boise(x, z):
+    """Vrai là où le terrain est couvert d'arbres."""
+    r = np.hypot(x, z)
+    coteau = (fbm(x / 52, z / 52, 41) + 0.55 * doux(238, 275, r) - 0.34
+              - 0.9 * doux(0.16, 0.42, fbm(x / 23, z / 23, 43)))      # clairières
+    bosquet = fbm(x / 21, z / 21, 47) - 0.36
+    return np.maximum(coteau, np.where(r > 190, bosquet, -1.0)) > 0
+
+
+CHEMINS = [[(150, 58), (168, 44), (188, 49), (206, 30), (224, 33), (246, 19), (272, 24), (312, 16)],
+           [(206, 30), (214, 55), (227, 71)], [(160, 296), (196, 302), (224, 299)]]
+FERMES = [(224.0, 33.5, 0.4), (227.0, 74.0, 2.0), (222.0, 297.0, 1.1)]   # rayon, azimut, cap
+
+
+def polaire(r, az):
+    a = np.radians(az)
+    return r * np.cos(a), r * np.sin(a)
+
+
+def dist_chemin(x, z):
+    d = np.full(x.shape, 1e9, np.float32)
+    for ch in CHEMINS:
+        pts = [polaire(*p) for p in ch]
+        for (ax, az_), (bx, bz) in zip(pts, pts[1:]):
+            vx, vz = bx - ax, bz - az_
+            t = np.clip(((x - ax) * vx + (z - az_) * vz) / (vx * vx + vz * vz), 0, 1)
+            d = np.minimum(d, np.hypot(x - ax - t * vx, z - az_ - t * vz))
+    return d + 0.9 * fbm(x / 7, z / 7, 53)
+
+
+def peinture_sol(w=4096, h=384):
+    u = (np.arange(w) + 0.5) / w
+    v = (np.arange(h) + 0.5) / h
+    az = u[None, :] * 2 * np.pi
+    r = (R0 + v[::-1][:, None] * (R1 - R0))        # haut de l'image : loin
+    x = (r * np.cos(az)).astype(np.float32)
+    z = (r * np.sin(az)).astype(np.float32)
+    ex, ez = (x / r).astype(np.float32), (z / r).astype(np.float32)
+
+    xx, zz = x + 5 * fbm(x / 40, z / 40, 61), z + 5 * fbm(x / 40, z / 40, 62)
+    num, bord = parcelles(xx, zz, 27.0, 71)
+    k = hasard(num, num * 0 + 3, 73)
+    pre = [(0.30, (101, 122, 56)), (0.52, (124, 138, 62)), (0.66, (82, 106, 46)),
+           (0.82, (168, 154, 90)), (0.91, (189, 160, 88)), (1.01, (112, 130, 52))]
+    col = np.zeros(x.shape + (3,), np.float32)
+    bas = -1.0
+    for seuil, rgb in pre:
+        col = mele(col, teinte(rgb), ((k > bas) & (k <= seuil)).astype(np.float32))
+        bas = seuil
+    # raies de fauche et de labour, un sens par parcelle
+    a = hasard(num, num * 0 + 9, 79) * np.pi
+    raie = np.sin((x * np.cos(a) + z * np.sin(a)) * (2 * np.pi / 3.1))
+    foin = ((k > 0.66) & (k <= 0.91)).astype(np.float32)
+    col *= (1.0 + raie * (0.025 + 0.055 * foin) * (1 - doux(232, 262, r)))[..., None]
+    # sur les coteaux, des pâtures : les champs s'y fondent en prairie
+    alpage = teinte((100, 120, 56)) * (1 + 0.22 * fbm(x / 17, z / 17, 81))[..., None]
+    col = col + (alpage - col) * (0.62 * doux(236, 270, r))[..., None]
+    col *= (1.0 + 0.16 * fbm(x / 9, z / 9, 83) + 0.10 * fbm(x / 2.2, z / 2.2, 84, 3))[..., None]
+    # bottes de foin sur les prés fauchés
+    bx, bz = np.floor(x / 6.5).astype(np.int64), np.floor(z / 6.5).astype(np.int64)
+    cx = (bx + 0.2 + 0.6 * hasard(bx, bz, 85)) * 6.5
+    cz = (bz + 0.2 + 0.6 * hasard(bx, bz, 86)) * 6.5
+    botte = (np.hypot(x - cx, z - cz) < 0.95) & (k > 0.66) & (k <= 0.82) & (hasard(bx, bz, 87) < 0.55)
+    col = mele(col, teinte((214, 196, 134)), botte.astype(np.float32))
+    # haies sur certaines limites
+    haie = (bord < 1.5 + 0.8 * fbm(x / 3, z / 3, 89)) & (hasard(num, num * 0 + 5, 91) < 0.55)
+    col = mele(col, teinte((46, 66, 34)) * (1 + 0.5 * fbm(x / 1.6, z / 1.6, 93, 3))[..., None],
+               haie.astype(np.float32))
+    # chemins et cours de ferme
+    ch = 1 - doux(1.0, 2.0, dist_chemin(x, z))
+    col = mele(col, teinte((172, 150, 112)) * (1 + 0.14 * fbm(x / 3, z / 3, 95, 3))[..., None], ch)
+    for fr, faz, _ in FERMES:
+        fx, fz = polaire(fr, faz)
+        cour = 1 - doux(7.0, 11.0, np.hypot(x - fx, z - fz) + 3 * fbm(x / 5, z / 5, 97))
+        col = mele(col, teinte((150, 134, 106)), cour * 0.9)
+    # bois : houppiers vus en biais, sommet clair vers le fond (le terrain monte)
+    bois = boise(x, z) & (dist_chemin(x, z) > 2.4)
+    fond = teinte((34, 52, 30)) * (1 + 0.2 * fbm(x / 4, z / 4, 99, 3))[..., None]
+    col = mele(col, fond, bois.astype(np.float32))
+    pas = 3.0
+    gx, gz = np.floor(x / pas).astype(np.int64), np.floor(z / pas).astype(np.int64)
+    meilleur = np.full(x.shape, -1e9, np.float32)
+    couronne = col.copy()
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            cx = (gx + i + 0.1 + 0.8 * hasard(gx + i, gz + j, 101)) * pas
+            cz = (gz + j + 0.1 + 0.8 * hasard(gx + i, gz + j, 102)) * pas
+            ray = 1.45 + 0.9 * hasard(gx + i, gz + j, 103)
+            dx, dz = x - cx, z - cz
+            haut = (dx * ex + dz * ez) / ray          # vers le fond : le haut de l'arbre
+            large = (-dx * ez + dz * ex) / ray
+            d = np.hypot(large * 1.15, haut * 0.85) + 0.22 * fbm(x / 1.1, z / 1.1, 104, 2)
+            ordre = -haut                              # l'arbre le plus proche passe devant
+            devant = (d < 1.0) & (ordre > meilleur) & boise(cx, cz)
+            es = hasard(gx + i, gz + j, 105)
+            base = mele(np.broadcast_to(teinte((40, 66, 40)), x.shape + (3,)),
+                        teinte((76, 104, 46)), doux(0.35, 0.65, es))
+            base = mele(base, teinte((110, 124, 54)), (es > 0.88).astype(np.float32))
+            ombre = (0.62 + 0.62 * doux(-0.8, 0.85, haut)
+                     + 0.14 * bruit(x / 0.55, z / 0.55, 106))[..., None]
+            couronne = np.where(devant[..., None], base * ombre, couronne)
+            meilleur = np.where(devant, ordre, meilleur)
+    col = np.where((meilleur > -1e8)[..., None], couronne, col)
+    # bord intérieur : les prés naissent du sol de l'arène, sans cercle net
+    lisiere = 1 - doux(148, 170, r + 11 * fbm(x / 13, z / 13, 107))
+    col = col + (teinte((66, 60, 36)) * (1 + 0.3 * fbm(x / 2.5, z / 2.5, 108, 3))[..., None] - col) * lisiere[..., None]
+    webp(os.path.join(TEX, "vallons_sol.webp"), col, 86)
+
+
+def normales(x, z, e=1.5):
+    hx = (relief(x + e, z) - relief(x - e, z)) / (2 * e)
+    hz = (relief(x, z + e) - relief(x, z - e)) / (2 * e)
+    n = np.stack([-hx, np.ones_like(hx), -hz], -1)
+    return n / np.linalg.norm(n, axis=-1, keepdims=True)
+
+
+def brume_proche(r):
+    return 0.03 + 0.13 * doux(170, 245, r) + 0.24 * doux(248, R1, r)
+
+
+def boite(P, N, C, A, I, cx, cz, y, cap, larg, prof, haut, toit, mur, couv, lueur):
+    """Bâtiment à deux pentes : murs, pignons, toit, deux fenêtres allumées la nuit."""
+    c, s = np.cos(cap), np.sin(cap)
+
+    def pt(a, b, h):
+        return (cx + a * c - b * s, y + h, cz + a * s + b * c)
+
+    def face(pts, coul, lum=0.0):
+        k = len(P)
+        v1 = np.subtract(pts[1], pts[0])
+        v2 = np.subtract(pts[2], pts[0])
+        n = np.cross(v1, v2)
+        n = n / (np.linalg.norm(n) + 1e-9)
+        for p in pts:
+            P.append(p)
+            N.append(n)
+            C.append(coul)
+            A.append((brume_proche(np.hypot(p[0], p[2])), lum))
+        for t in range(1, len(pts) - 1):
+            I.extend([k, k + t, k + t + 1])
+
+    a, b = larg / 2, prof / 2
+    for sg in (1, -1):
+        face([pt(-a * sg, b * sg, 0), pt(a * sg, b * sg, 0), pt(a * sg, b * sg, haut), pt(-a * sg, b * sg, haut)], mur)
+        face([pt(a * sg, b * sg, 0), pt(a * sg, -b * sg, 0), pt(a * sg, -b * sg, haut), pt(a * sg, 0, haut + toit),
+              pt(a * sg, b * sg, haut)], mur)
+        face([pt(-a * sg, (b + .4) * sg, haut - .2), pt(a * sg, (b + .4) * sg, haut - .2),
+              pt(a * sg, 0, haut + toit), pt(-a * sg, 0, haut + toit)], couv)
+        if lueur:
+            for f in (-0.45, 0.25):
+                face([pt(f * a * sg, (b + .08) * sg, 1.2), pt((f + .22) * a * sg, (b + .08) * sg, 1.2),
+                      pt((f + .22) * a * sg, (b + .08) * sg, 2.4), pt(f * a * sg, (b + .08) * sg, 2.4)],
+                     (38, 44, 52), 1.0)
+
+
+def fermes():
+    P, N, C, A, I = [], [], [], [], []
+    for n, (fr, faz, cap) in enumerate(FERMES):
+        fx, fz = polaire(fr, faz)
+        y = float(relief(np.array([fx]), np.array([fz]))[0]) - 0.3
+        boite(P, N, C, A, I, fx, fz, y, cap, 10, 6.5, 4.2, 2.6, (206, 194, 168),
+              (162, 84, 58) if n != 1 else (96, 98, 108), True)
+        gx, gz = fx + 9 * np.cos(cap + 1.3), fz + 9 * np.sin(cap + 1.3)
+        boite(P, N, C, A, I, gx, gz, y, cap + 1.57, 13, 8, 4.0, 3.0, (134, 98, 68), (104, 96, 92), False)
+    return P, N, C, A, I
+
+
+def terrain():
+    t = np.linspace(0, 1, RAYONS + 1)
+    rayons = R0 + (R1 - R0) * (0.55 * t + 0.45 * np.sin(t * np.pi / 2))     # mailles serrées au fond
+    secteurs = []
+    ferme = fermes()
+    for sct in range(SECTEURS):
+        n = ANG // SECTEURS
+        az = (sct * n + np.arange(n + 1)) / ANG * 2 * np.pi
+        r, a = np.meshgrid(rayons, az, indexing="ij")
+        x, z = (r * np.cos(a)).astype(np.float32), (r * np.sin(a)).astype(np.float32)
+        y = relief(x, z)
+        P = np.stack([x, y, z], -1).reshape(-1, 3)
+        N = normales(x, z).reshape(-1, 3)
+        uv = np.stack([np.broadcast_to(a / (2 * np.pi), r.shape), (r - R0) / (R1 - R0)], -1).reshape(-1, 2)
+        C = np.zeros((len(P), 3))
+        A = np.stack([brume_proche(r), np.zeros_like(r)], -1).reshape(-1, 2)
+        idx = np.arange((RAYONS + 1) * (n + 1)).reshape(RAYONS + 1, n + 1)
+        q = np.stack([idx[:-1, :-1], idx[:-1, 1:], idx[1:, 1:], idx[:-1, :-1], idx[1:, 1:], idx[1:, :-1]], -1)
+        I = q.reshape(-1)
+        fp, fn, fc, fa, fi = ferme
+        garde = [k for k in range(0, len(fi), 3)
+                 if int((np.degrees(np.arctan2(fp[fi[k]][2], fp[fi[k]][0])) % 360) // (360 / SECTEURS)) == sct]
+        if garde:
+            anciens = sorted({fi[k + j] for k in garde for j in range(3)})
+            nouveau = {o: len(P) + i for i, o in enumerate(anciens)}
+            P = np.vstack([P, [fp[o] for o in anciens]])
+            N = np.vstack([N, [fn[o] for o in anciens]])
+            C = np.vstack([C, [fc[o] for o in anciens]])
+            A = np.vstack([A, [fa[o] for o in anciens]])
+            uv = np.vstack([uv, np.tile([-1.0, 0.0], (len(anciens), 1))])
+            I = np.concatenate([I, [nouveau[fi[k + j]] for k in garde for j in range(3)]])
+        secteurs.append((P, N, uv, C, A, I))
+    return secteurs
+
+
+# ---------------------------------------------------------------- arbres en cartes
+def silhouettes():
+    """Huit arbres de 64 x 128 : quatre sapins puis quatre feuillus, lumière venant de la gauche."""
+    w, h, ss = 64, 128, 3
+    img = np.zeros((h, w * 8, 4), np.float32)
+    yy, xx = np.mgrid[0:h * ss, 0:w * ss].astype(np.float32) / ss
+    for k in range(8):
+        u = (xx - w / 2) / (w / 2)
+        v = 1 - yy / h                              # 0 au pied
+        dent = fbm(xx / 5.0, yy / 4.0, 201 + k, 3)
+        if k < 4:
+            larg = 0.78 - 0.08 * (k % 2)
+            etage = np.mod(v * (6.5 + k) + 0.25 * fbm(xx / 9, yy / 9, 211 + k, 2), 1.0)
+            demi = larg * np.clip(1 - v, 0, 1) ** 0.85 * (0.72 + 0.42 * (1 - etage)) + 0.55 * dent * 0.4
+            dedans = (np.abs(u) < demi) & (v > 0.07) & (v < 0.985)
+            vert = teinte([(38, 62, 40), (48, 72, 40), (34, 56, 42), (52, 78, 44)][k])
+            creux = 0.72 + 0.45 * (1 - etage)
+        else:
+            j = k - 4
+            dedans = np.zeros(xx.shape, bool)
+            creux = np.full(xx.shape, 0.75, np.float32)
+            rng = np.random.default_rng(300 + j)
+            for b in range(16):
+                ang, rr = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(0, 1))
+                bu, bv = 0.52 * rr * np.cos(ang), 0.62 + 0.27 * rr * np.sin(ang)
+                br = rng.uniform(0.17, 0.33)
+                d = np.hypot((u - bu) / br, (v - bv) / (br * 0.55)) + 0.5 * dent
+                pris = d < 1
+                creux = np.where(pris, np.clip(0.95 - 0.55 * (u - bu) / br * 0.5 + 0.7 * (v - bv) / br, 0.6, 1.4), creux)
+                dedans |= pris
+            vert = teinte([(70, 100, 44), (90, 116, 50), (58, 88, 40), (108, 124, 52)][j])
+        tronc = (np.abs(u) < 0.07) & (v < 0.34)
+        lum = (1.16 - 0.42 * doux(-0.55, 0.65, u)) * (0.72 + 0.4 * v) * creux * (1 + 0.45 * fbm(xx / 2.3, yy / 2.3, 221 + k, 2))
+        col = vert * lum[..., None]
+        col = np.where((tronc & ~dedans)[..., None], teinte((66, 50, 36)), col)
+        a = (dedans | tronc).astype(np.float32)
+        pm = (col * a[..., None]).reshape(h, ss, w, ss, 3).mean((1, 3))
+        am = a.reshape(h, ss, w, ss).mean((1, 3))
+        img[:, k * w:(k + 1) * w, :3] = np.where(am[..., None] > 0.001, pm / np.maximum(am, 1e-3)[..., None], vert * 0.9)
+        img[:, k * w:(k + 1) * w, 3] = am
+    webp(os.path.join(TEX, "vallons_arbres.webp"), img, 90)
+
+
+def arbres():
+    rng = np.random.default_rng(5)
+    pts = []                                        # x, z, hauteur, silhouette
+
+    def ajoute(x, z, haut, resineux):
+        pts.append((x, z, haut, int(rng.integers(0, 4)) + (0 if resineux else 4)))
+
+    # la frange de la crête : au rayon le plus haut vu du centre
+    rr = np.linspace(238, R1 - 2, 60)
+    for az in np.arange(0, 360, 0.62):
+        a = np.radians(az)
+        x, z = rr * np.cos(a), rr * np.sin(a)
+        e = (relief(x, z) - OEIL) / rr
+        i = int(np.argmax(e))
+        dru = fbm(np.array([az / 6.0]), np.array([0.5]), 111)[0] + 0.3
+        for _ in range(int(np.clip(dru * 7 + rng.uniform(-1, 1), 0, 4))):     # bouquets et vides
+            r = rr[i] + rng.uniform(-9, 3)
+            b = a + np.radians(rng.uniform(-0.7, 0.7))
+            res = fbm(np.array([az / 19.0]), np.array([3.5]), 113)[0] > -0.02
+            gros = 0.55 + 0.75 * rng.uniform() ** 1.6
+            ajoute(r * np.cos(b), r * np.sin(b), (6.6 if res else 5.2) * gros, res)
+    # les bois des coteaux, par taches
+    n = 0
+    while n < 1300:
+        a, r = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(236.0 ** 2, (R1 - 4) ** 2))
+        x, z = r * np.cos(a), r * np.sin(a)
+        if not boise(np.array([x]), np.array([z]))[0]:
+            continue
+        res = fbm(np.array([x / 60]), np.array([z / 60]), 115)[0] > 0
+        ajoute(x, z, rng.uniform(3.4, 6.4), res)
+        n += 1
+    # bosquets et arbres de haie des vallons
+    n = 0
+    while n < 620:
+        a, r = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(176.0 ** 2, 244.0 ** 2))
+        x, z = r * np.cos(a), r * np.sin(a)
+        xa, za = np.array([x]), np.array([z])
+        xx = xa + 5 * fbm(xa / 40, za / 40, 61)
+        zz = za + 5 * fbm(xa / 40, za / 40, 62)
+        num, bord = parcelles(xx, zz, 27.0, 71)
+        haie = bord[0] < 1.4 and hasard(num, num * 0 + 5, 91)[0] < 0.55
+        if not (haie or (r > 190 and boise(xa, za)[0])) or dist_chemin(xa, za)[0] < 3:
+            continue
+        if any(np.hypot(x - polaire(f, g)[0], z - polaire(f, g)[1]) < 16 for f, g, _ in FERMES):
+            continue
+        ajoute(x, z, rng.uniform(5.0, 9.5), rng.uniform() < 0.25)
+        n += 1
+    P, D, K, I = [], [], [], []
+    for x, z, haut, s in pts:
+        r = np.hypot(x, z)
+        rx, rz = -z / r, x / r                      # la droite de la carte, vue depuis l'aire
+        larg = haut * 0.5
+        y = float(relief(np.array([x]), np.array([z]))[0]) - 0.35
+        base = len(P)
+        for cu, cv in ((0, 0), (1, 0), (1, 1), (0, 1)):
+            P.append((x + rx * (cu - 0.5) * larg, y + cv * haut, z + rz * (cu - 0.5) * larg))
+            D.append((int(brume_proche(r) * 255), int(round(rx * 127)) + 128, int(round(rz * 127)) + 128, s))
+            K.append((cu * 255, cv * 255, 0, 0))
+        I.extend([base, base + 1, base + 2, base, base + 2, base + 3])
+    return np.array(P), np.array(D, np.uint8), np.array(K, np.uint8), np.array(I, np.uint32)
+
+
+def ecrit_bin(secteurs, arb, profil):
+    def pos(P):
+        q = np.zeros((len(P), 4), "<i2")
+        q[:, :3] = np.round(P * 10)
+        return q.tobytes()
+
+    def aligne(b):
+        return b + b"\0" * (-len(b) % 4)
+
+    out = bytearray(b"VAL1" + struct.pack("<I", len(secteurs)))
+    for P, N, uv, C, A, I in secteurs:
+        out += struct.pack("<II", len(P), len(I))
+        out += pos(P)
+        n4 = np.zeros((len(P), 4), np.int8)
+        n4[:, :3] = np.round(N * 127)
+        out += n4.tobytes()
+        t = np.where(uv[:, :1] < 0, 65535, np.round(np.clip(uv, 0, 1) * 65534))
+        t[:, 1] = np.round(np.clip(uv[:, 1], 0, 1) * 65534)
+        out += t.astype("<u2").tobytes()
+        c4 = np.zeros((len(P), 4), np.uint8)
+        c4[:, :3] = C
+        out += c4.tobytes()
+        d4 = np.zeros((len(P), 4), np.uint8)
+        d4[:, :2] = np.round(np.clip(A, 0, 1) * 255)
+        out += d4.tobytes()
+        out += aligne(I.astype("<u2").tobytes())
+    P, D, K, I = arb
+    out += struct.pack("<II", len(P), len(I))
+    out += pos(P) + D.tobytes() + K.tobytes() + I.astype("<u4").tobytes()
+    out += profil.tobytes()
+    with open(os.path.join(MAPS, "vallons.bin"), "wb") as f:
+        f.write(out)
+    return len(out)
+
+
+# ---------------------------------------------------------------- montagnes
+def massif(x, z, taille, seed):
+    """Forme large d'un massif, 0 à 1."""
+    return np.clip(0.52 + 0.95 * fbm(x / taille, z / taille, seed, 3), 0, 1.1)
+
+
+def champ_montagnes(pas=8.0, demi=9800.0):
+    n = int(2 * demi / pas) + 1
+    g = np.linspace(-demi, demi, n).astype(np.float32)
+    H = np.zeros((n, n), np.float32)
+    for i0 in range(0, n, 256):                     # par bandes : la mémoire reste petite
+        x, z = np.meshgrid(g, g[i0:i0 + 256])
+        r = np.hypot(x, z)
+        az = np.degrees(np.arctan2(z, x))
+        wx = x + 620 * fbm(x / 2600, z / 2600, 301)
+        wz = z + 620 * fbm(x / 2600, z / 2600, 302)
+        # avant-monts : boisés et en prairies
+        fa = par_azimut(az, [(0, .7), (25, .12), (58, 1.0), (90, .55), (125, 1.15), (165, .75),
+                             (205, 1.2), (238, .65), (280, 1.1), (325, .8)])
+        ha = np.exp(-((r - 3000) / 620) ** 2) * (90 + 420 * massif(wx, wz, 1700, 303) + 360 * crete(wx / 1500, wz / 1500, 311, 4)) * fa
+        # la grande chaîne
+        fb = par_azimut(az, [(0, .72), (25, .14), (52, .75), (100, 1.0), (140, .82), (178, 1.08),
+                             (214, .6), (252, 1.18), (300, .72), (336, .9)])
+        hb = np.exp(-((r - 5600) / 1150) ** 2) * (180 + 1100 * massif(wx, wz, 2700, 323) + 850 * crete(wx / 2600 + 7.7, wz / 2600, 321, 5)) * fb
+        # la chaîne du fond, visible par la vallée
+        fc = par_azimut(az, [(0, .9), (25, 1.15), (60, .7), (150, .9), (230, 1.0), (310, .8)])
+        hc = np.exp(-((r - 8300) / 850) ** 2) * (400 + 700 * massif(wx, wz, 2200, 333) + 620 * crete(wx / 2300 - 3.3, wz / 2300 + 5.1, 331, 4)) * fc
+        h = np.maximum(np.maximum(ha, hb), hc)
+        # le sommet repère : une pyramide à arêtes
+        sx, sz = polaire(5200.0, 101.0)
+        dx, dz = x - sx, z - sz
+        d = np.hypot(dx, dz)
+        th = np.arctan2(dz, dx)
+        arete = 1 + 0.2 * np.cos(3 * th + 0.6) + 0.09 * np.cos(5 * th + 2.1)
+        cone = np.clip(1 - d / (2300 * arete), 0, 1)
+        pic = 2000 * cone ** 1.15 * (0.84 + 0.24 * crete(x / 800, z / 800, 341, 4))
+        h = np.maximum(h, pic)
+        h = h + 22 * fbm(x / 260, z / 260, 351, 4) * doux(60, 400, h)
+        H[i0:i0 + 256] = h
+    return g, H
+
+
+def lit(g, H, x, z):
+    """Lecture bilinéaire du champ de hauteurs."""
+    pas = g[1] - g[0]
+    fx = np.clip((x - g[0]) / pas, 0, len(g) - 1.001)
+    fz = np.clip((z - g[0]) / pas, 0, len(g) - 1.001)
+    i, j = fz.astype(np.int32), fx.astype(np.int32)
+    tx, tz = (fx - j).astype(np.float32), (fz - i).astype(np.float32)
+    a = H[i, j] + (H[i, j + 1] - H[i, j]) * tx
+    b = H[i + 1, j] + (H[i + 1, j + 1] - H[i + 1, j]) * tx
+    return a + (b - a) * tz
+
+
+def flou(H, k):
+    """Moyenne glissante carrée de côté 2k+1, par sommes cumulées."""
+    for axe in (0, 1):
+        p = np.pad(H, [(k + 1, k) if a == axe else (0, 0) for a in (0, 1)], mode="edge")
+        c = np.cumsum(p, axis=axe, dtype=np.float64)
+        n = H.shape[axe]
+        H = ((np.take(c, range(2 * k + 1, 2 * k + 1 + n), axe) - np.take(c, range(n), axe)) / (2 * k + 1)).astype(np.float32)
+    return H
+
+
+def montagnes(ss=2):
+    g, H = champ_montagnes()
+    gz_, gx_ = np.gradient(H, float(g[1] - g[0]))
+    creux = flou(H, 14) - H                        # > 0 : ravine ou fond
+    large = H - flou(H, 45)                        # < 0 : vallée
+    w, h = MONT_W * ss, MONT_H * ss
+    az = ((np.arange(w) + 0.5) / w * 2 * np.pi).astype(np.float32)
+    ca, sa = np.cos(az), np.sin(az)
+    d = [1700.0]
+    while d[-1] < 9700:
+        d.append(d[-1] + max(5.0, d[-1] * 0.0016))
+    d = np.array(d, np.float32)
+    T = np.empty((len(d), w), np.float32)
+    for i, di in enumerate(d):
+        T[i] = (lit(g, H, ca * di, sa * di) - OEIL) / di
+    M = np.maximum.accumulate(T, axis=0)
+    trangee = (TMAX - (np.arange(h) + 0.5) / h * (TMAX - TMIN)).astype(np.float32)
+    dist = np.zeros((h, w), np.float32)
+    plein = np.zeros((h, w), bool)
+    for c in range(w):
+        m = M[:, c]
+        k = np.searchsorted(m, trangee)
+        ok = k < len(d)
+        k = np.clip(k, 1, len(d) - 1)
+        f = np.clip((trangee - m[k - 1]) / np.maximum(m[k] - m[k - 1], 1e-6), 0, 1)
+        dist[:, c] = d[k - 1] + (d[k] - d[k - 1]) * f
+        plein[:, c] = ok
+    col = np.zeros((h, w, 3), np.float32)
+    nor = np.zeros((h, w, 3), np.float32)
+    for i0 in range(0, h, 128):
+        dd = dist[i0:i0 + 128]
+        x, z = ca[None, :] * dd, sa[None, :] * dd
+        alt = lit(g, H, x, z)
+        hx, hz_ = lit(g, gx_, x, z), lit(g, gz_, x, z)
+        pente = np.hypot(hx, hz_)
+        cr = lit(g, creux, x, z)
+        vl = lit(g, large, x, z)
+        n1 = fbm(x / 260, z / 260, 401)
+        n2 = fbm(x / 70, z / 70, 402, 3)
+        n3 = bruit(x / 24, z / 24, 403)
+        # prairies d'alpage, roche, éboulis, forêts du bas, névés
+        c = mele(np.broadcast_to(teinte((106, 122, 62)), x.shape + (3,)), teinte((142, 138, 82)), doux(-0.2, 0.35, n1))
+        roche = np.maximum(doux(0.78, 1.15, pente + 0.25 * n2), doux(1220, 1560, alt + 260 * n1 + 110 * n2))
+        strate = bruit(alt / 46 + 0.8 * n1, n2 * 0.7, 404)
+        cr_r = mele(np.broadcast_to(teinte((126, 118, 108)), x.shape + (3,)), teinte((154, 138, 118)), doux(-0.1, 0.45, n1))
+        cr_r = cr_r * (1 + 0.16 * strate + 0.13 * n2 + 0.08 * n3)[..., None]
+        c = mele(c, cr_r, roche)
+        eboulis = doux(6, 26, cr + 9 * n2) * doux(980, 1350, alt) * (1 - doux(1.0, 1.4, pente))
+        c = mele(c, teinte((168, 158, 140)) * (1 + 0.1 * n3)[..., None], eboulis * 0.85)
+        ravine = doux(10, 34, cr + 8 * n3) * roche
+        c = c * (1 - 0.34 * ravine)[..., None]
+        couloir = crete(x / 430 + 2.2, z / 430 - 4.1, 409, 3)     # couloirs et ressauts de la roche
+        c = c * (1 - 0.30 * roche * (1 - doux(0.18, 0.55, couloir)))[..., None]
+        bois = (1 - doux(800, 1060, alt + 240 * n1 + 130 * n2 - 3.5 * cr)) * (1 - doux(1.05, 1.4, pente))
+        bois = np.clip(bois * doux(-0.42, -0.12, n2 + 0.55 * n1), 0, 1)
+        foret = mele(np.broadcast_to(teinte((44, 66, 46)), x.shape + (3,)), teinte((68, 92, 50)), doux(-0.15, 0.3, n1))
+        c = mele(c, foret * (1 + 0.3 * n3 + 0.16 * bruit(x / 11, z / 11, 405))[..., None], bois)
+        neve = doux(1540, 1760, alt) * doux(0.2, 0.36, fbm(x / 130, z / 130, 406, 3) + 0.014 * cr) * (1 - doux(1.1, 1.5, pente))
+        c = mele(c, teinte((226, 232, 242)), np.clip(neve, 0, 1))
+        ao = np.clip(1.0 + vl / 1100 - 0.006 * np.clip(cr, 0, None), 0.66, 1.1)
+        col[i0:i0 + 128] = c * ao[..., None]
+        # normales, accentuées par les petites arêtes
+        ex = bruit(x / 55, z / 55, 407) * (0.24 + 0.72 * roche)
+        ez = bruit(x / 55, z / 55, 408) * (0.24 + 0.72 * roche)
+        nx, ny, nz = -hx + ex, np.ones_like(hx), -hz_ + ez
+        ln = np.sqrt(nx * nx + ny * ny + nz * nz)
+        brume = 0.30 + 0.40 * doux(2500, 8600, dd) + 0.26 * np.exp(-np.clip(alt, 0, None) / 210)
+        brume = np.where(dd <= d[1], 0.86, brume)                  # sous l'horizon : rien que la brume
+        nor[i0:i0 + 128] = np.stack([nx / ln * 0.5 + 0.5, nz / ln * 0.5 + 0.5, np.clip(brume, 0, 0.86)], -1)
+    # réduction de moitié, pondérée par la découpe
+    a = plein.astype(np.float32)
+
+    def reduit(v):
+        return v.reshape(MONT_H, ss, MONT_W, ss, -1).mean((1, 3))
+
+    am = reduit(a[..., None])[..., 0]
+    cm = reduit(col * a[..., None]) / np.maximum(am, 1e-3)[..., None]
+    nm = reduit(nor * a[..., None]) / np.maximum(am, 1e-3)[..., None]
+    # au-dessus des crêtes, la couleur du sommet continue : pas de liseré au filtrage
+    for i in range(MONT_H - 2, -1, -1):
+        vide = am[i] < 0.02
+        cm[i] = np.where(vide[:, None], cm[i + 1], cm[i])
+        nm[i] = np.where(vide[:, None], nm[i + 1], nm[i])
+    webp(os.path.join(TEX, "vallons_mont_c.webp"), np.dstack([cm, am]), 90)
+    webp(os.path.join(TEX, "vallons_mont_n.webp"), nm, 92)
+    # hauteur de l'anneau par arc : au ras des crêtes, le ciel au-dessus n'est pas dessiné pour rien
+    plus_haut = np.argmax(am > 0.01, axis=0).reshape(PANS, -1).min(1)
+    profil = np.ceil(np.clip(1 - (plus_haut - 8) / MONT_H, 0, 1) * 255).astype(np.uint8)
+    haut = np.argmax(am > 0.5, axis=0)
+    elev = np.degrees(np.arctan(TMAX - (haut + 0.5) / MONT_H * (TMAX - TMIN)))
+    return elev, profil
+
+
+def main():
+    secteurs, arb = terrain(), arbres()
+    peinture_sol()
+    silhouettes()
+    elev, profil = montagnes()
+    taille = ecrit_bin(secteurs, arb, profil)
+    tri = [len(s[5]) // 3 for s in secteurs]
+    print("triangles : terrain %s, arbres %d, anneau des montagnes %d ; total %d"
+          % (tri, len(arb[3]) // 3, PANS * 2, sum(tri) + len(arb[3]) // 3 + PANS * 2))
+    print("vallons.bin %d Kio" % (taille // 1024))
+    print("crêtes des montagnes (degrés, tous les 30) : %s ; min %.1f, max %.1f"
+          % ([round(float(v), 1) for v in elev[::MONT_W // 12]], elev.min(), elev.max()))
+    for f in ("vallons_sol", "vallons_arbres", "vallons_mont_c", "vallons_mont_n"):
+        p = os.path.join(TEX, f + ".webp")
+        print(f, Image.open(p).size, os.path.getsize(p) // 1024, "Kio")
+
+
+if __name__ == "__main__":
+    main()
