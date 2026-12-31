@@ -9608,3 +9608,37 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godo
 
 - **Godot** (Compatibilité, High) : la voiture lancée dans le maïs couche 175 plants ; lot proche de 386 plants ; mare et roseaux inchangés.
 - **Coût `?mob=1`, High** (SwiftShader ; processeur / horloge) : contre-jour +0,9 / +5,8 % (témoin +10,1 / +8,7), voiture dans les rangs +6,0 / −1,5 % (témoin −3,0 / −1,8). Non concluant : témoins trop variables.
+
+## 30 décembre 2026 — Le Furieux (u8) · Coque étanche, V8, habitacle et vue cockpit
+
+- **Agent** Claude Code, **branche** `claude/epic-cray-q6isyn`, **révision de départ** `2300acdf`. Web et Godot.
+- **Avant** : pas de coque (`etancheite_web.js`, sans son exigence de clés : dedans 10,6 à 14,6 ‰ dans tous les états) ; V8 réduit à son sommet, habitacle provisoire derrière une nappe de tablier, poste cockpit commun ; Standard 49 953 triangles, xHigh 132 849 ; 53 objets, 19 matières.
+- **`tools/blender/blend_cars.py`** (bloc `U8`) : `u8_coque`, `u8_doublures`, `u8_mur`, `u8_moteur`, `u8_cabin` refait, `u8_caches`, `u8_mats`, `u8_outils` ; nappes provisoires et V8 haut retirés de `u8_x`, tubes et boîte à air ajoutés ; fiche : clés `tient`, `lat`, `mur`, `aonu`, `hidao`, `hidfix`, `fusmat`.
+- **`tools/blender/habitacle_ck.py`** : fiche `FICHES['u8']`.
+- **`docs/index.html`** (`TYPES`) et **`scripts/data/vehicle_types.gd`** : clé `hab` pour `u8`. Aucun autre changement de code commun, aucun réglage de jeu.
+- **Paquets** : `u8` seul réexporté (DFV std et xq, GLB, `hab_u8`) ; dans `vehicles_meta.gd`, seule son entrée change.
+- **Sources moteur** : [Ford-Cosworth HB](https://en.wikipedia.org/wiki/Ford-Cosworth_HB_engine), [Below the Radar](https://www.below-the-radar.com/ford-transit-supervan-3/). Estimations listées dans [le guide](guides/u8.md).
+- **Budget** : Standard 51 759 (tolérance employée : 1 759 triangles, pour garder l'habitacle et le bloc lisibles) ; xHigh 153 770 (3 770 au-dessus des 150 000 visés : habitacle et bloc) ; 55 objets, 19 matières.
+- **Pièges corrigés en route** : le jeu prenait les harnais rouges pour la combinaison du pilote (matière `u8sangle`) ; le pied du pilote commun, placé d'après les jambes du modèle, entrait dans le passage de roue ; `mur` comptait comme habitacle un point au-dessus du pare-brise ; l'auvent se repliait aux coins ; six sommets à l'origine.
+- **Carrosserie visible** : mêmes triangles et mêmes encombrements qu'au départ, nœud par nœud (peinture, boucliers, vitres, feux).
+- **Tests exécutés sur la version finale**, tous à OK : `etancheite_web.js` q1 et q3 × graines 4242, 1111, 7777 (`ecarts=0 erreurs=0`) ; `enfoncement.tscn` (avant 8/17/24/27 %, arrière 8/17/23/26 %, flancs 4/8/9/18 cm, bloc 100 %, recul 0, écart 2 cm) et `enfoncement_web.js` ; `mains`, `miroirs`, `pilote` (web et Godot) ; `cockpit_fit`, `cockpit_match` ; `crush_box` q0 et q3 ; `roof_crush` ; `echappement.gd` et `echappement_web.js` ; `test_dfv_packages.py` ; `test_web_vehicle_packages.js` ; `veh_mur.py --check` ; `lots.tscn` q0 et q3 ; VIDE 0 morceau q0 et q3 ; WHEELCLASH 0.
+- **`lots_web.js`** : q3, 0 écart sur deux passes après une passe à 4 pixels ; q0, 4 pixels sur le véhicule neuf, identiques sur `main`.
+- **Limites** : faces vues de dos de dehors 2,98 / 2,80 ‰ (Standard / xHigh ; 4,99 avant) ; surfaces confondues de matières différentes 611 / 643 cm² (4 366 avant), de même matière 901 / 646 cm² (886 avant) : « aucune » non atteint. Code commun : `pilFit` (`docs/index.html`) reconnaît la combinaison de `u8` par le nom `u8rouge`, ce qui a imposé une seconde matière rouge.
+- **Perf** (huit `u8`, PC, `realisme_web.js` 640×360, 4 cœurs Xeon 2,1 GHz, rendu logiciel SwiftShader, deux passes alternées) : temps d'image médian 2 548 et 2 500 ms avant, 2 486 et 2 506 ms après ; moyen 2 812 et 2 568, puis 2 494 et 2 407 ; chargement de la partie 45,7 et 50,9 s avant, 51,5 et 49,1 s après ; 1,53 puis 1,67 million de triangles à l'écran, 175 dessins. Aucune mesure sur carte graphique.
+
+## 30 décembre 2026 — Le Furieux (u8) · Combiné visible en vue cockpit
+
+- **Agent** Claude Code, **branche** `claude/epic-cray-q6isyn`. Corrige l'entrée précédente.
+- **Avant** : au rendu final, combiné sous le bord de l'image et derrière le volant, illisible en vue cockpit ; aucun banc ne le voyait.
+- **`blend_cars.py`, `u8_cabin`** : combiné remonté et porté vers le centre (compte-tours, puis écran, puis témoin ambre, comme sur la photo), platine resserrée derrière le volant, deux casquettes moulées fermant le jour derrière les platines.
+- **Effet** : faces vues de dos de dehors 2,82 / 2,64 ‰ ; surfaces confondues 610 / 642 cm² (matières différentes) et 952 / 656 cm² (même matière) ; Standard 51 759, xHigh 153 770 triangles.
+
+## 30 décembre 2026 — Le Furieux (u8) · Défauts trouvés à la relecture indépendante
+
+- **Agent** Claude Code, **branche** `claude/epic-cray-q6isyn`. Suite des deux entrées précédentes.
+- **Avant** (vu par un relecteur sur les images finales) : moyeu du volant en gros cylindre noir (cylindres inclinés à l'envers) ; bord de l'auvent dépassant de la tôle au pied du montant gauche ; pavillon noir pur en vue cockpit ; plan noir au-dessus de la poche arrière ; échappements arrêtés à 9 cm des collecteurs ; barre de porte de l'arceau en l'air ; compte-tours sans chiffres.
+- **`blend_cars.py`** : `u8_cabin` (axe des cylindres du volant, barre de porte au plancher, chiffres 0 à 14 en xHigh, casquettes moins profondes), `u8_coque` (auvent suivant le flanc, pavillon et montants gris côté habitacle et 22 mm sous la tôle, plan arrière retiré, plancher moteur sombre), `u8_moteur` (collecteurs raccordés), `u8_x` (boîte-pont en aluminium). Fiches du menu (web et Godot) refaites.
+- **Effet** : Standard 51 843, xHigh 154 172 triangles, 55 objets, 19 matières ; faces vues de dos 1,23 ‰ (paint et btrim en double face, comme le jeu).
+- **Écarté** : taches claires sur le flanc après choc (éraflures du jeu : elles restent quand seule la peinture est affichée) ; toit déchiré qui file au choc arrière Godot (déjà là à la révision de départ).
+- **Tests sur la géométrie finale**, à OK : `etancheite_web.js` 6/6 ; Godot `enfoncement`, `pilote`, `mains`, `miroirs`, `cockpit_fit`, `cockpit_match`, `crush_box` q0 et q3, `roof_crush`, `echappement`, `lots` q0 et q3 ; web `mains`, `miroirs`, `pilote`, `enfoncement`, `echappement`, `lots` q3 ; paquets DFV et web ; `veh_mur --check` ; VIDE 0 morceau en q0 et q3.
+- **Limites** : `lots_web` q0 garde 4 pixels d'écart sur « neuve » (comme sur `main`) ; temps d'image non remesuré après ces dernières retouches (+380 triangles xHigh) ; aucune mesure sur GPU, iPhone ou Mac.
