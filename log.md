@@ -9655,3 +9655,11 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godo
 - **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`. `docs/fiches/a6.webp`, `a6_v.webp` et `assets/ui/fiches/a6.res`, `a6_v.res` régénérés sur le modèle final (`fiches.py`, `gen_fiches.gd`), `a6` seul.
 - **Série complète sur le modèle de l'entrée précédente** : `etancheite_web.js` six passages sans écart (q1 au plus 0,04 ‰ dedans, 0,03 ‰ dehors ; q3 0,01 et 0,04 ; percé 0) ; `crush_box`, `roof_crush`, `pilote`, `cockpit_fit`, `cockpit_match`, `echappement`, `lots`, `mains`, `miroirs`, `enfoncement` (web et Godot), `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK ; `VIDE` 0 morceau.
 - **Images** : six chocs web et Godot en Low et xHigh, planche avant/après, refaits pour les vues touchées.
+
+## 31 décembre 2026 — Fulgurante (a6) · Retouches après relecture des images
+
+- **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`, **base** `9e8c7269`. Web et Godot. Défauts relevés par un relecteur neuf sur la série finale.
+- **Avant.** Porte arrachée : les tablettes au pied des montants de vitre dépassaient de 6 à 10 cm dans l'ouverture. Sièges avant : orange seulement au milieu du dossier, appuie-tête sur deux fines tiges chromées. Vue cockpit : deux témoins posés sur le bas des chiffres de vitesse. Tablette arrière noir satiné. Écran d'échappement en caisson, pris pour une seconde admission.
+- **`tools/blender/blend_cars.py`** : `a6c_cadres` (tablettes limitées au côté caisse du joint), `a6c_sieges` (face avant du dossier orange, deux montants en vinyle sous l'appuie-tête), `a6c_planche` (chiffres de 0,846 à 0,857 m), `a6c_garnitures` (tablette en moquette mate `seatm`), `a6c_moteur` (écran plat et bas).
+- **Exports** de `a6` seul, `hab_a6.glb` compris.
+- **Mesuré** : Standard 47 320, xHigh 129 109 triangles ; 54 objets, 25 matières ; `WHEELCLASH` 0 ; silhouette inchangée ; faces vues de dos 0,12 / 0,07 ‰ dehors. Étanchéité et bancs : en cours à la date de ce commit.

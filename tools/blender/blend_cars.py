@@ -27719,7 +27719,7 @@ def a6c_cadres(S,m,X):
     g1_lame(N,[[(x,fl(x,z,e),z) for x,e in((max(T2,ja(z)+.0075),.0042),(ja(z)+.0045,.0046),(ja(z)-.0015,.0260),(.6620,.0280),(.6560,.0560))] for z in z1],PA,(.45,2.,.62),lisse=False)
     g1_lame(N,[[(x,fl(x,z,.056),z) for z in(.302,.45,.62,.78,.900)] for x in(.6560,.7100,T2)],PL,(.4,0.,.6),lisse=False)
     g1_lame(N,[[(x,fl(x,z,e),z) for x,e in((jr(z)-.0045,.0046),(jr(z)+.0015,.0260),(jr(z)+.032,.0280),(jr(z)+.040,.0560))] for z in z1[1:]],PA,(.1,2.,.62),lisse=False)
-    for x0,x1,z in((.600,.722,.9050),(-.480,-.600,.9150)):g1_lame(N,[[(x,fl(x,z,.0042),z),(x,fl(x,z,.0480),z)] for x in(x0,x1)],PA,(.1,.6,.2),lisse=False)      # pied des montants de vitre, au-dessus de la porte
+    for x0,x1,z in((ja(.906)-.002,.722,.9050),(jr(.906)+.002,-.600,.9150)):g1_lame(N,[[(x,fl(x,z,.0042),z),(x,fl(x,z,.0480),z)] for x in(x0,x1)],PA,(.1,.6,.2),lisse=False)      # pied des montants de vitre, au-dessus de la porte
     xs=[.692,.620,.45,.20,-.05,-.28,-.50,-.548];xs=xs if not X else sorted(xs+[.54,.325,.075,-.165,-.39],reverse=True)
     g1_lame(N,[[(x,fl(x,.2615,.0046),.2615),(x,fl(x,.2630,.0260),.2630),(x,fl(x,.3000,.0280),.3000),(x,fl(x,.302,.034),.3022)] for x in xs],PA,(.1,2.,1.4),lisse=False)
     # cadre du hayon : J sur la tôle au joint, I 34 mm en dedans (lèvre du coffre)
@@ -27858,9 +27858,9 @@ def a6c_moteur(S,m,X):
     # échappement à gauche : quatre tubes, collecteur, descente sous la caisse, écran thermique gris
     for x in xb:tube(FO if 0 else EC,[(x,.150,.622),(x,.205,.612),((x+1.335)/2,.232,.520),(1.300+(x-1.345)*.15,.222,.430)],.0185,5,6)
     tube(AF,[(1.300,.222,.440),(1.262,.205,.340),(1.170,.170,.285),(1.020,.150,.262),(.880,.140,.250)],.030,6,7)
-    pr(EC,[(.196,.560),(.246,.548),(.268,.622),(.232,.668),(.200,.668),(.222,.622),(.226,.588),(.192,.580)],[1.175,1.505])
+    pr(EC,[(.232,.530),(.240,.526),(.272,.606),(.264,.610)],[1.175,1.505])
     if X:
-        for y,z in((.232,.668),(.268,.622)):[rev(AC,[(.007,0.),(.006,.006)],(x,y,z-.004),(0,.4,1.),6) for x in(1.205,1.475)]
+        for y,z in((.244,.536),(.267,.595)):[rev(AC,[(.007,0.),(.006,.006)],(x,y,z),(0,1.,-.4),6) for x in(1.205,1.475)]
     # façade avant : poulies et courroie, alternateur côté admission, ventilateur blanc sur visco-coupleur
     P=((0.,.375,.074),(-.205,.452,.040),(0.,.575,.056),(.108,.512,.030))
     for y,z,r in P:rev(AF if r>.05 else AC,n([(r,0.),(r,.026)],[(r*.94,0.),(r,.002),(r,.024),(r*.92,.028),(r*.55,.018),(r*.30,.032),(r*.12,.034)]),(1.582,y,z),(1,0,0),9)
@@ -27934,7 +27934,7 @@ def a6c_planche(S,m,X):
     def seg(yc,d):
         SEG=dict(a=(0,2),b=(1,1),c=(1,-1),d=(0,-2),e=(-1,-1),f=(-1,1),g=(0,0));on=('abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg')[d];Q=[]
         for k in on:
-            u,v=SEG[k];cy,cz=yc-u*.0085,.846+v*.0085;hor=k in'adg';dy,dz=(.0065 if hor else .0018),(.0018 if hor else .0068);Q.append((cy+dy,cy-dy,cz-dz,cz+dz))
+            u,v=SEG[k];cy,cz=yc-u*.0085,.857+v*.0085;hor=k in'adg';dy,dz=(.0065 if hor else .0018),(.0018 if hor else .0068);Q.append((cy+dy,cy-dy,cz-dz,cz+dz))
         return Q
     if CK:S['ckn']=[[[[(.4866,y,z) for y,z in((y0,z0),(y1,z0),(y1,z1),(y0,z1))] for y0,y1,z0,z1 in seg(yc,d)] for d in range(10)] for yc in(-.366,-.338,-.310)]      # rangs : unités, dizaines, centaines
     else:
@@ -28030,11 +28030,10 @@ def a6c_sieges(S,m,X):
         # dossier : face avant et dos en coque, dessus
         L=((-.300,.420),(-.322,.505),(-.352,.600),(-.392,.720),(-.432,.840),(-.462,.930),(-.486,.985))
         zi=lambda j:OR if 1<=j<=4 else NO
-        mi=[0 if (y0+y1)/2>-.15 and (y0+y1)/2<.15 else 1 for y0,y1 in zip(ys,ys[1:])]
         for k in range(len(L)-1):
             R=[[(x+bour(y,.050)+cot(y),Y(y),z) for y in ys] for x,z in L[k:k+2]]
             for j in range(len(ys)-1):
-                mat=OR if (1<=k<=4 and mi[j]==0) else BR if k<2 else NO
+                mat=OR if (1<=k<=4 and abs(ys[j]+ys[j+1])/2<.214) else BR if k<2 else NO
                 g1_lame(N,[[R[0][j],R[0][j+1]],[R[1][j],R[1][j+1]]],mat,(2.,sd*yc,.9),pair=False,lisse=True,ang=55)
         dosx=lambda x,y:x-.085-.3*bour(y,.02)
         g1_lame(N,[[(dosx(x,y),Y(y),z) for y in ys] for x,z in((-.290,.400),(-.350,.600),(-.425,.840),(-.466,.975))],NO,(-3.,sd*yc,.9),pair=False,lisse=True,ang=55)
@@ -28044,8 +28043,8 @@ def a6c_sieges(S,m,X):
         # arrière et dessous de l'assise
         g1_lame(N,[[(x,Y(y),z+(bour(y,.040)-cot(y) if i==0 else 0.)) for y in ys] for i,(x,z) in enumerate(((-.340,.398),(-.320,.300)))],BR,(-3.,sd*yc,.35),pair=False,lisse=False)
         g1_lame(N,[[(x,Y(y),z) for y in(-.232,0.,.232)] for x,z in((-.320,.300),(.125,.330))],BR,(-.1,sd*yc,-3.),pair=False,lisse=False)
-        # appuie-tête sur deux tiges
-        for y in(-.055,.055):g1_tige(N,CR,[(-.512,Y(y),.985),(-.524,Y(y),1.052)],.0065,n(5,10))
+        # appuie-tête porté par deux larges montants en vinyle, jour au milieu
+        for y in(-.097,.097):g1_pave(NO,(-.512,Y(y),.982),(.050,.046,.068),.012 if X else 0,.004,rot=-.12,nom=N)
         g1_coussin(g1_pave(NO,(-.528,Y(0.),1.040),(.078,.240,.135),.024 if X else .014,.022,rot=-.12,nom=N),50)
         g1_pave(NO,(-.140,Y(0.),.245),(.400,.360,.070),nom=N)
         # boucle et sangle de ceinture
@@ -28107,7 +28106,7 @@ def a6c_garnitures(S,m,X):
     for sd in(1,-1):
         g1_rev(NO,[(.058,0.),(.056,.040),(.046,.052),(.030,.046)],(-.668,sd*(fl(-.668,.55,.092)),.548),(0,-sd,0),n(10,28),nom='seat')
     # tablette arrière et ses deux enceintes
-    xs=(-1.175,-1.300,-1.430,-1.560,-1.650);g1_lame('seat',[[(x,y,.868) for y in(0.,.200,.400,.560,min(fl(x,.868,.020),.660))] for x in xs],NO,(-1.4,0,2.),lisse=False)
+    xs=(-1.175,-1.300,-1.430,-1.560,-1.650);g1_lame('seat',[[(x,y,.868) for y in(0.,.200,.400,.560,min(fl(x,.868,.020),.660))] for x in xs],Z['Q'],(-1.4,0,2.),lisse=False)      # moquette mate
     g1_lame('seat',[[(-1.650,y,z) for z in(.868,.838)] for y in(0.,.300,.660)],NO,(-3.,0,.8),lisse=False);g1_lame('seat',[[(-1.175,y,z) for z in(.868,.840)] for y in(0.,.300,.600)],NO,(2.,0,.8),lisse=False)
     for y in(-.400,.400):      # enceintes en boîtiers inclinés, grille ronde dessus
         g1_pave(NO,(-1.345,y,.866),(.170,.200,.078),.034 if X else 0,.014 if X else 0,rot=-.12,nom='seat')
