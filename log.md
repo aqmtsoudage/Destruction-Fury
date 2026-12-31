@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 31 décembre 2026 — La Flèche (o2) · coque étanche, intérieur de la 1600 S et vue cockpit
+
+- Agent : Claude Code. Branche `claude/brave-johnson-cswp1b`, [PR 283](https://github.com/aqmtsoudage/Destruction-Fury/pull/283), départ `d9055c40` (fusion de `main` jusqu'à `2c031d57`). `o2` seul, web et Godot. Suite de « La Flèche (o2) · résultats finaux de l'habitacle fermé » (28 décembre), dont ceci lève l'échec d'`etancheite_web.js`.
+- Demande du propriétaire : reprendre la PR avec sa consigne complète (étanchéité, moteur, intérieur propre, vue cockpit, budget).
+- Avant : intérieur sommaire, `intv` absent, poste de conduite commun en vue cockpit ; 288 ‰ de jours vus de l'habitacle au banc, voiture neuve en Standard.
+- **`tools/blender/blend_cars.py`**, bloc `O2` seulement. Nouvelles : `o2_mats`, `o2_deux` (paroi à envers décalé), `o2_portes`, `o2_sieges`, `o2_planche`, `o2_volant`, `o2_console`, `o2_mur`, `o2_pilote`. Refaites : `o2_habitacle`, `o2_cellule` (feuillure arrière de porte, lame derrière chaque cadre de vitre, custodes, creux des assises, cadres à deux faces décalées), `o2_coffres` (doublures en double ôtées). Fiche : `tient` avec `porte`, `intv=1`, `mur`.
+- **Grille `mur`** : première rangée à 15 cm, sous le bas de caisse (19 cm). Commencée à 25 cm, elle faisait viser au banc des points situés sous la voiture et comptés comme de l'habitacle (0,25 ‰ de faux jours).
+- **`tools/blender/habitacle_ck.py`** : fiche `o2`. **`docs/index.html`** (`TYPES.o2`, `hab:1`) et **`scripts/data/vehicle_types.gd`** (`"hab": true`) : données de ce véhicule seulement, aucun code commun touché.
+- Paquets refaits : `docs/veh/{std,xq}/o2.dfv.gz`, `assets/vehicles/{,xq/}o2.glb`, `hab_o2` (web et Godot), métadonnées ; les 58 autres blocs de `vehicles_meta.gd` sont identiques.
+- Triangles : Standard 49 992 → 48 927, xHigh 143 494 → 154 857 ; objets 45 → 54 ; matières 17 → 22. WHEELCLASH 0.
+- Contrôles à ce commit : `etancheite_web.js` q1, tirage 4242, 13 états sous les seuils avec le bassin du pilote relevé dans une copie de test. Autres bancs et images : à venir, donc non validés.
+- **Défaut du code commun, signalé sans correction** : `pilGeo` et `_pose` ne déplacent jamais le bassin du pilote en hauteur ; il passe sous cette voiture basse. Détail et correction proposée dans `guides/o2.md`.
+
 ## 30 décembre 2026 — Marmotte (ra) : résultats sur le code fusionné
 
 Claude Code · `claude/gallant-lovelace-9xafkx` · PR 329 fusionnée · Web et Godot · journal et guide seuls
