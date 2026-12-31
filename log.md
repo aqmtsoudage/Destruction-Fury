@@ -9660,6 +9660,19 @@ Claude Code · `claude/relaxed-thompson-02yc4e` · départ `4b03ecd` · jeu web 
 - **Tests** — captures à 1 m, en jeu, vue haute et après 2 passages (haie 40 morceaux arrachés sur 45, touffes usées) : aucune erreur console. `?mob=1` en High : seuls les trois avertissements `toNonIndexed` déjà présents sur `main`. Low au Parking : même image que `main`, au pixel près.
 - **Limites** — à 1 m, le bout arrondi laisse encore voir le tapis entre des rangs de cartes : à nombre de triangles égal, la densité reste en dessous de celle du Stade. Aucun essai sur iPhone ni Mac M1.
 
+## 31 décembre 2026 — Parking : bouts arrondis des îlots couverts
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `8cad944` (`main`, PR 335 fusionnée) · web et Godot · suite de l'entrée suivante (limite « un peu de tapis reste visible »)
+
+- **Demande** — régler le bout arrondi des îlots, puis PR et fusion.
+- **Avant** — au bout arrondi, le tapis se voyait entre les rangs de cartes droites et le long de la bordure ; une partie des cartes du bord était cachée dans la bordure.
+- **`docs/index.html`** (semis `PKP` des îlots, `I.tufX`, matériau des cartes) et **`scripts/arena/parking_zone.gd`** (`_semis_dense`, `_tuft_xf`) — dans les 2 derniers mètres, les cartes sont couchées (`l`), et les douze plus proches du bord suivent la bordure à intervalles réguliers, penchées vers l'intérieur. Leur lumière reste celle d'une carte droite (web : normale vers le haut dans le shader ; Godot : `lumiere_haut` de `grass_tuft.gdshader`, faux partout ailleurs).
+- **Inchangé** — nombre de cartes et de triangles, Low, téléphones sous Godot, physique, haies, reste des îlots.
+- **Tests web** (Chromium, SwiftShader) — Low au Parking identique au pixel près à l'avant ; q1, q2, q3, `?mob=1` et textures « Simples » sans erreur console ; captures à 1 m et de haut avant et après ; un passage de voiture sur un bout : les cartes du passage se couchent.
+- **Coût** (Parking, High, scène figée, ancien, témoin, nouveau) — à 1 m +1,8 % (témoin +2,0), en jeu −1,1 % (témoin −1,0), mêmes triangles. L'écart du Parking avec `main` d'avant la PR 335 reste celui de l'entrée suivante.
+- **Tests Godot** (Compatibilité, rendu logiciel) — captures d'un bout sous trois angles, sans erreur de script ni de shader.
+- **Pas vérifié** — iPhone, Mac M1, carte graphique, rendu Mobile de Godot.
+
 ## 31 décembre 2026 — Pelouse dense aux Bois, bouts d'îlots, avertissement WebGL, portage Godot
 
 Claude Code · `claude/relaxed-thompson-02yc4e` · départ `f055526` (`main` `0eba1b2` intégrée) · web et Godot · suite des trois entrées précédentes
