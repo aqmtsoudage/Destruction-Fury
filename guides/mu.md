@@ -28,6 +28,7 @@ Standard dépasse 50 000 de 871 triangles (tolérance 2 000) : passages de roue,
 `tools/blender/blend_cars.py`, bloc `TS` (commun au Model Y, cotes par véhicule dans le dictionnaire `TS`) :
 
 - `ts_coque`, `ts_demibloc` : tablier, auvent, plancher plat, bas de caisse, quatre passages de roue, montants, cadre et flancs de coffre, compartiment avant et coffre avant. Peinture jusqu'à la ceinture de caisse seulement, garniture au-dessus.
+- `lat`, `ts_coque` (bas de la bordure de vitre), `ts_joints` : la porte arrachée emporte sa vitre et le joint de ceinture.
 - `ts_capot_d`, `ts_volet`, `ts_portes` : doublures du capot, du hayon et des portes.
 - `ts_moteur` (`moteur`) : groupe avant, onduleur, demi-arbres, berceau, câbles orange, batterie 12 V, servofrein, vase, vannes, durites ; `ts_arriere` (`trunkin`) : deux moteurs arrière ; batterie haute tension dans la coque.
 - `ts_sieges`, `ts_planche`, `ts_volant`, `ts_console`, `ts_divers` : sièges, banquette, ceintures, planche à décor de bois, écrans, volant en manche, touches P R N D, chargeurs, rétroviseur, pare-soleil, tapis, coffre.
@@ -47,7 +48,7 @@ Standard dépasse 50 000 de 871 triangles (tolérance 2 000) : passages de roue,
 ## Limites
 
 - Coque qui affleure encore de 1 à 3 cm en quelques points vus de biais : pied de montant avant, haut de l'arche arrière, près du phare et du feu (une quarantaine de rayons sur environ 500 000).
-- Tiré du code commun, non modifié : porte arrachée, le cadre de vitre, des restes de verre et la barre de ceinture restent sur la caisse (comme sur `g1`) ; les cuisses du pilote commun entrent de 9 à 11 cm dans l'assise (8 à 12 cm sur `g1` et `sp`).
+- Tiré du code commun, non modifié : les cuisses du pilote commun entrent de 9 à 11 cm dans l'assise (8 à 12 cm sur `g1` et `sp`).
 - Coffre ouvert : les pointes intérieures des feux arrière, fixés à la caisse, dépassent sur l'ouverture.
 - `crush_box.gd`, point de départ par défaut (9 m du mur) : après le premier choc, le nez, tassé de 9 cm de plus qu'au départ (bloc moteur modelé), bute de face sur la rampe du stade et la voiture ne repart pas dans le banc. À 8, 10 et 12 m : réussi.
 - Pied de rétroviseur raccourci du côté de l'habitacle : de dehors, la garniture noire se voit 1 à 2 cm derrière à la place, silhouette inchangée.

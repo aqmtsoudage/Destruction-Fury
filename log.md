@@ -10058,3 +10058,12 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `644334d` + fusion de `m
 - **Changement.** `cenv_{1,6,11}_{0,1}` refaites dans les deux jeux, `cenv_0_{0,1}` sous Godot (celles du web étaient à jour, identiques à la régénération précédente). `casse.webp` refait (`tools/gen_map_previews.gd -- casse`), copié dans `docs/maps/`. Guide : relire les bandes.
 - **Tests faits.** Bandes relues contre les anciennes. La première `cenv_11_0` de Godot avait un sol noir absent du jeu (capture normale vérifiée) : relancée, correcte. Jeu web, Casse auto en reflets « Simples » : `cenv_5_0.jpg` chargée, voitures correctes, faite avant cette fusion.
 - **Pas vérifié.** iPhone, Mac M1, rendu Mobile ; aperçus des autres arènes non refaits.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · La porte arrachée part avec sa vitre et son joint
+
+Claude · `claude/gifted-carson-vzze24`, départ `0ef980ec` · web et Godot (paquets et fiche seulement ; code du jeu inchangé). Corrige la limite notée dans les entrées précédentes.
+
+- **Avant.** Porte arrachée : une barre noire à hauteur de ceinture et des restes de vitre et de cadre restaient dans l'ouverture (la découpe `lat` de la porte avant s'arrêtait avant le bord de la vitre ; bordure basse et joint de ceinture restaient sur la caisse).
+- **Changement.** `tools/blender/blend_cars.py` : fiche `TS` de `mu` et `my`, joint haut entre portes avancé dans `lat` (X -0,345 et -0,335) ; `ts_coque`, bas de la bordure de vitre en objet `porte` ; `ts_joints` (nouveau, appelé par `ts_caches`), joint noir de ceinture de la caisse en matière `btrim.porte`. Paquets std/xq, GLB et métadonnées de `mu` et `my` réexportés.
+- **Effets.** Les quatre portes emportent leur vitre et leur joint ; montants et pavillon restent. Triangles inchangés, 56 et 52 groupes au lieu de 55 et 51.
+- **Tests effectués à ce commit.** Export : `WHEELCLASH` 0, vitres ouvertes 0 ; capture web en xHigh, portes arrachées, `mu` et `my` : ouvertures dégagées. Les bancs sont consignés dans l'entrée suivante.

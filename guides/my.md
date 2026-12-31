@@ -27,6 +27,8 @@ xHigh reste sous les 150 000 visés. Matières à la limite. Vue cockpit : `hab_
 
 Mêmes fonctions que la [Murmure](mu.md) (`tools/blender/blend_cars.py`, bloc `TS`), avec ses cotes : banquette et coffre plus hauts, planche à décor de noyer, écran central clair, volant à trois branches avec deux commodos, console jusqu'au plancher, un seul moteur arrière. Vue cockpit : fiche `my` de `tools/blender/habitacle_ck.py`, clé `hab` dans les deux jeux.
 
+Comme sur la Murmure, `lat`, `ts_coque` (bas de la bordure de vitre) et `ts_joints` font partir la vitre et le joint de ceinture avec la porte arrachée.
+
 ## Attendus par domaine
 
 | Domaine | Tenu | Preuve |
@@ -39,7 +41,7 @@ Mêmes fonctions que la [Murmure](mu.md) (`tools/blender/blend_cars.py`, bloc `T
 ## Limites
 
 - Coque qui affleure encore de 1 à 3 cm en quelques points vus de très bas : bord du plancher sous le seuil des portes (une trentaine de rayons sur environ 500 000).
-- Tiré du code commun, non modifié : porte arrachée, le cadre de vitre, des restes de verre et la barre de ceinture restent sur la caisse (comme sur `g1`) ; les cuisses du pilote commun entrent de 9 à 11 cm dans l'assise (8 à 12 cm sur `g1` et `sp`).
+- Tiré du code commun, non modifié : les cuisses du pilote commun entrent de 9 à 11 cm dans l'assise (8 à 12 cm sur `g1` et `sp`).
 - Coffre ouvert : les pointes intérieures des feux arrière, fixés à la caisse, dépassent sur l'ouverture.
 - Pied de rétroviseur raccourci du côté de l'habitacle : de dehors, la garniture noire se voit 1 à 2 cm derrière à la place, silhouette inchangée.
 - Deux petites facettes de la coque se recouvrent derrière les roues arrière (12 cm², même matière, même sens).
