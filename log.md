@@ -10096,3 +10096,12 @@ Claude · `claude/gifted-carson-vzze24`, départ `74bd8b66` · web et Godot (paq
 - **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : le bord libre de la face intérieure déborde de 2 mm sous la tôle voisine. Paquets, GLB et métadonnées de `mu` et `my` réexportés.
 - **Tests effectués à ce commit.** `etancheite_web.js` `my` xHigh, `neuf` et `ailes`, neuf passages (graines 7777 et 4242) : 0,05 ‰ au plus, 0 écart. `WHEELCLASH` 0, vitres ouvertes 0.
 - **En cours.** Les 12 passages complets et les bancs web et Godot : non vérifiés à ce commit.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Joint rangé dans le groupe des garnitures de porte
+
+Claude · `claude/gifted-carson-vzze24`, départ `ac1d1ee8` · web et Godot (paquets). Corrige l'entrée précédente.
+
+- **Avant.** Le joint en `btrim.porte` formait un groupe de plus : `mu` 56 objets pour une limite de 55 (`my` 52). Sur le paquet précédent : `etancheite_web.js` 12 sur 12, bancs web et Godot réussis (`crush_box.gd` en échec au départ par défaut comme avant, réussi à 8, 10 et 12 m).
+- **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : matière `dashm.porte` (0,022 contre 0,018 pour le noir de caisse affiché). Paquets, GLB et métadonnées réexportés. Guides `mu`, `my` et référence mis à jour.
+- **Tests effectués à ce commit.** Export : `mu` 55 objets, `my` 51, triangles inchangés (51 481 / 120 173 et 49 584 / 118 651), `WHEELCLASH` 0, vitres ouvertes 0.
+- **En cours.** Étanchéité et bancs web et Godot sur ce paquet : non vérifiés à ce commit.

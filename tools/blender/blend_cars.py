@@ -21249,7 +21249,8 @@ def ts_joints(S):
             c=M_@f.center
             if abs(c.y)>.58 and q0<c.x<q1 and bl(c.x)-.07<c.z<bl(c.x)+.07:
                 if cle is None:
-                    m_=o.data.materials[f.material_index].copy();m_.name='btrim.porte';o.data.materials.append(m_);cle=len(o.data.materials)-1
+                    # matière des garnitures de porte : le joint rejoint leur groupe, sans objet de plus (limite de 55)
+                    m_=next(q for q in bpy.data.materials if q.name.split('.')[0]=='dashm').copy();m_.name='dashm.porte';o.data.materials.append(m_);cle=len(o.data.materials)-1
                 f.material_index=cle;n+=1
         if cle is None:continue
         # face intérieure 1 mm derrière, le long de la normale : en pièce de porte le joint n'est dessiné que de face (jour vu de l'habitacle)
