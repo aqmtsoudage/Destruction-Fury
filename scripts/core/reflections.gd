@@ -28,6 +28,8 @@ func _init(arena: Arena, cube: Cubemap) -> void:
 	name = "Reflets"
 	env_tex = cube
 	CarMats.refresh_env()
+	if arena.ground_mat and arena.beton():      # béton du Skatepark : pas de bande peinte sur le sol (voile bleu)
+		arena.ground_mat.set_shader_parameter("reflet", 0.5 if Quality.value("rf") >= 1 else 0.0)
 	var y := 7.0 if arena.kind == Arena.DOME else 8.0
 	var sz := Vector3(arena.data.half_x * 2.0 + 140.0, 120.0, arena.data.half_z * 2.0 + 140.0)
 	probe = ReflectionProbe.new()
