@@ -23,7 +23,7 @@ Format du fichier (AKD1, petit-boutiste) : « AKD1 », nombre de blocs, puis par
 niveau de qualité minimal, décalage de l'échelle, variante, nombre de sommets, nombre d'indices, réservé) suivi des
 tables de sommets (x, y, z en int16 / 2^décalage ; normales int8 ; r, g, b, a ; e ; chaque table alignée sur
 deux octets) et des indices uint16.
-Natures : 0 lointain (a : ombre de la Lune ; e : crépuscule × 16 + matière), 1 construction (couleur = albédo, variante 2 du paddock : e = 8 × niveau + matière),
+Natures : 0 lointain (a : ombre de la Lune ; e : crépuscule × 16 + matière), 1 construction (couleur = albédo, variantes 2 à 4 du paddock, du refuge et du pont : e = 8 × niveau + matière),
 2 lumière pleine (couleur affichée), 3 sapin proche, 4 sapin lointain, 5 table d'instances (normale : variante,
 cap, rang ; r : taille × 64 ; g : distance à la barrière, par 0,5 m ; b : classe), 6 halos (a : taille × 8 ; e : nature), 7 panneaux à texte (r, g : u sur
 16 bits ; b, a : v), 8 nappes de lumière ajoutées à l'image.
@@ -993,7 +993,7 @@ def main():
     import alaska_build as B                    # constructions (tools/alaska_build.py)
     M = dict(near=Mesh(), hi=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[], contacts=[])
     fleet = ("fleet", "trim", "fine", "micro")
-    M.update({key: Mesh() for key in fleet + B.Refuge.LAYERS})
+    M.update({key: Mesh() for key in fleet + B.Refuge.LAYERS + B.BRIDGE_LAYERS})
     B.build(sys.modules[__name__], M)
     far = Mesh()
     T = far_terrain(far, M["contacts"])
@@ -1031,7 +1031,7 @@ def main():
     # Un dessin par ensemble. split numérote les sommets dans l'ordre de
     # première apparition. e interdit le partage entre niveaux, ce qui
     # permet de tronquer les deux tables au premier triangle exclu.
-    for variant, layers, shift in [(2, fleet, 8), (3, B.Refuge.LAYERS, 7)]:
+    for variant, layers, shift in [(2, fleet, 8), (3, B.Refuge.LAYERS, 7), (4, B.BRIDGE_LAYERS, 8)]:
         obj = Mesh()
         for lod, key in enumerate(layers):
             p, n, c, e, idx = M[key].arrays()

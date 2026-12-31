@@ -558,34 +558,180 @@ def arch(G, M, gy):
     L.put(M, x + 1.3, y, z)
 
 
+# Variante opaque 4. Le seuil des huit valeurs par couche est commun au refuge et au paddock.
+BRIDGE_LAYERS = ("span", "joints", "rime", "bolts")
+BEAM, POST, SHALE, IRON, CAP, ICE, BRACE_L, BRACE_R = range(8)
+
+
+def icicles(G, mesh, rng, root, along, count, length, step, drift=(0, 0, 0)):
+    """Coulures disjointes, effilées en deux temps. Teinte sombre à l'attache, claire à la pointe."""
+    for k in range(count):
+        p = np.array(root) + np.array(along) * (k + rng.uniform(-.2, .2)) * step
+        h = length * rng.uniform(.21, 1)
+        r = step * rng.uniform(.24, .58)
+        q = p + [r*.13, -h*.48, -r*.07] + np.array(drift)*.78
+        G.cyl(mesh, p, q, r, r*.56, [61, 93, 120], 5, False, ICE, [101, 144, 172])
+        G.cyl(mesh, q, p+[r*.2, -h, 0]+drift, r*.56, max(.009, r*.09), [101, 144, 172], 5, False, ICE, [164, 184, 203])
+
+
+def gorge_shelves(G, M):
+    """Bancs de schiste sous la lèvre, le long des deux parois. Arrêt avant la cascade sud."""
+    rng = np.random.default_rng(413)
+    for a, b in zip(P.GORGE[:4], P.GORGE[1:]):
+        vec = np.subtract(b, a)
+        length = np.linalg.norm(vec)
+        tx, tz = vec / length
+        for side in (-1, 1):
+            nx, nz = side*tz, -side*tx
+
+            def point(u, r, depth):
+                x, z = a[0]+tx*u+nx*r, a[1]+tz*u+nz*r
+                return np.array([x, P.ridge_z(z)-depth, z])
+
+            # La courbe de P.height passe à 4,66 m de l'axe à -6,55 m, puis 3,59 m à -12,65 m.
+            for row, (radius, depth) in enumerate(((4.66, 6.55), (3.59, 12.65))):
+                offset = rng.uniform(-.32, 1.04)
+                tilt_z = rng.uniform(-.17, .17)
+                last = None
+                for j, u in enumerate(np.linspace(.36, length-.36, 10)):
+                    h = max(6.32, depth + offset + tilt_z*(u-length*.5) + .58*np.sin(.54*u+side))
+                    lip = radius-(h-depth)*.17-(rng.uniform(.24, .81) if 0 < j < 9 else -.45)
+                    section = [point(u, radius+1.12, h-.26), point(u, lip, h),
+                               point(u, lip-.14, h+rng.uniform(.27, 1.15)), point(u, radius+.66, h+2.6)]
+                    if last is not None:
+                        for k, (color, tilt, part) in enumerate(((SNOW*.68, 1, CAP), (STONE*1.1, 0, SHALE), (STONE*.74, -1, SHALE))):
+                            quad(M["span"], [last[k], section[k], section[k+1], last[k+1]],
+                                 color*rng.uniform(.81, 1.12), [-nx, tilt, -nz], part)
+                        if j == 3 + (row + side) % 4:
+                            # Racines dans l’arête réelle, pieds au-delà du surplomb de roche.
+                            for t in np.linspace(.09, .91, 8):
+                                root = last[2]*(1-t) + section[2]*t + [nx*.03, .15, nz*.03]
+                                icicles(G, M["rime"], rng, root, [0, 0, 0], 1, 2.82, .205,
+                                        [-nx*.23, 0, -nz*.23])
+                    last = section
+
+
 def bridge(G, M):
-    """Pont de rondins : mur de soutènement côté ravin, passage du torrent, garde-corps, lanternes aux deux bouts."""
-    bx, bz, hw, hl = P.BRIDGE
-    yd = float(P.height(np.array(bx), np.array(bz)))
-    rx, z0, z1 = P.RAILS[0]
-    xw = bx - hw
-    rng = np.random.default_rng(5)
-    for i in range(6):
-        y = yd - .14 - i * .27
-        G.cyl(M["near"], [xw - .06 - (i % 2) * .05, y, z0 - .6], [xw - .06 - (i % 2) * .05, y, z1 + .6], .15, .15, (LOG if i % 2 else LOG2) * rng.uniform(.9, 1.1), 6, col_b=LOG_END * .8)
-    cz = P.CREEK[0][1] + (P.CREEK[1][1] - P.CREEK[0][1]) * (P.CREEK[0][0] - xw) / (P.CREEK[0][0] - P.CREEK[1][0])
-    G.box(M["near"], [xw - .2, yd - 1.05, cz], [.3, 1.0, 3.4], np.array([10., 12, 16]))
-    for sg in (-1, 1):
-        G.cyl(M["near"], [xw - .32, yd - 1.7, cz + sg * 1.9], [xw - .32, yd + .05, cz + sg * 1.9], .2, .18, LOG, 6)
-    zs = np.linspace(z0, z1, 8)
-    for k, z in enumerate(zs):
-        end = k in (0, len(zs) - 1)
-        hp = 2.3 if end else P.RAIL_H + .12
-        G.cyl(M["near"], [rx, yd - .2, z], [rx, yd + hp, z], .17, .15, LOG * rng.uniform(.9, 1.1), 6, cap=False)
-        G.cyl(M["near"], [rx, yd + hp, z], [rx, yd + hp + .16, z], .19, .04, SNOW, 6, cap=False)
-        if end:
-            G.box(M["lit"], [rx, yd + 1.95, z], [.3, .34, .3], AMBER)
-            M["sprites"].append([rx, yd + 1.95, z, 255, 170, 84, 2.2, 0])
-    G.box(M["near"], [rx, yd + P.RAIL_H - .06, (z0 + z1) / 2], [.24, .22, z1 - z0], LOG2, top=SNOW)
-    G.box(M["near"], [rx, yd + .55, (z0 + z1) / 2], [.2, .2, z1 - z0], LOG)
-    # Longrines en bord de tablier : elles dépassent côté ravin.
-    for z in (bz - hl + .4, bz, bz + hl - .4):
-        G.cyl(M["near"], [xw - .75, yd - .2, z], [xw + .6, yd - .2, z], .2, .2, LOG2, 6, col_b=LOG_END)
+    """Pont à treillis du torrent. Toute la superstructure tient dans le garde-corps du plan."""
+    bx, bz, hw, _ = P.BRIDGE
+    x, z0, z1 = P.RAILS[0]
+    datum = float(P.height(np.array(bx), np.array(bz)))
+    world = M
+    M = {key: G.Mesh() for key in BRIDGE_LAYERS + ("lit",)}
+    rng = np.random.default_rng(442)
+    span, joints, rime, bolts = [M[k] for k in BRIDGE_LAYERS]
+    iron = STEEL*.74
+    zinc = np.array([142., 139., 128.])
+    beam = np.array([111., 83., 64.])
+
+    def beam_yz(mesh, z, y, end, top, size, color, part=BEAM):
+        G.box(mesh, [x, (top+y)/2, (z+end)/2], [size, size, np.hypot(end-z, top-y)],
+              color, pitch=-np.arctan2(top-y, end-z), e=part)
+
+    def collar(mesh, z, y, h, r, color=iron):
+        G.cyl(mesh, [x, y-h/2, z], [x, y+h/2, z], r, r, color, 10, e=IRON)
+
+    def lamp(z, base):
+        # Lanterne de voie à chapeau débordant, cage à quatre montants et réflecteur sous le verre.
+        collar(span, z, base, .12, .198)
+        collar(joints, z, base+.085, .042, .187, [156, 108, 57])
+        G.cyl(M["lit"], [x, base+.06, z], [x, base+.49, z], .139, .178, AMBER2, 8, False,
+              col_b=[255, 228, 158])
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                G.cyl(span, [x+.095*sx, base+.04, z+.095*sz], [x+.125*sx, base+.5, z+.125*sz],
+                      .021, .02, iron, 5, False, IRON)
+        collar(joints, z, base+.26, .024, .179)
+        collar(span, z, base+.5, .062, .214)
+        G.cyl(span, [x, base+.53, z], [x, base+.66, z], .21, .078, STEEL, 8, e=IRON)
+        G.cyl(span, [x, base+.551, z], [x+.009, base+.708, z], .206, .083, SNOW, 8, e=CAP)
+        collar(joints, z, base+.748, .094, .061)
+        world["sprites"].append([x, datum+base+.29, z, 255, 161, 67, 2.15, 0])
+        fan(G, world["add"], x, z, 2.65, [50, 26, 9], P.height, lift=.065)
+
+    # Longrines, seuil de glace et jambes de force en retrait. Le sol porte déjà le platelage.
+    cz = np.interp(bx-hw, *np.array(P.CREEK[:2])[::-1].T)
+    for j in range(2):
+        G.cyl(span, [x, -.12-.247*j, z0], [x, -.12-.247*j, z1],
+              .155, .155, beam*(.85-.24*j), 9, e=BEAM)
+    G.box(span, [x+.095, -.88, cz], [.13, 1.02, 4.24], [30, 45, 59], e=ICE)
+    for s in (-1, 1):
+        z = cz+s*2.08
+        G.cyl(span, [x, -1.42, z], [x, .045, z], .212, .186, LOG*.79, 9, e=POST)
+        beam_yz(span, z, -.99, cz+s*1.14, -.37, .208, LOG, BRACE_L if s > 0 else BRACE_R)
+        collar(joints, z, -.56, .12, .207)
+        # Culées maçonnées décalées, sans débord hors des 44 cm de la lisse.
+        G.box(span, [x, -.66, z+s*1.56], [.27, 1.18, 2.82], STEEL*.7, e=SHALE)
+        for row in range(4):
+            cuts = np.linspace(.15, 2.98, 5+row%2)
+            cuts[1:-1] += rng.uniform(-.14, .14, len(cuts)-2)
+            for a, b in zip(cuts, cuts[1:]):
+                y = -.24-row*.276
+                lip = rng.uniform(.163, .206)
+                G.box(joints, [x-lip+.072, y, z+s*(a+b)/2], [.144, .249, b-a-.03],
+                      STONE*rng.uniform(.69, 1.16), top=SNOW*.77, roll=rng.uniform(-.08, .08), e=SHALE)
+    for dz, count in ((-1.85, 6), (-.94, 4), (-.25, 7), (1.19, 6)):
+        icicles(G, rime, rng, [x-.103, -.463, cz+dz], [0, 0, 1], count, .63, .112)
+
+    # Neuf poteaux chevillés, lisse haute relevée au droit des piles centrales.
+    zs = np.linspace(z0+.22, z1-.22, 9)
+    levels = [1.04, 1.04, 1.04, 1.28, 1.28, 1.28, 1.04, 1.04, 1.04]
+    for i, (z, h) in enumerate(zip(zs, levels)):
+        end = i in (0, 8)
+        tall = end or i == 4
+        top = 1.99 if end else (1.72 if tall else h+.23)
+        G.cyl(span, [x, -.29, z], [x, top, z], .18, .154, LOG*.7, 10, e=POST,
+              col_b=beam*rng.uniform(.88, 1.12))
+        collar(span, z, .147, .23, .194)
+        collar(span, z, h, .19, .185)
+        collar(joints, z, .285, .048, .191, STEEL*1.6)
+        collar(joints, z, h+.11, .049, .182, STEEL*1.46)
+        if tall:
+            lamp(z, top)
+            for y in (top-.24, top-.34):
+                collar(span, z, y, .056, .166, [169, 115, 49])
+        else:
+            G.cyl(span, [x, top-.03, z], [x-.016, top+.064, z+.014], .172, .107, SNOW, 8, e=CAP)
+        for s in (-1, 1):
+            # Platines et écrous sur les deux parements.
+            for y in (.21, h-.03):
+                G.box(joints, [x+s*.182, y, z], [.026, .285, .242], STEEL, e=IRON)
+                for dz in (-.068, .068):
+                    for dy in (-.078, .078):
+                        a = [x+s*.194, y+dy, z+dz]
+                        if tall:
+                            G.cyl(bolts, a, [x+s*.201, y+dy, z+dz], .036, .036, iron, 7, e=IRON)
+                        G.cyl(rime, a, [x+s*.217, y+dy, z+dz], .025, .025, zinc, 6, e=IRON)
+            if tall:
+                G.box(joints, [x, .58, z+.154*s], [.132, .48, .046], iron, e=IRON)
+                for dy in (-.104, .104):
+                    G.cyl(rime, [x, .58+dy, z+.173*s], [x, .58+dy, z+.207*s], .04, .04, zinc, 6, e=IRON)
+        if not i:
+            continue
+        a, ha = zs[i-1], levels[i-1]
+        beam_yz(span, a, .278, z, .278, .21, LOG)
+        beam_yz(span, a, ha, z, h, .234, beam)
+        beam_yz(span, a+.09, ha-.07 if i%2 else .32, z-.09, .32 if i%2 else h-.07,
+                .162, PLANK*.93, BRACE_L if i%2 else BRACE_R)
+        # Cordons irréguliers, un flanc gris sous le bourrelet.
+        prev = None
+        for j, t in enumerate(np.linspace(.055, .945, 9)):
+            zz = a+(z-a)*t
+            y = ha+(h-ha)*t+.111
+            ht = rng.uniform(.032, .086)+abs(t-.5)*.084
+            section = [[x+dx, y+dy, zz] for dx, dy in ((-.111, -.009), (-.13, ht*.52), (-.033, ht),
+                                                       (.091, ht*.82), (.123, -.004))]
+            if prev:
+                for k, tilt in enumerate((-1, -.4, .26, 1)):
+                    quad(joints, [prev[k], section[k], section[k+1], prev[k+1]],
+                         SNOW*(.79 if k in (0, 3) else 1.), [tilt, 1, 0], CAP)
+            prev = section
+        if i%3:
+            icicles(G, bolts, rng, [x-.112, ha+.103, a+.21], [0, (h-ha)/(z-a), 1], 6, .24, .068)
+    for key, mesh in M.items():
+        p, n, c, e, idx = mesh.arrays()
+        world[key].add(p + [0, datum, 0], n, c, idx, e)
+    gorge_shelves(G, world)
 
 
 # Parc de secours. Les quatre couches sont additives ; un seul matériau

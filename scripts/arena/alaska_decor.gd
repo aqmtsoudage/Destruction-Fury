@@ -13,7 +13,7 @@ extends Node3D
 
 const ICE_TEX := "res://assets/arenas/alaska_glace.webp"      # fissures de la glace fragile
 const K_FAR := 0
-const K_NEAR := 1                              # variante 1 pour la paroi sud, 2 pour les engins du paddock
+const K_NEAR := 1                              # variante 1 pour la paroi sud, 2 pour le paddock, 3 pour le refuge, 4 pour le pont
 const K_ROCK := 9                              # rochers de l'aire : variante 0 à facettes (Low, Standard), 1 détaillée (High et au-delà)
 const K_LIT := 2
 const K_TREE := 3
@@ -86,6 +86,7 @@ func _ready() -> void:
 	var wall: Material = near_mat
 	var fleet: Material = near_mat
 	var lodge: Material = near_mat
+	var bridge: Material = near_mat
 	var detailed := ql >= 2 and not Quality._phone() and not Phone.app()
 	if detailed:
 		_ice_depth = _detail_map("depth")
@@ -94,6 +95,7 @@ func _ready() -> void:
 		var scan := ShaderMaterial.new()
 		scan.shader = preload("res://shaders/alaska_cliff.gdshader")
 		_cliff_color = _detail_map("cliff_color")
+		decor.arena.ground_mat.set_shader_parameter("cliff_color", _cliff_color)
 		scan.set_shader_parameter("cliff_color", _cliff_color)
 		scan.set_shader_parameter("cliff_normal", _detail_map("cliff_normal"))
 		scan.set_shader_parameter("cliff_ao", _detail_map("cliff_ao"))
@@ -107,6 +109,10 @@ func _ready() -> void:
 		wood.shader = preload("res://shaders/alaska_lodge.gdshader")
 		_tree_mats.append(wood)
 		lodge = wood
+		var span := ShaderMaterial.new()
+		span.shader = preload("res://shaders/alaska_bridge.gdshader")
+		_tree_mats.append(span)
+		bridge = span
 	var far_mat := _far_material(0.0)
 	var tree_far_mat := _far_material(1.0 if ql >= 1 else 0.0)
 	var tree_mat := ShaderMaterial.new()
@@ -141,7 +147,7 @@ func _ready() -> void:
 		if kind == K_INST or kind == K_SPRITE:
 			inst[kind] = [raw, op, on, oc, oe, nv, sc]
 			continue
-		var layered := kind == K_NEAR and variant in [2, 3]
+		var layered := kind == K_NEAR and variant in [2, 3, 4]
 		if layered:
 			# e = 8 × niveau minimal + matière. Le premier indice de chaque
 			# couche pointe vers son premier sommet. Conserver un seul dessin.
@@ -220,7 +226,7 @@ func _ready() -> void:
 			K_FAR:
 				mi.material_override = far_mat
 			K_NEAR:
-				mi.material_override = [near_mat, wall, fleet, lodge][variant]
+				mi.material_override = [near_mat, wall, fleet, lodge, bridge][variant]
 			K_ROCK:
 				mi.material_override = rock_mat if variant == 1 else near_mat
 			K_LIT:

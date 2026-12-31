@@ -20,6 +20,7 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://shaders/inc/aurora.gdshaderinc"
 #include "res://shaders/inc/alaska_ice.gdshaderinc"
 
+uniform sampler2D cliff_color : filter_linear_mipmap, repeat_enable;
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_bump : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;
@@ -180,6 +181,43 @@ vec3 srgb_lin(vec3 c) {
 	return mix(pow(c * 0.9478672986 + 0.0521327014, vec3(2.4)), c * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045))));
 }
 
+float deck_surface(vec3 p, float px, float cover, float track, float rock, float ice, bool detail, inout vec3 c, inout vec2 slope) {
+	// Strates et suintements gelés des parois. Le torrent garde la matière de glace du lac.
+	if (detail && rock > 0.02 && p.z < -19.0 && p.x > 54.0) {
+		float u = p.z + p.x * 0.64;
+		vec2 uv = vec2(u, -p.y + 0.49 * sin(u * 0.73)) / 9.7;
+		float face = texture(cliff_color, uv).g - 0.69;
+		float seam = p.y * 1.8 + vn2(p.xz * 0.45) + u * 0.25 + 1.5 * face;
+		float bed = vn2(vec2(u * 0.36, seam * 3.2));
+		float glaze = smoothstep(0.58, 0.94, vn2(vec2(u * 1.84 + face, p.y * 0.1)) + face);
+		vec3 cliff = c * clamp(0.76 + 0.35 * bed + 2.45 * face, 0.29, 1.6);
+		c = mix(c, mix(cliff, vec3(0.17, 0.36, 0.54) * (0.6 + bed), glaze * 0.64), rock);
+	}
+vec2 d = abs(p.xz - vec2(94.2, 6.0));
+	if (d.x >= 6.4 || d.y >= 9.5) {
+		return 0.0;
+	}
+	// Même pas que gen_ground. Filtre des joints au loin, poudrerie conservée aux rives.
+	float board = p.z / 0.3;
+	float joint = fract(board) - 0.5;
+	float wear = fract(sin(floor(board) * 13.78) * 347.67);
+	float wood = (1.0 - smoothstep(5.85, 6.4, d.x)) * (1.0 - smoothstep(9.0, 9.5, d.y));
+	float dust = vn2(p.xz * vec2(0.86, 0.41)) + 0.31 * smoothstep(4.5, 6.4, d.x);
+	wood *= (1.0 - 0.92 * cover) * (1.0 - ice) * (1.0 - 0.9 * smoothstep(0.53, 0.91, dust));
+	float near_k = 1.0 - smoothstep(0.065, 0.24, px);
+	float gap = smoothstep(0.425 - px, 0.5 + px, abs(joint)) * near_k;
+	float line = 0.73 + 0.41 * mix(0.5, wear, near_k) - 0.7 * gap;
+	if (detail && px < 0.12) {
+		float fibre = p.z * 96.0 + wear * 5.0 + sin(p.x * 2.5 + p.z * 7.0);
+		float nail = length(vec2((fract((p.x - 88.36) / 2.3 + 0.5) - 0.5) * 2.3, joint * 0.3));
+		line += (1.0 - smoothstep(0.012, 0.05, px)) * (0.13 * sin(fibre) - 0.57 * (1.0 - smoothstep(0.014, 0.029, nail)));
+		slope.y -= sign(joint) * gap * wood * 0.23;
+	}
+	vec3 oak = vec3(0.52, 0.34, 0.222) * line * (1.0 - 0.34 * track);
+	c = mix(c, oak, wood * 0.91);
+	return wood;
+}
+
 void fragment() {
 	float gb = hq ? 0.0 : 0.585;
 	// Traces creusées : neige intacte (carte grossière à 0) sans aucune lecture de profondeur ; sinon parallaxe
@@ -336,6 +374,7 @@ void fragment() {
 		c = mix(c, sheet * sheet, 0.72 * ice);
 		cg -= ice_detail.xy * ice;
 	}
+	float wood_k = deck_surface(wp, px, fr_k, tk, rock, ice, depth_enabled, c, cg);
 	vec3 cd = lin_srgb(c);                  // couleur affichée de la matière, pour les lumières ajoutées
 	c *= snow_k;
 	ALBEDO = df_out(c);
@@ -344,7 +383,7 @@ void fragment() {
 	if (depth_enabled) {
 		rf = mix(rf, 0.14 + 0.38 * ice_detail.z, ice);
 	}
-	ROUGHNESS = rf;
+	ROUGHNESS = mix(rf, 0.59, wood_k);
 	METALLIC = 0.0;
 	SPECULAR = mix(0.35, 0.6, ice);
 

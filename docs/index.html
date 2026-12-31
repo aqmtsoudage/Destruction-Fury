@@ -3003,9 +3003,45 @@ vec3 blue_wall(vec3 p, vec3 n, vec3 albedo) {
 	crystal *= 0.81 + 0.34 * smoothstep(-1.0, 12.0, p.y);
 	return mix(albedo, crystal + vec3(0.38, 0.35, 0.27) * vein.r, 0.9 * (1.0 - smoothstep(0.38, 0.89, n.y)));
 }`;
+const AK_DECK=`float deck_surface(vec3 p, float px, float cover, float track, float rock, float ice, bool detail, inout vec3 c, inout vec2 slope) {
+	// Strates et suintements gelés des parois. Le torrent garde la matière de glace du lac.
+	if (detail && rock > 0.02 && p.z < -19.0 && p.x > 54.0) {
+		float u = p.z + p.x * 0.64;
+		vec2 uv = vec2(u, -p.y + 0.49 * sin(u * 0.73)) / 9.7;
+		float face = texture2D(cliff_color, uv).g - 0.69;
+		float seam = p.y * 1.8 + vn2(p.xz * 0.45) + u * 0.25 + 1.5 * face;
+		float bed = vn2(vec2(u * 0.36, seam * 3.2));
+		float glaze = smoothstep(0.58, 0.94, vn2(vec2(u * 1.84 + face, p.y * 0.1)) + face);
+		vec3 cliff = c * clamp(0.76 + 0.35 * bed + 2.45 * face, 0.29, 1.6);
+		c = mix(c, mix(cliff, vec3(0.17, 0.36, 0.54) * (0.6 + bed), glaze * 0.64), rock);
+	}
+vec2 d = abs(p.xz - vec2(94.2, 6.0));
+	if (d.x >= 6.4 || d.y >= 9.5) {
+		return 0.0;
+	}
+	// Même pas que gen_ground. Filtre des joints au loin, poudrerie conservée aux rives.
+	float board = p.z / 0.3;
+	float joint = fract(board) - 0.5;
+	float wear = fract(sin(floor(board) * 13.78) * 347.67);
+	float wood = (1.0 - smoothstep(5.85, 6.4, d.x)) * (1.0 - smoothstep(9.0, 9.5, d.y));
+	float dust = vn2(p.xz * vec2(0.86, 0.41)) + 0.31 * smoothstep(4.5, 6.4, d.x);
+	wood *= (1.0 - 0.92 * cover) * (1.0 - ice) * (1.0 - 0.9 * smoothstep(0.53, 0.91, dust));
+	float near_k = 1.0 - smoothstep(0.065, 0.24, px);
+	float gap = smoothstep(0.425 - px, 0.5 + px, abs(joint)) * near_k;
+	float line = 0.73 + 0.41 * mix(0.5, wear, near_k) - 0.7 * gap;
+	if (detail && px < 0.12) {
+		float fibre = p.z * 96.0 + wear * 5.0 + sin(p.x * 2.5 + p.z * 7.0);
+		float nail = length(vec2((fract((p.x - 88.36) / 2.3 + 0.5) - 0.5) * 2.3, joint * 0.3));
+		line += (1.0 - smoothstep(0.012, 0.05, px)) * (0.13 * sin(fibre) - 0.57 * (1.0 - smoothstep(0.014, 0.029, nail)));
+		slope.y -= sign(joint) * gap * wood * 0.23;
+	}
+	vec3 oak = vec3(0.52, 0.34, 0.222) * line * (1.0 - 0.34 * track);
+	c = mix(c, oak, wood * 0.91);
+	return wood;
+}`;
 function akGround(sh){const W2=renderer.capabilities.isWebGL2,TG=(t)=>W2?`textureGrad(${t},dUv,gdx,gdy)`:`texture2D(${t},dUv)`;Object.assign(sh.uniforms,AKU,{tDep:{value:dTex},tDlo:{value:dLo},uGO:{value:new THREE.Vector2(OX,OZ)},uGS:{value:new THREE.Vector2(CW,CH)},uRS:{value:W2?[0,6,10,16][QL]:0},uCr:{value:QL>1&&!MOB?1:0},uKey:AKU.uMoon},SABU());
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.,gFoot=0.,gRim=0.,gShade=0.;vec2 gSlope;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\nfloat akCrystalHash(vec2 cell){vec3 q=fract(cell.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n'+AKN+AUR+AKUN+AKPOWDER+(QL>1&&!MOB?AK_ICE+'\nvec3 iceDetail=vec3(0.);\n':'')+'\n'+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+SABF+(MACT?'#define GMAC\n'+SABM:''):''))
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.,gFoot=0.,gRim=0.,gShade=0.;vec2 gSlope;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\nfloat akCrystalHash(vec2 cell){vec3 q=fract(cell.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n'+AKN+AUR+AKUN+AKPOWDER+'\nuniform sampler2D cliff_color;\n'+AK_DECK+'\n'+(QL>1&&!MOB?AK_ICE+'\nvec3 iceDetail=vec3(0.);\n':'')+'\n'+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+SABF+(MACT?'#define GMAC\n'+SABM:''):''))
   .replace('#include <bumpmap_pars_fragment>',THREE.ShaderChunk.bumpmap_pars_fragment.replace(/bumpMap, vUv/g,'bumpMap, dUv'))
   .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 /* dug tracks: untouched snow (coarse map at 0) reads no depth; else short parallax (Standard and above), then the slope of the hollow */
@@ -3054,7 +3090,7 @@ c=mix(c,vec3(.8,.86,.96),.16*wall*(1.-smoothstep(.004,.045,gRd))*trackSnow);
 if(rock>.001){float st=vn2(vec2(vWP.y*1.3+vn2(p*.11)*3.,dot(p,vec2(.06,.035))));vec3 rk=mix(vec3(.29,.275,.314),vec3(.408,.376,.392),st)*(.82+.26*vn2(p*.8+vWP.y*.6));rk=mix(rk,vec3(.3,.47,.62),(1.-smoothstep(-15.,-4.,vWP.y))*(.35+.5*vn2(vec2(dot(p,vec2(.7,.4)),vWP.y*.12))));c=mix(c,akSL(rk)/.32,rock);}
 `+(QL>1&&!MOB?`if(ice>.02){vec3 sheet=ice_layers(vWP.xz,normalize(cameraPosition-vWP),0.,iceDetail);
 c=mix(c,sheet*sheet,.72*ice);gCg-=iceDetail.xy*ice;}`:'')+`
-gCd=akLS(c);diffuseColor.rgb=c*.32;gIce=ice;gRock=rock;gGrain=grain;gRf=mix(rt.r,clamp(rt.r-.16+.3*g2,.3,1.),near*(1.-ice))-.14*smoothstep(.35,.8,crk);}`)
+float woodK=deck_surface(vWP,gFoot/58.,fk,track,rock,ice,uCr>.5,c,gCg);gCd=akLS(c);diffuseColor.rgb=c*.32;gIce=ice;gRock=rock;gGrain=grain;gRf=mix(rt.r,clamp(rt.r-.16+.3*g2,.3,1.),near*(1.-ice))-.14*smoothstep(.35,.8,crk);gRf=mix(gRf,.59,woodK);}`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor='+(QL>1&&!MOB?'mix(gRf,.14+.38*iceDetail.z,gIce);':'gRf;'))
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 {vec3 nw=inverseTransformDirection(normal,viewMatrix),vw=normalize(cameraPosition-vWP),md=normalize(uMoon),rw=reflect(-vw,nw),em=vec3(0.);vec2 p=dP;float fr=pow(1.-clamp(dot(nw,vw),0.,1.),4.),dist=length(vViewPosition),lb=max(dot(rw,md),0.);
@@ -3222,6 +3258,44 @@ void main(){gl_FragColor=ice_break(vP,vW,vK,max(uNow-vK.w,0.),normalize(cameraPo
  T.reset();return T}
 /* Alaska scenery (AlaskaDecor in Godot, same file): maps/alaska_decor.bin, format AKD1 of tools/gen_alaska.py. Per chunk: kind, lowest quality level, scale shift, variant, then positions (int16), normals (int8), colours (uint8 x 4), e (uint8) and uint16 triangles. 0 far landscape (valley, great lake, glacier, mountains, mountain station: light computed in display colour by AKF, rock detail from the scan in desktop High and xHigh), 1 buildings lit by the engine (rock wall in variant 1, snow banks' boulders, arch, bridge, lodge, paddock, masts), 2 lit windows and lamps, 3 firs (4 shapes) and 4 far firs (2), 5 fir instances, 6 halos, 7 text panels (maps/alaska_atlas.webp), 8 warm light pools added on the snow. The level sets the number of detailed firs and of flakes; mountains, glacier, aurora and composition are the same in Low */
 /* Marble Cliff 04, Amal Kumar / Poly Haven, CC0. Same projection as alaska_cliff.gdshader. */
+const AK_BRIDGE=`vec3 bridge_surface(vec3 base, vec3 p, float part, float snowfall, out float rough) {
+	float u = p.z + p.x;
+	float v = p.y;
+	float scale = max(length(dFdx(p)), length(dFdy(p)));
+	float fine = 1.0 - smoothstep(0.012, 0.039, scale);
+	float mottling = sin(u * 8.3 + sin(v * 17.0)) * sin(v * 13.0 - u * 3.7);
+	rough = 0.85;
+	if (part < 1.5 || part > 5.5) {
+		if (part > 5.5) {
+			v += (part < 6.5 ? 0.36 : -0.36) * p.z;
+		} else if (part > 0.5) {
+			v = u;
+			u = p.y;
+		}
+		float warp = sin(u * 2.6 + v * 13.2) + 0.52 * sin(u * 7.2 - v * 8.2);
+		float grain = v * 108.0 + 1.6 * warp;
+		float split = smoothstep(0.72, 0.98, sin(grain) * sin(grain * 0.47));
+		float wet = 1.0 - smoothstep(-0.4, 0.66, p.y + mottling * 0.16);
+		base *= 1.02 + 0.17 * sin(v * 27.0 + warp) + fine * (0.16 * sin(grain) - 0.6 * split);
+		base = mix(base, vec3(0.081, 0.1, 0.127), 0.19 + wet * 0.11);
+		base *= 1.0 - 0.32 * wet;
+		float frost = smoothstep(0.68, 1.12, mottling + snowfall * 0.24) * (1.0 - smoothstep(87.4, 87.6, p.x));
+		base = mix(base, vec3(0.26, 0.38, 0.47), frost * 0.56);
+		rough = 0.76 - 0.36 * wet - 0.12 * frost;
+	} else if (part < 2.5) {
+		base *= 0.89 + 0.19 * mottling + 0.17 * sin(v * 18.0 + u + mottling);
+	} else if (part < 3.5) {
+		base += vec3(0.059, 0.021, 0.007) * smoothstep(0.48, 0.9, mottling);
+		rough = 0.43 + 0.13 * mottling;
+	} else if (part < 4.5) {
+		base = mix(base, vec3(0.24, 0.29, 0.37), snowfall * 0.51);
+	} else {
+		float vein = sin(u * 51.0 + v * 1.9 + mottling);
+		base *= 0.96 + 0.14 * mottling + fine * 0.22 * vein;
+		rough = 0.22;
+	}
+	return base;
+}`;
 const AK_LODGE=`vec3 lodge_surface(vec3 base, vec3 p, float part, float snowfall, out float rough) {
 	float u = p.x + p.z;
 	float v = p.y;
@@ -3376,7 +3450,7 @@ function akDecor(){const dn=LDT.add(),ql=QL,V3=THREE.Vector3,F32=(a,n)=>new THRE
  detailMap=channel=>{const done=LDT.add(),t=new THREE.TextureLoader().load('maps/alaska_'+channel+'.webp',done,undefined,done);
   t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t},
  cliffColor=scanned?detailMap('cliff_color'):null;
- if(scanned)AKU.ice_depth_map={value:detailMap('depth')};
+ if(scanned){AKU.ice_depth_map={value:detailMap('depth')};AKU.cliff_color={value:cliffColor}}
  const LIGHT=[{uAmbS:[.44,.5,.7],uAmbG:[.26,.3,.46],uMoC:[.36,.4,.46],uTwi:[.62,.27,.25],uAurC:[0,0,0],hk:.0011,ak:.8,hz:[.4392,.4549,.6275],sl:[.3,.34,.52],sh:[.06,.1,.26]},{uAmbS:[.15,.21,.36],uAmbG:[.09,.12,.22],uMoC:[.34,.4,.5],uTwi:[0,0,0],uAurC:[.03,.1,.07],hk:.0012,ak:1,hz:[.102,.1569,.2824],sl:[.1,.15,.27],sh:[.02,.04,.12]}],
  FU={uT:AKU.uT,uFresh:AKU.uFresh,uQ:AKU.uQ,uMoon:AKU.uMoon,uAmbS:{value:new V3()},uAmbG:{value:new V3()},uMoC:{value:new V3()},uTwi:{value:new V3()},uAurC:{value:new V3()},uHaze:{value:new V3()},uHzK:{value:.0011},uFk:{value:.8},tIce:{value:akTex('glace')},ice_depth_map:scanned?AKU.ice_depth_map:{value:null}},
  farMat=sw=>new THREE.ShaderMaterial({fog:false,uniforms:Object.assign({uSway:{value:sw},cliff_color:{value:cliffColor}},FU),
@@ -3432,6 +3506,15 @@ float fg=1.-exp(-dcam*uHzK*mix(1.,.5,smoothstep(30.,260.,vW.y)));c=mix(c,uHaze,f
    .replace('#include <color_fragment>','#include <color_fragment>\nfloat lr;diffuseColor.rgb=lodge_surface(diffuseColor.rgb,lodge_p,part,uFresh,lr);')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=lr;');
  };
+ const bridge=scanned?new THREE.MeshStandardMaterial({vertexColors:true}):near;
+ if(scanned)bridge.onBeforeCompile=sh=>{
+  sh.uniforms.uFresh=AKU.uFresh;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aE;varying float part;varying vec3 bridge_p;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\npart=aE;bridge_p=position;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uFresh;varying float part;varying vec3 bridge_p;\n'+AK_BRIDGE)
+   .replace('#include <color_fragment>','#include <color_fragment>\nfloat lr;diffuseColor.rgb=bridge_surface(diffuseColor.rgb,bridge_p,part,uFresh,lr);')
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=lr;');
+ };
  const fleet=scanned?new THREE.MeshStandardMaterial({vertexColors:true}):near;
  if(scanned)fleet.onBeforeCompile=sh=>{
   sh.uniforms.uFresh=AKU.uFresh;
@@ -3475,11 +3558,11 @@ if(uSway>0.){vec3 o=instanceMatrix[3].xyz;float r=length(transformed.xz),ph=o.x*
 `);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTC;uniform float uFresh;'+AKUN+'\n').replace('#include <color_fragment>','diffuseColor.rgb=akSL(mix(vTC,vec3(.89,.91,.96),uFresh*.5))*.32;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=akUn(vTC*vec3(.07,.09,.14));')};
  AKT=akThin(FU,farMat);
- fetch('maps/alaska_decor.bin?v=7').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
+ fetch('maps/alaska_decor.bin?v=8').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
   const trees=[],treesF=[];let inst=null,spr=null,o=8;
   for(let k=0,n=dv.getUint32(4,true);k<n;k++){let kind=u8[o],lod=u8[o+1],sc=1/(1<<u8[o+2]),vr=u8[o+3],nv=dv.getUint32(o+4,true),ni=dv.getUint32(o+8,true),op=o+16,on=op+nv*6,oc=on+nv*3+((nv*3)&1),oe=oc+nv*4,oi=oe+nv+(nv&1);o=oi+ni*2;if(lod>ql||MOB&&kind===0&&vr===1||MOB&&kind===3&&vr>3||kind===9&&(vr?MOB:ql>1&&!MOB))continue;/* firs with separate boughs (variants 4 to 7) and detailed rocks of the area (kind 9, variant 1; variant 0 otherwise): High and above, never on a phone */
-   // Parc de secours et refuge : e = niveau minimal × 8 + matière. Sommets et indices sont ordonnés par couche.
-   const layered=kind===1&&(vr===2||vr===3);
+   // Parc de secours, refuge et pont : e = niveau minimal × 8 + matière. Sommets et indices sont ordonnés par couche.
+   const layered=kind===1&&(vr===2||vr===3||vr===4);
    if(layered){
     const limit=8*(1+(scanned?ql:Math.min(ql,1)));
     for(let j=0;j<ni;j+=3){const first=dv.getUint16(oi+j*2,true);if(u8[oe+first]>=limit){nv=first;ni=j;break}}
@@ -3492,7 +3575,7 @@ if(uSway>0.){vec3 o=instanceMatrix[3].xyz;float r=length(transformed.xz),ph=o.x*
    else{g.setAttribute('aC',new THREE.BufferAttribute(u8.slice(oc,oc+nv*4),4,true));const e=new Float32Array(nv);if(kind===0)for(let i=0;i<nv;i++)e[i]=u8[oe+i];else e.fill(4);g.setAttribute('aE',F32(e,1))}
    if(layered&&scanned)g.setAttribute('aE',new THREE.BufferAttribute(u8.subarray(oe,oe+nv).map(e=>e&7),1));
    if(kind===3){trees[vr]=g;continue}if(kind===4){treesF[vr]=g;continue}
-   const m=new THREE.Mesh(g,[far,[near,wall,fleet,lodge][vr],lit,,,,,panel,add,vr?rockM:near][kind]);m.castShadow=m.receiveShadow=kind===1||kind===9;if(kind===8)m.renderOrder=2;G.add(m)}
+   const m=new THREE.Mesh(g,[far,[near,wall,fleet,lodge,bridge][vr],lit,,,,,panel,add,vr?rockM:near][kind]);m.castShadow=m.receiveShadow=kind===1||kind===9;if(kind===8)m.renderOrder=2;G.add(m)}
   /* firs: those of the area (class 0) with the engine light and shadows; around, detailed near the edge, simplified beyond */
   if(inst){const fir=trees[8]?akFir():null,NEAR=[14,35,60,200][ql],HERO=[0,0,14,35][ql],KEEP=[.62,.82,1,1][ql],L=[[],[],[],[],[],[],[],[],[],[],[],[],[],[]],o3=new THREE.Object3D();
    for(let i=0;i<inst.nv;i++){const vr=inst.n[i*3],rank=inst.n[i*3+2]/126,dist=inst.c[i*4+1]*.5,cls=inst.c[i*4+2];if(cls===0)L[vr&3].push(i);else if(cls===1&&dist<HERO&&trees[4+(vr&3)])L[10+(vr&3)].push(i);else if(cls===1&&dist<NEAR)L[4+(vr&3)].push(i);else if(cls===1||rank<KEEP)L[8+(vr&1)].push(i)}
