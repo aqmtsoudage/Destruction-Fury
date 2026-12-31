@@ -83,13 +83,14 @@ func _ready() -> void:
 	panel_mat.emission_texture = panel_mat.albedo_texture
 	panel_mat.emission_energy_multiplier = 0.12
 	var wall: Material = near_mat
-	if ql >= 2 and not Quality._phone() and not Phone.app():
+	var detailed := ql >= 2 and not Quality._phone() and not Phone.app()
+	if detailed:
 		var scan := ShaderMaterial.new()
 		scan.shader = preload("res://shaders/alaska_cliff.gdshader")
-		_cliff_color = _cliff_map("color")
+		_cliff_color = _detail_map("cliff_color")
 		scan.set_shader_parameter("cliff_color", _cliff_color)
-		scan.set_shader_parameter("cliff_normal", _cliff_map("normal"))
-		scan.set_shader_parameter("cliff_ao", _cliff_map("ao"))
+		scan.set_shader_parameter("cliff_normal", _detail_map("cliff_normal"))
+		scan.set_shader_parameter("cliff_ao", _detail_map("cliff_ao"))
 		_tree_mats.append(scan)   # neige fraîche
 		wall = scan
 	var far_mat := _far_material(0.0)
@@ -101,7 +102,8 @@ func _ready() -> void:
 	var rock_mat := ShaderMaterial.new()
 	rock_mat.shader = preload("res://shaders/alaska_rock.gdshader")
 	_tree_mats.append(rock_mat)                 # reçoit la neige fraîche comme les sapins (set_snow)
-	var trees: Array[ArrayMesh] = [null, null, null, null, null, null, null, null]      # 4 à 7 : modèles détaillés
+	var trees: Array[ArrayMesh] = []
+	trees.resize(12)    # 0..3 simples, 4..7 forêt, 8..11 piste avec aiguilles
 	var trees_far: Array[ArrayMesh] = [null, null]
 	var inst := {}
 	var n: int = raw.decode_u32(4)
@@ -119,7 +121,8 @@ func _ready() -> void:
 		var oe := oc + nv * 4
 		var oi := oe + nv + (nv & 1)
 		o = oi + ni * 2
-		if lod > ql or (kind == K_ROCK and variant == 0 and ql >= 2):
+		var fir := kind == K_TREE and variant >= 8
+		if (fir and not detailed) or lod > ql or (kind == K_ROCK and variant == 0 and ql >= 2):
 			continue
 		if kind == K_INST or kind == K_SPRITE:
 			inst[kind] = [raw, op, on, oc, oe, nv, sc]
@@ -137,12 +140,18 @@ func _ready() -> void:
 		arr[Mesh.ARRAY_VERTEX] = pos
 		arr[Mesh.ARRAY_NORMAL] = nor
 		arr[Mesh.ARRAY_INDEX] = _tris(raw, oi, ni)
-		if kind == K_PANEL:
+		if kind == K_PANEL or fir:
 			var uv := PackedVector2Array()
 			uv.resize(nv)
 			for i in nv:
 				uv[i] = Vector2(raw.decode_u8(oc + i * 4) * 256 + raw.decode_u8(oc + i * 4 + 1), raw.decode_u8(oc + i * 4 + 2) * 256 + raw.decode_u8(oc + i * 4 + 3)) / 65535.0
 			arr[Mesh.ARRAY_TEX_UV] = uv
+			if fir:
+				var layers := PackedVector2Array()
+				layers.resize(nv)
+				for i in nv:
+					layers[i] = Vector2(raw.decode_u8(oe + i), 0.0)
+				arr[Mesh.ARRAY_TEX_UV2] = layers
 		else:
 			var col := PackedColorArray()
 			col.resize(nv)
@@ -191,6 +200,11 @@ func _ready() -> void:
 				mi.material_override = panel_mat
 		add_child(mi)
 	if inst.has(K_INST):
+		if trees[8] != null:
+			tree_mat.shader = preload("res://shaders/alaska_fir.gdshader")
+			tree_mat.set_shader_parameter("fir_twigs", _detail_map("fir_twigs"))
+			tree_mat.set_shader_parameter("fir_bark", _detail_map("fir_diff"))
+			tree_mat.set_shader_parameter("fir_grain", _detail_map("fir_nor_gl"))
 		_trees(inst[K_INST], trees, trees_far, tree_mat, tree_far_mat, ql)
 	if inst.has(K_SPRITE):
 		_sprites(inst[K_SPRITE])
@@ -217,8 +231,8 @@ static func _tris(raw: PackedByteArray, o: int, n: int) -> PackedInt32Array:
 
 
 ## Éviter le scintillement des strates avec l’import par défaut sans mipmaps.
-static func _cliff_map(channel: String) -> Texture2D:
-	var tex := load("res://assets/arenas/alaska_cliff_" + channel + ".webp") as Texture2D
+static func _detail_map(channel: String) -> Texture2D:
+	var tex := load("res://assets/arenas/alaska_" + channel + ".webp") as Texture2D
 	var img := tex.get_image()
 	if img == null or img.has_mipmaps():
 		return tex
@@ -306,7 +320,7 @@ func _trees(d: Array, trees: Array[ArrayMesh], trees_far: Array[ArrayMesh], tree
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		if k < 4:
-			mm.mesh = trees[4 + k] if trees[4 + k] != null else trees[k]
+			mm.mesh = trees[8 + k] if trees[8 + k] != null else trees[4 + k] if trees[4 + k] != null else trees[k]
 		elif k < 8:
 			mm.mesh = trees[k & 3]
 		else:

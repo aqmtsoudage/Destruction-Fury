@@ -3054,6 +3054,62 @@ vec4 cliff_surface(vec3 p, vec3 n, vec3 coord, float snowfall, out vec3 relief) 
 	relief = normalize(mix(cut, n, snow * 0.88));
 	return vec4(mix(stone, cap, snow), snow);
 }`;
+/* Fir Tree 01, Poly Haven, CC0. The shadow pass shares both motion and needle coverage. */
+const AK_FIR_WIND=`vec3 fir_wind(vec3 p, vec3 origin, float time_s, float snowfall) {
+	float wind = origin.x * 0.37 + origin.z * 0.23 + time_s * 0.85;
+	float tip = length(p.xz) * smoothstep(0.25, 1.4, p.y);
+	p.y += tip * (0.023 * sin(wind + p.y * 0.8 + tip) - snowfall * 0.052);
+	p.xz += vec2(1.0, 0.32) * sin(wind + p.y * 0.38) * (tip * 0.02 + p.y * 0.002);
+	return p;
+}`,AK_FIR_SURFACE=`vec3 fir_surface(vec3 p, vec2 st, float layer, float snowfall) {
+	if (layer < 0.5) {
+		vec3 bark = texture2D(fir_bark, st).rgb;
+		float foot = 1.0 - smoothstep(0.18, 0.68 + snowfall * 0.23, p.y + bark.g * 0.45);
+		return mix(bark * bark * vec3(0.62, 0.56, 0.51), vec3(0.28, 0.32, 0.41), foot);
+	}
+	if (layer > 127.5) {
+		vec4 twig = texture2D(fir_twigs, st);
+		if (twig.a < 0.32) discard;
+		float exposure = (layer - 128.0) / 127.0;
+		float ice = smoothstep(0.48, 0.91, twig.g + 0.28 * exposure + snowfall * 0.21);
+		vec3 pine = twig.rgb * twig.rgb * vec3(0.16, 0.46, 0.66);
+		return mix(pine, vec3(0.33, 0.39, 0.51), ice * (0.18 + 0.46 * snowfall)) * (0.36 + 0.74 * exposure);
+	}
+	float sky = layer / 127.0;
+	float bank = smoothstep(0.0, 0.22, min(st.y, 1.0 - st.y));
+	return mix(vec3(0.105, 0.145, 0.21), vec3(0.39, 0.44, 0.54), sky * (0.77 + 0.23 * bank)) * (0.91 + 0.16 * snowfall);
+}`;
+function akFir(){
+ const load=channel=>{const done=LDT.add(),t=new THREE.TextureLoader().load('maps/alaska_fir_'+channel+'.webp',done,undefined,done);
+  t.flipY=false;if(channel!=='twigs')t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+ const uniforms={fir_bark:{value:load('diff')},fir_grain:{value:load('nor_gl')},fir_twigs:{value:load('twigs')},uT:AKU.uT,uFresh:AKU.uFresh};
+ const mat=new THREE.MeshStandardMaterial({roughness:.96,side:THREE.DoubleSide});
+ const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
+ const vary='varying vec3 fir_p;varying float fir_id;varying vec2 fir_uv;uniform float uFresh;\n';
+ function setup(sh){
+  Object.assign(sh.uniforms,uniforms);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aE;uniform float uT;\n'+vary+AK_FIR_WIND)
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+fir_p=position;fir_id=aE;fir_uv=uv;
+#ifdef USE_INSTANCING
+transformed=fir_wind(position,instanceMatrix[3].xyz,uT,uFresh);
+#endif`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D fir_twigs;\n'+vary);
+ }
+ depth.onBeforeCompile=sh=>{setup(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',
+  'if(fir_id>127.5&&texture2D(fir_twigs,fir_uv).a<.32)discard;')};
+ mat.onBeforeCompile=sh=>{
+  setup(sh);
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D fir_bark,fir_grain;\n'+AK_FIR_SURFACE+'\nvoid main() {')
+   .replace('#include <color_fragment>','diffuseColor.rgb=fir_surface(fir_p,fir_uv,fir_id,uFresh);')
+   .replace('#include <normal_fragment_maps>',`if(fir_id<.5){
+    vec2 grain=texture2D(fir_grain,fir_uv).rg*2.-1.;
+    vec3 up=mat3(viewMatrix)*vec3(0.,1.,0.);
+    normal=normalize(normal+.65*(cross(normal,up)*grain.x+up*grain.y));}`)
+   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vec3(.055,.073,.12);');
+ };
+ return {mat,depth};
+}
 function akDecor(){const dn=LDT.add(),ql=QL,V3=THREE.Vector3,F32=(a,n)=>new THREE.BufferAttribute(a,n),
  scanned=ql>=2&&!MOB,
  cliffMap=channel=>{const done=LDT.add(),t=new THREE.TextureLoader().load('maps/alaska_cliff_'+channel+'.webp',done,undefined,done);
@@ -3137,21 +3193,21 @@ if(uSway>0.){vec3 o=instanceMatrix[3].xyz;float r=length(transformed.xz),ph=o.x*
 `);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTC;uniform float uFresh;'+AKUN+'\n').replace('#include <color_fragment>','diffuseColor.rgb=akSL(mix(vTC,vec3(.89,.91,.96),uFresh*.5))*.32;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=akUn(vTC*vec3(.07,.09,.14));')};
  AKT=akThin(FU,farMat);
- fetch('maps/alaska_decor.bin?v=3').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
+ fetch('maps/alaska_decor.bin?v=4').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
   const trees=[],treesF=[];let inst=null,spr=null,o=8;
   for(let k=0,n=dv.getUint32(4,true);k<n;k++){const kind=u8[o],lod=u8[o+1],sc=1/(1<<u8[o+2]),vr=u8[o+3],nv=dv.getUint32(o+4,true),ni=dv.getUint32(o+8,true),op=o+16,on=op+nv*6,oc=on+nv*3+((nv*3)&1),oe=oc+nv*4,oi=oe+nv+(nv&1);o=oi+ni*2;if(lod>ql||MOB&&kind===3&&vr>3||kind===9&&(vr?MOB:ql>1&&!MOB))continue;/* firs with separate boughs (variants 4 to 7) and detailed rocks of the area (kind 9, variant 1; variant 0 otherwise): High and above, never on a phone */
    const P=new Float32Array(nv*3),pi=new Int16Array(buf,op,nv*3);for(let i=0;i<nv*3;i++)P[i]=pi[i]*sc;
    if(kind===5||kind===6){const d={P,n:new Int8Array(buf,on,nv*3),c:u8.subarray(oc,oc+nv*4),e:u8.subarray(oe,oe+nv),nv};if(kind===5)inst=d;else spr=d;continue}
    const g=new THREE.BufferGeometry();g.setAttribute('position',F32(P,3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(buf,on,nv*3),3,true));g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(oi,oi+ni*2)),1));
-   if(kind===7){const uv=new Float32Array(nv*2);for(let i=0;i<nv;i++){uv[i*2]=(u8[oc+i*4]*256+u8[oc+i*4+1])/65535;uv[i*2+1]=(u8[oc+i*4+2]*256+u8[oc+i*4+3])/65535}g.setAttribute('uv',F32(uv,2))}
+   if(kind===7||kind===3&&vr>=8){const uv=new Float32Array(nv*2);for(let i=0;i<nv;i++){uv[i*2]=(u8[oc+i*4]*256+u8[oc+i*4+1])/65535;uv[i*2+1]=(u8[oc+i*4+2]*256+u8[oc+i*4+3])/65535}g.setAttribute('uv',F32(uv,2));if(kind===3)g.setAttribute('aE',new THREE.BufferAttribute(u8.slice(oe,oe+nv),1))}
    else if(kind===1||kind===9){const c=new Float32Array(nv*3);for(let i=0;i<nv;i++)for(let j=0;j<3;j++){const v=u8[oc+i*4+j]/255;c[i*3+j]=v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}g.setAttribute('color',F32(c,3))}
    else{g.setAttribute('aC',new THREE.BufferAttribute(u8.slice(oc,oc+nv*4),4,true));const e=new Float32Array(nv);if(kind===0)for(let i=0;i<nv;i++)e[i]=u8[oe+i];else e.fill(4);g.setAttribute('aE',F32(e,1))}
    if(kind===3){trees[vr]=g;continue}if(kind===4){treesF[vr]=g;continue}
    const m=new THREE.Mesh(g,[far,vr===1?wall:near,lit,,,,,panel,add,vr?rockM:near][kind]);m.castShadow=m.receiveShadow=kind===1||kind===9;if(kind===8)m.renderOrder=2;G.add(m)}
   /* firs: those of the area (class 0) with the engine light and shadows; around, detailed near the edge, simplified beyond */
-  if(inst){const NEAR=[14,35,60,200][ql],HERO=[0,0,14,35][ql],KEEP=[.62,.82,1,1][ql],L=[[],[],[],[],[],[],[],[],[],[],[],[],[],[]],o3=new THREE.Object3D();
+  if(inst){const fir=trees[8]?akFir():null,NEAR=[14,35,60,200][ql],HERO=[0,0,14,35][ql],KEEP=[.62,.82,1,1][ql],L=[[],[],[],[],[],[],[],[],[],[],[],[],[],[]],o3=new THREE.Object3D();
    for(let i=0;i<inst.nv;i++){const vr=inst.n[i*3],rank=inst.n[i*3+2]/126,dist=inst.c[i*4+1]*.5,cls=inst.c[i*4+2];if(cls===0)L[vr&3].push(i);else if(cls===1&&dist<HERO&&trees[4+(vr&3)])L[10+(vr&3)].push(i);else if(cls===1&&dist<NEAR)L[4+(vr&3)].push(i);else if(cls===1||rank<KEEP)L[8+(vr&1)].push(i)}
-   L.forEach((l,k)=>{const g=k<4?trees[4+k]||trees[k]:k<8?trees[k&3]:k<10?treesF[k-8]:trees[k-6];if(!l.length||!g)return;const im=new THREE.InstancedMesh(g,k<4?tree:farT,l.length);l.forEach((i,j)=>{const sz=inst.c[i*4]/64;o3.position.set(inst.P[i*3],inst.P[i*3+1],inst.P[i*3+2]);o3.rotation.set(0,inst.n[i*3+1]/126*Math.PI*2,0);o3.scale.set(sz,sz,sz);o3.updateMatrix();im.setMatrixAt(j,o3.matrix)});im.frustumCulled=false;im.castShadow=k<4;G.add(im)})}
+   L.forEach((l,k)=>{const g=k<4?trees[8+k]||trees[4+k]||trees[k]:k<8?trees[k&3]:k<10?treesF[k-8]:trees[k-6];if(!l.length||!g)return;const im=new THREE.InstancedMesh(g,k<4?(fir?fir.mat:tree):farT,l.length);if(k<4&&fir)im.customDepthMaterial=fir.depth;l.forEach((i,j)=>{const sz=inst.c[i*4]/64;o3.position.set(inst.P[i*3],inst.P[i*3+1],inst.P[i*3+2]);o3.rotation.set(0,inst.n[i*3+1]/126*Math.PI*2,0);o3.scale.set(sz,sz,sz);o3.updateMatrix();im.setMatrixAt(j,o3.matrix)});im.frustumCulled=false;im.castShadow=k<4;G.add(im)})}
   /* halos: one camera-facing square per lamp (size in metres; kind 2: red beacon with a slow beat); far away a halo keeps a visible size (the chalets of the station stay warm points of light) */
   if(spr){const g=new THREE.InstancedBufferGeometry(),c=new Float32Array(spr.nv*4),kd=new Float32Array(spr.nv);for(let i=0;i<spr.nv;i++){for(let j=0;j<3;j++)c[i*4+j]=spr.c[i*4+j]/255;c[i*4+3]=spr.c[i*4+3]/8;kd[i]=spr.e[i]}
    g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.setAttribute('iP',new THREE.InstancedBufferAttribute(spr.P,3));g.setAttribute('iC',new THREE.InstancedBufferAttribute(c,4));g.setAttribute('iK',new THREE.InstancedBufferAttribute(kd,1));

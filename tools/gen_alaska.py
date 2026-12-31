@@ -11,7 +11,7 @@ Contenu (mêmes données pour Godot et le Web, voir scripts/arena/alaska_decor.g
       montagnes (crêtes, falaises, col sous la Lune), la terrasse de la station d'altitude ; un seul maillage en
       anneaux autour de la barrière, de plus en plus lâche avec la distance. Chaque sommet porte sa couleur, l'ombre
       portée de la Lune et la lumière du crépuscule déjà calculées (lancer de rayons sur le relief) ;
-    - sapins : quatre modèles proches, deux lointains, et la table de leurs emplacements (instances) : les 33 sapins
+    - sapins : quatre silhouettes à trois niveaux de détail, deux lointaines et la table des 17 sapins
       fixes de l'aire (alaska_plan.TREES), la forêt du replat sud et des versants ;
     - rochers fixes de l'aire (alaska_plan.ROCKS) et blocs épars ;
     - constructions (lumière du moteur) : barrière de rondins et bourrelet de neige, arche de l'épreuve, pont de
@@ -554,6 +554,115 @@ def conifer_hero(variant):
     return m, H
 
 
+def arena_fir(variant):
+    """Sapins de l'aire. RGBA contient les UV sur 16 bits comme les panneaux.
+    e = 0 écorce, 1..127 épaisseur éclairée de la neige, 128..255 exposition des rameaux.
+    Les trois matières cohabitent dans le même lot d'instances, indépendant de la forêt.
+    """
+    m = Mesh()
+    h, radius, levels = [(11., 2.5, 13), (13.5, 2.2, 15), (8., 2.4, 10), (10., 2.9, 12)][variant]
+    rng = np.random.default_rng(4110 + variant)
+    up = np.array([0., 1., 0.])
+
+    def add(points, normals, uv, indices, layer):
+        uv = np.rint(np.clip(uv, 0, 1) * 65535).astype(int)
+        packed = np.column_stack((uv[:, 0] >> 8, uv[:, 0] & 255, uv[:, 1] >> 8, uv[:, 1] & 255))
+        normals = np.asarray(normals)
+        normals = normals / np.linalg.norm(normals, axis=-1, keepdims=True)
+        m.add(points, normals, packed, indices, layer)
+
+    # Tronc effilé, racines saillantes et raccord à la neige au pied.
+    n = 14
+    ring = np.linspace(0, 2 * np.pi, n + 1)
+    radial = np.column_stack((np.cos(ring), np.zeros_like(ring), np.sin(ring)))
+    root = .5 + .5 * np.cos(ring * 7 + variant * .23)
+    for a, b, ra, rb, flare in [(-.35, .59, .385, .328, .14), (.59, 2.2, .328, .278, .0),
+                                (2.2, h * .55, .278, .163, 0.), (h * .55, h, .163, .01, 0.)]:
+        p = np.vstack((radial * (ra + flare * root[:, None]) + up * a, radial * rb + up * b))
+        uv = [(t, v) for v in (1., 0.) for t in ring / (2 * np.pi)]
+        idx = [[i, i + n + 1, i + 1, i + 1, i + n + 1, i + n + 2] for i in range(n)]
+        add(p, np.tile(radial, (2, 1)), uv, idx, 0)
+
+    # Trois rameaux de l'atlas Fir Tree 01. Le pétiole est en bas de chaque rectangle.
+    atlas = np.array([[182, 38, 446, 325], [663, 35, 967, 382], [302, 411, 664, 800]]) / 1024.
+
+    def twig(base, axis, across, normal, tile, light):
+        x0, y0, x1, y1 = atlas[tile]
+        if rng.random() < .5:
+            x0, x1 = x1, x0
+        tip = base + axis
+        add([base - across, base + across, tip - across, tip + across], np.tile(normal, (4, 1)),
+            [(x0, y1), (x1, y1), (x0, y0), (x1, y0)], [0, 1, 2, 2, 1, 3], 128 + light)
+
+    # Les branches basses ploient, les dernières pousses à la cime se redressent.
+    # Les verticilles successifs ne s'alignent pas, même pour les deux faces du même sapin.
+    y0 = h * .18 + radius * .53
+    angle = rng.uniform(0., 6.28)
+    for j in range(levels):
+        f = j / (levels - 1)
+        y = y0 + (h * .966 - y0) * f
+        count = round(9 - 4.5 * f)
+        angle += 2.39996 + rng.uniform(-.27, .27)
+        for k in range(count):
+            a = angle + (k + rng.uniform(-.19, .19)) * 2 * np.pi / count
+            d = np.array([np.cos(a), 0., np.sin(a)])
+            side = np.array([-d[2], 0., d[0]])
+            length = (.24 + (radius - .24) * (1 - f) ** .69) * rng.uniform(.81, 1.14)
+            load = rng.uniform(.53, 1.) if rng.random() > .17 else .12
+            slope = (.14 + .22 * load) * (1 - f) - .32 * f ** 3
+            origin = up * (y + rng.uniform(-.16, .16) * (1 - f))
+            bend = rng.uniform(-.12, .12)
+            light = int(25 + 55 * f + rng.uniform(0, 33))
+
+            def branch(t):
+                return origin + length * (d * t + side * bend * t * t + up * (.064 * np.sin(t * np.pi) - slope * t))
+
+            # Aiguilles vues par le haut, depuis le sol et de profil. Les pousses secondaires
+            # partent de la nervure et débordent en éventail autour des paquets de neige.
+            twig(origin, branch(1.05) - origin, side * length * .41, up + d * .48, 2, light)
+            twig(branch(.09), branch(1.) - branch(.09), (up + side * .24) * length * .26,
+                 d + up * .3, 2, light // 2)
+            for sign in (-1, 1):
+                # Sous-bois plus sombre contre le fût, pointes retombantes en périphérie.
+                if f < .55:
+                    twig(branch(.05), (d * .55 + side * sign * .24 - up * .34) * length,
+                         (side * .33 - sign * d * .12) * length, side * sign + up * .35, 1, light // 3)
+                for t in ((.26, .64) if f < .55 else (.46,)):
+                    start = branch(t)
+                    span = length * (.68 - .36 * t) * rng.uniform(.88, 1.16)
+                    axis = (d * .63 + side * sign * .66 - up * (.6 - f * .53)) * span
+                    cross = (side * sign * .52 - d * .54 + up * rng.uniform(-.72, .45)) * span * .46
+                    twig(start, axis, cross, up * .47 + d * .35 + side * sign, int(rng.integers(3)), light)
+            if load < .2:
+                continue
+            # Neige en volume, faîte arrondi et dessous bleu. La largeur et la hauteur
+            # changent indépendamment d'une branche à l'autre et le nez retombe.
+            w = length * rng.uniform(.19, .29) * load
+            thick = min(.26, length * .16) * load
+            end = rng.uniform(.69, .97)
+            points, normals, uv, lightness, idx = [], [], [], [], []
+            # Trois sections triangulaires fermées aux deux bouts. Les petites branches
+            # de la cime n'ont besoin que d'une section, même en vue rapprochée.
+            sections = ((.32, .82), (.64, 1.), (.89, .64)) if f < .55 else ((.59, 1.),)
+            for t, width in ((.04, 0.), *sections, (1., 0.)):
+                center = branch(t * end) + up * thick * (.23 - .55 * t ** 4)
+                center += side * w * rng.uniform(-.17, .17)
+                for x, z in (((-1., -.22), (.05, 1.), (1., -.27)) if width else ((0., .3),)):
+                    points.append(center + side * x * w * width * rng.uniform(.86, 1.14) + up * z * thick * width)
+                    normals.append(side * x + up * z + d * (slope + t ** 5 * .95))
+                    uv.append((t, .5 + .5 * x))
+                    lightness.append((.7 + .25 * z) * (83 + 41 * t))
+            for col in range(3):
+                a, b = 1 + col, 1 + (col + 1) % 3
+                idx += [0, b, a]
+                for _ in sections[1:]:
+                    idx += [a, b, b + 3, a, b + 3, a + 3]
+                    a, b = a + 3, b + 3
+                idx += [a, b, len(points) - 1]
+            add(points, normals, uv, idx, lightness)
+    return m, h
+
+
 # ---------------------------------------------------------------- lointain
 
 def wall_radius(th):
@@ -882,6 +991,10 @@ def main():
         tm, H = conifer_hero(v)
         chunks += split(tm, TREE, 2, 8, 4 + v)
         stats["sapin détaillé %d" % v] = (tm.nv, sum(len(i) for i in tm.i) // 3)
+    for v in range(4):                # uniquement les sapins de la piste, High et xHigh sur ordinateur
+        tm, H = arena_fir(v)
+        chunks += split(tm, TREE, 2, 8, 8 + v)
+        stats["sapin de piste %d" % v] = (tm.nv, sum(len(i) for i in tm.i) // 3)
     for v in range(2):
         tm, H = conifer(v, True)
         chunks += split(tm, TREE_FAR, 0, 8, v)
