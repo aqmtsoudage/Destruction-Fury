@@ -46,6 +46,9 @@ FICHES = {
     'x3': dict(volant=((.345, .443, 1.000), 66., .1850), bras='car', levier=((.335, .045, .752), (.312, .050, .945)), miroir=((.560, 0., 1.472), .14), noir=2.2, ciel=(1.36, 3.),
                mat={'x3_vinyle': 'ck_vinyl', 'x3_jante': 'ck_leather', 'cuirx3': 'ck_leather', 'noirlaq': 'ck_plastic', 'x3_alu': 'ck_plastic', 'chrome': 'ck_chrome', 'chromex3': 'ck_chrome',
                     'plate': 'ck_mark', 'x3_ecran': 'ck_plastic', 'suit': 'ck_red'}, curseur=1),
+    'ra': dict(volant=((.330, .385, .995), 67., .1850), bras='car', levier=((.470, -.020, .800), (.430, -.020, .945)), miroir=((.400, 0., 1.475), .12), noir=2.2, ciel=(1.40, 3.),
+               mat={'ra_vinyle': 'ck_vinyl', 'ra_cuir': 'ck_leather', 'ra_cuirf': 'ck_leather', 'argent': 'ck_alu', 'noirlaq': 'ck_plastic', 'chrome': 'ck_chrome',
+                    'plate': 'ck_mark', 'ra_ecran': 'ck_mark', 'tlrefl': 'ck_red', 'suit': 'ck_red'}),
     # Pionnier : volant à méplat (branches et moyeu du modèle, jante du kit au même méplat), boîte manuelle, combiné et écran à repères
     'dt': dict(volant=((.372, .385, .968), 67., .1840), bras='car', levier=((.350, 0., .668), (.337, .007, .843)), miroir=((.335, 0., 1.425), .13), noir=2.2, ciel=(1.38, 3.), meplat=(.1526, .0294, -40),
                mat={'dashm': 'ck_vinyl', 'trim': 'ck_plastic', 'seatm': 'ck_fabric', 'dt_denim': 'ck_fabric', 'noirlaq': 'ck_plastic', 'refl2': 'ck_plastic', 'blancsat': 'ck_mark', 'dt_bandeau': 'ck_fabric',
@@ -66,6 +69,10 @@ FICHES = {
     'rv': dict(volant=((.235, .385, 1.030), 66., .1755), bras='x4', levier=((.350, 0., .690), (.335, 0., .842)), miroir=((.455, 0., 1.480), .20), noir=1.8, ciel=(1.45, 2.4), jante=1, auto=1,
                mat={'seatm': 'ck_vinyl', 'tissurv': 'ck_vinyl', 'noirv': 'ck_vinyl', 'dashm': 'ck_plastic', 'pianob': 'ck_bakelite', 'alurv': 'ck_alu', 'chromes': 'ck_chrome',
                     'ecranb': 'ck_mark', 'rougerv': 'ck_red', 'trim': 'ck_plastic'}),
+    # Panthère : combiné à cinq cadrans, compte-tours à fond or ; jante du kit, gainée ; sélecteur court à bascule (Tiptronic)
+    'cy': dict(volant=((.235, .385, 1.030), 66., .183), bras='x4', levier=((.336, 0., .735), (.302, 0., .830)), miroir=((.400, 0., 1.455), .13), noir=2.0, ciel=(1.45, 2.4),
+               mat={'seatm': 'ck_leather', 'dashm': 'ck_vinyl', 'cyor': 'ck_leather', 'cyalu': 'ck_alu', 'gloss': 'ck_bakelite', 'dark': 'ck_plastic', 'red': 'ck_red', 'plate': 'ck_mark',
+                    'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'suit': 'ck_red', 'cyjaune': 'ck_marker'}),
     'd1': dict(volant=((.289, .335, .838), 65., .178), bras='x4', levier=((.150, 0., .424), (.112, 0., .650)), miroir=((.262, 0., 1.168), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'d1vinyl': 'ck_vinyl', 'd1cuir': 'ck_vinyl', 'd1plast': 'ck_plastic', 'd1moq': 'ck_fabric', 'd1cloth': 'ck_fabric', 'd1quilt': 'ck_fabric', 'chrome': 'ck_chrome',
                     'd1jaune': 'ck_mark', 'suit': 'ck_red'}),
