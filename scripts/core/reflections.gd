@@ -102,6 +102,8 @@ static func tag(main: Node, arena: Arena) -> void:
 
 
 static func _set_layers(n: Node, l: int) -> void:
+	if n.has_meta("sol"):      # talus de la Casse auto : un morceau de sol, il garde son calque
+		return
 	if n is VisualInstance3D and (n as VisualInstance3D).layers != CarMirrors.L_CKPIT:      # habitacle : gardé hors des miroirs
 		if n.name == &"Cailloux":
 			l = CarMirrors.L_FIN      # décor aussi, mais absent des miroirs du cockpit

@@ -9750,6 +9750,20 @@ Claude Code · `claude/wizardly-edison-neepws` · fusion de `origin/main` (`1516
 - Contrôles (Chromium, SwiftShader, image figée) : Low en `?mob=1` identique au pixel près à `main` ; Standard identique au second passage (le premier différait par des ombres de voitures retirées) ; High, xHigh, textures « Simples » et High en `?mob=1` chargés sans erreur ; syntaxe du script vérifiée.
 - Pas fait : Godot, bandes `cenv_*` (Low et Standard inchangés), aperçu de l'arène. Pas vérifié : iPhone, Mac M1, carte graphique ; pluie et brouillard non rejoués.
 
+## 31 décembre 2026 — Casse auto · Rempart d'épaves sous Godot
+
+Claude Code · `claude/wizardly-edison-neepws`, départ `fc149d6` (`main`, PR 338 fusionnée) · Godot seulement (le web est inchangé)
+
+- **Avant.** Godot gardait les gradins, le toit, les mâts et les terrasses de carcasses ; ses fichiers d'épaves étaient les anciens (cinq voitures).
+- **Données.** `assets/arenas/casse_{epaves,carcasses}_data.gd` régénérés et `casse_rempart_data.gd` créé (`gen_casse_rempart.py --godot`) : les trois `.bin` du web se régénèrent à l'identique, Godot lit le même tirage.
+- **`scripts/arena/casse_rempart.gd`** (nouveau, `construire`, `_talus`) : un `MultiMesh` par modèle et par zone, ferraille en un seul, talus avec la matière du sol.
+- **`casse_epaves.gd`** (`lire`, `_decode`, `carcasses`) : décode aussi à cotes gardées. **`arena_decor.gd`** : pour la Casse auto, ni `_build_stands`, ni `_build_roof`, ni mâts, ni panneaux, ni route, ni parkings ; `_build_terraces`, `_hcut` et la découpe de la baie retirés.
+- **`casse_tole.gdshader`** (`rempart`, branche des dalles retirée), **`ground.gdshader`** (peinture en miroir hors de l'aire, Casse auto seulement), **`reflections.gd`** (`_set_layers` : méta `sol`), **`casse_night.gd`** (`tole_mat`), **`weather.gd`** (collines basses).
+- **`guides/agents/arenes.md`**, **`tools/regression/casse_nuit.gd`** (vues `pied` et `aerienne`, mêmes voitures, dessins et triangles affichés, images d'attente non dessinées).
+- **Tests faits** (Godot 4.7.2, rendu Compatibilité logiciel, pas le rendu Mobile). `departs.gd -- arene=5` : 0 écart, même empreinte `5e35d817` qu'avant. `casse_nuit.gd` aux quatre qualités, huit vues : aucune erreur de script ni de shader. Stade, Clairière et Dôme en High, vue figée sans voitures : Dôme au pixel près ; Stade et Clairière à 10 pixels au plus de différents au-delà de 8 niveaux, comme le même jeu lancé deux fois. Temps d'image (High, vue large, 30 images, ancien et nouveau en alternance) : ancien 2309, 2244 et 2217 ms, nouveau 2322 et 2260 ms, dans le bruit ; rendu logiciel, sans valeur pour un appareil.
+- **Coût** (décor sans voitures, ancien → nouveau). Dessins : en baisse dans les 32 mesures. Triangles, pires vues : Low +50 % (aérienne), +28 % (large), +21 % (poursuite) ; Standard +27 % (aérienne), +13 % (large) ; High et xHigh +10 % (aérienne), +2 % (large), en baisse ailleurs. **Budget dépassé, non corrigé** : pas de version légère du rempart, dans aucun des deux jeux.
+- **Pas fait / pas vérifié.** Rendu Mobile et Forward+, mode téléphone, iPhone, Mac M1, partie d'IA complète, export Web et iOS, reflets `cenv_*`, aperçus `casse.webp`.
+
 
 
 ## 30 décembre 2026 — Murmure (mu) et Sillage (my) · Coque étanche, motorisation électrique, intérieur et vue cockpit
