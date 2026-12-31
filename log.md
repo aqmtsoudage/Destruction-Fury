@@ -9485,6 +9485,89 @@ Claude Code · `claude/relaxed-thompson-02yc4e` · base `7d7d960` puis fusions d
 - **Haie du Parking** — essayée au commit `a81ba8c` (`tools/gen_haie.py`, `maps/haie.glb`, scan CC0 LeafSet002), retirée de cette PR : elle viendra avec l'herbe du Parking.
 - **Reste** — Clairière, Parking, Bois, Godot (rien n'est porté), essai sur iPhone et Mac M1.
 
+## 30 décembre 2026 — Champ de maïs · Feuilles en image et contre-jour (essai web, en attente d'accord)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `8f7d8cf` · Web seulement ; ordinateur, Standard et au-dessus
+
+- **Demande.** Sur les plants proches : nervures, bords secs, lumière à travers la feuille, sans perdre en fluidité sur iPhone et Mac M1. Essai web d'abord, puis accord du propriétaire avant Godot et téléphone.
+- **Avant.** Couleur par sommet, ni UV ni image ; feuilles en polygones plats à coude vif ; même lumière des deux côtés, aucune transparence.
+- **[tools/gen_mais_feuille.py](tools/gen_mais_feuille.py) → docs/tex/mais_feuille.webp** (nouveau, 512 × 512, 111 Ko). Image entièrement calculée, ni photo ni scan : trois feuilles (nervure centrale, nervures fines, bords et pointe secs, trous, déchirures, bords ondulés) et une colonne pleine pour tige, épi et panicule. Rouge : clarté ; vert : part sèche ; bleu : lumière traversante ; alpha : découpe.
+- **[docs/index.html](docs/index.html), `CORNF`.** Drapeau `FL` (ordinateur, au-dessus de Low, textures autres que « Simples »). `mk()` accepte des UV et des normales par sommet : la feuille se cambre sans triangle en plus ; aucun tirage `rr()` ajouté, donc même semis. Feuilles élargies de 35 % (la découpe reprend la surface), pointes un peu moins jaunes. Matériau `matN` pour le plant proche (a2c). Contre-jour `trV`, calculé au sommet selon le soleil, mis à jour dans `lod()`, nul la nuit et sur les plants couchés, repris à moitié force sur les cartes lointaines ; ni lampe ni passe. Roseaux et plants lointains pleins inchangés.
+- **Référence.** RezAIT00/backyard, `world/src/FLORA` (feuilles d'arbres, pas de licence) : méthodes seulement, aucune copie.
+- **Vérifié** (SwiftShader, caméras fixes, High) : captures avant/après en 1280 × 720 et 3840 × 2160, aucune erreur console. Luminance moyenne : soleil dans le dos +2 %, voiture dans les rangs +1 %, contre-jour +21 %, plants cartes à contre-jour +13 %. Triangles par plant identiques en Standard (29), High (56) et xHigh (68). Low sur scène figée : 431 et 329 pixels différents sur 331 776, témoin ancien contre ancien 335 et 750. Sillon de plants couchés et roseaux de la mare identiques à l'œil.
+- **Pas fait.** Godot ; téléphones (anciens plants conservés) ; `mais_carte.webp` non refait ; épis (rectangles pâles) et panicules inchangés ; guides.
+- **Pas vérifié.** Temps d'image (mesure en cours au moment de ce commit) ; rafales en image ; iPhone et Mac M1 (la découpe peut coûter sur ces puces, le rendu logiciel ne le montre pas) ; textures « Simples » et `?mob=1` en image.
+
+## 30 décembre 2026 — Champ de maïs · Contre-jour moins coûteux (essai web, suite)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `81bb096` · Web seulement ; suite de l'entrée précédente
+
+- **Mesure de l'essai `81bb096`** (SwiftShader, High, 1280 × 720, horloge, témoin ancien contre ancien entre 0 et 2,5 %) : +1,9 % soleil dans le dos, +7,7 % voiture dans les rangs, +8,9 % vue de transition, +12,9 % contre-jour. Une seconde passe sur le même code donne −4 % à +1 % : l'horloge est trop bruitée (1,8 à 6 s par image) pour juger le seuil de 3 %.
+- **[docs/index.html](docs/index.html), `CORNF`, `trV`.** La direction de vue vient de `mvPosition`, déjà calculée, au lieu d'un nouveau produit `modelMatrix * instanceMatrix` par sommet. Même formule.
+- **Vérifié.** Syntaxe JavaScript.
+- **Pas vérifié.** Image identique après ce changement ; nouveau coût (mesure en temps processeur du rendu en cours).
+
+## 30 décembre 2026 — Champ de maïs · Coût de l'essai et contrôles (suite)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `0005a5f` · Web, aucun changement de code
+
+- **Image.** Contre-jour allégé identique à `81bb096` (écart maximal 5 et 9 niveaux sur 255). Rafales : les feuilles bougent dans les deux versions (17,8 % des pixels changent entre deux instants avant, 21,4 % après).
+- **Coût** (SwiftShader, High, 1280 × 720 ; ancien reconstitué, à 14 niveaux sur 255 près de l'image d'origine, et nouveau dans la même page, image par image ; temps processeur / horloge) : contre-jour +8,7 / +6,7 %, transition +5,7 / +1,6 %, voiture dans les rangs +4,5 / +4,3 %, soleil dans le dos +2,4 / +3,1 % ; témoin identique −1,1 à +2,9 %. Une passe plus courte sans témoin : contre-jour +5,9 / +11,3 %, rangs +14 / +14 %, transition +0,8 / −1 %. **Au-dessus de la limite de 3 %, à alléger.**
+- **Essayé, non retenu.** Filtrage anisotrope 1 : aucun gain. Plants découpés dessinés avant tout le reste (`renderOrder` −1) : −22 à −60 % sur ce rendu, image identique, mais contraire à l'ordre qu'Apple recommande (opaque, puis découpe, puis translucide : [WWDC20, session 10602](https://developer.apple.com/videos/play/wwdc2020/10602/)). Découpe seulement à moins de 22 m : contre-jour +1,6 / +7,3 %, rangs +8,1 / +4,6 %, transition +4,3 / +4,8 %, gain trop proche du bruit.
+- **Pas vérifié.** iPhone, Mac M1, carte graphique.
+
+## 30 décembre 2026 — Champ de maïs · Découpe près de la caméra, épis et panicules, portage Godot (en cours)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `753f56f` (fusion de `main`, `6b0ffe9`) · Web et Godot
+
+- **Demande.** Accord du propriétaire sur l'essai web : terminer ce qui manquait, puis PR et fusion.
+- **Avant.** Tous les plants proches découpés (+2 à +9 %, au-dessus du seuil de 3 %) ; épis en rectangles pâles, panicules en aplats ; anciens plants sur téléphone et dans Godot.
+- **[tools/gen_mais_feuille.py](tools/gen_mais_feuille.py).** La quatrième colonne porte un épi (spathes, soies), une panicule (épillets) et le carré plein de la tige ; écrit aussi `assets/textures/mais_feuille.webp`.
+- **[docs/index.html](docs/index.html), `CORNF`.** Découpe seulement à moins de `RC` de la caméra (10, 12, 14 m ; 9 et 11 m sur téléphone), rayon propre à chaque plant ; au-delà, le même plant plein aux largeurs d'avant (`plain`), l'autre version réduite à un point. Épi et panicule en image, mêmes triangles. Téléphones : High et xHigh, avec contre-jour sur le contour lointain. Aucun tirage `rr()` ajouté.
+- **Godot.** `scripts/arena/corn.gd` (`_plant_mesh`, `_tri`, `_quad`, `_mat_jour`, `_image`, `_process`, `_put`), `shaders/inc/mais.gdshaderinc` (nouveau, corps commun), `shaders/corn.gdshader`, `shaders/corn_feuille.gdshader` (nouveau), `shaders/mais_carte.gdshader` : même construction. Distances à la caméra en 3D (les seuils de visibilité de Godot le sont), à plat dans le Web.
+- **[guides/agents/arenes.md](guides/agents/arenes.md).** Plants proches et générateur.
+- **Vérifié.** Web en High : syntaxe, captures, aucune erreur console.
+- **Pas vérifié.** Godot jamais lancé sur ce code ; coût web (mesure en cours) ; autres niveaux, téléphone, textures « Simples » ; iPhone et Mac M1.
+
+## 30 décembre 2026 — Champ de maïs · Plants proches dans un seul lot (en cours)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `95ccfd8` · Web et Godot ; suite de l'entrée précédente
+
+- **Avant.** Chaque carré proche avait un maillage découpé et un maillage plein : tous les sommets traités deux fois. Première vue mesurée en contre-jour : horloge +10 % (témoin 2,6 %) ; mesure arrêtée.
+- **[docs/index.html](docs/index.html), `CORNF`.** Un seul lot (`pool`) pour les plants découpés, rempli depuis la grille (`fill`) quand la caméra bouge de 75 cm ou qu'un plant se couche ; le carré garde un seul maillage, plein, qui réduit à un point les plants du lot (`uRp`).
+- **`scripts/arena/corn.gd`** (`_lot`, `_remplir`, `_process`, `_put`), **`shaders/inc/mais.gdshaderinc`** (`rayon`, `repere`) : même construction.
+- **[guides/agents/arenes.md](guides/agents/arenes.md).** Lot unique.
+- **Vérifié.** Web en High : syntaxe ; même image qu'avant le lot (363 et 381 pixels différents de plus de 12 niveaux sur 921 600) ; plants couchés visibles ; aucune erreur console.
+- **Pas vérifié.** Coût (mesure en cours) ; Godot jamais lancé sur ce code.
+
+## 30 décembre 2026 — Champ de maïs · Lot proche trié (en cours)
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `b39e6f1` · Web et Godot ; suite de l'entrée précédente
+
+- **Coût du lot unique** (SwiftShader, High, ancien et nouveau dans la même page ; processeur / horloge) : contre-jour +7,3 / +7,2 % (témoin +1,1 / +0,5), voiture dans les rangs +0,2 / −1,0 % (témoin −2,9 / −0,0), transition +3,8 / +1,4 % (témoin +2,4 / +2,4), soleil dans le dos +3,1 / +5,1 % (témoin +3,4 / +6,7). Contre-jour encore au-dessus du seuil.
+- **[docs/index.html](docs/index.html) `fill`, `scripts/arena/corn.gd` `_remplir`.** Plants du lot écrits du plus proche au plus loin, pour que les cachés échouent au test de profondeur.
+- **Vérifié.** Syntaxe JavaScript.
+- **Pas vérifié.** Nouveau coût (mesure en cours) ; Godot jamais lancé sur ce code.
+
+## 30 décembre 2026 — Champ de maïs · Godot vérifié, contrôles par réglage
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `664acc6` · Web et Godot ; suite des entrées précédentes
+
+- **Avant.** Sous Godot, le lot proche se remplissait dans `_process`, arrêté en pause : les plants restaient pleins sur les captures du banc. L'épi du plant plein gardait l'ancienne teinte pâle (saut visible à la découpe).
+- **`scripts/arena/corn.gd`.** Lot rempli avant chaque image (`RenderingServer.frame_pre_draw`, `_avant_image`) ; épi du plant plein en vert paille.
+- **Coût web après le tri** (SwiftShader, High ; processeur / horloge) : contre-jour +2,0 / +4,6 % (témoin −1,4 / −0,1), soleil dans le dos +3,9 / +2,5 % (témoin −0,7 / −2,2). Voiture dans les rangs (+0,2 / −1,0 %) et transition (+3,8 / +1,4 %) mesurées avant le tri. À la limite des 3 %, à la précision de ce banc.
+- **Web, réglages.** Triangles par plant identiques (24, 29, 56, 68) ; aucune erreur console en Low, Standard, High, xHigh, `?mob=1`, textures « Simples ». Low, « Simples » et Standard sur téléphone : mêmes écarts qu'entre deux captures de l'ancien.
+- **Godot 4.7** (Compatibilité, llvmpipe) : import sans erreur ; captures Standard, High, xHigh sans erreur de script ni de shader ; Low, écarts du même ordre qu'entre deux rendus de l'ancien. Rendu Mobile : les trois shaders sur une petite scène seulement (la partie entière charge trop lentement ici).
+- **Non refait.** `mais_carte.webp` : la teinte d'ensemble ne change pas assez pour voir le passage.
+- **Pas vérifié.** iPhone, Mac M1, carte graphique ; temps d'image Godot et téléphone ; partie entière en rendu Mobile ; couchage des plants sous Godot.
+
+## 30 décembre 2026 — Champ de maïs · Plants couchés sous Godot, coût sur téléphone
+
+Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godot, aucun changement de code
+
+- **Godot** (Compatibilité, High) : la voiture lancée dans le maïs couche 175 plants ; lot proche de 386 plants ; mare et roseaux inchangés.
+- **Coût `?mob=1`, High** (SwiftShader ; processeur / horloge) : contre-jour +0,9 / +5,8 % (témoin +10,1 / +8,7), voiture dans les rangs +6,0 / −1,5 % (témoin −3,0 / −1,8). Non concluant : témoins trop variables.
+
 ## 31 décembre 2026 — Pelouse dense et usure au passage, Clairière
 
 Claude Code · `claude/relaxed-thompson-02yc4e` · départ `a916985` (`main` après la PR 331) · jeu web seulement · suite de l'entrée « Pelouse dense et usure au passage, Stade seul »
@@ -9510,4 +9593,3 @@ Claude Code · `claude/relaxed-thompson-02yc4e` · départ `4b03ecd` · jeu web 
 - **Tests** — captures avant et après (à 1 m, bout d'îlot, haie et pelouse après 1, 2, 3, 4 et 10 passages : 0, 23, 40 puis 45 morceaux arrachés sur 45). Low (Parking, Stade) : identique à `main` au bruit entre lancements près. Standard, High, xHigh, `?mob=1`, textures « Simples » : aucune erreur console ; 11 textures au plus sur le sol. Remise à neuf vérifiée à la partie suivante (haie, touffes, usure).
 - **Constaté, non corrigé** — après une nouvelle partie au Parking, avertissements WebGL « Mismatch between texture format and sampler type » sur les découpes de carrosserie (`uCuT`, `cT` encore `null`) : présents aussi sur `main` (141, 48, 48 sur trois essais).
 - **Reste** — Bois, Godot, essai sur iPhone et Mac M1.
-
