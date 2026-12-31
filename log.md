@@ -9646,6 +9646,22 @@ Claude Code · `claude/relaxed-thompson-02yc4e` · départ `4b03ecd` · jeu web 
 - **Tests** — captures à 1 m, en jeu, vue haute et après 2 passages (haie 40 morceaux arrachés sur 45, touffes usées) : aucune erreur console. `?mob=1` en High : seuls les trois avertissements `toNonIndexed` déjà présents sur `main`. Low au Parking : même image que `main`, au pixel près.
 - **Limites** — à 1 m, le bout arrondi laisse encore voir le tapis entre des rangs de cartes : à nombre de triangles égal, la densité reste en dessous de celle du Stade. Aucun essai sur iPhone ni Mac M1.
 
+## 31 décembre 2026 — Pelouse dense aux Bois, bouts d'îlots, avertissement WebGL, portage Godot
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `f055526` (`main` `0eba1b2` intégrée) · web et Godot · suite des trois entrées précédentes
+
+- **Demande** — corriger ce qui restait « pas fait » (Bois, Godot, bouts d'îlots, avertissements WebGL) sans casser le code, puis PR et fusion.
+- **Avant** — Bois et Godot sans pelouse dense ; Godot : haies en blocs ; bouts d'îlots où le tapis restait visible ; après une nouvelle partie, erreurs WebGL « Mismatch between texture format and sampler type » sur les carrosseries (aussi sur `main`).
+- **`docs/index.html`** — `Lot.cuL` : la texture de cuisson est créée sur la carte graphique aussitôt (`this.cuire(1e9)`), un rétroviseur pouvant dessiner la voiture avant `upd`. Bois (`A11`) : `PEL`, `USU` et `MR` l'incluent ; `tufMk` : deux cartes de 0,7 m par touffe, aucune touffe sur la terre peinte (image du sol lue au sommet, `tGp`) ; semis de 15 700 touffes, teinte proche du tapis ; seuils de vert du tapis et de l'usure abaissés (herbe peinte olive). Parking : une carte sur cinq sous les haies, les autres aux bouts, plus larges de 40 % (`hk`), même nombre.
+- **Godot, pelouse** — `ArenaGrass.pelouse`, `seche`, semis R2 et `tuft_dense.webp` (`grass.gd`) ; tapis et usure dans `ground.gdshader` (`pel_on`, `pel_vert`, UV2 posé par `arena.gd`) ; paliers d'usure, pied, `sur_vert` et `pied_dechire` dans `grass_tuft.gdshader`. `tools/gen_ground.py touffe` écrit aussi `tuft_dense.webp` et `pelouse.webp`.
+- **Godot, Parking** — `parking_haie.gd` et `haie.gdshader` (haie qui s'arrache, `assets/arenas/parking/haie.glb`, copie écrite par `tools/gen_haie.py`) ; `ilot_pelouse.gdshader`, semis dense et usure sous les roues dans `parking_zone.gd`. Low et téléphones gardent l'ancien code. Ralentissement des voitures inchangé.
+- **Aspect seul** — aucune physique, aucun équilibrage, aucune géométrie d'arène ni de véhicule.
+- **Tests web** (Chromium, SwiftShader) — Low contre `main`, arènes 0, 1, 6, 11 : semis, géométrie, shader du sol et touffes identiques, image identique (3 pixels à moins de 8 niveaux au Stade) ; High en `?mob=1`, xHigh et textures « Simples » sans erreur console, 15 textures au plus sur le sol ; erreurs WebGL après trois nouvelles parties au Parking : 0.
+- **Tests Godot** (4.7, Compatibilité, rendu logiciel) — import sans erreur ; captures avant et après au Stade, à la Clairière, aux Bois ; Parking : deux à quatre traversées d'un îlot (bouquets arrachés et au sol, traces de terre sous les roues), aucune erreur de script ; Low au Stade et au Parking identique au pixel près, aux Bois le même bruit qu'entre deux passages de l'ancien code.
+- **Coût** — scène figée, ancien, témoin, nouveau, 960 × 540, rendu logiciel, écart des médianes (témoin entre parenthèses). Bois contre `main`, High : à 1 m −0,7 % (−1,7), en jeu +3,3 (+0,9) puis, sur 10 tours, +5,2 (+6,2) ; Standard : à 1 m +3,1 (+1,2), en jeu +2,5 (−1,5). Parking contre `main`, High : à 1 m +6,0 (−0,3), en jeu +7,6 (+2,6) ; contre la version précédente de la PR (cartes élargies seules) : −2,7 (−0,1) et 0 (0). Le Parking en High reste au-dessus des +4 % acceptés.
+- **Pas vérifié** — iPhone, Mac M1, carte graphique ; rendu Mobile (Vulkan) de Godot : le rendu logiciel se bloque ; coût sous Godot.
+- **Limites** — au bout arrondi des îlots, à 1 m, un peu de tapis reste visible le long de la bordure.
+
 ## 30 décembre 2026 — Le Furieux (u8) · Coque étanche, V8, habitacle et vue cockpit
 
 - **Agent** Claude Code, **branche** `claude/epic-cray-q6isyn`, **révision de départ** `2300acdf`. Web et Godot.

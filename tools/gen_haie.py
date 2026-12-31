@@ -5,7 +5,7 @@ Usage :
     python3 tools/gen_haie.py <dossier>      (dossier : LeafSet002 d'ambientCG, 2K-JPG, décompressé dans « LeafSet002 » ;
                                               https://ambientcg.com/view?id=LeafSet002, CC0)
 
-Sortie : docs/maps/haie.glb (glTF 2.0, texture webp incluse), maillages :
+Sortie : docs/maps/haie.glb (glTF 2.0, texture webp incluse) et sa copie assets/arenas/parking/haie.glb (Godot), maillages :
     morceau0 à morceau3 : bouquets de branches (brindilles et rameaux du scan), centrés, rayon 0,24 m, « cassés » par le bas ;
     souche              : tiges qui restent plantées, avec quelques rameaux bas, pied à l'origine ;
     brin                : un rameau à plat, de longueur 1, pour les débris au sol.
@@ -257,6 +257,9 @@ def main():
     meshes += [("souche", stump(np.random.default_rng(200), rects, bark)), ("brin", leaf(rects))]
     out = ROOT / "docs/maps/haie.glb"
     write_glb(out, meshes, image)
+    godot = ROOT / "assets/arenas/parking/haie.glb"
+    godot.parent.mkdir(parents=True, exist_ok=True)
+    godot.write_bytes(out.read_bytes())
     print(out, out.stat().st_size, "octets ;", ", ".join(f"{n} {len(m.i) // 3} triangles" for n, m in meshes))
 
 
