@@ -10,7 +10,7 @@ parabole), la lèvre frappe le sol, rejaillit, puis tout s'effondre en un bourre
 
 Repère : x vers la plage, y vers le haut, en hauteurs de crête ; x = 0 est le front, celui de la règle du jeu. Un rang du
 profil suit toujours la même eau : de l'arrière (0) à la crête, le dessus de la lèvre, son bout, son dessous, puis la face
-jusqu'au pied. Temps en secondes depuis le départ de la lèvre, pour une crête de 14 m.
+jusqu'au pied. Temps en secondes depuis le départ de la lèvre, pour une crête de 14 m (18 m en jeu, même table).
 """
 import base64
 import sys

@@ -8,14 +8,14 @@ extends SceneTree
 ## poursuite), une clé de CAMS (caméra libre), « accrochage » (choc de face sur la plage puis retour dans la course),
 ## « parcours » (le véhicule suit PARCOURS au pilote automatique : hauteur au-dessus du sol, temps en l'air,
 ## assiette), « saut » (la Grande Dune à cinq vitesses, dans les deux sens : temps en l'air, réception), « sable »
-## (accélération et vitesse sur le rivage compact, la plage et le sable sec ; profondeur de la trace laissée, creux
+## (accélération et vitesse sur le rivage compact, le plateau et le sable sec ; profondeur de la trace laissée, creux
 ## sous les roues, hauteur de la caisse), « traces » (le véhicule roule 2,5 s puis s'arrête sur le rivage, dans le
 ## sable sec et dans la dune : captures <préfixe>_traces_<sol>.png de l'arrière et <préfixe>_roue_<sol>.png d'une
 ## roue, profondeurs), « partie » (40 s de jeu des IA :
 ## véhicules bloqués, sorties, retournements, zones fréquentées, trajectoires dans <préfixe>_partie.csv).
 ## « tsunami » : la vague de l'arène (Tsunami, CoteData.TSU), à lancer seule. Six véhicules posés (sur le
-## sable à 5 m du rivage, dans le creux au pied des dunes, dans le couloir ouest, au fond, sur la dalle rocheuse à 4 m,
-## sur une dune) et deux IA lâchées au bord de l'eau et au bout du couloir ouest ; l'horloge de la vague est avancée à
+## sable à 5 m du rivage, sur le plateau entre les buttes, à son bord ouest, au fond, sur la crête de la Grande Dune,
+## sur la butte de l'ouest) et deux IA lâchées au bord de l'eau et au coin nord-ouest ; l'horloge de la vague est avancée à
 ## 2 s de l'alerte. Contrôle les deux cartes de l'inondation en quinze points, l'alerte et la ligne du HUD, la fuite des IA, le sort d'une épave endormie laissée à 10 m du rivage, les véhicules pris et épargnés, l'extinction des noyés, le retour de la mer au calme.
 ## Captures <préfixe>_tsu_<moment>.png ; images_mesurées > 0 : temps d'image mer calme, puis vague sur le sable.
 ## « parcours », « saut » et « partie » abîment le véhicule : à lancer à part des poses.
@@ -28,49 +28,50 @@ extends SceneTree
 ## BRUME=0 : sans brume (son poids dans l'image). MER=0 : sans l'océan (le relief sous l'eau, les raccords du rivage).
 ## MELEE=1, avec « partie » : captures en caméra de poursuite aux premiers chocs reçus par le joueur.
 ## Huit 4x4 (les adversaires sont tirés dans la catégorie 4x4), graine 4242. Pacific Fury n'a qu'une heure et qu'un
-## temps (fin d'après-midi, soleil) : NUIT=1 et TEMPS=<temps> ne servent qu'avec ARENE=<n> (autre arène, même banc).
+## temps (éclaircie de tempête) : NUIT=1 et TEMPS=<temps> ne servent qu'avec ARENE=<n> (autre arène, même banc).
 ## Temps d'image : llvmpipe ou lavapipe, valable en relatif seulement.
 
 ## Véhicule du joueur : [x, z, cap, vitesse m/s] ; cap 0 = vers +z (les dunes), PI = vers l'océan.
 const POSES := {
-	"depart": [-20.0, -7.0, PI, 0.0],
-	"plage": [10.0, -22.0, -1.75, 14.0],
+	"depart": [-20.0, 15.0, PI, 0.0],
+	"plage": [10.0, -2.0, -1.75, 14.0],
 	"rivage": [-52.0, -53.0, PI * 0.5, 18.0],
 	"rivage_o": [30.0, -53.5, -PI * 0.5, 18.0],
 	"eau": [-10.0, -63.0, -1.4, 12.0],
-	"elan": [75.2, 32.8, -1.9199, 17.0],
-	"crete": [45.6, 22.1, -1.9199, 15.0],
-	"reception": [20.0, 12.7, -1.9199, 14.0],
-	"arche": [-48.0, -12.0, -1.9199, 14.0],
-	"dunes": [-30.0, 22.0, -0.9, 12.0],
-	"saignee": [-45.0, 16.0, 0.0, 10.0],
-	"rochers": [92.0, -8.0, -2.6, 11.0],
-	"goulet": [70.0, -39.0, -PI * 0.5, 11.0],
+	"elan": [75.5, 40.3, -1.7453, 17.0],
+	"crete": [45.9, 35.0, -1.7453, 15.0],
+	"reception": [19.3, 30.4, -1.7453, 14.0],
+	"arche": [-48.0, 18.5, -1.7453, 14.0],
+	"dunes": [-30.0, 38.0, -0.9, 12.0],
+	"saignee": [-47.0, 38.0, 0.0, 10.0],
+	"rochers": [92.0, 10.0, -2.6, 11.0],
+	"goulet": [70.0, -23.0, -PI * 0.5, 11.0],
+	"talus": [-30.0, -24.0, 3.14159, 10.0],
 }
 const CAMS := {
-	"ensemble": [Vector3(96.0, 44.0, -126.0), Vector3(-8.0, 0.0, 6.0)],
-	"baie": [Vector3(118.0, 30.0, 70.0), Vector3(-40.0, 2.0, -30.0)],
+	"ensemble": [Vector3(96.0, 50.0, -126.0), Vector3(-8.0, 8.0, 6.0)],
+	"baie": [Vector3(118.0, 40.0, 70.0), Vector3(-40.0, 8.0, -30.0)],
 	"dessus": [Vector3(0.0, 190.0, -0.1), Vector3(0.0, 0.0, 0.0)],
-	"sommet": [Vector3(49.5, 8.6, 23.4), Vector3(-72.8, 2.0, -21.0)],
+	"sommet": [Vector3(49.5, 18.6, 36.4), Vector3(-72.8, 12.0, 14.0)],
 	"mer": [Vector3(-24.0, 1.3, -50.0), Vector3(-60.0, 0.2, -66.0)],
 	"ecume": [Vector3(6.0, 2.2, -54.0), Vector3(2.0, 0.0, -62.0)],
-	"grain": [Vector3(-42.0, 1.9, 30.0), Vector3(-50.0, 2.4, 40.0)],
-	"roche": [Vector3(72.0, 2.4, -22.0), Vector3(82.0, 1.6, -17.0)],
-	"camp": [Vector3(-10.0, 5.0, 30.0), Vector3(-30.0, 6.0, 92.0)],
-	"falaise": [Vector3(40.0, 3.0, -40.0), Vector3(130.0, 22.0, -20.0)],
+	"grain": [Vector3(-42.0, 13.5, 34.0), Vector3(-50.0, 12.4, 42.0)],
+	"roche": [Vector3(72.0, 13.0, -4.0), Vector3(82.0, 11.4, 1.0)],
+	"camp": [Vector3(-10.0, 15.0, 30.0), Vector3(-30.0, 14.0, 92.0)],
+	"falaise": [Vector3(40.0, 13.0, -20.0), Vector3(130.0, 26.0, -10.0)],
 	"coin": [Vector3(70.0, 5.0, -80.0), Vector3(60.0, 0.0, -62.0)],
 	"bord": [Vector3(6.0, 1.2, -57.0), Vector3(3.0, 0.0, -61.5)],
-	"oyats": [Vector3(-40.0, 3.4, 24.0), Vector3(-47.0, 2.6, 33.0)],
-	"recif": [Vector3(96.0, 16.0, -96.0), Vector3(88.0, 0.0, -70.0)],
-	"apercu": [Vector3(104.0, 24.0, -96.0), Vector3(-70.0, 6.0, -28.0)],
+	"oyats": [Vector3(-40.0, 14.5, 38.0), Vector3(-47.0, 12.8, 47.0)],
+	"recif": [Vector3(96.0, 20.0, -96.0), Vector3(88.0, 0.0, -70.0)],
+	"apercu": [Vector3(104.0, 28.0, -96.0), Vector3(-70.0, 10.0, -10.0)],
+	"village": [Vector3(-60.0, 14.0, 30.0), Vector3(-130.0, 13.0, 20.0)],
 }
 ## Rivaux posés sur la plage pour les poses (x, z, cap).
-const RIVALS := [[-28.0, -30.0, 2.6], [-46.0, -18.0, 1.2], [-6.0, -36.0, -2.2], [-62.0, -40.0, 1.8], [4.0, -14.0, -1.2], [-36.0, -46.0, 3.0], [-74.0, -28.0, -1.6]]
+const RIVALS := [[-28.0, -8.0, 2.6], [-46.0, 2.0, 1.2], [-6.0, -14.0, -2.2], [-62.0, -18.0, 1.8], [4.0, 8.0, -1.2], [-36.0, -48.0, 3.0], [-74.0, 0.0, -1.6]]
 ## Tour d'essai : plage, rivage compact, arche, Saignée, couloir du nord, col, élan et saut de la Grande Dune,
 ## passage du rivage au sud des rochers, plateau rocheux, Goulet pris dans l'axe.
-const PARCOURS := [[-20, -10], [-22, -48], [-60, -52], [-90, -36], [-72.8, -21], [-52, -6], [-45, 12], [-44.5, 40], [-44, 62], [-8, 52], [26, 60],
-	[60, 62], [93, 48], [87, 37.1], [63.5, 28.6], [40, 20], [-7, 3], [8, -30], [38, -54], [62, -56], [84, -57], [91, -47], [83, -39], [72, -39],
-	[50, -39], [20, -28]]
+const PARCOURS := [[-20.0, 12.0], [-22.0, -48.0], [-60.0, -52.0], [-90.0, -36.0], [-88.0, -6.0], [-72.8, 14.1], [-56.0, 22.0], [-47.0, 34.0], [-46.5, 50.0], [-46.0, 62.0], [-8.0, 58.0], [26.0, 66.0], [64.0, 64.0], [93.0, 58.0],
+	[80.0, 41.0], [64.0, 38.2], [40.0, 34.0], [-7.0, 25.7], [8.0, 0.0], [38.0, -54.0], [62.0, -56.0], [84.0, -57.0], [91.0, -47.0], [90.0, -31.0], [83.0, -23.0], [73.0, -23.0], [50.0, -23.0], [20.0, -10.0]]
 ## Saut : élan depuis u = -34 m (est) ou +34 m (ouest) dans l'axe de la Grande Dune, aux vitesses d'entrée données (m/s).
 const SAUT_V := [14.0, 18.0, 22.0, 26.0, 30.0]
 
@@ -169,7 +170,14 @@ func run() -> void:
 			free.far = 1600.0
 			free.global_position = CAMS[v][0]
 			free.look_at(CAMS[v][1], Vector3.UP if v != "dessus" else Vector3(0, 0, 1))
+			# Rivaux posés à plat 15 cm au-dessus du sable : une seconde et demie pour retomber, sinon la photo les montre en l'air.
+			for c in m.cars:
+				c.hold = true
+			for i in 90:
+				await physics_frame
 			await _shoot(m, free, nm)
+			for c in m.cars:
+				c.hold = false
 			free.queue_free()
 	if n_time > 0:
 		# Le long du rivage : les sept IA roulent, caméra de poursuite ; puis du haut de la Grande Dune, toute la baie.
@@ -260,8 +268,8 @@ func _accrochage(m: Node, prefix: String) -> void:
 	var o = m.cars[1] if m.cars[1] != m.player else m.cars[2]
 	m.cam.mode = 0
 	m.cam._ready_once = false
-	_put(m, m.player, -20.0, -36.0, 0.0, 12.0)
-	_put(m, o, -19.4, -10.0, PI, 11.0)
+	_put(m, m.player, -20.0, 2.0, 0.0, 12.0)
+	_put(m, o, -19.4, 28.0, PI, 11.0)
 	var hp0: float = m.player.hp
 	Input.action_press("accelerate")
 	var hit := -1
@@ -296,7 +304,7 @@ func _parcours(m: Node, car_id: String) -> void:
 	var p = m.player
 	for c in m.cars:
 		if c != p:
-			_put(m, c, -84.0 + 3.5 * m.cars.find(c), 20.0, 0.0, 0.0)
+			_put(m, c, -84.0 + 3.5 * m.cars.find(c), -2.0, 0.0, 0.0)
 			c.hold = true
 			c.freeze = true
 			c.global_position.y = -40.0
@@ -535,7 +543,7 @@ func _sable(m: Node, car_id: String) -> void:
 			c.hold = true
 			c.freeze = true
 			c.global_position.y = -40.0
-	for s: Array in [["rivage compact", 52.0, -53.0], ["plage", 30.0, -22.0], ["sable sec", 12.0, 40.0]]:
+	for s: Array in [["rivage compact", 52.0, -53.0], ["plateau", 40.0, 4.0], ["sable sec", 12.0, 46.0]]:
 		_put(m, p, s[1], s[2], -PI * 0.5, 0.0)
 		p.last_hit_t = p.sim_t
 		if OS.get_environment("ABIME") == "1":
@@ -587,7 +595,7 @@ func _traces(m: Node, prefix: String, car_id: String) -> void:
 			c.hold = true
 			c.freeze = true
 			c.global_position.y = -40.0
-	for s: Array in [["rivage", 40.0, -53.0], ["sec", 12.0, 40.0], ["dune", -18.0, 30.0]]:
+	for s: Array in [["rivage", 40.0, -53.0], ["sec", -14.0, 42.0], ["dune", -26.0, 52.0]]:
 		if OS.get_environment("SOL") not in ["", s[0]]:
 			continue
 		p.hold = false
@@ -692,13 +700,12 @@ func _tsunami(m: Node, prefix: String, n_time: int) -> void:
 			others.append(c)
 	# [véhicule, x, z, cap, noyé attendu, nom]
 	var sh := func(x: float, d: float) -> float: return CoteData.shore_z(x) + d
-	var set_up := [[m.player, -20.0, sh.call(-20.0, 5.0), PI * 0.5, true, "sable à 5 m"], [others[0], -28.0, 14.0, PI * 0.5, true, "creux au pied des dunes"],
-		[others[1], -107.0, 20.0, 0.0, true, "couloir ouest"], [others[2], -50.0, 67.0, PI * 0.5, true, "fond, pied du talus"],
-		[others[3], 92.0, sh.call(92.0, 16.0), PI * 0.5, false, "dalle rocheuse à 16 m"], [others[4], -60.0, 34.0, 0.0, false, "dune"],
-		[others[5], 22.0, sh.call(22.0, 3.0), PI, false, "IA au bord de l'eau"], [others[6], -104.0, 50.0, PI, false, "IA au bout du couloir ouest"]]
+	var set_up := [[m.player, -20.0, sh.call(-20.0, 5.0), PI * 0.5, true, "sable à 5 m"], [others[0], -30.0, 30.0, PI * 0.5, true, "plateau, entre les buttes"],
+		[others[1], -105.0, 20.0, 0.0, true, "bord ouest"], [others[2], -45.0, 65.0, PI * 0.5, true, "fond du plateau"],
+		[others[3], 40.0, 40.0, 0.17, false, "crête de la Grande Dune"], [others[4], -68.0, 50.0, 0.0, false, "butte de l'ouest"],
+		[others[5], 22.0, sh.call(22.0, 3.0), PI, false, "IA au bord de l'eau"], [others[6], -104.0, 50.0, PI, false, "IA au coin nord-ouest"]]
 	# Lecture des deux cartes : [x, z, inondé attendu] ; mêmes points dans cote_web.js, mêmes valeurs attendues à l'écran.
-	var spots := [[-30.0, -20.0, true], [40.0, -34.0, true], [40.0, -24.0, true], [40.0, -8.0, false], [-28.0, 17.0, true], [-28.0, 24.0, false], [-107.0, 0.0, true], [-100.0, 20.0, true], [-90.0, 20.0, false],
-		[-98.0, 50.0, true], [-60.0, 58.0, false], [-40.0, 66.0, true], [-4.0, 70.0, true], [10.0, 68.0, false], [60.0, 60.0, false], [78.0, -56.0, true], [92.0, -54.0, true], [92.0, -44.0, false]]
+	var spots := [[-30.0, -20.0, true], [40.0, -34.0, true], [40.0, -8.0, true], [40.0, 34.0, false], [40.0, 50.0, false], [-28.0, 17.0, true], [-22.0, 54.0, false], [-107.0, 0.0, true], [-68.0, 50.0, false], [-90.0, 20.0, true], [-98.0, 50.0, true], [-45.0, 66.0, true], [-4.0, 70.0, true], [90.0, 44.0, false], [60.0, 60.0, true], [78.0, -56.0, true], [92.0, -44.0, true], [92.0, -10.0, true]]
 	m.cam.mode = 0
 	m.cam._ready_once = false
 	for q: Array in set_up:
@@ -727,9 +734,7 @@ func _tsunami(m: Node, prefix: String, n_time: int) -> void:
 	m.add_child(free)
 	free.fov = 62.0
 	free.far = 1600.0
-	var views := {"plage": [Vector3(-46.0, 4.2, -42.0), Vector3(-8.0, 0.4, -57.0)], "large": [Vector3(-22.0, 20.0, -16.0), Vector3(-12.0, 0.0, -64.0)],
-		"roche": [Vector3(70.0, 8.0, -24.0), Vector3(80.0, 0.3, -56.0)], "creux": [Vector3(-2.0, 5.0, 8.0), Vector3(-34.0, 0.5, -14.0)],
-		"ouest": [Vector3(-92.0, 7.0, 6.0), Vector3(-109.0, 2.5, 30.0)], "fond": [Vector3(-20.0, 8.0, 54.0), Vector3(-62.0, 1.0, 69.0)]}
+	var views := {"plage": [Vector3(-46.0, 4.2, -46.0), Vector3(-8.0, 0.4, -57.0)], "large": [Vector3(-22.0, 24.0, -6.0), Vector3(-12.0, 2.0, -64.0)], "roche": [Vector3(70.0, 17.0, 4.0), Vector3(80.0, 6.0, -44.0)], "creux": [Vector3(-2.0, 16.0, 24.0), Vector3(-34.0, 10.0, 0.0)], "ouest": [Vector3(-96.0, 18.0, 20.0), Vector3(-150.0, 12.0, 16.0)], "fond": [Vector3(-8.0, 18.0, 50.0), Vector3(-52.0, 10.0, 69.0)]}
 	var snap := func(v: String, tag: String) -> void:
 		free.global_position = views[v][0]
 		free.look_at(views[v][1], Vector3.UP)
@@ -799,14 +804,6 @@ func _tsunami(m: Node, prefix: String, n_time: int) -> void:
 	await step.call(t1 - 0.35 - ts.t)
 	await snap.call("plage", "4_deferle")
 	await snap.call("roche", "4_deferle")
-	for k in [5, 6]:
-		var c = others[k]
-		var p: Vector3 = c.global_position
-		print("TSUNAMI IA %d en (%.0f ; %.0f) à l'arrivée de la vague, à %.1f m du bord de l'eau (sol inondable : %s)" % [k, p.x, p.z, -tsu_class.edge(p.x, p.z), tsu_class.floods(p.x, p.z)])
-		if tsu_class.floods(p.x, p.z):
-			fails += 1
-			print("TSUNAMI ECHEC : une IA est restée dans la bande inondable")
-		c.hold = true                   # la suite se joue véhicules à l'arrêt : même bilan d'un tirage à l'autre
 	# ---- la vague court sur le sable
 	await step.call(t1 + 0.6 - ts.t)
 	await snap.call("plage", "5_front")
@@ -826,6 +823,16 @@ func _tsunami(m: Node, prefix: String, n_time: int) -> void:
 	await snap.call("creux", "6_inonde")
 	await step.call(t1 + 5.0 - ts.t)
 	await snap.call("ouest", "6_inonde")
+	# Le front n'est pas encore aux buttes : les IA doivent avoir gagné une butte.
+	await step.call(t1 + 6.8 - ts.t)
+	for k in [5, 6]:
+		var c = others[k]
+		var p: Vector3 = c.global_position
+		print("TSUNAMI IA %d en (%.0f ; %.0f) à l'arrivée de la vague, à %.1f m du bord de l'eau (sol inondable : %s)" % [k, p.x, p.z, -tsu_class.edge(p.x, p.z), tsu_class.floods(p.x, p.z)])
+		if tsu_class.floods(p.x, p.z):
+			fails += 1
+			print("TSUNAMI ECHEC : une IA est restée dans la bande inondable")
+		c.hold = true                   # la suite se joue véhicules à l'arrêt : même bilan d'un tirage à l'autre
 	await step.call(t1 + 11.0 - ts.t)
 	await snap.call("fond", "6_inonde")
 	await step.call(t1 + float(T[5]) + 6.0 - ts.t)

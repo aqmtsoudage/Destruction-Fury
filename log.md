@@ -10390,3 +10390,25 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 3
 - **Essais réellement faits** (Chromium, rendu logiciel) : ordinateur High (mer, soleil, falaise, villa) et téléphone simulé xHigh (falaise) : aucune erreur, 10 textures au plus par matériau.
 - **Limites** : Low, Standard, xHigh sur ordinateur, textures « Simples », tsunami, bancs de règles, Bois et Champ de maïs, temps d'image : pas encore vérifiés. Dans Godot, le décor est généré mais les matières 10 à 12, le ciel, la lumière et la mer ne sont pas adaptés. Bandes `cenv_10`, aperçu du menu et guides pas encore refaits. Rien n'est testé sur iPhone ni Mac M1.
 - **Suite** : après accord du propriétaire, Godot, contrôles, `cenv`, aperçu, guides, puis pull request.
+
+## 31 décembre 2026 — Pacific Fury : l'arène et les maisons sur une dune de 10 m, tsunami qui emporte tout (web et Godot)
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `20dc9288`, entrée précédente ; le commit `d36b5b00` (web) est décrit ici. **Portée** : jeu web et Godot. Masses, couples, adhérence et points de vie inchangés.
+- **Avant** : arène presque au niveau de la mer, front de mer au loin intact après la vague, plusieurs grandes zones au sec. Godot gardait le grand soleil et n'avait ni matières ni lumière de tempête.
+- **Demande** : la map et les maisons sur une dune, 10 m au-dessus de l'eau, les vagues en bas ; la vague emporte tout sauf quelques abris ; on peut descendre la pente et remonter.
+- **Fichiers**
+  - `tools/cote_plan.py`, `cote_village.py`, `gen_cote_decor.py` et données régénérées : talus de 27 % (39 % au plus), plateau de 10 à 11 m, quatre buttes de 12 à 15 m, décor découpé en pièces arrachées, sol et inondation autour de l'aire. Peinture du sol, bandes `cenv_10_0` et aperçu du menu refaits.
+  - `docs/index.html` : tsunami de 18 m, pièces arrachées, textes.
+  - Godot : `weather.gd`, `backdrop.gd`, `cote_decor.gd`, `cote_vague.gd`, `tsunami.gd`, `main_menu.gd`, shaders `cote_*` et `ground_cote` : même temps, mêmes matières, mêmes pièces arrachées, filets de sable à partir de High. Le rendu Compatibilité a un facteur propre pour le sable pâle (`pale`), que `tools/gen_cenv.gd` neutralise.
+  - `scripts/arena/arena.gd` (`_build_wall`) : mur invisible de 12 à 24 m, il était plus bas que la dune et une voiture est sortie.
+  - `scripts/arena/arena.gd` (`hull_body`, `HULL_DROP`) et `scripts/vehicle/car.gd` (`setup`, `LAYER_CAISSE`) : sol des caisses 14 cm plus bas à Pacific Fury. Les roues s'enfoncent, la caisse non : au pied de la pente elle se posait et la voiture restait plantée.
+  - `tools/regression/cote.gd`, `cote_web.js`, `cote_regles.gd`, `cote_regles_web.js` : poses, tracé et points du tsunami remontés sur la dune. Dans `cote.gd`, les rivaux retombent 1,5 s avant une photo : posés à plat 15 cm au-dessus du sable, ils paraissaient suspendus (signalé par le propriétaire ; défaut du banc, pas du jeu).
+- **Essais réellement faits** (rendu logiciel seulement)
+  - Départs arrêtés au hasard, Godot, `mu`, `rm`, `cz` : des blocages au pied de la pente avant le sol des caisses ; ensuite un seul relevé, sur un point tiré dans un rocher.
+  - Roues, Godot, huit véhicules : au repos, 125 à 150 mm sous le sable non creusé ; en roulant, écart médian de 1 mm avec le fond des traces (1 648 mesures, 5 % à 95 % : −20 à +21 mm).
+  - `tsunami` : conforme en web Standard et Godot High. Survivants, web Low, quatre tirages : 7, 6, 5 et 5 sur 8, la partie continue.
+  - `partie`, Godot Low : 4 vivants sur 8, 2 arrêts de plus de 4 s, aucune sortie. `parcours` Low : 27/27 (web), 28/28 (Godot), un choc au Goulet, avant la dernière retouche du tracé.
+  - Web Low, Standard, xHigh ordinateur, Low à xHigh téléphone simulé, textures « Simples » : aucune erreur de page ni de shader, 10 textures au plus par matériau. Godot Low à xHigh : aucune erreur de shader.
+  - Règles : web 37/39, Godot 36/38 ; les deux échecs (nombre de véhicules admis) existent aussi sur `2c031d57`.
+- **Limites** : temps d'image ancien/nouveau en cours de mesure. Bois et Champ de maïs : première comparaison sans valeur, le témoin ancien/ancien différait autant (scène non figée) ; à refaire. Rien n'est testé sur iPhone ni Mac M1.
+- **Suite** : finir ces deux contrôles, puis pull request après accord du propriétaire.

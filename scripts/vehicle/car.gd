@@ -37,6 +37,7 @@ const ICE_LAZY := 0.5
 const ICE_BRAKE := 0.78
 const LAYER_WORLD := 1
 const LAYER_CARS := 2
+const LAYER_CAISSE := 8         # sol des caisses sous le sable creusé par les roues (Arena.hull_body)
 const ZONE_K := [0.82, 0.42, 0.62, 0.62]   # part des dégâts d'une zone qui touche le moteur (hp)
 const HP_RES := 1.15   # résistance de la santé (+15 % pour tous les véhicules) : seuls les PV sont concernés, pas la tôle
 const CLASSIC_RES := 1.125   # mode Classique : santé, zones, tôle et roues +12,5 % pour tous les véhicules (resOf du jeu web)
@@ -270,6 +271,8 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	res = 3.0 if nawak else (1.0 if fury else CLASSIC_RES)
 	_burn_res = HP_RES * (1.0 if nawak or fury else CLASSIC_RES)
 	arena = p_arena
+	if arena and arena.hull_body:
+		add_collision_exception_with(arena.ground_body)      # la caisse a son propre sol ; les roues gardent le vrai (rayons)
 	paint_color = color
 	var t: Dictionary = VehicleTypes.TYPES[id]
 	var m: Dictionary = VehicleTypes.meta(id)
@@ -337,7 +340,7 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	contact_monitor = true
 	max_contacts_reported = 12
 	collision_layer = LAYER_CARS
-	collision_mask = LAYER_WORLD | LAYER_CARS
+	collision_mask = LAYER_WORLD | LAYER_CARS | LAYER_CAISSE
 	_rq.collision_mask = LAYER_WORLD | LAYER_CARS
 	_rq.exclude = [get_rid()]
 	var pm := PhysicsMaterial.new()
