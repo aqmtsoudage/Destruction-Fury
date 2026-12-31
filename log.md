@@ -9607,3 +9607,12 @@ Claude Code · `claude/optimistic-newton-yzyqfl` · base `1e259545` · Web et Go
 - **Après.** Standard 51 930 triangles (GLB), xHigh 161 725 ; 54 objets, 25 matières ; `WHEELCLASH mv 0` ; `veh_mur.py --check` OK ; surfaces confondues 517 et 851 cm², entre faces de même matière ou intérieures. Seul `mv` change dans `vehicles_meta.gd`. Fiches et `hab_mv.glb` refaits.
 - **Coût**, huit exemplaires en xHigh, rendu logiciel 4 cœurs, deux passes (géométrie précédant les retouches de montants et de phares) : image 2 486 → 2 548 ms en moyenne (+2,5 %), chargement de partie 50,2 → 49,6 s, triangles par image 1,56 → 1,83 million.
 - **Restent.** Liseré d'un pixel et reflets au fond de l'arche avant roue ôtée (pas un trou : contrôle en aplats) ; pieds du pilote commun à côté des pédales, comme avant ; barre entre les tours à la couleur caisse ; écrans lus comme deux dalles. Non vérifié sur appareil réel.
+
+## 31 décembre 2026 — Tribu (mv) · Dessus des boîtiers de phare
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `42dd9339` (`main` intégré) · Web et Godot · suite de « Retours de relecture »
+
+- **Avant.** Depuis le recul de la face porte-radiateur, capot ôté, les feux de jour se voyaient par-dessus depuis la baie.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mv_cuves` pose un couvercle noir à 0,772 m et un flanc intérieur sur chaque boîtier, sous la peinture, après le recul.
+- **Après.** Standard 51 950 triangles (GLB), xHigh 161 745 ; 54 objets, 25 matières ; `WHEELCLASH mv 0` ; aucune pièce ajoutée mesurée devant les optiques ; surfaces confondues 517 et 851 cm². Reste un éclat de feu de quelques pixels, capot ôté.
+- **Tests** (rendu logiciel). `etancheite_web.js` q1 et q3 × graines 4242, 1111, 7777 : six OK. `mains`, `miroirs`, `pilote` (web et Godot), `cockpit_fit`, `cockpit_match`, `enfoncement` web et Godot q0 et q3, `crush_box` q0 et q3, `roof_crush`, `lots`, `echappement`, paquets web et DFV : OK. Temps d'image non remesuré (+484 triangles).

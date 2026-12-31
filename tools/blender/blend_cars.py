@@ -17275,6 +17275,10 @@ def mv_decale(pas=.0015,tours=3):
             o=bpy.data.objects[nom];M_=o.matrix_world;Mi=M_.inverted()
             for q,nk in d.items():o.data.vertices[q].co=Mi@((M_@o.data.vertices[q].co)-Vector(nk)*pas)
         print('DECALE',sum(len(d) for d in recule.values()))
+def mv_cuves(S):
+    """capot ôté, on voit le dessus noir des boîtiers de phare, pas les feux de jour par la fente laissée par la face reculée"""
+    g1_lame('coque',[[(x0,y,.772),(x1,y,.772)] for y,x0,x1 in((.55,1.99,2.215),(.62,1.99,2.17),(.68,1.98,2.125),(.76,1.95,2.04),(.84,1.89,1.945))],S['mvm']['NO'],(2.0,.68,3.),lisse=False)
+    g1_lame('coque',[[(1.99,.552,z),(2.205,.552,z)] for z in(.700,.772)],S['mvm']['NO'],(2.1,0.,1.0),lisse=False)      # flanc intérieur du boîtier
 def mv_habitacle(S,m):
     """habitacle de la Mustang S650, finition noire, boîte manuelle, conduite à gauche"""
     X=XQX and XQS>0;mm_(m);L=S['L']
@@ -17285,7 +17289,11 @@ def mv_habitacle(S,m):
         n0=nt();av_={o.name for o in bpy.data.objects};f(S,m,X);print('TRIS',f.__name__,nt()-n0)
         for o in bpy.data.objects:
             if o.name not in av_:o['fn']=f.__name__
-    mv_rentre(S);mv_derriere(S);mv_dedans(S);mv_decale()
+    mv_rentre(S);mv_derriere(S);mv_dedans(S)
+    av_={o.name for o in bpy.data.objects};mv_cuves(S)      # après le recul : posé sous la peinture, au-dessus des optiques
+    for o in bpy.data.objects:
+        if o.name not in av_:o['fn']='mv_cuves'
+    mv_decale()
     mv_pilote(S,m)
     if os.environ.get('MVDBG'):
         C_={}
