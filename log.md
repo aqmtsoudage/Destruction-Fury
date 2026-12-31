@@ -9750,3 +9750,16 @@ Claude Code · `claude/wizardly-edison-neepws` · fusion de `origin/main` (`1516
 - Contrôles (Chromium, SwiftShader, image figée) : Low en `?mob=1` identique au pixel près à `main` ; Standard identique au second passage (le premier différait par des ombres de voitures retirées) ; High, xHigh, textures « Simples » et High en `?mob=1` chargés sans erreur ; syntaxe du script vérifiée.
 - Pas fait : Godot, bandes `cenv_*` (Low et Standard inchangés), aperçu de l'arène. Pas vérifié : iPhone, Mac M1, carte graphique ; pluie et brouillard non rejoués.
 
+## 31 décembre 2026 — Paysage d'été au Stade : essai (en attente d'accord)
+
+- Agent : Claude Code. Branche `claude/paysage-stade-5msl8e`, départ `0eba1b2` (`main`, PR 339 fusionnée). Jeu web seulement ; Godot inchangé.
+- Avant : au Stade, crêtes dessinées sur un cylindre de 300 m, presque cachées par les gradins.
+- `tools/gen_vallons.py` : second paysage `stade` (`PAYSAGES`, `ville`, `relief_stade`, `cultures_stade`, `village`, `clocher_fleche`, `champ_falaises`), différent de celui de la Clairière : blés, lavandes, vignes en terrasses, village perché à clocher, donjon ruiné, plateaux calcaires et aiguilles. Les fichiers de la Clairière sont restés identiques à l'octet près.
+- Sorties : `docs/maps/vallons_stade.bin`, `docs/tex/vallons_stade_{sol,arbres,mont_c,mont_n}.webp`.
+- `docs/index.html` : `PAY` couvre aussi le Stade (High et xHigh, ordinateur) ; le bloc charge les fichiers du suffixe de l'arène ; le retrait de la brume des arbres reste propre à la Clairière.
+- `guides/agents/arenes.md` : les deux paysages.
+- Essais retirés : falaises rayées à la verticale, aiguille lisse, clocher sans flèche.
+- Coût (partie figée, 960 × 540, fond affiché puis caché, deux passes par version) : environ +0,5 % par rapport aux anciennes crêtes, sous le bruit. 4 dessins, 17 322 triangles mesurés.
+- Contrôles (Chromium, SwiftShader) : Low en `?mob=1` (image figée, boucle jamais lancée) et Standard identiques au pixel près à `main` ; les captures Low avec la boucle varient d'un passage à l'autre. xHigh, High en `?mob=1`, textures « Simples » et la Clairière en High chargés sans erreur de page.
+- Pas fait : PR, Godot, bandes `cenv_*`, aperçu de l'arène. Pas vérifié : iPhone, Mac M1, carte graphique, nuit, pluie et brouillard au Stade.
+
