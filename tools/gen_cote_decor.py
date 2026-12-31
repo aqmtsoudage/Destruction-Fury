@@ -9,6 +9,7 @@ Tout est procédural (aucun modèle ni texture extérieurs), à partir du plan u
                 nord, la plage de l'ouest, la falaise de l'est, son promontoire et le cap de l'ouest-sud-ouest ;
     roche     : rochers pleins du plateau (mêmes emplacements que les collisions), blocs d'éboulis, îlots ;
     épreuve   : arche « Pacific Fury », barrières, ganivelles, oriflammes, bouées de la limite en mer, mâts d'éclairage ;
+    front de mer : villa, terrasse en planches et résidences, à l'ouest (tools/cote_village.py) ;
     camp      : tentes techniques, remorques, véhicules d'assistance, postes de secours, de police et de sécurité,
                 mirador, cabanes de sauveteurs, équipiers ;
     végétal   : touffes d'oyats (instances), buissons, arbres couchés par le vent du large.
@@ -29,7 +30,8 @@ teinte ; uint8 qualité mini ; un octet nul).
 Matières : 0 mat, 1 roche, 2 sable et sols, 3 feuillage (vent), 4 toile (vent), 5 banderole (r, v = coordonnées dans
 cote_pub.webp, b = clarté), 6 lampe (verre éteint : l'arène ne se joue que de jour), 7 métal, 8 falaise (roche dont
 les jeux calculent les strates au pixel : la couleur du sommet ne porte que la patine ; dalles fines de High et xHigh),
-9 rocher de l'aire en High et xHigh (rouge : ombrage, vert : rang du banc / 16, bleu : sable déposé ; boulder_hq).
+9 rocher de l'aire en High et xHigh (rouge : ombrage, vert : rang du banc / 16, bleu : sable déposé ; boulder_hq),
+10 tuiles, 11 planches, 12 pierre et enduit (cote_village.py : motifs calculés au pixel par les jeux).
 """
 import base64
 import math
@@ -42,6 +44,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cote_plan as P                          # noqa: E402
+import cote_village                            # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RX, RZ = P.AX + 2.0, P.AZ + 2.0                # demi-côtés du sol de l'aire (tools/gen_arenas.py)
@@ -1375,7 +1378,7 @@ def build():
     b2.box(1.9, 1.3, 0, .08, 2.6, .08, STEEL, METAL)
     b2.pub((-1.9, 1.9, .05), (1.9, 1.9, .05), (1.9, 2.6, .05), (-1.9, 2.6, .05), 11, .58)
     mirador(st, cl, -112, 66, .9)
-    hut(st, -122, -22, math.pi / 2, C(238, 232, 214), C(70, 150, 170))
+    hut(st, -122, 5, math.pi / 2, C(238, 232, 214), C(70, 150, 170))
     hut(st, -121, 22, math.pi / 2 + .12, C(244, 226, 150), C(214, 96, 60))
     hut(st, 52, 80, math.pi + .08, C(226, 236, 232), C(214, 96, 60))
     for x, z, yaw in [(-88, 80, 3.0), (-2, 79, 3.2), (72, 79.5, 3.1), (-118, 44, 1.6), (-119, -44, 1.5), (116, 62, -2.2)]:
@@ -1392,6 +1395,7 @@ def build():
         else:
             st.box((x, y + .3, z), (.8, .6, .6), WOOD * lr.uniform(.8, 1.05), lr.uniform(0, 3))
     chunks += [st, cl]
+    chunks += cote_village.build(sys.modules[__name__])       # villa, terrasse et résidences, à l'ouest
     # --- limite de l'aire : barrières au nord, ganivelles et oriflammes à l'ouest, bouées en mer
     protos = {"bar": Mesh(shift=8, kind=1), "bar_a": Mesh(shift=8, kind=1), "bar_b": Mesh(shift=8, kind=1), "bar_c": Mesh(shift=8, kind=1),
               "gan": Mesh(shift=8, kind=1), "buoy": Mesh(shift=8, kind=1), "man": Mesh(shift=8, kind=1),

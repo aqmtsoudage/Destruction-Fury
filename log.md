@@ -10377,3 +10377,16 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 3
 - Pas mesuré : temps d'image Godot, bandes `cenv_2_*` après cet ajout. Pas vérifié : iPhone, Mac M1, carte graphique, export Godot, rendu Mobile de Godot. City inchangée.
 - Capture : `guides/audit-corrections/skatepark-murs-lateraux.jpg`.
 - Fusion de `main` (`a2c63ff0`, PR 347, sol en béton) : notice Patina, guide et journal gardent les deux côtés. Revu après fusion : web Low (ordinateur et téléphone) contre `main`, 0 pixel (un relevé de `main` sur deux s'écarte de 332 pixels de l'autre, bruit du banc) ; High ordinateur et téléphone, Godot Low et High, sans erreur de script.
+
+## 31 décembre 2026 — Pacific Fury, web : éclaircie de tempête, front de mer et falaise au téléphone (étape en attente d'accord)
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `2c031d57` (`main`). **Portée** : jeu web ; Godot n'est pas encore repris (voir Limites).
+- **Avant** : grand soleil de fin d'après-midi, mer calme turquoise, aucun bâtiment, falaise au rocher calculé sur téléphone.
+- **Demande** : ambiance d'une vidéo du propriétaire (hors dépôt), même falaise sur téléphone en High et xHigh ; puis, en cours de travail, les maisons et le décor de la vidéo.
+- **Fichiers**
+  - `tools/gen_coast_sky.py` (`compose`, `rain_noise`, `cloud_mask`, `HAZE`, `CREAM`) : ciel coupé en deux, grain et rideau de pluie peints, percée dorée, cumulus et lambeaux ; photos déjà dans le dépôt. Ciels `coast_*` et `sky_coast*` régénérés.
+  - `docs/index.html` : `setTod`, `FGW.v` et brume à deux teintes de l'arène 10 (`FGF`, `FGC`, `FGD`) ; `SOLE` « Éclaircie de tempête » ; `coteDecor` : `SC` ouvert au téléphone en High et xHigh (anisotropie 2), rangs de rouleaux (`ctRk`, `ctRol`) et écume dans le calcul de la mer, sans texture ni passe en plus, sauf en Low ; filets de sable (un dessin, à partir de High) ; herbes plus couchées ; matières 10 à 12 (tuiles, planches, pierre) ; `cote_decor.bin?v=3`.
+  - `tools/cote_village.py` (nouveau) et `tools/gen_cote_decor.py` : villa, terrasse, cabanons, résidences, voitures garées, haies, grue, derrière la clôture ouest, sans collision ni relief changé. Une cabane de sauveteurs passe de z = −22 à z = 5. `cote_decor.bin` et `cote_decor_data.gd` régénérés.
+- **Essais réellement faits** (Chromium, rendu logiciel) : ordinateur High (mer, soleil, falaise, villa) et téléphone simulé xHigh (falaise) : aucune erreur, 10 textures au plus par matériau.
+- **Limites** : Low, Standard, xHigh sur ordinateur, textures « Simples », tsunami, bancs de règles, Bois et Champ de maïs, temps d'image : pas encore vérifiés. Dans Godot, le décor est généré mais les matières 10 à 12, le ciel, la lumière et la mer ne sont pas adaptés. Bandes `cenv_10`, aperçu du menu et guides pas encore refaits. Rien n'est testé sur iPhone ni Mac M1.
+- **Suite** : après accord du propriétaire, Godot, contrôles, `cenv`, aperçu, guides, puis pull request.
