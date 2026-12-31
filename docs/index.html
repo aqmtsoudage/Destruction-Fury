@@ -2542,13 +2542,15 @@ diffuseColor.rgb=mix(vec3(1.,.58,.22)*l,vColor*(.3+.55*l),step(vColor.r,.5))*mix
  boxes(d.body,wall,true);boxes(d.bm,wall,false);boxes(d.bs,satin,false);boxes(d.bg,glow,false);boxes(d.bn,lant,false);
  /* facade bays: x, y, z, yaw, width, height, u0, v0, u1, v1, r, g, b : one mesh, one material, tiles of the city_fac atlas */
  const fac=SM({color:0xffffff,vertexColors:true,roughness:.9,emissive:0x000000,emissiveIntensity:.85});
- {const a=d.quad,n=a.length/13,P=new Float32Array(n*18),N=new Float32Array(n*18),U=new Float32Array(n*12),K=new Float32Array(n*18),Q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+ /* d.side: side walls of the near buildings, only with the worn atlas (Low keeps the plain boxes) */
+ const usee=pre==='skate'&&QS.tx>=(MOB?2:1);
+ {const a=usee&&d.side?d.quad.concat(d.side):d.quad,n=a.length/13,P=new Float32Array(n*18),N=new Float32Array(n*18),U=new Float32Array(n*12),K=new Float32Array(n*18),Q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
   for(let k=0;k<n;k++){const i=k*13,sy=Math.sin(a[i+3]),cy=Math.cos(a[i+3]),hw=a[i+4]/2,hh=a[i+5]/2;col(a,i+10);
    for(let v=0;v<6;v++){const sx=Q[v][0],sv=Q[v][1],o=k*18+v*3;P[o]=a[i]+cy*hw*sx;P[o+1]=a[i+1]+hh*sv;P[o+2]=a[i+2]-sy*hw*sx;N[o]=sy;N[o+1]=0;N[o+2]=cy;K[o]=cl.r;K[o+1]=cl.g;K[o+2]=cl.b;U[k*12+v*2]=sx<0?a[i+6]:a[i+8];U[k*12+v*2+1]=1-(sv>0?a[i+7]:a[i+9])}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setAttribute('color',new THREE.BufferAttribute(K,3));
   const me=new THREE.Mesh(g,fac);me.receiveShadow=true;me.frustumCulled=false;me.renderOrder=-1;G.add(me);/* drawn first: the wall behind it fails the depth test */
   const tx=(f,cb)=>{const dn=LDT.add(),t=TL.load('tex/'+(pre||'city')+'_fac_'+f+'.jpg',()=>{cb(t);fac.needsUpdate=true;dn()},undefined,dn);t.encoding=THREE.sRGBEncoding;t.anisotropy=4};
-  tx(MOB||QS.tx<1?'a1k':PCX?'a4k':'a',t=>fac.map=t);tx('e',t=>{fac.emissiveMap=t;fac.emissive.setHex(0xffffff)})}
+  tx(usee?'a_u'+(MOB?'1k':PCX?'4k':''):MOB||QS.tx<1?'a1k':PCX?'a4k':'a',t=>fac.map=t);tx('e',t=>{fac.emissiveMap=t;fac.emissive.setHex(0xffffff)})}
  /* gabled roofs: x, y (eaves), z, length, depth, ridge height, yaw, r, g, b */
  {const a=d.roof,n=a.length/10,V=[[-.5,0,.5],[.5,0,.5],[.5,0,-.5],[-.5,0,-.5],[-.5,1,0],[.5,1,0]],P=[];for(const f of[[0,5,4],[0,1,5],[2,4,5],[2,3,4],[0,4,3],[1,2,5]])for(const i of f)P.push(...V[i]);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();

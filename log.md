@@ -10026,3 +10026,45 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 3
 - **À savoir** — la bande `cenv_2_0` est commune à tous les niveaux : en Low, le reflet peint sur les carrosseries suit le nouveau sol. En Godot Standard, la sonde des reflets « Simples » (bande peinte de l'arène) éclaire aussi le sol des autres arènes ; ici elle faisait un voile bleu. Non touché ailleurs.
 - **Non vérifié** — changement de qualité des matériaux dans le menu sans rechargement (corrigé à la lecture, non rejoué) ; coût en Standard, xHigh, Mobile, et du relief ajouté ensuite au grain « Simples » ; iPhone, Mac M1, vrai GPU ; export Web de Godot ; pluie sur ce sol (l'arène n'a qu'un temps, couchant).
 - **Reprise** — PR 347, fusion demandée par le propriétaire ; essai sur iPhone et Mac M1 par le propriétaire ; rien d'autre d'ouvert.
+
+## 31 décembre 2026 — Façades usées du Skatepark : essai web (en attente d'accord)
+
+- Agent : Claude Code. Branche `claude/funny-darwin-r171so`, départ `662b9f87` (`main`, PR 345 fusionnée). Jeu web, Skatepark seulement ; City et Godot inchangés à ce stade.
+- Avant : brique rouge presque unie, joints peu lisibles, bord des tuiles visible.
+- `tools/facade_matieres.py` (nouveau) : `brique`, `enduit`, `patine`, `coulure`, `pied_sali`, `fissure`, `reprise`, `champ` (raccord entre tuiles) ; idées de Patina (`old_brick_wall`, `red_brick_wall`) réécrites avec numpy.
+- `tools/gen_city_facade.py`, `tools/gen_skate_atlas.py` : `dessine` (sortie de `main`), `NEUF`, `ecrit_usees`. Les tirages d'origine restent consommés : fenêtres, fresque, enseignes et panneaux au même endroit.
+- `docs/index.html`, chargement `_fac_` : au Skatepark, `_a_u` (ordinateur), `_a_u4k` (PC), `_a_u1k` (téléphone, High et xHigh) ; `_a1k` reste lu en Low et par le téléphone en Standard.
+- Contrôles : `skate_fac_a` (Godot), `_a1k` et `_e` régénérées identiques à l'octet près ; fresque, enseignes et panneaux identiques au pixel avant compression ; deux vues avant et après en High (Chromium, SwiftShader).
+- Pas fait : City, Godot, retrait des anciennes images, contrôles de Low à PC, temps d'image, `cenv_*`, notice Patina, guides, PR. Pas vérifié : iPhone, Mac M1.
+- Prochaine action : accord du propriétaire sur le Skatepark, puis City (tuiles déjà décrites dans `gen_city_facade.py`, jamais regardées).
+
+## 31 décembre 2026 — Façades usées du Skatepark : version finale, web et Godot (essai validé par le propriétaire)
+
+- Agent : Claude Code. Branche `claude/funny-darwin-r171so`, départ `05d3a60b`. Skatepark seulement ; City inchangée, à faire ensuite.
+- Demande : textures poussées avec Patina, puis Godot, téléphone, contrôles, guides, PR.
+- `tools/facade_matieres.py` : `beton`, `rouille`, `peinture` (nouvelles), `finit` (ombre au contact des reliefs, coulures sur le mur seul, matière des appuis et des tuyaux), `coulure`, `ecrit_usees` ; retirés : `enduit`, `patine`, `fissure`, `reprise`, propres à City (dans `05d3a60b` pour la suite).
+- `tools/gen_skate_atlas.py` : `concrete`, `peint` (nouvelle), `dessine`, `main` ; trumeaux de la halle en brique et non en aplat. `tools/gen_city_facade.py` : `NEUF`, `Tile.base`, `Tile.streak`, `brick` ; les images de City ressortent à l'octet près.
+- `scripts/arena/city_decor.gd`, `atlas` : `_a_u` dès Standard (dès High sur téléphone), `_a_u4k` en PC, sinon l'ancienne image. City n'a pas d'image `_a_u` : elle lit les mêmes fichiers qu'avant.
+- `docs/index.html` : inchangé depuis l'essai. Images retirées : `docs/tex/skate_fac_a.jpg`, `skate_fac_a4k.jpg` (deux dossiers).
+- Poids (Ko) : 2048, 981 → 829 ; PC, 2 541 → 2 163 ; téléphone, 266 → 267. Godot embarque en plus l'ancienne 2048, gardée pour Low.
+- `docs/licences/patina.txt`, `guides/agents/arenes.md`, `guides/agents/performances.md` mis à jour ; planche `guides/audit-corrections/skatepark-facades-avant-apres.jpg`.
+- Contrôles (rendu logiciel, Chromium SwiftShader et Godot 4.7.1 OpenGL llvmpipe) : Low avant et après, scène figée, 0 pixel différent (web téléphone et ordinateur, voitures cachées pour ce dernier ; Godot, deux vues) ; Standard téléphone, 0 pixel. Bon fichier lu, aucune erreur : web Standard, High, xHigh, PC, Simples, téléphone High et xHigh ; Godot Low, Standard, High, xHigh, PC, Simples.
+- Temps d'image, High, même scène, alterné : web 397,3 → 394,2 ms (−0,8 %, témoin −0,6 %). Godot non concluant : −3,1 % puis +3,0 %, témoins −11,3 % et −3,8 %.
+- Reflets `cenv_2_0` (web) refaits à part : 0,11 niveau d'écart sur 255 en moyenne, moins qu'entre deux relevés ; bandes gardées. Bande Godot non mesurée.
+- Limite : les murs latéraux sans image gardent leur brun-rouge uni (`side` de `gen_skate.py`, hors périmètre).
+- Pas vérifié : iPhone, Mac M1, carte graphique, export Godot, rendu Mobile de Godot.
+- Prochaine action : essai du propriétaire, puis City.
+
+## 31 décembre 2026 — Skatepark : murs latéraux des immeubles proches, web et Godot
+
+- Agent : Claude Code. Branche `claude/funny-darwin-r171so`, départ `e7a35cda` (suite de l'entrée précédente, dont ceci lève la limite des murs unis). Demande du propriétaire : tous les murs de chaque immeuble proche, même méthode.
+- Avant : pignons, frise de l'entrepôt, soubassement de la halle et côtés de l'avenue ouest en aplat (`side` de `STY`).
+- `tools/gen_skate.py` : `MURS`, `build_sides` (nouveaux), clé `side`, `build_decor`, `main`. Tuiles de l'atlas par travée et par étage, posées seulement si elles se voient depuis l'aire ; tirage à part. Toutes les autres listes de `skatepark.json` ressortent identiques.
+- `tools/facade_matieres.py` : `voile` (nouvelle), `beton` (paramètres `reprises`, `trous`, `suies`) ; `tools/gen_skate_atlas.py` : tuile (6,7) refaite pour se répéter sans trait. `_a`, `_a1k` et `_e` identiques à l'octet.
+- `docs/index.html`, `cityBuild` : `usee`, `d.side` ajouté au maillage des façades. `scripts/arena/city_decor.gd` : `usee` (nouvelle), `atlas` ; `scripts/arena/skate_decor.gd` : `_ready`.
+- Coût : 527 tuiles, 1 054 triangles, aucun dessin de plus ; `skatepark.json` 398 → 436 Ko ; images de même poids. Low et téléphone en Standard gardent les boîtes unies.
+- Contrôles (rendu logiciel, Chromium SwiftShader et Godot 4.7.1 OpenGL llvmpipe) : Low avant et après, 0 pixel différent (web téléphone et ordinateur ; Godot, deux vues) ; Standard téléphone, 0 pixel. Bon fichier lu, aucune erreur de script : web Low, Standard, High, xHigh sur téléphone et PC ; Godot Low, Standard, High, xHigh, PC, Simples.
+- Temps d'image web en High, scène figée, avec et sans ces murs, alterné : +1,1 % (avenue, témoin −0,1 %), +0,7 % (angle, témoin +0,2 %), −0,3 % (nord, témoin −0,2 %). Une première mesure à +3,5 %, faite pendant un autre chargement, est écartée.
+- Pas mesuré : temps d'image Godot, bandes `cenv_2_*` après cet ajout. Pas vérifié : iPhone, Mac M1, carte graphique, export Godot, rendu Mobile de Godot. City inchangée.
+- Capture : `guides/audit-corrections/skatepark-murs-lateraux.jpg`.
+- Fusion de `main` (`a2c63ff0`, PR 347, sol en béton) : notice Patina, guide et journal gardent les deux côtés. Revu après fusion : web Low (ordinateur et téléphone) contre `main`, 0 pixel (un relevé de `main` sur deux s'écarte de 332 pixels de l'autre, bruit du banc) ; High ordinateur et téléphone, Godot Low et High, sans erreur de script.
