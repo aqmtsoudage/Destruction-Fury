@@ -16,7 +16,7 @@ Les photos restent hors dépôt.
 `tools/blender/blend_cars.py`, bloc `MV-BEGIN` / `MV-END`.
 
 - Carrosserie : surface implicite `mv_f`, pièces posées par `MvKit`.
-- Coque étanche : `mv_cloisons`, `mv_demibloc`, `mv_cadres`, `mv_coffre`, `mv_volet`, `mv_porte`. `mv_rentre` la garde sous la tôle, `mv_derriere` la garde derrière les optiques et le fond d'arche, `mv_decale` écarte les faces confondues.
+- Coque étanche : `mv_cloisons`, `mv_demibloc`, `mv_cadres`, `mv_coffre`, `mv_volet`, `mv_porte`. `mv_rentre` la garde sous la tôle, `mv_derriere` la garde derrière les optiques et le fond d'arche, `mv_dedans` rentre les garnitures sous la tôle, `mv_decale` écarte les faces confondues.
 - Moteur (`mv_moteur`, `mv_dessus`) : V8 à 90° en long à l'avant, deux culasses à double arbre, huit bobines, deux papillons, deux boîtes à air derrière la calandre, accessoires et courroie, radiateur et ventilateur, boîte manuelle, liquide de frein côté conducteur, batterie et fusibles côté passager, barre entre les tours.
 - Habitacle (`mv_garnitures`, `mv_sieges`, `mv_planche`, `mv_volant`, `mv_console`, `mv_divers`, `mv_pilote`) : dalle unique à combiné à aiguilles (8 000 tr/min, 160 mph) et écran central, volant à méplat, levier à boule, frein à main à levier, deux sièges avant et banquette.
 - Vue cockpit : fiche `mv` de `tools/blender/habitacle_ck.py`, fichier `hab_mv.glb`, clé `hab` dans les deux jeux.
@@ -29,8 +29,8 @@ Positions et formes des accessoires moteur, longueur du bloc (0,96 à 1,46 m dev
 
 | Qualité | Triangles | Objets | Matières | WHEELCLASH |
 |---|---:|---:|---:|---:|
-| Standard | 52 000 (tolérance utilisée en entier) | 55 | 25 | 0 |
-| xHigh | 161 415 | 55 | 25 | 0 |
+| Standard | 51 930 (tolérance : pièces visibles par les vitres) | 54 | 25 | 0 |
+| xHigh | 161 725 | 54 | 25 | 0 |
 
 Au-delà de 150 000 en xHigh : habitacle, moteur et coque.
 
