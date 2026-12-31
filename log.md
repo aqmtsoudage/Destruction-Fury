@@ -9593,3 +9593,14 @@ Claude Code · `claude/relaxed-thompson-02yc4e` · départ `4b03ecd` · jeu web 
 - **Tests** — captures avant et après (à 1 m, bout d'îlot, haie et pelouse après 1, 2, 3, 4 et 10 passages : 0, 23, 40 puis 45 morceaux arrachés sur 45). Low (Parking, Stade) : identique à `main` au bruit entre lancements près. Standard, High, xHigh, `?mob=1`, textures « Simples » : aucune erreur console ; 11 textures au plus sur le sol. Remise à neuf vérifiée à la partie suivante (haie, touffes, usure).
 - **Constaté, non corrigé** — après une nouvelle partie au Parking, avertissements WebGL « Mismatch between texture format and sampler type » sur les découpes de carrosserie (`uCuT`, `cT` encore `null`) : présents aussi sur `main` (141, 48, 48 sur trois essais).
 - **Reste** — Bois, Godot, essai sur iPhone et Mac M1.
+
+## 31 décembre 2026 — Parking : bas des cartes d'herbe et densité
+
+- **Agent / branche / départ** — Claude Code · `claude/relaxed-thompson-02yc4e` · `20f3d89` · jeu web seulement. Complète l'entrée « Parking : pelouse des îlots et haie qui s'arrache ».
+- **Avant** — sur les images 3840 × 2160, le bas des cartes, fondu vers une couleur unie, formait des aplats à bords droits, le bout arrondi des îlots restait nu et le tapis, plus pâle, se lisait comme un sol nu.
+- **Fichiers** — `docs/index.html` (carte et semis `PKP` des îlots, `pkHerbe`), `guides/agents/arenes.md`.
+- **Changement** — cartes de 0,95 m au lieu de 0,72, bouts effilés et pied en dents inégales, sans fondu de couleur ; semis jusqu'à 20 cm des extrémités, cartes plus petites le long de la bordure, haie exclue sur ±0,45 m au lieu de ±0,72, plus de désordre ; tapis à la teinte des brins, moins mélangé à l'aplat, sans reflet du ciel. Même nombre de triangles d'herbe.
+- **Essais écartés** — touffe clairsemée `touffe.webp` (étoiles isolées) ; cartes couchées (brins étirés).
+- **Coût** — scène figée, ancien, témoin, nouveau, 960 × 540, rendu logiciel, à 1 m puis en caméra de jeu : Standard +4,8 et +1,2 % (témoin −1,2 et +2,7 %) ; High +6,3 et +3,3 % (témoin +0,2 et −1,9 %) ; xHigh +3,1 et +1,7 % (témoin +0,4 et −0,9 %). High à 1 m reste au-dessus des +4 % acceptés.
+- **Tests** — captures à 1 m, en jeu, vue haute et après 2 passages (haie 40 morceaux arrachés sur 45, touffes usées) : aucune erreur console. `?mob=1` en High : seuls les trois avertissements `toNonIndexed` déjà présents sur `main`. Low au Parking : même image que `main`, au pixel près.
+- **Limites** — à 1 m, le bout arrondi laisse encore voir le tapis entre des rangs de cartes : à nombre de triangles égal, la densité reste en dessous de celle du Stade. Aucun essai sur iPhone ni Mac M1.
