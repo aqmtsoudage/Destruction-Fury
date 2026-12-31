@@ -22,6 +22,7 @@ Sorties dans assets/arenas/ground/ :
     detail_g.webp    détail procédural du sol (GDET : R brins, G herbe sèche, B cailloux), 1024²
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (512 x 256, avec transparence ; docs/tex/touffe.webp dans le jeu web)
+    tuft_dense.webp, pelouse.webp  pelouse dense : touffes larges et tapis posé dessous (docs/tex/touffe_dense.webp, pelouse.webp)
 Images en WebP sans perte.
 Pour le Dôme, City, le Champ de maïs, le Skatepark, l'Alaska et Pacific Fury, la même peinture est aussi écrite
 pour le jeu web dans docs/maps/<arène>_sol_{c,b,r}.webp (WebP avec perte). Alaska : dans <arène>_rt.webp, G est le
@@ -2515,6 +2516,113 @@ def gen_tuft(rng):
     return np.clip(np.concatenate([C, A[..., None] * 255], -1), 0, 255).astype(np.uint8)
 
 
+def herbe_teinte(rnd):
+    """Vert d'un brin (mêmes proportions que gen_tuft) : sec, mûr ou jeune."""
+    g = 74 + rnd() * 62
+    k = rnd()
+    return np.array((g * .86, g * .86, g * .42) if k < .14 else (g * .62, g * .84, g * .27) if k < .45 else (g * .48, g * .74, g * .26), np.float32)
+
+
+def gen_tuft_dense(rng):
+    """Touffes de la pelouse dense (512 x 256) : des brins sur toute la largeur de la carte au lieu d'un seul pied, pour que
+    deux touffes voisines se rejoignent. Carte prévue pour 0,95 x 0,30 m : les brins sont dessinés 1,6 fois plus étroits."""
+    W, H, Q = 512, 256, 4
+    im = Image.new("RGBA", (W * Q, H * Q), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    rnd = rng.random
+    n = 620
+    for i in range(n):
+        av = i / n                                           # du fond vers l'avant
+        x0 = W / 2 + (rnd() * 2 - 1) * 226
+        u = (x0 - W / 2) / 236
+        env = max(0.0, 1 - abs(u) ** 2.6)                    # bords en pointe : pas de coupe droite de la carte
+        h = (60 + rnd() * 185) * (.25 + .75 * env) * (1.0 - .35 * av)
+        ln = rng.normal(0, 30) + u * 26
+        droop = max(0, rnd() - .55) * 50
+        w = 1.3 + rnd() * 1.5
+        t = np.linspace(0, 1, 16)
+        cx = x0 + ln * t ** 1.7
+        y0 = H + 4 - rnd() * 16
+        cy = y0 - h * (t - droop / max(h, 1) * t ** 3)
+        ww = w * (1 - t) ** .6 + .15
+        dx, dy = np.gradient(cx), np.gradient(cy)
+        l = np.hypot(dx, dy) + 1e-6
+        nx, ny = -dy / l, dx / l
+        col = herbe_teinte(rnd) * (.66 + .4 * av)
+        tip = col * ((1.24, 1.14, .9) if rnd() < .35 else (1.14, 1.14, 1.1))
+        for j in range(0, 15, 3):                            # cinq tronçons : clair vers la pointe
+            k = min(j + 3, 15)
+            f = (j + 1.5) / 15
+            c = (col + (tip - col) * f * f) * (.52 + .6 * min(1.0, max(0.0, H - cy[j]) / 100) ** .8)
+            poly = [(cx[a] + nx[a] * ww[a], cy[a] + ny[a] * ww[a]) for a in range(j, k + 1)]
+            poly += [(cx[a] - nx[a] * ww[a], cy[a] - ny[a] * ww[a]) for a in range(k, j - 1, -1)]
+            dr.polygon([(x * Q, y * Q) for x, y in poly], fill=tuple(int(min(255, v)) for v in c) + (255,))
+    a = np.asarray(im, np.float32)
+    A = (a[..., 3] / 255).reshape(H, Q, W, Q).mean((1, 3))
+    C = (a[..., :3] * (a[..., 3:] / 255)).reshape(H, Q, W, Q, 3).mean((1, 3)) / np.maximum(A, 1e-4)[..., None]
+    # couleur étalée dans le vide : pas de liseré dans les petites tailles de l'image
+    known = A > .02
+    acc, aw = C * known[..., None], known.astype(np.float32)
+    for r in (2, 4, 8, 16, 32, 64):
+        hole = aw < .5
+        if not hole.any():
+            break
+        f = np.asarray(Image.fromarray(np.clip(C * known[..., None], 0, 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(r)), np.float32)
+        ww = np.asarray(Image.fromarray((known * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(r)), np.float32) / 255
+        ok = hole & (ww > .01)
+        acc[ok] = f[ok] / ww[ok][..., None]
+        aw[ok] = 1
+    acc[aw < .5] = C[known].mean(0)
+    C = np.where(known[..., None], C, acc)
+    return np.clip(np.concatenate([C, A[..., None] * 255], -1), 0, 255).astype(np.uint8)
+
+
+def gen_tapis(rng):
+    """Tapis d'herbe vu de dessus (512 x 512, raccordable, 1,7 m de côté) sous les touffes : brins courts couchés en tous
+    sens, des plus sombres au fond aux plus clairs dessus. Les grandes taches sont retirées : répété, aucun carreau ne se voit."""
+    N, Q = 512, 3
+    im = Image.new("RGB", (N * Q, N * Q), (34, 46, 15))
+    dr = ImageDraw.Draw(im)
+    rnd = rng.random
+    n = 15000
+    for i in range(n):
+        av = i / n
+        x, y = rnd() * N, rnd() * N
+        ang = rnd() * 6.2832
+        ln, w = 11 + rnd() * 19, .9 + rnd() * 1.1
+        bend = (rnd() - .5) * .9
+        col = herbe_teinte(rnd) * (.45 + .78 * av ** 1.3)
+        pts = [(x, y)]
+        a = ang
+        for _ in range(2):
+            a += bend / 2
+            x += np.cos(a) * ln / 2
+            y += np.sin(a) * ln / 2
+            pts.append((x, y))
+        nx, ny = -np.sin(ang) * w, np.cos(ang) * w
+        poly = [(pts[0][0] + nx, pts[0][1] + ny), (pts[1][0] + nx * .7, pts[1][1] + ny * .7), pts[2],
+                (pts[1][0] - nx * .7, pts[1][1] - ny * .7), (pts[0][0] - nx, pts[0][1] - ny)]
+        xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+        fill = tuple(int(min(255, v)) for v in col)
+        for ox in (-N, 0, N):
+            if max(xs) + ox < 0 or min(xs) + ox >= N:
+                continue
+            for oy in (-N, 0, N):
+                if max(ys) + oy < 0 or min(ys) + oy >= N:
+                    continue
+                dr.polygon([((p[0] + ox) * Q, (p[1] + oy) * Q) for p in poly], fill=fill)
+    a = np.asarray(im.resize((N, N), Image.BOX), np.float32)
+    # passe-haut périodique : la moyenne de chaque quartier est la même
+    f = np.fft.fftfreq(N)
+    g = np.exp(-2 * (np.pi * 22) ** 2 * (f[:, None] ** 2 + f[None, :] ** 2))
+    low = np.stack([np.fft.ifft2(np.fft.fft2(a[..., k]) * g).real for k in range(3)], -1)
+    mean = a.mean((0, 1))
+    a = np.clip(a * (mean / np.maximum(low, 1.0)), 0, 255)
+    lin = (a / 255) ** 2.2
+    print("   tapis : moyenne linéaire", np.round(lin.mean((0, 1)), 4))
+    return a.astype(np.uint8)
+
+
 # ---------------------------------------------------------------- écriture
 
 def save(arr, path, mode):
@@ -2625,6 +2733,13 @@ def main():
         t = gen_tuft(np.random.default_rng(78))
         save(t, OUT / "tuft.webp", "RGBA")
         Image.fromarray(t, "RGBA").save(ROOT / "docs" / "tex" / "touffe.webp", quality=88, alpha_quality=95, method=6, exact=True)
+        # Pelouse dense (Stade, Clairière, bois, au-delà de Low) : touffes larges et tapis posé dessous.
+        t = gen_tuft_dense(np.random.default_rng(79))
+        save(t, OUT / "tuft_dense.webp", "RGBA")
+        Image.fromarray(t, "RGBA").save(ROOT / "docs" / "tex" / "touffe_dense.webp", quality=88, alpha_quality=95, method=6, exact=True)
+        t = gen_tapis(np.random.default_rng(80))
+        save(t, OUT / "pelouse.webp", "RGB")
+        Image.fromarray(t, "RGB").save(ROOT / "docs" / "tex" / "pelouse.webp", quality=86, method=6)
 
 
 if __name__ == "__main__":

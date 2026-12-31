@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert, cull_disabled;
 #include "res://shaders/inc/rendu.gdshaderinc"
 #include "res://shaders/inc/casse_wet.gdshaderinc"
-// Épaves de la Casse auto (piles de la piste et terrasses des gradins) : rouille mate, peinture passée d'après la
+// Épaves de la Casse auto (piles de la piste ; en Low aussi le rempart) : rouille mate, peinture passée d'après la
 // couleur de l'instance. Matières : shaders/inc/casse_wet.gdshaderinc.
 
 uniform float var_amt = 0.45;         // variation de teinte d'un endroit à l'autre
