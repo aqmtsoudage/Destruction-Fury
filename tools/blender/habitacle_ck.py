@@ -128,6 +128,14 @@ FICHES = {
     # Dragon : sélecteur court à grille de la boîte à double embrayage, combiné à trois cadrans sous casquette
     'gt': dict(volant=((.215, .370, .835), 66., .1830), bras='x4', levier=((.205, -.004, .570), (.172, -.004, .722)), miroir=((.206,0.,1.212),.12), glace='framegt', noir=2.2, ciel=(1.17,1.6),
                mat={'gt_noir': 'ck_vinyl', 'gt_carb': 'ck_plastic', 'framegt': 'ck_alu', 'tlring': 'ck_red', 'gt_ecran': 'ck_plastic', 'plate': 'ck_mark', 'suit': 'ck_red'}),
+    # Murmure : volant « yoke » du modèle gardé (clé jante), sélection par les touches de la console (auto), combiné 12 pouces et écran central
+    'mu': dict(volant=((.340, .375, .870), 68., .180), bras='car', levier=((.415, 0., .745), (.415, 0., .808)), miroir=((.330, 0., 1.270), .13), noir=2.2, ciel=(1.32, 3.), jante=1, auto=1,
+               mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'ts_bois': 'ck_plastic', 'noirlaq': 'ck_plastic', 'refl2': 'ck_alu', 'chrome': 'ck_chrome', 'ts_ecran': 'ck_plastic',
+                    'suit': 'ck_red', 'dark': 'ck_plastic', 'blancsat': 'ck_mark'}),
+    # Sillage : volant rond (jante du kit), sélecteur au commodo droit (colonne=1), écran central clair pour seul instrument
+    'my': dict(volant=((.405, .370, 1.035), 68., .185), bras='car', levier=((.4717, .322, 1.008), (.4655, .180, 1.030)), colonne=1, miroir=((.430, 0., 1.425), .13), noir=2.2, ciel=(1.48, 3.),
+               mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'ts_bois': 'ck_plastic', 'noirlaq': 'ck_plastic', 'refl2': 'ck_alu', 'chrome': 'ck_chrome', 'ts_ecran': 'ck_mark',
+                    'suit': 'ck_red', 'dark': 'ck_plastic', 'blancsat': 'ck_mark'}),
     # Duchesse : jante claire à bande extérieure du modèle gardée (clé jante) ; sélecteur court sur la console
     'rr': dict(volant=((.450, .430, 1.100), 68., .180), bras='x4', levier=((.452, .030, .750), (.452, .030, .852)), miroir=((.365, 0., 1.640), .14), noir=2.2, rug={'rr_ecran': .9}, ciel=(1.60, 2.5), jante=1,
                mat={'rr_cuir': 'ck_leather', 'rr_ebene': 'ck_vinyl', 'rr_bois': 'ck_plastic', 'rr_ciel': 'ck_fabric', 'rr_ecran': 'ck_plastic', 'pianob': 'ck_plastic',
