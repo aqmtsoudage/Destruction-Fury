@@ -3,9 +3,10 @@
 
 Rôle : tout est calculé (aucune photo) et la lumière est donnée par le jeu (normales gardées), pour que
 le même paysage serve de jour, de nuit et tourné d'une arène à l'autre.
-Usage : python3 tools/gen_vallons.py [clairiere] [stade]   (numpy, Pillow ; deux minutes par paysage)
+Usage : python3 tools/gen_vallons.py [clairiere] [stade] [parking]   (numpy, Pillow ; deux minutes par paysage)
 Deux paysages (variable V) : « clairiere » (vallons, forêts, pic de granit) et « stade » (blés, lavandes,
-vignes, village perché, falaises calcaires), dont les fichiers portent le suffixe _stade.
+vignes, village perché, falaises calcaires) et « parking » (fond de vallée alpine : quartiers, fort, murailles
+calcaires, haute chaîne à névés) ; les deux derniers ont le suffixe _stade ou _parking.
 Sorties (de la Clairière) :
 - docs/maps/vallons.bin     maillage des vallons et coteaux (deux secteurs), cartes des arbres ; format VAL1
 - docs/tex/vallons_sol.webp     couleur des champs, haies, bois et chemin (u : azimut, v : rayon)
@@ -152,10 +153,24 @@ def relief_stade(x, z):
     return (bas + coteau).astype(np.float32)
 
 
+def relief_vallee(x, z):
+    """Parking : fond de vallée plat caché sous la zone industrielle, puis des piémonts raides qui la dominent."""
+    r = np.hypot(x, z)
+    az = np.degrees(np.arctan2(z, x))
+    haut = par_azimut(az, [(0, 9), (28, 30), (62, 52), (100, 60), (134, 44), (170, 66), (207, 11),
+                           (238, 46), (268, 60), (300, 40), (334, 24)])
+    forme = 0.80 + 0.30 * fbm(x / 70 + 4.1, z / 70 - 0.7, 711, 3) + 0.12 * crete(x / 44, z / 44, 713, 3)
+    eperon = 34 * np.exp(-(((az - FORT + 180) % 360 - 180) / 6.5) ** 2) * doux(288, 316, r)
+    coteau = doux(283, 324, r) * haut * forme + eperon
+    return (-0.7 + 1.1 * doux(282, 290, r) + coteau).astype(np.float32)
+
+
 def relief(x, z):
     """Hauteur du terrain proche (m)."""
     if V == "stade":
         return relief_stade(x, z)
+    if V == "parking":
+        return relief_vallee(x, z)
     r = np.hypot(x, z)
     az = np.degrees(np.arctan2(z, x))
     vallon = doux(212, 244, r) * np.clip(4.0 + 9.0 * fbm(x / 38, z / 38, 11), 0, None)
@@ -187,6 +202,9 @@ def parcelles(x, z, pas, seed):
 def boise(x, z):
     """Vrai là où le terrain est couvert d'arbres."""
     r = np.hypot(x, z)
+    if V == "parking":                             # les bois commencent au-dessus des quartiers
+        taches = fbm(x / 30, z / 30, 741) + 0.85 * doux(302, 322, r) - 0.36 - 0.8 * doux(0.22, 0.46, fbm(x / 17, z / 17, 743))
+        return np.where(r > 292, taches, -1.0) > 0
     if V == "stade":                               # bois de chênes en taches, les cultures restent majoritaires
         u = ville(x, z)
         taches = fbm(x / 34, z / 34, 541) - 0.16 - 0.8 * doux(0.2, 0.45, fbm(x / 19, z / 19, 543))
@@ -203,11 +221,15 @@ FERMES = [(224.0, 33.5, 0.4), (227.0, 74.0, 2.0), (222.0, 297.0, 1.1)]   # rayon
 
 
 VILLAGE, TOUR = 66.0, 292.0      # azimuts du village perché et du donjon (Stade)
-PAYSAGES = {
-    "clairiere": (146.0, CHEMINS, FERMES),
-    "stade": (184.0, [[(214, 8), (232, 26), (240, 48), (262, 62), (284, 66)], [(232, 26), (238, 340), (262, 326)],
-                      [(212, 150), (240, 166), (266, 172), (298, 160)]],
+FORT = 292.0                     # azimut de l'éperon fortifié (Parking)
+PAYSAGES = {                     # rayon intérieur, rayon extérieur, chemins, fermes
+    "clairiere": (146.0, 312.0, CHEMINS, FERMES),
+    "stade": (184.0, 312.0, [[(214, 8), (232, 26), (240, 48), (262, 62), (284, 66)], [(232, 26), (238, 340), (262, 326)],
+                             [(212, 150), (240, 166), (266, 172), (298, 160)]],
               [(232.0, 30.0, 0.9), (238.0, 172.0, 2.4), (246.0, 322.0, 0.3)]),
+    "parking": (268.0, 334.0, [[(290, 40), (298, 58), (304, 80), (312, 66), (322, 88), (334, 84)],
+                               [(288, 152), (300, 168), (308, 150), (318, 174), (334, 170)],
+                               [(286, 196), (296, 206), (334, 210)], [(290, 318), (300, 296), (318, 292)]], []),
 }
 
 
@@ -250,7 +272,54 @@ def cultures_stade(x, z, num, bord, col):
     return col
 
 
+def peinture_vallee(w=4096, h=384):
+    """Parking : quartiers et jardins au pied, noyeraies et vignes en terrasses, puis les bois ; la rivière dans la trouée."""
+    az = (np.arange(w) + 0.5)[None, :] / w * 2 * np.pi
+    r = R0 + (1 - (np.arange(h) + 0.5) / h)[:, None] * (R1 - R0)
+    x = (r * np.cos(az)).astype(np.float32)
+    z = (r * np.sin(az)).astype(np.float32)
+    xx, zz = x + 4 * fbm(x / 30, z / 30, 761), z + 4 * fbm(x / 30, z / 30, 762)
+    num, bord = parcelles(xx, zz, 17.0, 771)
+    k = hasard(num, num * 0 + 3, 773)
+    col = np.zeros(x.shape + (3,), np.float32)
+    bas = -1.0
+    for seuil, rgb in [(0.26, (96, 116, 54)), (0.46, (120, 130, 62)), (0.62, (132, 120, 76)), (0.80, (84, 106, 46)),
+                       (0.90, (170, 150, 92)), (1.01, (150, 144, 128))]:
+        col = mele(col, teinte(rgb), ((k > bas) & (k <= seuil)).astype(np.float32))
+        bas = seuil
+    a = hasard(num, num * 0 + 9, 779) * np.pi
+    t = x * np.cos(a) + z * np.sin(a)
+    vigne = (k > 0.46) & (k <= 0.62)
+    col = mele(col, teinte((68, 94, 42)), (vigne & (np.sin(t * (2 * np.pi / 2.8)) > 0.25)).astype(np.float32))
+    noyer = (k > 0.62) & (k <= 0.80)             # noyeraies : des boules au cordeau
+    ox, oz = np.mod(x, 5.4) - 2.7, np.mod(z, 5.4) - 2.7
+    col = mele(col, teinte((52, 78, 36)), (noyer & (np.hypot(ox, oz) < 1.8)).astype(np.float32))
+    col *= (1.0 + 0.14 * fbm(x / 8, z / 8, 783) + 0.10 * fbm(x / 2.2, z / 2.2, 784, 3))[..., None]
+    haie = (bord < 1.3) & (hasard(num, num * 0 + 5, 791) < 0.5)
+    col = mele(col, teinte((46, 66, 36)), haie.astype(np.float32))
+    hy = relief(x, z)
+    mur = (np.mod(hy + 2.0 * fbm(x / 11, z / 11, 781), 7.0) < 0.9) & vigne & (hy > 6)
+    col = mele(col, teinte((182, 170, 146)), mur * 0.8)
+    pied = 1 - doux(303, 316, r + 9 * fbm(x / 21, z / 21, 785))           # sols des quartiers : gris clair et jardins
+    ville_ = mele(np.broadcast_to(teinte((134, 130, 120)), x.shape + (3,)), teinte((88, 108, 56)),
+                  doux(-0.05, 0.2, fbm(x / 6, z / 6, 787)))
+    col = col + (ville_ - col) * pied[..., None]
+    col = mele(col, teinte((140, 132, 112)), 1 - doux(0.6, 1.4, dist_chemin(x, z)))
+    bois = boise(x, z) & (dist_chemin(x, z) > 2.2)
+    feuillage = mele(np.broadcast_to(teinte((40, 62, 34)), x.shape + (3,)), teinte((78, 100, 46)),
+                     doux(-0.25, 0.3, fbm(x / 3.2, z / 3.2, 795, 3)))
+    col = np.where(bois[..., None], feuillage * (1 + 0.45 * fbm(x / 1.4, z / 1.4, 797, 2))[..., None], col)
+    az_d = np.degrees(np.arctan2(z, x))
+    for centre in (6.0, 208.0):                  # la rivière et ses grèves, là où la vallée s'ouvre
+        d = np.abs(((az_d - centre + 180) % 360 - 180) * np.pi / 180 * r + 9 * np.sin(r / 13))
+        col = mele(col, teinte((184, 176, 156)), 1 - doux(9, 11, d))
+        col = mele(col, teinte((92, 128, 124)), 1 - doux(6, 7.5, d))
+    webp(os.path.join(TEX, "vallons%s_sol.webp" % suffixe()), col, 86)
+
+
 def peinture_sol(w=4096, h=384):
+    if V == "parking":
+        return peinture_vallee(w, h)
     u = (np.arange(w) + 0.5) / w
     v = (np.arange(h) + 0.5) / h
     az = u[None, :] * 2 * np.pi
@@ -470,6 +539,69 @@ def village(P, N, C, A, I):
             boite(P, N, C, A, I, x1, z1, sol(x1, z1), a + 0.2, 8.0, 3.0, 9.0, 0.2, (168, 154, 130), (144, 132, 112), False)
 
 
+def ville_vallee(P, N, C, A, I):
+    """Quartiers étagés au pied des parois, un clocher, et un fort sur son éperon (Parking)."""
+    rng = np.random.default_rng(29)
+    places = []
+
+    def libre(x, z, d):
+        return all(np.hypot(x - px, z - pz) > max(d, pd) for px, pz, pd in places)
+
+    def pose(x, z, larg, prof, ht, toit, mur, couv, lueur, cap):
+        y = min(niveau(np.float32(x + dx), np.float32(z + dz)) for dx, dz in ((-2, -2), (2, 2), (-2, 2), (2, -2)))
+        boite(P, N, C, A, I, x, z, y - 0.4, cap, larg, prof, ht + 0.4, toit, mur, couv, lueur)
+
+    for centre, etal, n in ((38, 9, 20), (68, 11, 28), (96, 8, 18), (128, 10, 22), (158, 9, 20), (188, 8, 14),
+                            (228, 11, 24), (256, 9, 22), (316, 10, 18), (346, 8, 12), (14, 7, 10)):
+        k = 0
+        for _ in range(400):
+            if k >= n:
+                break
+            r, b = rng.uniform(294, 320), centre + rng.normal(0, etal * 0.55)
+            x, z = polaire(r, b)
+            if abs((b - FORT + 180) % 360 - 180) < 9:
+                continue
+            immeuble = r < 305 and rng.uniform() < 0.22
+            larg = rng.uniform(9, 17) if immeuble else rng.uniform(4.2, 7)
+            if not libre(x, z, larg * 0.75):
+                continue
+            places.append((x, z, larg * 0.75))
+            cap = np.radians(b) + np.pi / 2 + rng.uniform(-0.35, 0.35)
+            if immeuble:
+                pose(x, z, larg, rng.uniform(5, 6.5), rng.uniform(9, 17), 0.3,
+                     [(232, 228, 218), (224, 204, 172), (214, 182, 164), (196, 202, 208)][int(rng.integers(0, 4))],
+                     (138, 134, 130), True, cap)
+            else:
+                pose(x, z, larg, rng.uniform(4, 5.2), rng.uniform(3.4, 5.6), rng.uniform(1.4, 2.4),
+                     [(230, 220, 196), (218, 196, 160), (236, 232, 224), (200, 184, 166)][int(rng.integers(0, 4))],
+                     [(168, 90, 62), (138, 76, 58), (104, 102, 108)][int(rng.integers(0, 3))], rng.uniform() < 0.7, cap)
+            k += 1
+    for k in range(130):                          # lampadaires des rues : de petits carrés tournés vers l'aire
+        q = places[int(rng.integers(0, len(places)))]
+        x, z = q[0] + rng.uniform(-8, 8), q[1] + rng.uniform(-8, 8)
+        d = np.hypot(x, z)
+        if d < 290:
+            continue
+        y = niveau(np.float32(x), np.float32(z)) + rng.uniform(2.6, 4.2)
+        tx, tz = z / d * 0.45, -x / d * 0.45
+        base = len(P)
+        for px, py, pz in ((x - tx, y, z - tz), (x + tx, y, z + tz), (x + tx, y + 0.9, z + tz), (x - tx, y + 0.9, z - tz)):
+            P.append((px, py, pz))
+            N.append((-x / d, 0.0, -z / d))
+            C.append((206, 200, 184))
+            A.append((brume_proche(d), 1.0))
+        I.extend([base, base + 2, base + 1, base, base + 3, base + 2])     # face tournée vers l'aire
+    x, z = polaire(306.0, 72.0)                  # le clocher du vieux quartier
+    y = niveau(np.float32(x), np.float32(z)) - 0.6
+    cap = np.radians(72.0) + np.pi / 2
+    boite(P, N, C, A, I, x, z, y, cap, 5.5, 5.5, 20.0, 0.2, (212, 198, 170), (120, 112, 110), False)
+    clocher_fleche(P, N, C, A, I, x, z, y, cap, 5.5, 20.0)
+    for r, b, larg, ht in ((318.0, 288.0, 13.0, 5.0), (320.0, 292.0, 15.0, 6.5), (318.0, 296.0, 13.0, 5.0),
+                           (322.0, 290.2, 6.0, 10.0)):              # le fort : des courtines basses et une tour
+        x, z = polaire(r, b)
+        pose(x, z, larg, 5.0, ht, 0.25, (172, 158, 132), (112, 100, 92), b == 290.2, np.radians(b) + np.pi / 2)
+
+
 def fermes():
     P, N, C, A, I = [], [], [], [], []
     for n, (fr, faz, cap) in enumerate(FERMES):
@@ -481,6 +613,8 @@ def fermes():
         boite(P, N, C, A, I, gx, gz, y, cap + 1.57, 13, 8, 4.0, 3.0, (134, 98, 68), (104, 96, 92), False)
     if V == "stade":
         village(P, N, C, A, I)
+    if V == "parking":
+        ville_vallee(P, N, C, A, I)
     return P, N, C, A, I
 
 
@@ -508,8 +642,8 @@ def terrain(ang=ANG, nr=RAYONS):
         idx = np.arange((nr + 1) * (n + 1)).reshape(nr + 1, n + 1)
         q = np.stack([idx[:-1, :-1], idx[:-1, 1:], idx[1:, 1:], idx[:-1, :-1], idx[1:, 1:], idx[1:, :-1]], -1)
         I = q.reshape(-1)
-        if V == "stade":                          # rien sous la ville : ces triangles seraient sous le sol
-            u = ville(P[:, 0], P[:, 2])
+        if V != "clairiere":                      # rien sous la ville ou la zone : ces triangles seraient sous le sol
+            u = ville(P[:, 0], P[:, 2]) if V == "stade" else np.hypot(P[:, 0], P[:, 2]) - 282.0
             T = I.reshape(-1, 3)
             I = T[(u[T] > -1.0).any(1)].reshape(-1)
         fp, fn, fc, fa, fi = ferme
@@ -538,10 +672,12 @@ def silhouettes():
         u = (xx - w / 2) / (w / 2)
         v = 1 - yy / h                              # 0 au pied
         dent = fbm(xx / 5.0, yy / 4.0, 201 + k, 3)
-        if V == "stade" and k < 2:                  # cyprès : une flamme étroite
+        if V != "clairiere" and k < 2:              # cyprès (Stade) ou peupliers (Parking) : une flamme étroite
             demi = (0.34 - 0.05 * k) * np.sin(np.pi * np.clip(v * 0.86 + 0.08, 0, 1)) ** 0.7 + 0.1 * dent
+            if V == "parking":
+                demi = demi * 1.25 + 0.14 * dent
             dedans = (np.abs(u) < demi) & (v > 0.04) & (v < 0.985)
-            vert = teinte([(34, 58, 36), (44, 66, 40)][k])
+            vert = teinte(([(34, 58, 36), (44, 66, 40)] if V == "stade" else [(70, 100, 44), (88, 114, 50)])[k])
             creux = 0.85 + 0.3 * fbm(xx / 3.0, yy / 7.0, 241 + k, 2)
         elif V == "stade" and k < 4:                # pins parasols : un tronc nu, un houppier plat
             d = np.hypot(u / (0.95 - 0.1 * (k - 2)), (v - 0.76) / 0.17) + 0.45 * dent
@@ -590,9 +726,13 @@ def arbres(part=1.0):
     def ajoute(x, z, haut, resineux):
         pts.append((x, z, haut, int(rng.integers(0, 4)) + (0 if resineux else 4)))
 
+    if stade or V == "clairiere":                   # le Parking a sa propre plantation (plus bas)
+        azimuts = np.arange(0, 360, 0.62)
+    else:
+        azimuts = []
     # la frange de la crête : au rayon le plus haut vu du centre
     rr = np.linspace(238, R1 - 2, 60)
-    for az in np.arange(0, 360, 0.62):
+    for az in azimuts:
         a = np.radians(az)
         x, z = rr * np.cos(a), rr * np.sin(a)
         e = (relief(x, z) - OEIL) / rr
@@ -608,7 +748,26 @@ def arbres(part=1.0):
             ajoute(r * np.cos(b), r * np.sin(b), (6.6 if res else 5.2) * gros, res)
     # les bois des coteaux, par taches
     n = 0
-    while n < (800 if stade else 1300):
+    while V == "parking" and n < 1500:              # bois des piémonts
+        a, r = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(292.0 ** 2, (R1 - 2) ** 2))
+        x, z = r * np.cos(a), r * np.sin(a)
+        if not boise(np.array([x]), np.array([z]))[0]:
+            continue
+        ajoute(x, z, rng.uniform(4.0, 7.0), fbm(np.array([x / 50]), np.array([z / 50]), 715)[0] > 0.3)
+        n += 1
+    if V == "parking":                              # peupliers en lignes au pied, arbres des jardins
+        for _ in range(46):
+            a, r, cap = rng.uniform(0, 360), rng.uniform(286, 312), rng.uniform(0, np.pi)
+            x, z = polaire(r, a)
+            for j in range(int(rng.integers(4, 10))):
+                xj, zj = x + j * 3.1 * np.cos(cap), z + j * 3.1 * np.sin(cap)
+                if 284 < np.hypot(xj, zj) < R1 - 2:
+                    pts.append((xj, zj, rng.uniform(8.0, 12.0), int(rng.integers(0, 2))))
+        for _ in range(420):
+            a, r = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(284.0 ** 2, 312.0 ** 2))
+            pts.append((r * np.cos(a), r * np.sin(a), rng.uniform(3.6, 6.4), int(rng.integers(4, 8))))
+    n = 0
+    while V != "parking" and n < (800 if stade else 1300):
         a, r = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(236.0 ** 2, (R1 - 4) ** 2))
         x, z = r * np.cos(a), r * np.sin(a)
         if not boise(np.array([x]), np.array([z]))[0]:
@@ -622,7 +781,7 @@ def arbres(part=1.0):
             ajoute(x, z, rng.uniform(6.0, 10.5), True)
     # bosquets et arbres de haie des vallons
     n = 0
-    while n < (420 if stade else 620):
+    while V != "parking" and n < (420 if stade else 620):
         a, r = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform((192.0 if stade else 176.0) ** 2, (262.0 if stade else 244.0) ** 2))
         x, z = r * np.cos(a), r * np.sin(a)
         xa, za = np.array([x]), np.array([z])
@@ -793,9 +952,63 @@ def flou(H, k):
     return H
 
 
+def champ_vallee(pas=8.0, demi=9800.0):
+    """Montagnes du Parking : deux murailles calcaires à vires autour d'un fond plat, une proue pointue, la trouée de la
+    vallée avec ses crêtes en enfilade, et au loin une haute chaîne où restent des névés."""
+    n = int(2 * demi / pas) + 1
+    g = np.linspace(-demi, demi, n).astype(np.float32)
+    H = np.zeros((n, n), np.float32)
+    for i0 in range(0, n, 256):
+        x, z = np.meshgrid(g, g[i0:i0 + 256])
+        r = np.hypot(x, z)
+        az = np.degrees(np.arctan2(z, x))
+        wx = x + 420 * fbm(x / 1700, z / 1700, 801)
+        wz = z + 420 * fbm(x / 1700, z / 1700, 802)
+        rw = np.hypot(wx, wz)
+        # contreforts boisés devant les parois
+        fa = par_azimut(az, [(6, .1), (60, 1.0), (115, .6), (170, .8), (207, .15), (262, .9), (325, .6)])
+        ha = np.exp(-((r - 2100) / 520) ** 2) * (40 + 360 * massif(wx, wz, 1200, 803)) * fa
+        # les murailles : talus d'éboulis, deux à-pics, puis le plateau
+        table = par_azimut(az, [(6, 150), (26, 340), (52, 1080), (92, 820), (130, 1020), (166, 1290),
+                                (193, 560), (208, 150), (226, 520), (248, 1120), (272, 1260), (302, 880), (338, 420)])
+        f = np.exp(-((rw - 3450) / 820) ** 2) * (0.84 + 0.36 * fbm(wx / 1500, wz / 1500, 811, 2))
+        fe = f + 0.075 * fbm(wx / 390, wz / 390, 813, 3) + 0.022 * fbm(wx / 100, wz / 100, 814, 3)
+        ravin = 1 - doux(0.02, 0.16, np.abs(fbm(wx / 1300, wz / 1300, 871, 2)))   # quelques brèches dans les barres
+        table = table * (1 - 0.13 * ravin)
+        hb = table * (0.46 * doux(0.10, 0.45, f + 0.05 * crete(wx / 250, wz / 250, 817, 3) - 0.02)
+                      + 0.20 * doux(0.415, 0.455, fe) + 0.15 * doux(0.46, 0.575, fe) + 0.21 * doux(0.58, 0.625, fe)
+                      + 0.07 * fbm(x / 640, z / 640, 815, 2) * doux(0.5, 0.65, f) + 0.05 * crete(wx / 1600, wz / 1600, 819, 2) * doux(0.55, 0.8, f))
+        # crêtes en enfilade au bout de la trouée
+        hr = np.zeros_like(x)
+        for centre, ray, haut in ((214.0, 4700.0, 520.0), (200.0, 5800.0, 760.0), (16.0, 5200.0, 620.0)):
+            da = (az - centre + 180) % 360 - 180
+            hr = np.maximum(hr, haut * np.exp(-((r - ray) / 420) ** 2 - (da / 17) ** 2) * (0.75 + 0.5 * crete(x / 700, z / 700, 821, 3)))
+        # la haute chaîne
+        fc = par_azimut(az, [(6, 1.18), (48, .8), (110, .55), (180, .7), (207, .95), (255, .45), (320, .85)])
+        hc = np.exp(-((r - 8100) / 950) ** 2) * (620 + 900 * massif(wx, wz, 2300, 833) + 640 * crete(wx / 1900, wz / 1900, 831, 4)) * fc
+        h = np.maximum(np.maximum(np.maximum(ha, hb), hc), hr)
+        # la proue : une pointe à falaise qui sert de repère
+        sx, sz = polaire(3000.0, 262.0)
+        d = np.hypot(x - sx, z - sz) * (1 + 0.3 * fbm(x / 180, z / 180, 841, 3))
+        h = np.maximum(h, 780 * np.clip(1 - d / 1150, 0, 1) ** 1.2 + 420 * (1 - doux(110, 330, d)) * (1 + 0.1 * fbm(x / 70, z / 70, 843, 3)))
+        h = h + 16 * fbm(x / 240, z / 240, 851, 4) * doux(60, 400, h)
+        lim = OEIL + np.hypot(x, z) * np.tan(np.radians(23.4))       # sommets arrondis sous le haut du panorama
+        seuil = 0.90 * lim
+        H[i0:i0 + 256] = np.where(h > seuil, seuil + (lim - seuil) * np.tanh((h - seuil) / np.maximum(lim - seuil, 1.0)), h)
+    return g, H
+
+
+def lisse_azimut(v, k):
+    """Deux moyennes glissantes le long des azimuts (colonnes, bouclées) : pas de rayures sur les parois."""
+    for _ in range(2):
+        c = np.cumsum(np.concatenate([v[:, -k - 1:], v, v[:, :k]], 1), axis=1, dtype=np.float64)
+        v = ((c[:, 2 * k + 1:] - c[:, :-2 * k - 1]) / (2 * k + 1)).astype(np.float32)
+    return v
+
+
 def montagnes(ss=2):
-    g, H = champ_falaises() if V == "stade" else champ_montagnes()
-    gz_, gx_ = np.gradient(H, float(g[1] - g[0]))
+    g, H = champ_vallee() if V == "parking" else champ_falaises() if V == "stade" else champ_montagnes()
+    gz_, gx_ = np.gradient(flou(H, 1) if V == "parking" else H, float(g[1] - g[0]))
     creux = flou(H, 14) - H                        # > 0 : ravine ou fond
     large = H - flou(H, 45)                        # < 0 : vallée
     w, h = MONT_W * ss, MONT_H * ss
@@ -827,6 +1040,8 @@ def montagnes(ss=2):
         x, z = ca[None, :] * dd, sa[None, :] * dd
         alt = lit(g, H, x, z)
         hx, hz_ = lit(g, gx_, x, z), lit(g, gz_, x, z)
+        if V == "parking":                          # sur une paroi raide, la pente varie d'une colonne à l'autre
+            hx, hz_ = lisse_azimut(hx, 36 * ss), lisse_azimut(hz_, 36 * ss)
         pente = np.hypot(hx, hz_)
         cr = lit(g, creux, x, z)
         vl = lit(g, large, x, z)
@@ -869,11 +1084,39 @@ def montagnes(ss=2):
             bois = doux(-0.3, 0.02, n2 + 0.6 * n1 + 0.3 * (1 - doux(300, 620, alt))) * (1 - doux(0.75, 1.1, pente + 0.35 * roche))
             chene = mele(np.broadcast_to(teinte((56, 74, 44)), x.shape + (3,)), teinte((84, 100, 52)), doux(-0.15, 0.3, n1))
             c = mele(c, chene * (1 + 0.34 * n3 + 0.18 * bruit(x / 11, z / 11, 405))[..., None], bois)
-        ao = np.clip(1.0 + vl / 1100 - 0.006 * np.clip(cr, 0, None), 0.66, 1.1)
+        if V == "parking":                          # préalpes vertes à parois grises ; la haute chaîne garde ses névés
+            xa = ca[None, :] * (3450.0 + alt)        # plan vu par le joueur (azimut, altitude) : au sol, les bruits
+            za = sa[None, :] * (3450.0 + alt)        # s'étirent en colonnes sur les parois
+            n1 = fbm(xa / 260, za / 260, 401)        # sinon le pied des parois bave en colonnes
+            n2, n3 = fbm(xa / 90, za / 90, 402, 3), bruit(xa / 30, za / 30, 403)
+            pre = mele(np.broadcast_to(teinte((98, 118, 60)), x.shape + (3,)), teinte((132, 132, 80)), doux(-0.2, 0.35, n1))
+            paroi = doux(0.78, 1.12, pente + 0.2 * n2) * doux(420, 700, alt + 210 * n1 + 90 * n2)
+            yb = alt + 30 * n1 + 9 * n2
+            banc = bruit(yb / 54, n1 * 0.15, 864) + 0.65 * bruit(yb / 16, n1 * 0.2, 865)
+            calc = mele(np.broadcast_to(teinte((180, 174, 160)), x.shape + (3,)), teinte((150, 138, 120)),
+                        doux(0.05, 0.6, bruit(yb / 140, n1 * 0.6, 867) + 0.35 * bruit(xa / 260, za / 260, 868)))
+            fissure = crete(xa / 110, za / 110, 869, 3)
+            calc = calc * (1 + 0.24 * banc + 0.11 * n3 - 0.17 * (1 - doux(0.2, 0.5, fissure))
+                           + 0.09 * bruit(xa / 19, za / 19, 872))[..., None]
+            pre = mele(pre, calc, paroi)
+            vire = doux(0.25, 0.6, -bruit(yb / 54, n1 * 0.15, 864)) * doux(-0.2, 0.2, n2 + 0.4 * n1)
+            sapin = mele(np.broadcast_to(teinte((36, 58, 40)), x.shape + (3,)), teinte((70, 96, 48)), doux(-0.15, 0.3, n1))
+            sapin = sapin * (1 + 0.34 * n3 + 0.18 * bruit(xa / 11, za / 11, 405))[..., None]
+            pre = mele(pre, sapin, vire * paroi)
+            bois = doux(-0.70, -0.42, n2 + 0.6 * n1 + 0.4 * (1 - doux(500, 1100, alt))) * (1 - doux(0.8, 1.15, pente + 0.3 * paroi))
+            houppe = 1 + 0.32 * bruit(xa / 19, za / 19, 873) + 0.22 * bruit(xa / 7, za / 7, 874)     # les cimes
+            pre = mele(pre, sapin * houppe[..., None], bois)
+            loin = doux(5600.0, 6900.0, dd)
+            c = pre + (c - pre) * loin[..., None]
+        if V == "parking":
+            cr, vl = lisse_azimut(cr, 24 * ss), lisse_azimut(vl, 24 * ss)
+        ao = np.clip(1.0 + vl / 1100 - (0.002 if V == "parking" else 0.006) * np.clip(cr, 0, None), 0.66, 1.1)
         col[i0:i0 + 128] = c * ao[..., None]
         # normales, accentuées par les petites arêtes
-        ex = bruit(x / 55, z / 55, 407) * (0.24 + 0.72 * roche * (0.4 if V == "stade" else 1.0))
-        ez = bruit(x / 55, z / 55, 408) * (0.24 + 0.72 * roche * (0.4 if V == "stade" else 1.0))
+        force = 0.24 + 0.72 * roche * {"stade": 0.4, "parking": 0.3}.get(V, 1.0)
+        bx, bz = (xa, za) if V == "parking" else (x, z)
+        ex = bruit(bx / 55, bz / 55, 407) * force
+        ez = bruit(bx / 55, bz / 55, 408) * force
         nx, ny, nz = -hx + ex, np.ones_like(hx), -hz_ + ez
         ln = np.sqrt(nx * nx + ny * ny + nz * nz)
         brume = 0.30 + 0.40 * doux(2500, 8600, dd) + 0.26 * np.exp(-np.clip(alt, 0, None) / 210)
@@ -908,9 +1151,9 @@ def suffixe():
 
 
 def paysage(nom):
-    global V, R0, CHEMINS, FERMES
+    global V, R0, R1, CHEMINS, FERMES
     V = nom
-    R0, CHEMINS, FERMES = PAYSAGES[nom]
+    R0, R1, CHEMINS, FERMES = PAYSAGES[nom]
     secteurs, arb = terrain(), arbres()
     peinture_sol()
     silhouettes()

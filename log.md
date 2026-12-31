@@ -10070,3 +10070,14 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `644334d` + fusion de `m
 - xHigh, téléphone (`?mob=1`) High et xHigh, textures « Simples » : zone chargée, aucune erreur de page. Après fusion : `node --check`, Parking et Casse auto en High sans erreur.
 - Bandes `cenv_*` non refaites : elles ne servent qu'aux reflets « Simples » (Low et Standard), inchangés. Aperçus non refaits, à la demande du propriétaire.
 - Pas vérifié : iPhone, Mac M1, carte graphique réelle, rendu Mobile de Godot, coût en xHigh et sur téléphone.
+
+## 31 décembre 2026 — Parking : fond de vallée alpine, essai web (en attente d'accord)
+
+- Agent : Claude Code. Branche `claude/paysage-parking-5msl8e`, départ `662b9f87` (`main`) plus la zone industrielle de la PR 336 (non fusionnée dans `main`). Web seulement ; Godot non modifié.
+- Avant : au Parking en High et xHigh, crêtes dessinées sur un cylindre à 300 m.
+- `tools/gen_vallons.py` : troisième paysage `parking` (`relief_vallee`, `peinture_vallee`, `ville_vallee`, `champ_vallee`, `lisse_azimut` ; `relief`, `boise`, `paysage`, `peinture_sol`, `fermes`, `terrain`, `arbres`, `montagnes` : branches propres au Parking). Les sorties Clairière et Stade, régénérées, sont identiques à l'octet près.
+- Fichiers générés : `docs/maps/vallons_parking{,_mob}.bin`, `docs/tex/vallons_parking_*.webp`, `assets/arenas/vallons_parking.bin`, `assets/textures/vallons_parking_*.webp` (données prêtes pour Godot, pas encore lues).
+- `docs/index.html` : `PAY` inclut le Parking (`A6`), préfixe `vallons_parking`.
+- `guides/agents/arenes.md` : ligne du générateur et note Parking.
+- Contrôles (Chromium, SwiftShader) : High jour et nuit, quatre vues de jeu avant/après ; panorama ; Low (`?mob=1`) et Standard identiques au pixel près (boucle jamais lancée, 5 vues) ; téléphone (`?mob=1`) High et xHigh sans erreur ; 4 dessins, 22 434 triangles (téléphone 14 734) ; coût du fond environ +1,7 % du temps d'image en 960 × 540.
+- Pas vérifié : iPhone, Mac M1, carte graphique, pluie et brouillard, xHigh ordinateur, Godot.
