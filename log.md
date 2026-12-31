@@ -9643,6 +9643,65 @@ Claude Code · `claude/jolly-galileo-m461mu` · départ `72d47f4` · Web et Godo
 - **Tests sur la géométrie finale**, à OK : `etancheite_web.js` 6/6 ; Godot `enfoncement`, `pilote`, `mains`, `miroirs`, `cockpit_fit`, `cockpit_match`, `crush_box` q0 et q3, `roof_crush`, `echappement`, `lots` q0 et q3 ; web `mains`, `miroirs`, `pilote`, `enfoncement`, `echappement`, `lots` q3 ; paquets DFV et web ; `veh_mur --check` ; VIDE 0 morceau en q0 et q3.
 - **Limites** : `lots_web` q0 garde 4 pixels d'écart sur « neuve » (comme sur `main`) ; temps d'image non remesuré après ces dernières retouches (+380 triangles xHigh) ; aucune mesure sur GPU, iPhone ou Mac.
 
+## 30 décembre 2026 — Tribu (mv) · Coque étanche, V8 5,0 l, habitacle S650 et vue cockpit (Web et Godot)
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `2300acd`
+
+- **Demande du propriétaire.** Aucun trou entre l'habitacle et l'extérieur, le moteur du vrai véhicule à sa place, son intérieur propre, limite xHigh portée à 200 000 triangles.
+- **Avant.** Ni coque ni moteur ni habitacle propres : pièces communes (`din`, `archL`, `archR`, `trunkin`), moteur et poste de conduite communs. Standard 50 213 triangles, 57 objets, 31 matières ; xHigh 123 653, 57, 31.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `MV-BEGIN` / `MV-END` et fiche `mv` :
+  - `MvChamp`, `mv_cloisons`, `mv_demibloc`, `mv_cadres`, `mv_coffre`, `mv_volet`, `mv_porte` : coque étanche et ouvrants (clés `tient`, `mur`, `tab`, `capot`, `lid`, `lat`, `hcb`, `hcr`). Envers des liserés noirs des vitres. `mv_rentre` rabat sous la tôle, `mv_decale` écarte les faces confondues.
+  - `mv_moteur`, `mv_dessus` : V8 5,0 l en long, boîte manuelle, radiateur, batterie, liquide de frein, barre entre tours.
+  - `mv_garnitures`, `mv_sieges`, `mv_planche`, `mv_volant`, `mv_console`, `mv_divers`, `mv_pilote`, `mv_habitacle`, `mv_caches` : intérieur, vu par les vitres dès Standard (`intv=1`). Pièces communes retirées.
+  - `fusmat` : matières voisines jointes, pour 25 matières et 55 objets.
+  - Standard : nid d'abeille sans parois latérales, joints des feux, échappement, rétroviseurs et passages de roue moins découpés. Contours inchangés.
+  - `mv_sides` : passages de roue, `[2]*(n+2)` au lieu de `2` ; l'export de `mv` plantait dans `RvKit.carve` sur `main`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `mv`, sorties `hab_mv.glb` et `.glb.gz`. **[docs/index.html](docs/index.html)**, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune valeur d'équilibre changée.
+- **[guides/mv.md](guides/mv.md)** (nouveau) : sources, structure, budget.
+- **Matières modifiées à l'extérieur** (fusions) : diffuseur, joncs de fente, feux de côté, fonds de phares, garnitures noires et logos prennent la matière voisine.
+- **Après.** Standard 51 895 triangles (tolérance utilisée pour ne pas simplifier la calandre), 55 objets, 25 matières ; xHigh 159 687, 55, 25. Au-delà de 150 000 : habitacle (23 260), moteur (15 878), coque (4 234). DFV gzip 533 621 → 567 070 et 1 187 543 → 1 536 887 octets ; `hab_mv.glb.gz` 303 180 octets.
+- **Tests** (rendu logiciel). `WHEELCLASH mv 0` Standard et xHigh. `etancheite_web.js` q1 et q3, graines 4242 et 1111 : OK. `veh_mur.py --check` : OK. `enfoncement_web.js` et `enfoncement.tscn` q0 et q3, `mains_web.js` et `mains.gd`, `miroirs_web.js` (délai porté à 240 s, machine chargée) et `miroirs.gd`, `pilote_web.js` et `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd` q0 et q3, `roof_crush.gd`, `lots.gd`, `echappement_web.js` et `.gd`, `test_web_vehicle_packages.js`, `test_dfv_packages.py` : OK. Surfaces confondues ajoutées : 67 cm².
+- **Limites.** Aucun appareil réel. `drive`, masse et cylindres inchangés.
+
+## 30 décembre 2026 — Tribu (mv) · La carrosserie fermée ne change plus
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `df3fd153` · Web et Godot · suite de l'entrée « Tribu (mv) · Coque étanche, V8 5,0 l, habitacle S650 et vue cockpit »
+
+- **Avant.** Les images finales et la mesure des pièces ajoutées visibles de dehors ont montré la face porte-radiateur devant les phares, le tablier d'aile 5 cm dans le passage de roue avant, la doublure du coffre devant les feux, et le dos peint de la cloison visible coffre ouvert.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mv_derriere` subdivise puis rabat `coque`, `volet` et `capot` derrière la première surface d'origine (optiques, fond d'arche) ; `mv_demibloc` (tablier d'aile) et `mv_volet` reçoivent des rangées intermédiaires ; `mv_coffre` garnit le dos de la cloison. Standard : surpiqûres déjà absentes, puis boutons de porte, pédales, levier, porte-gobelets et moteur moins découpés pour rester à 52 000.
+- **Après.** Devant les optiques en xHigh : 66 cm² au pire angle (plusieurs centaines avant). Standard 52 000 triangles (GLB, limite tolérance comprise), 55 objets, 25 matières ; xHigh 161 415, 55, 25. Surfaces confondues : 517 et 881 cm², entre faces de même matière. `WHEELCLASH mv 0`, `veh_mur.py --check` OK.
+- **Tests** (rendu logiciel, `main` intégré). `etancheite_web.js` q1 et q3 × graines 4242, 1111, 7777 : six OK, 0,01 ‰ au pire. `mains_web`/`mains.gd`, `miroirs_web`/`miroirs.gd`, `pilote_web`/`pilote.gd`, `cockpit_fit`, `cockpit_match`, `enfoncement_web` et `enfoncement.tscn` q0 et q3, `crush_box` q0 et q3, `roof_crush`, `lots`, `echappement` web et gd, paquets web et DFV : OK.
+- **Limites.** La garniture du dos de cloison a été ajoutée après cette série : étanchéité à relancer.
+
+## 31 décembre 2026 — Tribu (mv) · Retours de relecture
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `1e259545` · Web et Godot
+
+- **Avant.** Un relecteur qui n'avait pas modélisé, puis les fiches de menu, ont montré : emblème et feux de côté assombris par les fusions de matières ; couvercle de coffre découpé en biais sous les feux ; voûte et tablier peints visibles au fond de l'arche avant ; tôle peinte derrière la banquette ; coussin traversant les cuisses du pilote ; étiquette claire du pare-soleil lue comme un trou ; garnitures de montant dépassant de 1,3 à 1,5 cm ; face porte-radiateur devant le bloc central des phares.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : fusions de matières sur des quasi-jumelles (`dark`, `bumpblk`, `logomv` et `sidemk` gardées) ; `MV_LID` s'arrête à 2,24 m et `mv_volet` suit ; `mv_demibloc` double l'arche avant de noir ; `mv_coffre` garnit les deux côtés de la cloison ; `mv_sieges` abaisse les coussins avant de 2,4 cm ; étiquette retirée de `mv_divers` ; `mv_dedans` (nouveau) rentre les garnitures sous la tôle sans triangle de plus ; `mv_derriere` recule derrière la cuve des phares au lieu de la glace ; touches du volant en xHigh seulement.
+- **Après.** Standard 51 930 triangles (GLB), xHigh 161 725 ; 54 objets, 25 matières ; `WHEELCLASH mv 0` ; `veh_mur.py --check` OK ; surfaces confondues 517 et 851 cm², entre faces de même matière ou intérieures. Seul `mv` change dans `vehicles_meta.gd`. Fiches et `hab_mv.glb` refaits.
+- **Coût**, huit exemplaires en xHigh, rendu logiciel 4 cœurs, deux passes (géométrie précédant les retouches de montants et de phares) : image 2 486 → 2 548 ms en moyenne (+2,5 %), chargement de partie 50,2 → 49,6 s, triangles par image 1,56 → 1,83 million.
+- **Restent.** Liseré d'un pixel et reflets au fond de l'arche avant roue ôtée (pas un trou : contrôle en aplats) ; pieds du pilote commun à côté des pédales, comme avant ; barre entre les tours à la couleur caisse ; écrans lus comme deux dalles. Non vérifié sur appareil réel.
+
+## 31 décembre 2026 — Tribu (mv) · Dessus des boîtiers de phare
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `42dd9339` (`main` intégré) · Web et Godot · suite de « Retours de relecture »
+
+- **Avant.** Depuis le recul de la face porte-radiateur, capot ôté, les feux de jour se voyaient par-dessus depuis la baie.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `mv_cuves` pose un couvercle noir à 0,772 m et un flanc intérieur sur chaque boîtier, sous la peinture, après le recul.
+- **Après.** Standard 51 950 triangles (GLB), xHigh 161 745 ; 54 objets, 25 matières ; `WHEELCLASH mv 0` ; aucune pièce ajoutée mesurée devant les optiques ; surfaces confondues 517 et 851 cm². Reste un éclat de feu de quelques pixels, capot ôté.
+- **Tests** (rendu logiciel). `etancheite_web.js` q1 et q3 × graines 4242, 1111, 7777 : six OK. `mains`, `miroirs`, `pilote` (web et Godot), `cockpit_fit`, `cockpit_match`, `enfoncement` web et Godot q0 et q3, `crush_box` q0 et q3, `roof_crush`, `lots`, `echappement`, paquets web et DFV : OK. Temps d'image non remesuré (+484 triangles).
+
+## 31 décembre 2026 — Tribu (mv) · Barre entre les tours en noir
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · Web et Godot
+
+- **Avant.** La barre entre les tours était peinte couleur caisse ; elle est noire sur la vraie (photo testdriven.tv).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (`mv_dessus`) : barre et tirants en noir. Géométrie inchangée.
+- **Comparaison aux photos.** Moteur, planche de bord et sièges regardés à côté des photos : disposition concordante ; écarts connus : finition noire contre grise sur les photos d'habitacle, écrans en deux panneaux.
+- **Tests** (rendu logiciel), relancés en entier : les mêmes que l'entrée précédente, tous OK. Les six chocs imagés datent d'avant les retouches des phares et de la barre.
+- **Silhouette**, GLB de `2300acd` contre GLB livré, projetés en profil, face et dessus (2 mm par pixel) : 31 cm² d'écart au plus sur le profil (8,4 m²), 9 cm² de face, 0 de dessus, Standard et xHigh.
+
 ## 30 décembre 2026 — Casse auto · Rempart d'épaves à la place des gradins (essai web, en attente d'accord)
 
 Claude Code · `claude/wizardly-edison-neepws` · base `82ea862` (PR 323 fusionnée) · **web seulement** : Godot inchangé
@@ -9659,7 +9718,7 @@ Claude Code · `claude/wizardly-edison-neepws` · base `82ea862` (PR 323 fusionn
 
 ## 31 décembre 2026 — Casse auto · Rempart : intégration de main et fusion demandée par le propriétaire
 
-Claude Code · `claude/wizardly-edison-neepws` · fusion de `origin/main` (`1516884`, PR 328 à 332, puis `2493029`, PR 333, 334 et 337 : seul conflit `log.md`) · web seulement
+Claude Code · `claude/wizardly-edison-neepws` · fusion de `origin/main` (`1516884`, PR 328 à 332, puis `2493029`, PR 333, 334 et 337, puis `57d4104`, PR 325 : seul conflit `log.md`) · web seulement
 
 - **Conflits** dans `docs/index.html` (gradins et mâts repris par les charpentes de `main`) et `log.md`, les deux côtés gardés : `mur()` de `main` avec les gardes `!CN` du rempart ; boucle des mâts de `main` avec `if(CN)continue`.
 - **`docs/index.html`** : `CH=ST` (la Casse auto n'a plus ni toit ni mâts : leurs images d'acier ne sont plus chargées pour elle). **`guides/agents/arenes.md`** : la charpente de la Casse auto ne vaut plus que sous Godot.
