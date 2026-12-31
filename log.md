@@ -9964,3 +9964,17 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `644334d` + fusion de `m
 - **Changement.** `cenv_{1,6,11}_{0,1}` refaites dans les deux jeux, `cenv_0_{0,1}` sous Godot (celles du web étaient à jour, identiques à la régénération précédente). `casse.webp` refait (`tools/gen_map_previews.gd -- casse`), copié dans `docs/maps/`. Guide : relire les bandes.
 - **Tests faits.** Bandes relues contre les anciennes. La première `cenv_11_0` de Godot avait un sol noir absent du jeu (capture normale vérifiée) : relancée, correcte. Jeu web, Casse auto en reflets « Simples » : `cenv_5_0.jpg` chargée, voitures correctes, faite avant cette fusion.
 - **Pas vérifié.** iPhone, Mac M1, rendu Mobile ; aperçus des autres arènes non refaits.
+
+## 31 décembre 2026 — Skatepark · Sol en béton coulé lissé, essai web (en attente d'accord)
+
+Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 343) · **Web seulement à ce stade**, Standard et plus. Suite des entrées « Public en rangs, lumière, tours du lointain, sol et arbres » (26 décembre) et « Textures de sol : scans CC0 » (28 décembre).
+
+- **Avant.** Dalles au grain d'enrobé (atlas commun à 0,65), joints de 3 cm perdus dans des points de 8 cm, peinture tirant sur le bleu, carte de rugosité ignorée sur le bitume : aucun reflet distinct.
+- **[tools/gen_beton.py](tools/gen_beton.py)**, nouveau — `beton_grain{1k,2k}.jpg` (3 m, scan CC0 Poly Haven « Concrete Floor Worn 001 ») et `beton_usure{1k,2k}.jpg` (6 m : microfissures, taches, gravillon ; idées de Patina, notice complétée). Elles remplacent les deux images de l'atlas : pas de texture de plus dans la matière.
+- **[tools/gen_ground.py](tools/gen_ground.py)** `paint_skate` (drapeau `beton`), `beton()` nouvelle, argument `beton` — gris neutre, auréoles, huile à bord irrégulier, 14 reprises en asphalte, gomme mate, sans trait de joint. Fichiers à part `skatepark_beton_{c,b,r}.webp` (r : R asphalte, V rugosité, B dalles) ; `skatepark_sol_*` non touchés, pour le Low.
+- **[docs/index.html](docs/index.html)** `BTL` (Skatepark, Standard et plus), `BTG`, `PBR.load`, matériau du sol — chaque dalle lit son propre endroit des deux images (pas de motif répété), joints sciés calculés au pixel, rugosité de la peinture lue, relief par couches retiré.
+- **[tools/regression/skatepark_web.js](tools/regression/skatepark_web.js)** — caméras `sol` (1 m du sol) et `reprise`.
+- **Essais** (rendu logiciel) — High : trois vues avant et après en 1280 × 720, Standard : une vue (premier essai) ; 0 erreur de console. Sol en caméra de jeu, rouge/vert/bleu : 90/92/106 avant, 90/90/91 après. Temps d'image High 480 px, voitures à l'arrêt, deux passages alternés, médianes : avant 617 et 625 ms, après 525 ms puis 510.8 ms ; relevé indicatif, sans témoin ancien contre ancien.
+- **Défaut ouvert** — face au couchant, le reflet du béton poli brûle à blanc (2 % des pixels du sol dans la vue `reprise`, 0 avant) et efface les chevrons. Correction prévue : limiter le reflet direct du soleil comme au Parking (`uGs`).
+- **Non fait** — Godot, images PC (`_pc`), téléphone High et xHigh, Low au point près, « Simples », coût en alternance, `cenv_2_0`, guides.
+- **Reprise** — sur accord du propriétaire : corriger le reflet, puis Godot. Pas de PR ouverte. Images Godot non commitées : `python3 tools/gen_ground.py beton` et `gen_beton.py` les réécrivent.
