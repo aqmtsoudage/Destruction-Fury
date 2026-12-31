@@ -98,6 +98,7 @@ var corn: ArenaCorn
 var decor: ArenaDecor
 var ground_mat: ShaderMaterial
 var props: ArenaProps
+var _beton := -1                # voir beton()
 var marks: GroundMarks          # traces, ornières, brûlures et ombres de contact du match
 var grass: ArenaGrass
 var pits: VolcanPits            # Réveil du volcan : effondrements du sol (null ailleurs)
@@ -763,7 +764,7 @@ func _build_ground() -> void:
 	var mat := ShaderMaterial.new()
 	var dome := kind == DOME
 	var cote := kind == COTE
-	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground_snow.gdshader") if kind == ALASKA else preload("res://shaders/ground_cote.gdshader") if cote else preload("res://shaders/ground_volcan.gdshader") if kind == VOLCAN else preload("res://shaders/ground.gdshader")
+	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground_snow.gdshader") if kind == ALASKA else preload("res://shaders/ground_cote.gdshader") if cote else preload("res://shaders/ground_volcan.gdshader") if kind == VOLCAN else preload("res://shaders/ground_beton.gdshader") if beton() else preload("res://shaders/ground.gdshader")
 	# En dernier : le sol caché par les voitures, les murs et le décor échoue au test de profondeur. Pacific Fury garde l'ordre
 	# du moteur : sur sa plage ouverte presque rien ne cache le sol, et le dessiner en dernier coûtait 5 à 26 % d'image en Low
 	# (trois paires alternées, vues « rivage » et « crête », rendu logiciel) ; en xHigh l'écart reste dans le bruit.
@@ -852,6 +853,14 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("pbr", tx >= 1 and Quality.level() > 0)      # neige en relief dès Standard ; Low garde son grain calculé
 	if (kind == VOLCAN or kind == ALASKA) and Quality.level() == 0:
 		pass                                   # matière propre au volcan, neige calculée : ni atlas ni relief
+	elif beton():
+		# Béton lissé : ses deux images de détail à la place de l'atlas, pas de relief par couches.
+		mat.set_shader_parameter("mat_tex", Tribune.tex("skatepark_beton_r"))
+		if tx >= 1:
+			for k: String in ["grain", "usure"]:
+				mat.set_shader_parameter(k + "_tex", Tribune.tex("beton_%s%s.jpg" % [k, "1k" if tx == 1 else "2k"]))
+		else:
+			mat.set_shader_parameter("grain_tex", load("res://assets/arenas/ground/detail_a.webp"))
 	elif kind == VOLCAN:
 		# La hauteur est dans volcan_mat, quel que soit le réglage Textures ; téléphones : sans relief ajouté.
 		var rv := Vector3(0.0, 0.0, 20.0) if Quality._phone() else Quality.relief()
@@ -946,6 +955,14 @@ func _build_ground() -> void:
 	ground_body = body
 	if pits:
 		pits.build(body)
+
+
+## Skatepark à partir de Standard : béton coulé lissé (ground_beton.gdshader, images skatepark_beton_*) ; le Low garde son sol.
+## Fixé au premier appel : la peinture remise entre deux matchs reste celle du shader si le réglage a changé sans rechargement.
+func beton() -> bool:
+	if _beton < 0:
+		_beton = int(kind == SKATEPARK and Quality.level() > 0)
+	return _beton == 1
 
 
 ## Barrière de béton tout autour, posée sur le bord (sdf = 0), peinte en rouge et blanc

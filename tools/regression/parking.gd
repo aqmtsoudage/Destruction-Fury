@@ -19,6 +19,15 @@ const CAMS := {
 	"rangee": [Vector3(20.0, 2.6, 26.0), Vector3(-10.0, 1.2, 42.0)],
 	"abri": [Vector3(13.0, 2.6, 7.0), Vector3(24.0, 1.0, 16.5)],
 	"epave": [Vector3(34.0, 2.2, 8.0), Vector3(28.5, 0.6, 15.7)],
+	# Zone industrielle (mêmes caméras que parking_web.py).
+	"est": [Vector3(34.0, 4.2, 4.0), Vector3(120.0, 8.0, -2.0)],
+	"nord": [Vector3(6.0, 4.2, 6.0), Vector3(-8.0, 7.0, -100.0)],
+	"sud": [Vector3(-6.0, 4.2, -6.0), Vector3(8.0, 7.0, 100.0)],
+	"ouest": [Vector3(-34.0, 4.2, -4.0), Vector3(-120.0, 8.0, 2.0)],
+	"est_large": [Vector3(-24.0, 30.0, 12.0), Vector3(136.0, 0.0, 0.0)],
+	"ouest_large": [Vector3(24.0, 30.0, -12.0), Vector3(-136.0, 0.0, 0.0)],
+	"nord_large": [Vector3(0.0, 34.0, 40.0), Vector3(0.0, 0.0, -100.0)],
+	"sud_large": [Vector3(0.0, 34.0, -40.0), Vector3(0.0, 0.0, 100.0)],
 }
 
 

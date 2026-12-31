@@ -3,7 +3,7 @@ extends Node3D
 ## Décor de l'arène Alaska (« Sous les aurores ») : tout ce qui entoure l'aire de jeu, lu dans
 ## assets/arenas/alaska_decor_data.gd (fichier AKD1 de tools/gen_alaska.py, mêmes données que le jeu web, AKD) :
 ##  - lointain (vallée, grand lac gelé, glacier, montagnes, station d'altitude) : un maillage dont la lumière est
-##    calculée en couleur affichée (shaders/alaska_far.gdshader), identique à tous les niveaux de qualité ;
+##    calculée en couleur affichée (shaders/alaska_far.gdshader), avec le scan de roche sur ordinateur en High et xHigh ;
 ##  - constructions (barrière de rondins, arche, pont, chalet, paddock, ancienne station, mâts) : lumière du moteur ;
 ##  - fenêtres et lampes, nappes de lumière chaude sur la neige, halos, panneaux à texte (alaska_atlas.webp) ;
 ##  - sapins en instances : ceux de l'aire (lumière du moteur, ombres), ceux des alentours (shader du lointain) ;
@@ -13,7 +13,7 @@ extends Node3D
 
 const ICE_TEX := "res://assets/arenas/alaska_glace.webp"      # fissures de la glace fragile
 const K_FAR := 0
-const K_NEAR := 1
+const K_NEAR := 1                              # variante 1 pour la paroi sud, 2 pour le paddock, 3 pour le refuge, 4 pour le pont
 const K_ROCK := 9                              # rochers de l'aire : variante 0 à facettes (Low, Standard), 1 détaillée (High et au-delà)
 const K_LIT := 2
 const K_TREE := 3
@@ -40,6 +40,8 @@ const LIGHT := [{
 }]
 
 var decor: ArenaDecor
+var _cliff_color: Texture2D
+var _ice_depth: Texture2D
 var _far_mats: Array[ShaderMaterial] = []
 var _flakes: ShaderMaterial
 var _add_mats: Array[ShaderMaterial] = []     # lumières ajoutées à l'image (lampes, halos, flocons)
@@ -81,6 +83,36 @@ func _ready() -> void:
 	panel_mat.emission_enabled = true
 	panel_mat.emission_texture = panel_mat.albedo_texture
 	panel_mat.emission_energy_multiplier = 0.12
+	var wall: Material = near_mat
+	var fleet: Material = near_mat
+	var lodge: Material = near_mat
+	var bridge: Material = near_mat
+	var detailed := ql >= 2 and not Quality._phone() and not Phone.app()
+	if detailed:
+		_ice_depth = _detail_map("depth")
+		decor.arena.ground_mat.set_shader_parameter("ice_depth_map", _ice_depth)
+		decor.arena.ground_mat.set_shader_parameter("depth_enabled", true)
+		var scan := ShaderMaterial.new()
+		scan.shader = preload("res://shaders/alaska_cliff.gdshader")
+		_cliff_color = _detail_map("cliff_color")
+		decor.arena.ground_mat.set_shader_parameter("cliff_color", _cliff_color)
+		scan.set_shader_parameter("cliff_color", _cliff_color)
+		scan.set_shader_parameter("cliff_normal", _detail_map("cliff_normal"))
+		scan.set_shader_parameter("cliff_ao", _detail_map("cliff_ao"))
+		_tree_mats.append(scan)   # neige fraîche
+		wall = scan
+		var satin := ShaderMaterial.new()
+		satin.shader = preload("res://shaders/alaska_fleet.gdshader")
+		_tree_mats.append(satin)
+		fleet = satin
+		var wood := ShaderMaterial.new()
+		wood.shader = preload("res://shaders/alaska_lodge.gdshader")
+		_tree_mats.append(wood)
+		lodge = wood
+		var span := ShaderMaterial.new()
+		span.shader = preload("res://shaders/alaska_bridge.gdshader")
+		_tree_mats.append(span)
+		bridge = span
 	var far_mat := _far_material(0.0)
 	var tree_far_mat := _far_material(1.0 if ql >= 1 else 0.0)
 	var tree_mat := ShaderMaterial.new()
@@ -90,7 +122,8 @@ func _ready() -> void:
 	var rock_mat := ShaderMaterial.new()
 	rock_mat.shader = preload("res://shaders/alaska_rock.gdshader")
 	_tree_mats.append(rock_mat)                 # reçoit la neige fraîche comme les sapins (set_snow)
-	var trees: Array[ArrayMesh] = [null, null, null, null, null, null, null, null]      # 4 à 7 : modèles détaillés
+	var trees: Array[ArrayMesh] = []
+	trees.resize(12)    # 0..3 simples, 4..7 forêt, 8..11 piste avec aiguilles
 	var trees_far: Array[ArrayMesh] = [null, null]
 	var inst := {}
 	var n: int = raw.decode_u32(4)
@@ -108,11 +141,23 @@ func _ready() -> void:
 		var oe := oc + nv * 4
 		var oi := oe + nv + (nv & 1)
 		o = oi + ni * 2
-		if lod > ql or (kind == K_ROCK and variant == 0 and ql >= 2):
+		var fir := kind == K_TREE and variant >= 8
+		if ((fir or (kind == K_FAR and variant == 1)) and not detailed) or lod > ql or (kind == K_ROCK and variant == 0 and ql >= 2):
 			continue
 		if kind == K_INST or kind == K_SPRITE:
 			inst[kind] = [raw, op, on, oc, oe, nv, sc]
 			continue
+		var layered := kind == K_NEAR and variant in [2, 3, 4]
+		if layered:
+			# e = 8 × niveau minimal + matière. Le premier indice de chaque
+			# couche pointe vers son premier sommet. Conserver un seul dessin.
+			var limit := 8 * (1 + (ql if detailed else mini(ql, 1)))
+			for j in range(0, ni, 3):
+				var first := raw.decode_u16(oi + j * 2)
+				if raw[oe + first] >= limit:
+					nv = first
+					ni = j
+					break
 		var pos := PackedVector3Array()
 		pos.resize(nv)
 		for i in nv:
@@ -126,12 +171,18 @@ func _ready() -> void:
 		arr[Mesh.ARRAY_VERTEX] = pos
 		arr[Mesh.ARRAY_NORMAL] = nor
 		arr[Mesh.ARRAY_INDEX] = _tris(raw, oi, ni)
-		if kind == K_PANEL:
+		if kind == K_PANEL or fir:
 			var uv := PackedVector2Array()
 			uv.resize(nv)
 			for i in nv:
 				uv[i] = Vector2(raw.decode_u8(oc + i * 4) * 256 + raw.decode_u8(oc + i * 4 + 1), raw.decode_u8(oc + i * 4 + 2) * 256 + raw.decode_u8(oc + i * 4 + 3)) / 65535.0
 			arr[Mesh.ARRAY_TEX_UV] = uv
+			if fir:
+				var layers := PackedVector2Array()
+				layers.resize(nv)
+				for i in nv:
+					layers[i] = Vector2(raw.decode_u8(oe + i), 0.0)
+				arr[Mesh.ARRAY_TEX_UV2] = layers
 		else:
 			var col := PackedColorArray()
 			col.resize(nv)
@@ -142,7 +193,13 @@ func _ready() -> void:
 				var c := Color(raw.decode_u8(oc + i * 4) / 255.0, raw.decode_u8(oc + i * 4 + 1) / 255.0, raw.decode_u8(oc + i * 4 + 2) / 255.0, raw.decode_u8(oc + i * 4 + 3) / 255.0)
 				col[i] = c.srgb_to_linear() if lin else c
 			arr[Mesh.ARRAY_COLOR] = col
-			if kind == K_FAR:
+			if layered and detailed:
+				var parts := PackedVector2Array()
+				parts.resize(nv)
+				for i in nv:
+					parts[i] = Vector2(raw[oe + i] & 7, 0)
+				arr[Mesh.ARRAY_TEX_UV] = parts
+			elif kind == K_FAR:
 				var uv := PackedVector2Array()
 				uv.resize(nv)
 				for i in nv:
@@ -169,7 +226,7 @@ func _ready() -> void:
 			K_FAR:
 				mi.material_override = far_mat
 			K_NEAR:
-				mi.material_override = near_mat
+				mi.material_override = [near_mat, wall, fleet, lodge, bridge][variant]
 			K_ROCK:
 				mi.material_override = rock_mat if variant == 1 else near_mat
 			K_LIT:
@@ -180,10 +237,15 @@ func _ready() -> void:
 				mi.material_override = panel_mat
 		add_child(mi)
 	if inst.has(K_INST):
+		if trees[8] != null:
+			tree_mat.shader = preload("res://shaders/alaska_fir.gdshader")
+			tree_mat.set_shader_parameter("fir_twigs", _detail_map("fir_twigs"))
+			tree_mat.set_shader_parameter("fir_bark", _detail_map("fir_diff"))
+			tree_mat.set_shader_parameter("fir_grain", _detail_map("fir_nor_gl"))
 		_trees(inst[K_INST], trees, trees_far, tree_mat, tree_far_mat, ql)
 	if inst.has(K_SPRITE):
 		_sprites(inst[K_SPRITE])
-	_build_flakes(FLAKES[ql])
+	_build_flakes(FLAKES[ql], ql >= 2 and not Quality._phone() and not Phone.app())
 	thin = AlaskaThin.new(self)
 	add_child(thin)
 	set_time(_tw)
@@ -205,9 +267,25 @@ static func _tris(raw: PackedByteArray, o: int, n: int) -> PackedInt32Array:
 	return out
 
 
+## Éviter le scintillement des strates avec l’import par défaut sans mipmaps.
+static func _detail_map(channel: String) -> Texture2D:
+	var tex := load("res://assets/arenas/alaska_" + channel + ".webp") as Texture2D
+	var img := tex.get_image()
+	if img == null or img.has_mipmaps():
+		return tex
+	if img.is_compressed():
+		img.decompress()
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 func _far_material(sway: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/alaska_far.gdshader")
+	if _cliff_color:
+		m.set_shader_parameter("cliff_color", _cliff_color)
+		m.set_shader_parameter("scan_rock", true)
+		m.set_shader_parameter("ice_depth_map", _ice_depth)
 	m.set_shader_parameter("moon_dir", AlaskaData.MOON)
 	m.set_shader_parameter("q_lv", Quality.level())
 	m.set_shader_parameter("sway", sway)
@@ -280,7 +358,7 @@ func _trees(d: Array, trees: Array[ArrayMesh], trees_far: Array[ArrayMesh], tree
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		if k < 4:
-			mm.mesh = trees[4 + k] if trees[4 + k] != null else trees[k]
+			mm.mesh = trees[8 + k] if trees[8 + k] != null else trees[4 + k] if trees[4 + k] != null else trees[k]
 		elif k < 8:
 			mm.mesh = trees[k & 3]
 		else:
@@ -340,8 +418,8 @@ func _sprites(d: Array) -> void:
 	add_child(mi)
 
 
-## Neige légère : n petits carrés dans une boîte qui suit la caméra (shaders/alaska_flakes.gdshader).
-func _build_flakes(n: int) -> void:
+## Flocons dans une boîte autour de la caméra ; en High, une part du même lot dérive au sol.
+func _build_flakes(n: int, spindrift: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1907
 	var pos := PackedVector3Array()
@@ -351,6 +429,16 @@ func _build_flakes(n: int) -> void:
 	for i in n:
 		var p := Vector3(rng.randf(), rng.randf(), rng.randf())
 		var s := Vector2(rng.randf_range(0.016, 0.034), rng.randf())
+		if spindrift and i % 6 == 0:
+			var j := int(i / 6.0) % AlaskaData.DRIFT.size()
+			var center: Array = AlaskaData.DRIFT[j]
+			var travel := AlaskaData.DRIFT_TRAVEL * 0.5
+			var x := float(center[0]) + (p.x - 0.5) * 4.0
+			var z := float(center[1]) + (p.z - 0.5) * 3.2
+			var y0 := decor.arena.height_at(x - travel.x, z - travel.y)
+			var y1 := decor.arena.height_at(x + travel.x, z + travel.y)
+			p = Vector3(x, (y0 + y1) * 0.5, z)
+			s.x = -1.0 - (y1 - y0)             # UV2.x négatif : dénivelé du parcours, au lieu de la taille
 		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			pos.append(p)
 			uv.append(c)
@@ -366,6 +454,7 @@ func _build_flakes(n: int) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	_flakes = ShaderMaterial.new()
 	_flakes.shader = preload("res://shaders/alaska_flakes.gdshader")
+	_flakes.set_shader_parameter("drift_travel", AlaskaData.DRIFT_TRAVEL)
 	var masts: Array[Vector4] = []
 	for p: Vector3 in decor.flood_points:
 		masts.append(Vector4(p.x, p.y, p.z, 0.0))

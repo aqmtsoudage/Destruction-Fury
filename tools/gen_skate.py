@@ -20,6 +20,8 @@ tuiles de l'atlas tools/gen_skate_atlas.py, et en plus :
     crane  grue de retransmission : x, y, z du pied, hauteur du mât, longueur de la flèche, cap moyen, demi-balayage
     light  vraies lumières des qualités hautes : x, y, z, r, g, b, portée, énergie
     halo   halos des projecteurs : x, y, z, taille, r, g, b
+    side   murs latéraux des immeubles proches, au format de quad : posés avec les façades quand l'atlas est celui des
+           matières usées (jamais en Low, qui garde la boîte unie)
     beam   faisceaux des mâts, qualités hautes : x, y, z (lampe), x, y, z (cible), échelle (1 = 62 m de long)
     flash  points d'où partent les flashs des photographes : x, y, z
 Le hasard est tiré d'une graine fixe : deux exécutions donnent les mêmes fichiers.
@@ -69,7 +71,7 @@ def unit(x, z):
 
 class Decor:
     KEYS = ("body", "bm", "bs", "bg", "bw", "bn", "quad", "cyl", "roof", "tree", "leaf", "car", "lamp", "awn",
-            "scr", "flag", "crowd", "crane", "light", "halo", "flash", "beam")
+            "scr", "flag", "crowd", "crane", "light", "halo", "flash", "beam", "side")
 
     def __init__(self):
         self.d = {k: [] for k in self.KEYS}
@@ -758,6 +760,104 @@ def build_skyline(D):
             D.box("bg", (x, top + 14.2, z), (.6, .6, .6), 0.0, (1.0, .25, .15))
 
 
+# Murs sans façade : tuiles pleines, colonnes de fenêtres (nombre pour dix travées), fenêtres éteintes et allumées.
+MURS = {"brique": dict(plein=[(1, 0), (1, 0), (6, 0), (1, 0), (3, 0)], tuyau=(5, 0), bas=[(1, 0), (6, 0), (1, 0)], baie=[(0, 0), (2, 0)], lit=[(4, 0), (7, 0)]),
+        "contemp": dict(plein=[(6, 7)], tuyau=None, bas=[(6, 7)], baie=[(3, 1), (0, 1)], lit=[(4, 1), (1, 1)]),
+        "corten": dict(plein=[(6, 1), (6, 1), (2, 1)], tuyau=None, bas=[(6, 1)], baie=[(3, 1), (0, 1)], lit=[(7, 1)])}
+
+
+def build_sides(D):
+    """Murs latéraux et bandes nues des façades des immeubles proches (boîtes « body » et avenue ouest, reconnues à leur teinte) : une tuile par
+    travée et par étage, alignée sur les étages de la façade. Une tuile que rien ne laisse voir depuis l'aire
+    (dos, mur mitoyen, mur caché par un voisin) n'est pas posée. Hasard à part : le reste du décor ne bouge pas."""
+    r = random.Random(20270108)
+    B = []
+    for key in ("body", "bm"):
+        a = D.d[key]
+        for i in range(0, len(a), 11):
+            st = next((k for k, s in STY.items() if tuple(a[i + 8:i + 11]) == s["side"]), None)
+            if st and a[i + 4] > 8 and a[i + 5] > 8:
+                B.append((np.array(a[i:i + 3]), np.array(a[i + 3:i + 6]) / 2, a[i + 6], st))
+    q = np.array(D.d["quad"]).reshape(-1, 13)
+    eyes = np.array([(x, y, z) for x in np.linspace(-AX + 4, AX - 4, 9) for z in np.linspace(-AZ + 4, AZ - 4, 7) for y in (2.0, 7.0)])
+
+    def local(b, p):
+        c, s = math.cos(b[2]), math.sin(b[2])
+        d = np.asarray(p) - b[0]
+        return np.stack([d[..., 0] * c - d[..., 2] * s, d[..., 1], d[..., 0] * s + d[..., 2] * c], -1)
+
+    def seen(p):
+        """Un point du mur (déjà un peu en avant) est vu d'au moins un endroit de l'aire."""
+        free = np.ones(len(eyes), bool)
+        for b in B:
+            o, e = local(b, p), local(b, eyes)
+            d = e - o
+            d[np.abs(d) < 1e-9] = 1e-9
+            t0, t1 = (-b[1] - o) / d, (b[1] - o) / d
+            lo, hi = np.minimum(t0, t1).max(-1), np.maximum(t0, t1).min(-1)
+            free &= ~((hi > np.maximum(lo, 0)) & (lo < 1))
+        return free.any()
+
+    def put(p, a, n, t, w, hh, th, tile, tint):
+        pts = [p + n * .05 + t * u * w + np.array([0.0, v * hh, 0.0]) for u, v in ((0, 0), (-.45, -.45), (.45, -.45), (-.45, .45), (.45, .45))]
+        if any(seen(x) for x in pts):
+            u0, v0 = tile[0] * T + INSET, (tile[1] + 1 - th) * T + INSET          # rang coupé : le bas de la tuile, qui prolonge l'étage du dessous
+            D.d["side"] += [p[0], p[1], p[2], a % (2 * PI), w, hh, u0, v0, (tile[0] + 1) * T - INSET, (tile[1] + 1) * T - INSET, *tint]
+
+    for b in B:
+        c, h, yaw, st = b
+        M, tint = MURS[st], STY[st]["tint"][0]
+        for k in range(4):
+            a = yaw + k * PI / 2                                    # normale du mur
+            n = np.array([math.sin(a), 0.0, math.cos(a)])
+            t = np.array([math.cos(a), 0.0, -math.sin(a)])
+            hw, hd = (h[0], h[2]) if k % 2 == 0 else (h[2], h[0])
+            off = (q[:, :3] - c)
+            near = (np.abs(off @ n - hd) < .3) & (np.abs(off @ t) < hw) & (np.abs(off[:, 1]) < h[1])
+            if near.sum() > 4:
+                # La façade est déjà là : seules restent les bandes nues au-dessus et au-dessous de ses travées.
+                F = q[near]
+                tint = tuple(F[-1, 10:13])
+                fx, fy = (F[:, :3] - c) @ t, F[:, 1] - c[1]
+                nb = max(1, int(round(2 * hw / 3.4)))
+                for i in range(nb):
+                    x = (i + .5) * 2 * hw / nb - hw
+                    on = np.abs(fx - x) < F[:, 4] / 2 + .01
+                    if not on.any():
+                        continue
+                    for y0, y1 in ((-h[1], (fy - F[:, 5] / 2)[on].min()), ((fy + F[:, 5] / 2)[on].max(), h[1])):
+                        while y1 - y0 > .15:
+                            hh = min(FL, y1 - y0)
+                            put(c + n * (hd + .035) + t * x + np.array([0.0, y0 + hh / 2, 0.0]), a, n, t, 2 * hw / nb, hh, hh / FL, M["plein"][0], tint)
+                            y0 += hh
+                continue
+            nb = max(1, int(round(2 * hw / 3.4)))
+            bw = 2 * hw / nb
+            rows = [(0.0, GF, 1.0)]
+            while rows[-1][0] + rows[-1][1] < 2 * h[1] - .05:
+                y = rows[-1][0] + rows[-1][1]
+                hh = min(FL, 2 * h[1] - y)
+                rows.append((y, hh, hh / FL))
+            bays = set(r.sample(range(nb), max(1, round(nb * .28)))) if nb > 2 else set()
+            pipe = r.choice([i for i in range(nb) if i not in bays]) if M["tuyau"] else -1
+            prev = None
+            for i in range(nb):
+                for j, (y, hh, th) in enumerate(rows):
+                    if j == 0:
+                        tile = r.choice(M["bas"])
+                    elif th < .99:
+                        tile = M["plein"][0]
+                    elif i in bays:
+                        tile = r.choice(M["lit"]) if r.random() < .2 else M["baie"][i % 2]
+                    elif i == pipe:
+                        tile = M["tuyau"]
+                    else:
+                        tile = r.choice([p for p in M["plein"] if p != prev or len(set(M["plein"])) < 3])
+                        prev = tile
+                    p = c + n * (hd + .035) + t * ((i + .5) * bw - hw) + np.array([0.0, y + hh / 2 - h[1], 0.0])
+                    put(p, a, n, t, bw, hh, th, tile, tint)
+
+
 def build_decor():
     D = Decor()
     build_ground(D)
@@ -769,6 +869,7 @@ def build_decor():
     build_west(D)
     build_corners(D)
     build_skyline(D)
+    build_sides(D)
     return D.d
 
 
@@ -793,7 +894,7 @@ def main():
     d = build_decor()
     write_gd(d)
     write_web(d)
-    N = dict(body=11, bm=11, bs=11, bg=11, bw=11, quad=13, cyl=8, roof=10, tree=4, leaf=7, car=8, scr=7, flag=9, crowd=6, crane=7, light=8, halo=7, flash=3, beam=7)
+    N = dict(body=11, bm=11, bs=11, bg=11, bw=11, quad=13, cyl=8, roof=10, tree=4, leaf=7, car=8, scr=7, flag=9, crowd=6, crane=7, light=8, halo=7, flash=3, beam=7, side=13)
     print("ok skate :", ", ".join("%s %d" % (k, len(v) // N[k]) for k, v in d.items() if v))
 
 

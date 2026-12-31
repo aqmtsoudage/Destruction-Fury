@@ -110,6 +110,10 @@ func plier(i: int, t: Vector2) -> void:
 	_mm.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, Vector3(t.x, 1.0, t.y), Vector3.BACK), Vector3(_l[i][0], _l[i][1], _l[i][2])))
 
 
+## Vrai : pas de brume entre les arbres de la forêt le jour (le paysage au loin donne la profondeur).
+var sans_brume := false
+
+
 ## Matériaux animés par le temps et le vent (ArenaDecor).
 func materials() -> Array[ShaderMaterial]:
 	return [_mat, _smat]
@@ -130,7 +134,7 @@ func light(sd: Vector3, sun: Color, sky: Color, gnd: Color, fil: Color, hz: Colo
 		_mat.set_shader_parameter(p[0], Vector3(p[1].r, p[1].g, p[1].b))
 	_mat.set_shader_parameter("brume", Vector3(hz.r * hz.r, hz.g * hz.g, hz.b * hz.b) * 1.6)
 	# Arbres de ville : pas de brume de forêt entre eux.
-	_mat.set_shader_parameter("brume_k", Vector3(0.002, 0.4, 0.0) if night else Vector3(0.0015, 0.5, 0.0) if _petit or _ville else Vector3(0.0046, 0.5, 0.2))
+	_mat.set_shader_parameter("brume_k", Vector3(0.002, 0.4, 0.0) if night else Vector3(0.0015, 0.5, 0.0) if _petit or _ville else Vector3(0.0 if sans_brume else 0.0046, 0.5, 0.2))
 
 
 ## Hauteur sous laquelle chaque arbre est à l'ombre de ceux qui le séparent du soleil (au plus 70 m). Les arbres sont rangés

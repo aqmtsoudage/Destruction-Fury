@@ -5,11 +5,13 @@ Rôle : dessine, sans aucune image extérieure, les tuiles que pose tools/gen_sk
 immeubles contemporains, verrières de la halle, rez-de-chaussée, tours du lointain, toile et tôle, fresque du
 mur nord, enseigne de l'arche, panneaux de partenaires inventés, bâches de la barrière, images des écrans.
 Usage : python3 tools/gen_skate_atlas.py [planche.jpg]      (depuis la racine du projet)
-Sorties :
-    assets/textures/skate_fac_a.jpg et docs/tex/skate_fac_a.jpg     couleur, 2048 x 2048 (8 x 8 tuiles)
-    assets/textures/skate_fac_a4k.jpg et docs/tex/skate_fac_a4k.jpg la même, 4096 x 4096 (préréglage PC)
-    docs/tex/skate_fac_a1k.jpg                                       couleur, 1024 x 1024 (téléphones)
-    assets/textures/skate_fac_e.jpg et docs/tex/skate_fac_e.jpg     lumières, 1024 x 1024
+Sorties (mêmes fenêtres et mêmes lumières dans toutes) :
+    assets/textures/ et docs/tex/ skate_fac_a_u.jpg     couleur, matières usées (facade_matieres.py), 2048 x 2048 (8 x 8 tuiles)
+    assets/textures/ et docs/tex/ skate_fac_a_u4k.jpg   la même, 4096 x 4096 (préréglage PC)
+    docs/tex/skate_fac_a_u1k.jpg                         la même, 1024 x 1024 (téléphones, High et xHigh)
+    assets/textures/skate_fac_a.jpg (2048)               couleur d'origine, Godot en Low
+    docs/tex/skate_fac_a1k.jpg (1024)                    couleur d'origine, web en Low et téléphone en Standard
+    assets/textures/ et docs/tex/ skate_fac_e.jpg       lumières, 1024 x 1024
 Plan de l'atlas (colonne, rangée ; une tuile = 3,2 m sauf mention) :
     rangée 0        brique : 0 verrière d'atelier, 1 mur, 2 baie cintrée, 3 baie murée, 4 verrière éclairée,
                     5 descente d'eau, 6 mur taché, 7 verrière éclairée froide
@@ -48,7 +50,7 @@ def arr_img(a):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
 
 
-def concrete(n, m=None, tone=150):
+def concrete(n, m=None, tone=150, tuile=0):
     """Béton coffré : grain, nuages, joints de banche tous les 1,25 m, trous de serrage, coulures."""
     m = m or n
     g = tone + noise((n, m), 1.0, 3.5) + noise((n, m), 18, 7.0) + noise((n, m), 70, 6.0)
@@ -63,7 +65,7 @@ def concrete(n, m=None, tone=150):
         for y in (.5, 1.6, 2.7):
             cx, cy = int((k * 1.25 + .62) * ppm), int(n - y * ppm)
             a[max(0, cy - 5):cy + 5, max(0, cx - 5):cx + 5] -= 26
-    return a
+    return C.M.beton(a, tuile) if C.NEUF else a
 
 
 def steel_window(t, x0, y0, x1, y1, lit=None, nx=4, ny=3, dead=.12, arch=False, shade=0.0):
@@ -94,12 +96,21 @@ def steel_window(t, x0, y0, x1, y1, lit=None, nx=4, ny=3, dead=.12, arch=False, 
             t.rect(x0 + i * pw + .025, y0 + j * ph + .025, x0 + (i + 1) * pw - .025, y0 + (j + 1) * ph - .025, c, e)
 
 
-def brick_tile(t, dirty=0.0):
-    b = C.brick()
+def brick_tile(t, dirty=0.0, tuile=0, **opt):
+    b = C.brick(tuile=tuile, **opt)
     if dirty:
         b *= (1 - dirty * np.clip(noise((TP, TP), 30, .5) + .5, 0, 1))[..., None]
-    b[..., 0] *= .94                    # brique un peu moins rouge : elle laisse l'orange aux lumières
+    if not C.NEUF:
+        b[..., 0] *= .94                # brique un peu moins rouge : elle laisse l'orange aux lumières
     t.base(b)
+
+
+def peint(t, x0, y0, x1, y1, tuile):
+    """Peinture écaillée et rouille sur une porte ou un rideau déjà dessinés (matières usées)."""
+    x, y, X, Y = [int(v) for v in t.box(x0, y0, x1, y1)]
+    im = t.im.crop((t.x0, t.y0, t.x0 + TP, t.y0 + TP))
+    a = arr_img(C.M.peinture(np.asarray(im, np.float32), tuile))
+    t.im.paste(a.crop((x - t.x0, y - t.y0, X - t.x0, Y - t.y0)), (x, y))
 
 
 def tower(t, cool):
@@ -358,25 +369,30 @@ def screen(w, h, kind):
     return im
 
 
-def main():
+def dessine():
+    """Atlas de couleur (4096) et de lumières. C.NEUF choisit les matières ; la fresque, les enseignes et les panneaux ne changent pas."""
     A = Image.new("RGB", (S, S), (128, 128, 128))
     E = Image.new("RGB", (S, S), (0, 0, 0))
 
     # ---- rangée 0 : entrepôt en brique
     for c in range(8):
         t = Tile(A, E, c, 0)
-        brick_tile(t, .25 if c == 6 else .08)
+        brick_tile(t, .25 if c == 6 else .08, 60 + c, suies=.34 if c in (5, 6) else .26)
         if c in (0, 4, 7):
             steel_window(t, .5, .65, 2.7, 2.75, {0: None, 4: WARM, 7: COOL}[c], 5, 4)
             t.rect(.4, .5, 2.8, .6, (150, 144, 134))
             t.rect(.42, 2.8, 2.78, 2.96, (120, 112, 102))
             t.streak(.55, .5, .12, .7, .8)
             t.streak(2.65, .5, .12, .9, .8)
+            if C.NEUF:
+                t.streak(1.6, .5, 1.9, .45, .82)
         elif c == 2:
             steel_window(t, .85, .6, 2.35, 2.9, None, 4, 6, arch=True)
             t.rect(.75, .46, 2.45, .56, (150, 144, 134))
+            if C.NEUF:
+                t.streak(1.6, .46, 1.4, .4, .82)
         elif c == 3:
-            sub = np.clip(C.brick() * 1.1 + 8, 0, 255).astype(np.uint8)
+            sub = np.clip(C.brick(tuile=69, clair=.6) * (1.02 if C.NEUF else 1.1) + 8, 0, 255).astype(np.uint8)
             m = Image.fromarray(sub).crop((int(TP * .2), int(TP * .2), int(TP * .8), int(TP * .78)))
             A.paste(m, (t.x0 + int(TP * .2), t.y0 + int(TP * .2)))
             t.rect(.55, .58, 2.65, .68, (150, 144, 134))
@@ -384,11 +400,11 @@ def main():
             t.rect(1.52, 0, 1.68, 3.2, (62, 66, 68))
             for y in (.6, 1.7, 2.8):
                 t.rect(1.46, y, 1.74, y + .07, (44, 46, 48))
-            t.streak(1.6, 2.2, .7, 2.2, .78)
+            t.streak(*((1.6, 1.7, .5, 1.6, .88) if C.NEUF else (1.6, 2.2, .7, 2.2, .78)))      # fuite au collier, de part et d'autre du tuyau
     # ---- rangée 1 : contemporain (béton clair, bardage, grands vitrages)
     for c in range(8):
         t = Tile(A, E, c, 1)
-        t.base(concrete(TP, tone=152))
+        t.base(concrete(TP, tone=152, tuile=70 + c))
         if c in (0, 1, 3, 4, 7):
             lit = {0: None, 1: WARM2, 3: None, 4: COOL, 7: WARM}[c]
             t.rect(.14, .42, 3.06, 2.92, (38, 42, 48), (0, 0, 0))
@@ -398,6 +414,9 @@ def main():
                     t.rect(.2, .9 + k * .09, 3.0, .95 + k * .09, (150, 152, 150))
             if lit:
                 t.rect(.2, .48, 3.0, .9, tuple(int(v * .45) for v in lit), tuple(int(v * .3) for v in lit))      # allège, mobilier
+            if C.NEUF:                                                           # eau de l'appui, courte : l'allège ne fait que 42 cm
+                t.streak(.3, .42, .3, .36, .8)
+                t.streak(2.86, .42, .34, .36, .8)
         elif c == 5:
             t.rect(.14, .2, 3.06, 3.0, (30, 32, 36), (0, 0, 0))
             t.rect(.2, .2, 3.0, 2.9, (70, 62, 54), (90, 66, 40))                 # fond de loggia éclairé
@@ -406,7 +425,7 @@ def main():
         elif c in (2, 6):
             col = np.array([112, 116, 120] if c == 2 else [124, 86, 62], np.float32)
             g = noise((TP, TP), 1.0, 3.0) + noise((TP, TP), 30, 9.0)
-            t.base(col[None, None, :] + g[..., None])
+            t.base((C.M.rouille(70 + c) if c == 6 else C.M.peinture(np.zeros((TP, TP, 3), np.float32) + col, 70 + c, part=.0)) if C.NEUF else col[None, None, :] + g[..., None])
             for k in range(1, 4):
                 t.rect(k * .8 - .012, 0, k * .8 + .012, 3.2, tuple(int(v * .6) for v in col))
             t.rect(0, 1.58, 3.2, 1.62, tuple(int(v * .62) for v in col))
@@ -415,11 +434,18 @@ def main():
     # ---- rangées 2 et 3, colonnes 0 à 3 : verrières de la halle (3,2 x 6,4 m)
     for c in range(4):
         t = Tile(A, E, c, 2, 3.2, 6.4, 1, 2)
-        b = np.concatenate([C.brick(), C.brick()], 0)
-        b[..., 0] *= .94
+        b = np.concatenate([C.brick(tuile=80 + c), C.brick(tuile=84 + c)], 0)
+        if not C.NEUF:
+            b[..., 0] *= .94
+        if C.NEUF:                                                                # trumeaux : la même brique, plus sombre, et non un aplat
+            k = int(TP * .3 / 3.2)
+            b[:, :k] *= .84
+            b[:, -k:] *= .84
+            b[:, [k, k + 1, -k - 2, -k - 1]] *= .6
         t.base(b)
-        t.rect(0, 0, .3, 6.4, (120, 78, 60))
-        t.rect(2.9, 0, 3.2, 6.4, (120, 78, 60))
+        if not C.NEUF:
+            t.rect(0, 0, .3, 6.4, (120, 78, 60))
+            t.rect(2.9, 0, 3.2, 6.4, (120, 78, 60))
         t.rect(0, 5.9, 3.2, 6.1, (138, 130, 118))
         lit = (WARM, WARM2, WARM, None)[c]
         steel_window(t, .62, .7, 2.58, 5.5, lit, 5, 12, dead=.04, arch=True, shade=.42 if c == 2 else 0.0)
@@ -449,25 +475,29 @@ def main():
     t.streak(2.3, 3.2, .3, 1.4, .84)
     # ---- rangée 3, colonnes 4 à 7 : rez-de-chaussée
     t = Tile(A, E, 4, 3)
-    brick_tile(t, .15)
+    brick_tile(t, .15, 90, pied=1.1)
     t.rect(.3, 0, 2.9, 2.8, (44, 46, 48))
     A.paste(arr_img(C.metal_slats(TP, 3.2, (108, 114, 116))).crop((int(TP * .11), int(TP * .14), int(TP * .89), TP)), (t.x0 + int(TP * .11), t.y0 + int(TP * .14)))
+    if C.NEUF:
+        peint(t, .3, 0, 2.9, 2.75, 90)
     t = Tile(A, E, 5, 3)
-    brick_tile(t, .1)
+    brick_tile(t, .1, 91, pied=1.0)
     t.rect(.2, 0, 3.0, 2.9, (36, 38, 40), (0, 0, 0))
     C.glass(t, .28, .12, 2.92, 2.82, WARM2, bars=(3, 1))
     for k in range(4):
         t.rect(.5 + k * .62, .12, .78 + k * .62, .95 + (k % 2) * .25, (70, 50, 34), (60, 40, 22))     # clients attablés, à contre-jour
     t = Tile(A, E, 6, 3)
-    brick_tile(t, .15)
+    brick_tile(t, .15, 92, pied=1.1)
     t.rect(.2, 0, 3.0, 3.0, (52, 56, 58))
     for k in range(6):
         t.rect(.28, .1 + k * .48, 2.92, .52 + k * .48, (86 + (k % 2) * 8, 96, 100))
     t.rect(.2, 0, 3.0, .35, (150, 120, 40))
     for k in range(7):
         t.d.polygon([(t.X(.2 + k * .4), t.Y(0)), (t.X(.4 + k * .4), t.Y(0)), (t.X(.6 + k * .4), t.Y(.35)), (t.X(.4 + k * .4), t.Y(.35))], fill=(40, 40, 40))
+    if C.NEUF:
+        peint(t, .28, 0, 2.92, 2.95, 92)
     t = Tile(A, E, 7, 3)
-    brick_tile(t, .3)
+    brick_tile(t, .3, 93, pied=1.2)
     C.torn_poster(t, .2, .8, 1.2, 1.7, (176, 80, 44), "FURY !")
     C.torn_poster(t, 1.5, 1.1, 1.3, 1.5, (60, 96, 120), "DERBY")
     C.torn_poster(t, 1.0, .3, 1.0, .9, (206, 186, 120), "CE SOIR")
@@ -501,11 +531,14 @@ def main():
         A.paste(im, ((2 + k * 2) * TP, 7 * TP))
         E.paste(im, ((2 + k * 2) * TP, 7 * TP))
     t = Tile(A, E, 6, 7)
-    cc = concrete(TP, tone=138)
+    cc = concrete(TP, tone=138, tuile=95)
     cc *= (1 - .3 * np.linspace(0, 1, TP)[:, None, None] ** 3)
+    if C.NEUF:                                                                   # murs latéraux des immeubles contemporains
+        cc = C.M.beton(C.M.voile(150), 95, reprises=((3.17, 1.3, .3),), trous=((.4, 1.2, 2.0, 2.8), (.8, 2.4)), suies=.09)      # peu de taches : la tuile se répète
     t.base(cc)
-    t.streak(.7, 3.2, .5, 2.6, .8)
-    t.streak(2.2, 3.2, .35, 1.8, .84)
+    if not C.NEUF:
+        t.streak(.7, 3.2, .5, 2.6, .8)
+        t.streak(2.2, 3.2, .35, 1.8, .84)
     t = Tile(A, E, 7, 7)
     g = noise((TP, TP), 1.0, 2.5) + noise((TP, TP), 26, 8.0) + 10 * np.sin(np.arange(TP) / TP * 3.2 / .5 * 2 * np.pi)[None, :]
     t.base(np.array([52, 66, 92], np.float32)[None, None, :] + g[..., None])
@@ -513,7 +546,13 @@ def main():
     # Tours du lointain : dessin définitif, par-dessus celui de tower().
     tour(A, E, 4, False)
     tour(A, E, 5, True)
+    return A, E
 
+
+def main():
+    global rng
+    # Images d'origine : _a (Godot en Low), _a1k (web : Low, et Standard sur téléphone), _e (lumières, partout).
+    A, E = dessine()
     A = A.filter(ImageFilter.GaussianBlur(.6))
     a2 = A.resize((2048, 2048), Image.LANCZOS)
     arr = np.asarray(a2, np.float32)
@@ -523,18 +562,19 @@ def main():
     lim[7 * 256:, 2 * 256:6 * 256] = 255
     a2 = Image.fromarray(np.minimum(arr, lim).astype(np.uint8))
     e2 = E.filter(ImageFilter.GaussianBlur(2.0)).resize((1024, 1024), Image.LANCZOS)
-    a4 = Image.fromarray(np.minimum(np.asarray(A), lim.repeat(2, 0).repeat(2, 1).astype(np.uint8)))   # niveau PC : l'image de travail entière, 4096 x 4096
     for d in (ROOT / "assets" / "textures", ROOT / "docs" / "tex"):
-        a4.save(d / "skate_fac_a4k.jpg", quality=86, subsampling=1, optimize=True)
-        a2.save(d / "skate_fac_a.jpg", quality=88, subsampling=1, optimize=True)
         e2.save(d / "skate_fac_e.jpg", quality=84, optimize=True)
+    a2.save(ROOT / "assets" / "textures" / "skate_fac_a.jpg", quality=88, subsampling=1, optimize=True)
     a2.resize((1024, 1024), Image.LANCZOS).save(ROOT / "docs" / "tex" / "skate_fac_a1k.jpg", quality=86, optimize=True)
+    # Matières usées : mêmes tirages, donc mêmes fenêtres et mêmes lumières.
+    C.NEUF, rng, C.rng = True, np.random.default_rng(2027), np.random.default_rng(1947)
+    A = C.M.finit(dessine()[0], sauf={(4, 2), (5, 2), (6, 2), (7, 2), (7, 7)})
+    C.M.ecrit_usees(ROOT, "skate", A, lim.astype(np.uint8))
     if len(sys.argv) > 1:
         v = Image.new("RGB", (2048, 1024))
-        v.paste(a2.resize((1024, 1024)), (0, 0))
+        v.paste(A.resize((1024, 1024)), (0, 0))
         v.paste(e2, (1024, 0))
         v.save(sys.argv[1], quality=88)
-    print("ok skate_fac_a4k 4096, skate_fac_a 2048, skate_fac_a1k 1024, skate_fac_e 1024")
 
 
 if __name__ == "__main__":

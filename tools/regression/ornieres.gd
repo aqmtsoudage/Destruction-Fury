@@ -2,6 +2,7 @@ extends SceneTree
 ## Ornières de la boue (GroundMarks.mire) et du sable (arene=3 Dôme, arene=10 Pacific Fury) : creux mesuré, sortie et image. Pendant
 ## de ornieres_web.js, dans la vraie arène : la bande la plus boueuse de 26 m, plate, loin des murs, du goudron et de l'eau.
 ## godot --headless --path . --fixed-fps 60 --script tools/regression/ornieres.gd -- arene=5 [ids=ht,sp,tr]
+## Alaska : arene=9, chaque roue doit s'enfoncer d'au moins 10 cm (138 mm sur la carte) à l'arrêt et au premier passage sur neige.
 ## Trois véhicules au plus par lancement : au-delà, la partie à deux se termine et les suivants ne démarrent plus (« sortie NON »).
 ## Avec image (sans --headless) : … -- arene=5 ids=ht q=1 vues=/tmp/orn [nuit=1] [temps=rain]
 ## Par véhicule : creux sous les roues (mm) après un passage à 40 km/h puis cinq ; temps pour 24 m, départ arrêté plein
@@ -44,14 +45,24 @@ func run() -> void:
 	while m.state != 2:
 		await physics_frame
 	var ok := _bande()
+	var neige: bool = m.arena.kind == 9
 	var sable: bool = m.arena.kind == 3 or m.arena.kind == 10
 	print("BANDE arène %s : (%.0f ; %.0f) cap %.2f, boue %.2f" % [a["arene"], bx, bz, bh, _boue(bx, bz)])
 	var far: Array = m.cars.duplicate()
 	m.cars.clear()
 	var o = _car("ht")
 	o.hold = true
+	if neige:
+		o.freeze = true
+		m.weather.set_process(false)
+		m.weather.snow = 0.0
+		ok = _snow_refill(ids[0]) and ok
 	for id in ids:
+		if neige:
+			o.last_hit_t = 1e9
 		var p = _car(id)
+		if neige:
+			p.last_hit_t = 1e9
 		m.player = p
 		p.is_player = true
 		await process_frame
@@ -60,6 +71,7 @@ func run() -> void:
 		far.clear()
 		var d: PackedStringArray = []
 		var d1 := 0.0
+		var mini_roue := INF
 		for n in 5:
 			if n == 0:
 				m.arena.marks.clear()
@@ -69,14 +81,24 @@ func run() -> void:
 				d.append("%.0f" % e)
 				if n == 0:
 					d1 = e
+					if neige:
+						for w: Dictionary in p.wheels:
+							var wp: Vector3 = p.global_transform * Vector3(float(w["x"]), 0.0, float(w["z"]))
+							mini_roue = minf(mini_roue, m.arena.rut_at(wp.x, wp.z) * 1000.0)
 		m.arena.marks.clear()
 		_put(p, -11.0, 0.0, bh, 0.0)
-		for i in 40:
+		if neige:
+			p.hold = true
+		for i in 120 if neige else 40:
 			await physics_frame
 		var pose := 1e9
 		for w: Dictionary in p.wheels:
 			var wp: Vector3 = p.global_transform * Vector3(float(w["x"]), 0.0, float(w["z"]))
 			pose = minf(pose, m.arena.rut_at(wp.x, wp.z) * 1000.0)
+		if neige:
+			print("NEIGE %s roue_min arrêt %.2f mm, roulage %.2f mm" % [id, pose, mini_roue])
+			ok = ok and pose >= 137.999 and mini_roue >= 137.999
+		p.hold = false
 		var t24 := 0.0
 		Input.action_press("accelerate")
 		for i in 240:
@@ -94,7 +116,10 @@ func run() -> void:
 		for s: float in [-tr, tr]:
 			var p1 := Vector2(bx, bz) - u * 12.0 + w * s
 			var p2 := Vector2(bx, bz) + u * 13.0 + w * s
-			m.arena.marks._dig(p1.x, p1.y, p2.x, p2.y, 160.0 if sable else 110.0, p.ww * 0.42, 0.95 if sable else 0.45)
+			if neige:
+				m.arena.marks._dig(p1.x, p1.y, p2.x, p2.y, 180.0, p.ww * 0.5 + 0.035, 1.0)
+			else:
+				m.arena.marks._dig(p1.x, p1.y, p2.x, p2.y, 160.0 if sable else 110.0, p.ww * 0.42, 0.95 if sable else 0.45)
 		_put(p, -6.0, 0.0, bh, 0.0)
 		for i in 60:
 			await physics_frame
@@ -122,6 +147,48 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	quit(0 if ok else 1)
+
+
+## Horloge accélérée à pas fixe, voiture posée dans la vraie arène et tampons de production.
+func _snow_refill(id: String) -> bool:
+	var marks = m.arena.marks
+	var p = _car(id)
+	p.freeze = true
+	p.hold = true
+	_put(p, 0.0, 0.0, bh, 0.0)
+	p.gnd = 1.0
+	var old := _monde(0.0, -4.0)
+	var recent := _monde(0.0, -2.0)
+	marks.clear()
+	marks._stamp_car(p)
+	marks._dig(old.x - 0.8, old.z, old.x + 0.8, old.z, 120.0, 0.2, 1.0)
+	for _i in 600:
+		marks._refill_snow(1.0 / 60.0, 0.0)
+	var dry := roundi(marks.rut_at(old.x, old.z) * 1000.0)
+	var untouched := 0
+	for i in 1080:
+		if i % 2 == 0:
+			marks._stamp_car(p)
+		marks._refill_snow(1.0 / 60.0, 1.0)
+		if i == 179:
+			untouched = roundi(marks.rut_at(old.x, old.z) * 1000.0)
+	var half := roundi(marks.rut_at(old.x, old.z) * 1000.0)
+	var parked := INF
+	for wheel: Dictionary in p.wheels:
+		var wp: Vector3 = p.global_transform * Vector3(float(wheel["x"]), 0.0, float(wheel["z"]))
+		parked = minf(parked, marks.rut_at(wp.x, wp.z) * 1000.0)
+	marks._dig(recent.x - 0.8, recent.z, recent.x + 0.8, recent.z, 120.0, 0.2, 1.0)
+	for _i in 120:
+		marks._refill_snow(1.0 / 60.0, 1.0)
+	var fresh := roundi(marks.rut_at(recent.x, recent.z) * 1000.0)
+	m.cars.erase(p)
+	p.queue_free()
+	for _i in 2400:
+		marks._refill_snow(1.0 / 60.0, 1.0)
+	var clean: bool = marks._snow_tiles.is_empty() and marks.dlo.count(0) == marks.dlo.size() and marks.dep.count(0) == marks.dep.size()
+	marks.clear()
+	print("COMBLEMENT GODOT sec %d, 3 s %d, 18 s %d, repassage %d, pneus arrêtés %.1f mm" % [dry, untouched, half, fresh, parked])
+	return dry == 120 and untouched == 120 and half == 60 and parked >= 137.999 and fresh == 120 and clean
 
 
 ## Images : un passage à gauche, cinq à droite, vus de derrière (près et plus loin), véhicule arrêté au bout.
@@ -214,7 +281,7 @@ func _bande() -> bool:
 					var px := x + sin(h) * t
 					var pz := z + cos(h) * t
 					var y: float = ar.height_at(px, pz)
-					if ar.tar_at(px, pz) > 0.3 or ar.clearance(px, pz) < 3.5 or (ar.kind == 11 and load("res://scripts/arena/bois_data.gd").no_marks(px, pz, y + 0.3)):
+					if ar.tar_at(px, pz) > 0.3 or ar.ice_at(px, pz) > 0.5 or ar.clearance(px, pz) < 3.5 or (ar.kind == 11 and load("res://scripts/arena/bois_data.gd").no_marks(px, pz, y + 0.3)):
 						good = false
 						break
 					sum += _boue(px, pz)

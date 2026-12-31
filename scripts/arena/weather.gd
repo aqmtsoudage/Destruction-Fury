@@ -186,6 +186,7 @@ var _beams: Array[MeshInstance3D] = []
 var _ak := false              # Alaska
 var _tw := false              # Alaska au crépuscule polaire (réglage Jour)
 var _hills: MeshInstance3D
+var _vallons: Vallons        # paysage d'été au loin (Stade, Clairière et Parking, High et xHigh)
 var _head: SpotLight3D
 var _head2: SpotLight3D
 var _lamp_pos := {}           # voiture → [hauteur, avant] de ses phares (hlY / hlZ du jeu web)
@@ -243,7 +244,11 @@ func _ready() -> void:
 		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor) ;
 		# Pacific Fury : la baie et le cap (CoteDecor) ; volcan : ses montagnes (VolcanDecor).
 		# Dôme : salle fermée, rien dehors.
-		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and arena.kind != Arena.DOME and not _ak and not _bo and not _vo:
+		const PAYSAGES := {Arena.STADE: "vallons_stade", Arena.CLAIRIERE: "vallons", Arena.PARKING: "vallons_parking"}
+		if arena.kind in PAYSAGES:
+			_vallons = Vallons.new(PAYSAGES[arena.kind])
+			add_child(_vallons)
+		elif arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and arena.kind != Arena.DOME and not _ak and not _bo and not _vo:
 			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night, arena.kind in Tribune.KINDS)
 			if arena.after_rain:      # Casse auto : sans toit de stade, des collines basses au loin
 				_hills.scale.y = 0.4
@@ -632,7 +637,11 @@ func _apply_weather(fl: float) -> void:
 	var fl_lin := untonemap(hz, _exposure)
 	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _fr else 1.5))
 	env.fog_light_color = fl_lin.linear_to_srgb()
+	if _vallons:
+		_vallons.light(sun.global_basis.z.normalized(), night, minf(0.8, f * 0.65 + r * 0.22))
 	if arena.decor and arena.decor.arbres:
+		# Clairière avec le paysage au loin : de jour, les arbres de la forêt gardent leurs couleurs (pas de brume blanche).
+		arena.decor.arbres.sans_brume = _vallons != null and arena.kind == Arena.CLAIRIERE
 		var hk := _hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * (0.16 if _fr else 1.6)
 		# key_gain : au Skatepark les arbres suivent l'allumage des mâts (1 ailleurs).
 		arena.decor.arbres.light(sun.global_basis.z.normalized(), sun.light_color.srgb_to_linear() * (_sun_i * key_gain * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)),
@@ -701,6 +710,8 @@ func _bind_sky() -> void:
 	var mats: Array[ShaderMaterial] = [sky_mat]
 	if arena.decor:
 		mats.append_array(arena.decor.sky_materials())
+	if _vallons:
+		mats.append_array(_vallons.materials)
 	for i in 4:
 		var tex: Texture2D = Backdrop.sky_texture(n[i]) if need[i] and n[i] != "" and not _dome() else null      # Dôme : fond noir, aucune photo
 		for m in mats:

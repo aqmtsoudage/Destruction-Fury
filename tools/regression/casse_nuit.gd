@@ -23,6 +23,10 @@ const CAMS := {
 	"pile2": [Vector3(8.0, 3.0, 24.0), Vector3(0.0, 1.2, 20.4)],
 	"pied": [Vector3(-6.0, 2.2, 30.0), Vector3(6.0, 3.6, 52.0)],
 	"aerienne": [Vector3(-105.0, 62.0, 92.0), Vector3(8.0, 0.0, -4.0)],
+	# Silhouettes de la zone industrielle au-dessus des tribunes (mêmes caméras que casse_nuit_web.py).
+	"haut": [Vector3(-60.0, 30.0, 40.0), Vector3(120.0, 0.0, -40.0)],
+	"vers_est": [Vector3(-62.0, 4.0, 0.0), Vector3(200.0, 12.0, 0.0)],
+	"vers_ouest": [Vector3(62.0, 4.0, 0.0), Vector3(-200.0, 12.0, 0.0)],
 }
 
 
