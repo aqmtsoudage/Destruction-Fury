@@ -65,7 +65,7 @@ def concrete(n, m=None, tone=150, tuile=0):
         for y in (.5, 1.6, 2.7):
             cx, cy = int((k * 1.25 + .62) * ppm), int(n - y * ppm)
             a[max(0, cy - 5):cy + 5, max(0, cx - 5):cx + 5] -= 26
-    return C.M.patine(a, tuile, .2) if C.NEUF else a
+    return C.M.beton(a, tuile) if C.NEUF else a
 
 
 def steel_window(t, x0, y0, x1, y1, lit=None, nx=4, ny=3, dead=.12, arch=False, shade=0.0):
@@ -103,6 +103,14 @@ def brick_tile(t, dirty=0.0, tuile=0, **opt):
     if not C.NEUF:
         b[..., 0] *= .94                # brique un peu moins rouge : elle laisse l'orange aux lumières
     t.base(b)
+
+
+def peint(t, x0, y0, x1, y1, tuile):
+    """Peinture écaillée et rouille sur une porte ou un rideau déjà dessinés (matières usées)."""
+    x, y, X, Y = [int(v) for v in t.box(x0, y0, x1, y1)]
+    im = t.im.crop((t.x0, t.y0, t.x0 + TP, t.y0 + TP))
+    a = arr_img(C.M.peinture(np.asarray(im, np.float32), tuile))
+    t.im.paste(a.crop((x - t.x0, y - t.y0, X - t.x0, Y - t.y0)), (x, y))
 
 
 def tower(t, cool):
@@ -369,7 +377,7 @@ def dessine():
     # ---- rangée 0 : entrepôt en brique
     for c in range(8):
         t = Tile(A, E, c, 0)
-        brick_tile(t, .25 if c == 6 else .08, 60 + c, suies=.4 if c in (5, 6) else .26)
+        brick_tile(t, .25 if c == 6 else .08, 60 + c, suies=.34 if c in (5, 6) else .26)
         if c in (0, 4, 7):
             steel_window(t, .5, .65, 2.7, 2.75, {0: None, 4: WARM, 7: COOL}[c], 5, 4)
             t.rect(.4, .5, 2.8, .6, (150, 144, 134))
@@ -392,7 +400,7 @@ def dessine():
             t.rect(1.52, 0, 1.68, 3.2, (62, 66, 68))
             for y in (.6, 1.7, 2.8):
                 t.rect(1.46, y, 1.74, y + .07, (44, 46, 48))
-            t.streak(*((1.84, 1.72, .26, 1.6, .74) if C.NEUF else (1.6, 2.2, .7, 2.2, .78)))      # fuite au collier, à côté du tuyau
+            t.streak(*((1.6, 1.7, .5, 1.6, .88) if C.NEUF else (1.6, 2.2, .7, 2.2, .78)))      # fuite au collier, de part et d'autre du tuyau
     # ---- rangée 1 : contemporain (béton clair, bardage, grands vitrages)
     for c in range(8):
         t = Tile(A, E, c, 1)
@@ -417,7 +425,7 @@ def dessine():
         elif c in (2, 6):
             col = np.array([112, 116, 120] if c == 2 else [124, 86, 62], np.float32)
             g = noise((TP, TP), 1.0, 3.0) + noise((TP, TP), 30, 9.0)
-            t.base(col[None, None, :] + g[..., None])
+            t.base((C.M.rouille(70 + c) if c == 6 else C.M.peinture(np.zeros((TP, TP, 3), np.float32) + col, 70 + c, part=.0)) if C.NEUF else col[None, None, :] + g[..., None])
             for k in range(1, 4):
                 t.rect(k * .8 - .012, 0, k * .8 + .012, 3.2, tuple(int(v * .6) for v in col))
             t.rect(0, 1.58, 3.2, 1.62, tuple(int(v * .62) for v in col))
@@ -429,9 +437,15 @@ def dessine():
         b = np.concatenate([C.brick(tuile=80 + c), C.brick(tuile=84 + c)], 0)
         if not C.NEUF:
             b[..., 0] *= .94
+        if C.NEUF:                                                                # trumeaux : la même brique, plus sombre, et non un aplat
+            k = int(TP * .3 / 3.2)
+            b[:, :k] *= .84
+            b[:, -k:] *= .84
+            b[:, [k, k + 1, -k - 2, -k - 1]] *= .6
         t.base(b)
-        t.rect(0, 0, .3, 6.4, (120, 78, 60))
-        t.rect(2.9, 0, 3.2, 6.4, (120, 78, 60))
+        if not C.NEUF:
+            t.rect(0, 0, .3, 6.4, (120, 78, 60))
+            t.rect(2.9, 0, 3.2, 6.4, (120, 78, 60))
         t.rect(0, 5.9, 3.2, 6.1, (138, 130, 118))
         lit = (WARM, WARM2, WARM, None)[c]
         steel_window(t, .62, .7, 2.58, 5.5, lit, 5, 12, dead=.04, arch=True, shade=.42 if c == 2 else 0.0)
@@ -464,6 +478,8 @@ def dessine():
     brick_tile(t, .15, 90, pied=1.1)
     t.rect(.3, 0, 2.9, 2.8, (44, 46, 48))
     A.paste(arr_img(C.metal_slats(TP, 3.2, (108, 114, 116))).crop((int(TP * .11), int(TP * .14), int(TP * .89), TP)), (t.x0 + int(TP * .11), t.y0 + int(TP * .14)))
+    if C.NEUF:
+        peint(t, .3, 0, 2.9, 2.75, 90)
     t = Tile(A, E, 5, 3)
     brick_tile(t, .1, 91, pied=1.0)
     t.rect(.2, 0, 3.0, 2.9, (36, 38, 40), (0, 0, 0))
@@ -478,6 +494,8 @@ def dessine():
     t.rect(.2, 0, 3.0, .35, (150, 120, 40))
     for k in range(7):
         t.d.polygon([(t.X(.2 + k * .4), t.Y(0)), (t.X(.4 + k * .4), t.Y(0)), (t.X(.6 + k * .4), t.Y(.35)), (t.X(.4 + k * .4), t.Y(.35))], fill=(40, 40, 40))
+    if C.NEUF:
+        peint(t, .28, 0, 2.92, 2.95, 92)
     t = Tile(A, E, 7, 3)
     brick_tile(t, .3, 93, pied=1.2)
     C.torn_poster(t, .2, .8, 1.2, 1.7, (176, 80, 44), "FURY !")
@@ -547,8 +565,8 @@ def main():
     a2.resize((1024, 1024), Image.LANCZOS).save(ROOT / "docs" / "tex" / "skate_fac_a1k.jpg", quality=86, optimize=True)
     # Matières usées : mêmes tirages, donc mêmes fenêtres et mêmes lumières.
     C.NEUF, rng, C.rng = True, np.random.default_rng(2027), np.random.default_rng(1947)
-    A = dessine()[0]
-    C.ecrit_usees("skate", A, lim.astype(np.uint8))
+    A = C.M.finit(dessine()[0], sauf={(4, 2), (5, 2), (6, 2), (7, 2), (7, 7)})
+    C.M.ecrit_usees(ROOT, "skate", A, lim.astype(np.uint8))
     if len(sys.argv) > 1:
         v = Image.new("RGB", (2048, 1024))
         v.paste(A.resize((1024, 1024)), (0, 0))

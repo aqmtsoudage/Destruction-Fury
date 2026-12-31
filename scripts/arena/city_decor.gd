@@ -119,9 +119,15 @@ func _boxes(a: PackedFloat32Array, m: Material, cast: bool) -> void:
 		mm.set_instance_color(k, _col(a, i + 8))
 
 
-## Atlas de couleur des façades, en 4096 pixels pour le préréglage PC.
+## Atlas de couleur des façades. Matières usées (« _a_u ») quand l'arène en a, dès Standard (dès High sur téléphone) ;
+## sinon l'image d'origine. En 4096 pixels pour le préréglage PC. Même choix que tx() dans docs/index.html.
 static func atlas(p: String) -> Texture2D:
-	var f := p.get_file().replace("_a.jpg", "_a4k.jpg")
+	var f := p.get_file()
+	var u := f.replace("_a.jpg", "_a_u.jpg")
+	if Quality.value("tx") >= (2 if Quality.mobile() else 1) and ResourceLoader.exists("res://assets/textures/" + u):
+		var g := u.replace("_u.jpg", "_u4k.jpg")
+		return Tribune.tex(g if Quality.pc() and ResourceLoader.exists("res://assets/textures/" + g) else u)
+	f = f.replace("_a.jpg", "_a4k.jpg")
 	return Tribune.tex(f) if Quality.pc() and ResourceLoader.exists("res://assets/textures/" + f) else load(p)
 
 

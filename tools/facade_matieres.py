@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Matières usées des façades du Skatepark et de City (images « _a_u ») : brique, enduit, pierre, béton, coulures.
+"""Matières usées des façades (images « _a_u », Skatepark) : brique, béton taché, acier patiné, peinture écaillée, coulures.
 
-Rôle : appelé par gen_city_facade.py et gen_skate_atlas.py, ne s'utilise pas seul. numpy et Pillow, aucune image source.
-Méthode : idées des préréglages old_brick_wall.pat et red_brick_wall.pat de Patina (Apache 2.0, réécrites, voir
-docs/licences/patina.txt) : un tirage par brique dans une rampe de cuissons, cœur fumé, bandes pâles, taches de fer,
+Rôle : appelé par gen_skate_atlas.py et par les classes de gen_city_facade.py, ne s'utilise pas seul. numpy et Pillow, aucune image source.
+Méthode : idées des préréglages old_brick_wall, red_brick_wall, stained_concrete, scaling_rust et peeling_paint de Patina
+(Apache 2.0, réécrites, voir docs/licences/patina.txt). Brique : un tirage par brique dans une rampe de cuissons, cœur fumé, bandes pâles, taches de fer,
 mortier irrégulier, suie qui ignore le bord des briques.
 Raccords : 12 briques sur 32 assises par tuile de 3,2 m, un compte rond. Près du bord, chaque tuile suit un champ
 commun à toutes (champ), et les briques à cheval sur le bord ont le même tirage partout : deux tuiles quelconques
 se joignent sans trait.
 """
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 TP = 512                          # pixels d'une tuile (image de travail, 4096 pour 8 tuiles)
 NX, NY = 12, 32                   # briques en largeur, assises
@@ -134,75 +134,144 @@ def brique(tuile, suies=.26, pied=0.0, h=3.2, clair=0.0):
     return pied_sali(a, tuile, pied, h) if pied else a
 
 
-def fissure(a, tuile, x, y, ln, h=3.2, ang=-1.45):
-    """Fissure fine, brisée, qui s'amincit : creux sombre, lèvre claire. x, y : départ en mètres."""
-    r = np.random.default_rng(3000 + tuile)
-    px, py = x / 3.2 * TP, TP - y / h * TP
-    m = np.zeros((TP, TP), np.float32)
-    n = int(ln / 3.2 * TP)
-    for i in range(n):
-        if i % 9 == 0:
-            ang2 = ang + r.normal(0, .55)
-        px += np.cos(ang2)
-        py -= np.sin(ang2)
-        ix, iy = int(px), int(py)
-        if not (3 < ix < TP - 4 and 3 < iy < TP - 4):
-            break
-        k = min(1.0, 1.5 * (1 - i / n) + .15)
-        m[iy, ix] = max(m[iy, ix], k)
-        m[iy, ix + 1] = max(m[iy, ix + 1], k * .55)
-    lv = np.roll(m, (1, 2), (0, 1)) * (1 - m)
-    return a * (1 - .5 * m[..., None]) + 9 * lv[..., None]
+def beton(a, tuile):
+    """Béton taché (idées de stained_concrete.pat) sur un voile déjà dessiné : bullage, teinte par levée, eau sous les reprises et les trous de serrage."""
+    y = (TP - _x) / TP * 3.2
+    g = 1 + .022 * champ(tuile, 60, 1.0) + .035 * champ(tuile, 61, 20) + .02 * champ(tuile, 64, 5)
+    a = a * g[..., None]
+    eau = np.zeros((TP, TP), np.float32)
+    fil = lisse(.6 * bruit(900 + tuile, 2.0)[7] + .7 * bruit(901 + tuile, 8)[7], .1, 1.9) * _b
+    for y0, ln, k in ((3.2 * .67, .95, .8), (3.2 * .32, .7, .6)):                    # sous les deux reprises de coulage
+        d = (y0 - y)[:, None] / (ln * (.3 + .9 * fil[None, :]))
+        eau = np.maximum(eau, k * fil[None, :] * np.clip(1 - d, 0, 1) * (d > 0))
+    for k in range(3):                                                              # sous les trous de serrage
+        for yt in (.5, 1.6, 2.7):
+            dx = (_x / TP * 3.2 - (k * 1.25 + .62) - .012 * bruit(910, 9)[k * 40]) / .035
+            d = (yt - y)[:, None] / .3
+            eau = np.maximum(eau, .55 * np.exp(-dx ** 2)[None, :] * np.clip(1 - d, 0, 1) * (d > 0))
+    eau = eau * np.clip(.8 + .25 * champ(tuile, 65, 2), 0, 1)
+    a = mele(a, a * np.array([.50, .47, .43], np.float32), eau)
+    trous = lisse(champ(tuile, 62, 1.1), 2.35, 2.8)
+    a = a * (1 - .5 * trous)[..., None] + 10 * (np.roll(trous, (1, 1), (0, 1)) * (1 - trous))[..., None]
+    laitance = lisse(champ(tuile, 66, 16) + .4 * champ(tuile, 67, 3), 1.0, 2.2)
+    a = mele(a, np.array([178, 177, 172], np.float32), .28 * laitance)
+    return a * (1 - .2 * suie(tuile)[..., None] * np.array([.92, 1.0, 1.1], np.float32))
 
 
-def reprise(a, tuile, x0, y0, x1, y1, ton, h=3.2):
-    """Reprise d'enduit : bord irrégulier, ton un peu différent, liseré."""
-    yy, xx = np.mgrid[0:TP, 0:TP].astype(np.float32) + .5
-    X, Y = xx / TP * 3.2, (TP - yy) / TP * h
-    d = np.minimum(np.minimum(X - x0, x1 - X), np.minimum(Y - y0, y1 - Y)) + .05 * champ(tuile, 40, 12) + .02 * champ(tuile, 41, 3)
-    m = lisse(d, 0, .02)
-    bord = np.exp(-(d / .016) ** 2)
-    a = a * (1 + (ton - 1) * m[..., None]) * (1 + .02 * champ(tuile, 42, 3) * m)[..., None]
-    return a * (1 - .13 * bord[..., None])
+def rouille(tuile):
+    """Acier patiné (idées de scaling_rust.pat) : écailles à plusieurs tailles, orange frais dans quelques creux, calamine."""
+    a = np.zeros((TP, TP, 3), np.float32) + coul("70472f")
+    for k, (flou, pas) in enumerate(((13, .55), (5, .7), (2.2, .9))):                  # la plus petite écaille par-dessus
+        c = champ(tuile, 70 + k, flou)
+        q = np.floor(c / pas)
+        ton = np.modf(np.abs(np.sin(q * 12.9898 + k * 4.1) * 43758.5453))[0].astype(np.float32)
+        bord = np.exp(-((c / pas - q) / .1) ** 2)
+        part = (1.0, .55, .4)[k]
+        t = np.stack([np.interp(ton, (0, .35, .7, 1), [coul(h)[i] for h in ("4e3529", "68442f", "7d5036", "8a5c3c")]) for i in range(3)], -1)
+        a = a * (1 - part) + t.astype(np.float32) * part
+        a = a * (1 - .16 * bord)[..., None]
+    frais = lisse(champ(tuile, 74, 7) + .5 * champ(tuile, 75, 1.6), 1.2, 2.1)
+    a = mele(a, coul("a0643a"), .55 * frais)
+    a = mele(a, coul("3f3733"), .5 * lisse(champ(tuile, 76, 26) + .35 * champ(tuile, 77, 5), .6, 1.7) * (1 - frais))
+    return a * (1 + .06 * champ(tuile, 78, 1.0) + .05 * champ(tuile, 79, 30))[..., None]
 
 
-def enduit(tuile, ton=(212, 211, 208), pied=0.0, h=3.2, fissures=(), reprises=(), suies=.17):
-    """Enduit : grain taloché, plaques, faïençage léger, suie, puis reprises et fissures."""
-    g = 1 + .016 * champ(tuile, 50, .9) + .014 * champ(tuile, 51, 3) + .03 * champ(tuile, 52, 24)
-    a = np.array(ton, np.float32)[None, None] * g[..., None]
-    a = mele(a, np.array(ton, np.float32) * np.array([.86, .82, .75], np.float32), .5 * lisse(champ(tuile, 53, 14) + .4 * champ(tuile, 54, 3), .9, 2.4))
-    a = a * (1 - .10 * lisse(champ(tuile, 55, 1.4), 2.0, 2.8))[..., None]            # petits éclats
-    for q in reprises:
-        a = reprise(a, tuile, *q, h=h)
-    for q in fissures:
-        a = fissure(a, tuile, *q, h=h)
-    a = a * (1 - suies * suie(tuile)[..., None] * np.array([.92, 1.0, 1.1], np.float32))
-    return pied_sali(a, tuile, pied, h) if pied else a
+def peinture(a, tuile, bas=.5, part=1.0):
+    """Tôle peinte qui s'écaille (idées de peeling_paint.pat) : écailles, sous-couche au bord, rouille dessous et qui coule ; plus en bas."""
+    y = (TP - _x)[:, None] / TP
+    f = .75 * champ(tuile, 80, 6) + .5 * champ(tuile, 81, 1.8) + .35 * champ(tuile, 82, 22)
+    s = 1.75 - .95 * part * np.exp(-y / (.35 * bas))
+    nu, ap = lisse(f, s, s + .06), lisse(f, s - .16, s - .1)
+    r = rouille(tuile) * .85
+    g = a * (1 + .05 * champ(tuile, 83, 1.2) + .06 * champ(tuile, 84, 24))[..., None]
+    g = mele(g, g * .55 + np.array([84, 78, 66], np.float32) * .45, .55 * lisse(champ(tuile, 85, 18), .3, 2.0))      # poussière
+    # Rouille entraînée par l'eau : la trace des manques, étirée vers le bas.
+    tr = nu.copy()
+    for i in range(1, TP):
+        tr[i] = np.maximum(tr[i], tr[i - 1] * .965 - .004)
+    g = mele(g, np.array([104, 66, 42], np.float32), .42 * tr * (1 - nu))
+    g = mele(g, g * .5 + np.array([150, 144, 130], np.float32) * .5, ap * (1 - nu))
+    return mele(g, r, nu)
 
 
-def patine(a, tuile, suies=.17, grain=.02):
-    """Suie, plaques et grain sur un mur déjà dessiné (pierre, béton)."""
-    g = 1 + grain * champ(tuile, 60, 1.0) + .03 * champ(tuile, 61, 20) - .06 * lisse(champ(tuile, 62, 2.2), 1.7, 2.6)
-    return a * g[..., None] * (1 - suies * suie(tuile)[..., None] * np.array([.92, 1.0, 1.1], np.float32))
+FONDS, COULURES = {}, []          # remplis par gen_city_facade.Tile (base, streak) : le mur nu de chaque tuile, les coulures à poser
+
+PIERRE = [(150, 144, 134), (120, 112, 102), (138, 130, 118)]           # appuis, linteaux, bandeaux
+ACIER = [(62, 66, 68), (44, 46, 48), (52, 56, 58)]                     # descentes, colliers, huisseries de quai
 
 
-def coulure(im, x0, y0, x1, y1, k, graine):
-    """Coulures sous un appui : filets de longueur et de force inégales. Boîte en pixels, k : force (1 = rien)."""
-    w, h = x1 - x0, y1 - y0
-    if w < 3 or h < 3:
-        return
+def finit(im, sauf=()):
+    """Dernière passe : ombre douce au contact des reliefs, coulures sur le mur seul, matière des appuis et des tuyaux.
+    Ce qui n'est pas du mur nu (vitres, menuiseries, affiches) garde sa couleur. sauf : tuiles (colonne, rangée) à laisser."""
+    A = np.asarray(im).copy()
+    mur = np.zeros(A.shape[:2], bool)
+    for (x0, y0), f in FONDS.items():
+        if (x0 // TP, y0 // TP) not in sauf:
+            h, w = f.shape[:2]
+            mur[y0:y0 + h, x0:x0 + w] = (A[y0:y0 + h, x0:x0 + w] == f).all(-1)
+    # Un pixel de mur isolé dans un objet n'est qu'une coïncidence de couleur.
+    F = Image.fromarray((~mur * 255).astype(np.uint8))
+    F = F.filter(ImageFilter.MedianFilter(3))
+    objet = np.asarray(F) > 127
+    net = np.clip(A.astype(np.float32), 0, 255)
+    for (x0, y0), f in FONDS.items():
+        c, r = x0 // TP, y0 // TP
+        if (c, r) in sauf:
+            continue
+        h, w = f.shape[:2]
+        z = (slice(y0, y0 + h), slice(x0, x0 + w))
+        o = Image.fromarray((objet[z] * 255).astype(np.uint8))
+        pres = np.asarray(o.filter(ImageFilter.GaussianBlur(3)), np.float32) / 255
+        loin = np.asarray(o.filter(ImageFilter.GaussianBlur(12)), np.float32) / 255
+        ao = 1 - .42 * pres - .22 * loin
+        net[z] *= np.where(objet[z], 1.0, ao)[..., None]
+        # Appuis, linteaux, tuyaux : grain, dessus éclairci, dessous assombri.
+        for lst, grain, fer in ((PIERRE, .06, 0.0), (ACIER, .05, .5)):
+            m = np.zeros((h, w), bool)
+            for q in lst:
+                m |= (A[z] == np.array(q, np.uint8)).all(-1)
+            if not m.any():
+                continue
+            g = np.concatenate([champ(200 + c, 90, 1.3)] * (h // TP), 0)
+            g2 = np.concatenate([champ(200 + c, 91, 9)] * (h // TP), 0)
+            k = 1 + grain * g + grain * g2
+            haut = m & ~np.roll(m, 3, 0)
+            bas = m & ~np.roll(m, -4, 0)
+            k = k * np.where(haut, 1.1, 1.0) * np.where(bas, .72, 1.0)
+            t = net[z] * k[..., None]
+            if fer:
+                t = mele(t, np.array([96, 62, 42], np.float32), fer * lisse(g2 + .6 * g, .7, 1.8))
+            net[z] = np.where(m[..., None], t, net[z])
+    for n, (x0, y0, x1, y1, k) in enumerate(COULURES):
+        c, r = x0 // TP, y0 // TP
+        if (c, r) not in sauf and x1 - x0 > 2 and y1 - y0 > 2:
+            z = (slice(y0, y1), slice(x0, x1))
+            net[z] = np.where(objet[z][..., None], net[z], net[z] * coulure(x1 - x0, y1 - y0, k, 5000 + n))
+    FONDS.clear()
+    COULURES.clear()
+    return Image.fromarray(np.clip(net, 0, 255).astype(np.uint8))
+
+
+def coulure(w, h, k, graine):
+    """Coulures sous un appui : filets de longueur et de force inégales. Rend un facteur h x w x 3 ; k : force (1 = rien)."""
     r = np.random.default_rng(graine)
-    n = 1024
-    b = bruit(int(r.integers(1, 40)) + 600, 2.2, TP)[int(r.integers(0, TP))]
-    b2 = bruit(int(r.integers(1, 40)) + 700, 7.0, TP)[int(r.integers(0, TP))]
-    s = int(r.integers(0, n))
-    f = np.take(b, np.arange(s, s + w), mode="wrap") * .7 + np.take(b2, np.arange(s, s + w), mode="wrap") * .7
-    f = .35 + .65 * lisse(f, -.7, 1.3)                                        # force de chaque filet
-    u = np.abs(np.linspace(-1, 1, w))
-    f = f * (1 - lisse(u, .55, 1.0))
+    b = bruit(int(r.integers(1, 12)) + 600, 2.2)[int(r.integers(0, TP))]
+    b2 = bruit(int(r.integers(1, 12)) + 700, 7.0)[int(r.integers(0, TP))]
+    i = np.arange(w) + int(r.integers(0, TP))
+    f = .7 * np.take(b, i, mode="wrap") + .7 * np.take(b2, i, mode="wrap")
+    f = (.35 + .65 * lisse(f, -.7, 1.3)) * (1 - lisse(np.abs(np.linspace(-1, 1, w)), .5, 1.0))
     ln = h * np.clip(.35 + .75 * f, .1, 1)
-    t = (np.arange(h)[:, None] + .5) / ln[None, :]
-    m = np.clip(1 - t, 0, 1) ** 1.1 * lisse(np.arange(h)[:, None] + 1.0, 0, 5) * f[None, :]
-    reg = np.asarray(im.crop((x0, y0, x1, y1)), np.float32)
-    out = reg * (1 - (1 - k) * 2.6 * m[..., None] * np.array([.88, 1.0, 1.12], np.float32))
-    im.paste(Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)), (x0, y0))
+    y = np.arange(h)[:, None]
+    m = np.clip(1 - (y + .5) / ln[None, :], 0, 1) ** 1.1 * lisse(y + 1.0, 0, 5) * f[None, :]
+    return 1 - (1 - k) * 2.4 * m[..., None] * np.array([.88, 1.0, 1.12], np.float32)
+
+
+def ecrit_usees(racine, nom, A, lim):
+    """Écrit _a_u (2048), _a_u4k (préréglage PC) et _a_u1k (téléphone, High et xHigh). lim : albédo maximal, en 2048."""
+    A = A.filter(ImageFilter.GaussianBlur(.4))
+    a2 = Image.fromarray(np.minimum(np.asarray(A.resize((2048, 2048), Image.LANCZOS)), lim))
+    a4 = Image.fromarray(np.minimum(np.asarray(A), lim.repeat(2, 0).repeat(2, 1)))
+    for d in (racine / "assets" / "textures", racine / "docs" / "tex"):
+        a4.save(d / f"{nom}_fac_a_u4k.jpg", quality=80, subsampling=2, optimize=True)
+        a2.save(d / f"{nom}_fac_a_u.jpg", quality=84, subsampling=2, optimize=True)
+    a2.resize((1024, 1024), Image.LANCZOS).save(racine / "docs" / "tex" / f"{nom}_fac_a_u1k.jpg", quality=84, optimize=True)
