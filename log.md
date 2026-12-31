@@ -9681,3 +9681,14 @@ Claude · `claude/gifted-carson-vzze24` · base `34b2e19a`, fusion de `origin/ma
 - **Tests effectués sur les paquets de `34b2e19a`** : `etancheite_web.js` sur `my`, q1 et q3, graines 4242, 1111, 7777 : 6 sur 6 OK (capot arraché : 0,04 ‰ au plus, 0,05 permis) ; `mu` inchangé, 6 sur 6 OK. Web : mains, miroirs (rejoué seul après un dépassement de délai sous charge), pilote, enfoncement, `VIDE` 0, paquets : OK. Godot : mains, miroirs, pilote, `cockpit_fit`, `cockpit_match`, enfoncement, toit, échappement, lots : OK ; `crush_box.gd` : échec au départ par défaut (`mu`, mur), réussi à 8, 10 et 12 m.
 - **Après la fusion** : `mains_web.js`, `miroirs_web.js`, `pilote_web.js` OK. L'export de `my` avec le code fusionné garde 40 510 sommets et 49 186 triangles ; l'export n'est pas identique à l'octet d'un passage à l'autre, avec ou sans fusion.
 - **En cours** : `etancheite_web.js` sur le code fusionné ; bancs Godot après fusion, non vérifiés.
+
+## 31 décembre 2026 — Murmure (mu) · Coin de l'auvent, aile et porte ôtées
+
+Claude · `claude/gifted-carson-vzze24` · base `ba98c16c` · Web et Godot. Écart trouvé par le banc annoncé « en cours » à l'entrée précédente.
+
+- **Avant.** Sur le code fusionné, `etancheite_web.js` : `my` 6 sur 6 OK ; `mu` q1 graine 7777, capot, coffre, portes et ailes ôtés : 0,06 ‰ pour 0,05 (0,04 avant la fusion). Des rayons de l'habitacle passaient au-dessus de la paroi du pied de montant, arrêtée 12 mm sous la tôle, et qui n'avait pas de face vers l'habitacle.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `ts_coque`, `mu` seul : face arrière à cette paroi, portée à 5 mm sous la tôle, et lèvre de 7 cm presque à plat, face vers le haut. Un premier essai (lèvre plus pentue que les rayons) laissait 0,04 ‰.
+- **[docs/veh/std/mu.dfv.gz](docs/veh/std/mu.dfv.gz)**, **[docs/veh/xq/mu.dfv.gz](docs/veh/xq/mu.dfv.gz)**, **[assets/vehicles/mu.glb](assets/vehicles/mu.glb)**, **[assets/vehicles/xq/mu.glb](assets/vehicles/xq/mu.glb)** — réexportés : 50 871 et 118 447 triangles. **[guides/mu.md](guides/mu.md)** — chiffres ; le Standard dépasse 50 000 de 871 (voûtes de roue, planche et moteur, visibles).
+- **Effets attendus.** Plus de jour au coin de l'auvent ; rien de visible de l'extérieur.
+- **Tests effectués** : `etancheite_web.js` `mu`, q1 et q3, trois graines, code fusionné : 6 sur 6 OK (0,01 ‰ au plus sur cet état). `WHEELCLASH` 0 ; aucune face à sens contraire ni surface confondue ; lancer de rayons du dehors identique au paquet précédent.
+- **En cours** : bancs web et Godot sur ces paquets, non vérifiés à ce commit. Les images finales datent d'avant les lèvres, cachées sous la tôle.

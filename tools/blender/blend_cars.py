@@ -20268,6 +20268,10 @@ def ts_coque(S,m,X):
     L(N,[[(tx-.004,.70,zt),(tx-.004,fl(tx,zt,.012),zt)],[(tx-.19,.72,T(tx-.19,.72)-.010),(tx-.16,.77,T(tx-.16,.77)-.014)]],VI,(-.6,0.,.7),lisse=False)
     L(N,[[(tx-.001,.70,zt-.003),(tx-.001,fl(tx,zt,.012),zt-.003)],[(tx-.187,.72,T(tx-.187,.72)-.013),(tx-.157,.77,T(tx-.157,.77)-.017)]],VI,(3.,0.,.6),lisse=False)      # son revers : vu du compartiment, capot arraché
     L(N,[[(tx-.03,y,zt),(tx-.10,y,max(zt+.01,min(T(tx-.10,y)-.012,zt+.10)))] for y in(.70,.78,.85,fl(tx,zt,.012))],VI,(3.,0.,1.2),lisse=False)      # pied de montant au-dessus du tablier : vu de l'aile arrachée
+    if S['id']=='mu':      # coin de l'auvent : dos de ce pied et lèvre à plat sous la tôle ; des rayons de l'habitacle passaient au-dessus, aile et porte ôtées
+        hp=lambda y:max(zt+.01,min(T(tx-.10,y)-.005,zt+.10));yp=(.70,.78,.85,fl(tx,zt,.012))
+        L(N,[[(tx-.032,y,zt),(tx-.102,y,hp(y))] for y in yp],VI,(-3.,0.,1.5),lisse=False)
+        L(N,[[(tx-.10,y,hp(y)),(tx-.17,y,hp(y)-.003)] for y in yp],VI,(0.,0.,3.),lisse=False)
     # plancher plat, marche du bas de caisse, seuil peint sous les portes
     xs=[tx-.002,.55,.05,-.45,D['xse']];L(N,[[(x,y,zf) for y in(0.,.22,.44,yfl)] for x in xs],VI,(-.1,0.,2.),lisse=False)
     xs=[tx-.002,.55,.18,-.15,-.55,D['xse']];L(N,[[(x,yfl,zf),(kx(x,zf),ys_-.02,zf+.004),(kx(x,zs_),ys_,zs_-.008),(kx(x,zs_),ys_+.05,zs_),(kx(x,zs_),fl(x,zs_,.052),zs_-.006)] for x in xs],VI,(-.1,-.3,2.),lisse=False)
