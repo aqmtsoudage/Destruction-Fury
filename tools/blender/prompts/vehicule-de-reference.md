@@ -388,6 +388,9 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 | `u4` | Branches du volant ramenées dans le plan de la jante à leur bout, assise conducteur basse, façade centrale en retrait du pommeau : `mains_web.js` compte chaque arête de gant ou de manche qui les traverse | volant à larges branches, levier proche de la planche |
 | `u4` | `rv_elague` avec `yeux`, `dis`, `clairs` et `hors` : mêmes faces jamais vues retirées, points de vue, seuils de fusion et vitres propres au véhicule | budget Standard plein |
 | `u4` | Cloisons d'about de la coque en retrait de 13 cm de la peau arrière : contrôler du dehors le premier impact du paquet avant et après (moins de 0,05 % de rayons changés) | coque près d'un bord de pavillon arrondi |
+| `u4` | `aomax` sur la tôle peinte d'une grande soute : sans plafond, l'occlusion par sommet dessine des bandes en diagonale sur les longues facettes | chargement, benne ou coffre à grands aplats |
+| `u4` | Bouts de durites et de câbles : contrôler par `find_nearest` que chaque extrémité touche une autre pièce (six étaient dans le vide) | tout moteur modelé |
+| `u4` | Joues de tablier arrêtées sous le dessus de planche : plus hautes, elles dépassent en vue cockpit, et aucun banc ne le voit | toute coque avec vue cockpit |
 
 ### Contrôles nouveaux
 
