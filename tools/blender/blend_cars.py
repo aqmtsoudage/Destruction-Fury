@@ -20934,8 +20934,8 @@ TS=dict(
     al=((.848,.958),(.706,1.06),(.581,1.127),(.464,1.185),(.336,1.239),(.199,1.289),(.008,1.345),(-.197,1.378)),      # (x, z) pied de pare-brise puis brancard
     p2=((.24,-.235),(.86,-.233),(.94,-.245),(.98,-.262),(1.45,-.272)),
     p3=((-.80,.262),(-.99,.503),(-1.228,.803),(-1.307,.911),(-1.355,1.012),(-1.262,1.082),(-1.17,1.31),(-.98,1.39)),pm=(-.65,.90),
-    lat=[['door',.60]+[v for p in((-.236,.245),(.887,.250),(.917,.764),(.905,.862),(.848,.958),(.35,1.265),(-.10,1.40),(-.27,1.42)) for v in p],
-         ['door',.60]+[v for p in((-.80,.262),(-.236,.245),(-.27,1.42),(-.70,1.42),(-.98,1.39),(-1.17,1.31),(-1.355,1.012),(-1.307,.911),(-1.228,.803),(-.99,.503)) for v in p],
+    lat=[['door',.60]+[v for p in((-.236,.245),(.887,.250),(.917,.764),(.905,.862),(.848,.958),(.35,1.265),(-.10,1.40),(-.345,1.42)) for v in p],
+         ['door',.60]+[v for p in((-.80,.262),(-.236,.245),(-.345,1.42),(-.70,1.42),(-.98,1.39),(-1.17,1.31),(-1.355,1.012),(-1.307,.911),(-1.228,.803),(-.99,.503)) for v in p],
          ['fender',.70]+[v for p in((.915,.36),(1.30,.30),(2.05,.36),(2.18,.62),(2.15,.75),(1.70,.87),(.99,.985),(.89,.93)) for v in p]],
     gate=(-1.28,(.62,.40),(.72,.69),(.80,.73),(1.05,.75),(1.20,.70),(1.30,.66),(1.40,.55)),
     jb=((-2.432,0.,.634),(-2.425,.20,.633),(-2.402,.416,.632),(-2.36,.54,.633),(-2.318,.651,.638),(-2.288,.694,.663),(-2.267,.713,.714),(-2.262,.720,.760),(-2.254,.727,.808)),      # joint du hayon : bas
@@ -20956,8 +20956,8 @@ TS=dict(
     al=((.946,1.052),(.842,1.167),(.675,1.282),(.515,1.373),(.31,1.462),(.044,1.53),(-.202,1.563)),
     p2=((.30,-.17),(.65,-.17),(.89,-.20),(1.10,-.215),(1.65,-.235)),
     p3=((-.75,.30),(-.98,.45),(-1.23,.81),(-1.29,1.02),(-1.29,1.12),(-1.16,1.43),(-.92,1.52)),pm=(-.60,1.00),
-    lat=[['door',.56]+[v for p in((-.17,.30),(.955,.30),(1.007,.88),(.975,1.0),(.946,1.05),(.50,1.40),(.06,1.55),(-.24,1.57),(-.215,1.10)) for v in p],
-         ['door',.56]+[v for p in((-.75,.30),(-.17,.30),(-.215,1.10),(-.24,1.57),(-.55,1.58),(-.90,1.53),(-1.16,1.43),(-1.29,1.12),(-1.29,1.02),(-1.23,.81),(-.98,.45)) for v in p],
+    lat=[['door',.56]+[v for p in((-.17,.30),(.955,.30),(1.007,.88),(.975,1.0),(.946,1.05),(.50,1.40),(.06,1.55),(-.335,1.57)) for v in p],
+         ['door',.56]+[v for p in((-.75,.30),(-.17,.30),(-.335,1.57),(-.55,1.58),(-.90,1.53),(-1.16,1.43),(-1.29,1.12),(-1.29,1.02),(-1.23,.81),(-.98,.45)) for v in p],
          ['fender',.66]+[v for p in((.97,.30),(1.40,.28),(2.02,.30),(2.16,.60),(2.14,.86),(1.60,.97),(1.0,1.06),(.99,1.04)) for v in p]],
     gate=(-1.36,(.655,.45),(.90,.575),(1.11,.66),(1.30,.65),(1.45,.64),(1.53,.52)),
     jb=((-2.383,0.,.660),(-2.355,.20,.659),(-2.31,.37,.658),(-2.2655,.4685,.665),(-2.245,.5015,.680),(-2.2225,.527,.7125),(-2.191,.544,.7675),(-2.1615,.5575,.830),(-2.1415,.566,.899),(-2.128,.569,.957)),
@@ -21111,7 +21111,13 @@ def ts_coque(S,m,X):
     for a in np.linspace(0,math.tau,n(73,121)):
         i_,o_=ray(B_,a),ray(A_,a);v=o_-c;v=v/max(np.linalg.norm(v),1e-6)
         R.append([(x,fl(x,z,e),z) for (x,z),e in((i_-v*.004,.0155),(o_,.0145),(o_+v*.030,.020),(o_+v*.060,.032))])
-    L(N,R,VI,(-.3,0.,1.0),ang=40)
+    # le bas de la bordure, à la ceinture, part avec sa porte (vitres sans cadre) : resté sur la caisse, il barrait l'ouverture
+    bl=ts_f(D['belt']);q0=min(D['lat'][1][2::2]);q1=max(D['lat'][0][2::2])
+    bas=[all(R[j][1][2]<bl(R[j][1][0])+.06 and q0<R[j][1][0]<q1 for j in(i,i+1)) for i in range(len(R)-1)];i=0
+    while i<len(bas):
+        j=i
+        while j<len(bas) and bas[j]==bas[i]:j+=1
+        L('porte' if bas[i] else N,R[i:j+1],VI,(-.3,0.,1.0),ang=40);i=j
 
 def ts_nappe(name,R,mat,cote,ang=35):
     """nappe d'un seul côté (ni répétée ni lissée), faces tournées du côté désigné par cote(centre, normale)"""
@@ -21232,6 +21238,20 @@ def ts_caches(S):
     """garnitures de porte, doublures d'aile et fonds sont modelés : ni intérieur de porte, ni structure d'aile, ni bac communs en plus"""
     g1_caches(S)
     ts_rentrer(S)
+    ts_joints(S)
+def ts_joints(S):
+    """joints noirs de ceinture de la caisse, entre les bouts des deux portes : clé « porte », ils partent avec elles (vitres sans cadre) ; restés sur la caisse, ils barraient l'ouverture"""
+    D=S['ts'];bl=ts_f(D['belt']);q0=min(D['lat'][1][2::2]);q1=max(D['lat'][0][2::2]);n=0
+    for o in [o for o in bpy.context.scene.objects if o.type=='MESH' and o.name.split('.')[0]=='body']:
+        M_=o.matrix_world;cle=None
+        for f in o.data.polygons:
+            if o.data.materials[f.material_index].name.split('.')[0] in('paint','glass','box'):continue
+            c=M_@f.center
+            if abs(c.y)>.58 and q0<c.x<q1 and bl(c.x)-.07<c.z<bl(c.x)+.07:
+                if cle is None:
+                    m_=o.data.materials[f.material_index].copy();m_.name='btrim.porte';o.data.materials.append(m_);cle=len(o.data.materials)-1
+                f.material_index=cle;n+=1
+    print('TS JOINTS DE PORTE',S['id'],n,'faces')
 def ts_rentrer(S,fiche=False):
     """coque et doublures jamais hors de la carrosserie fermée : un sommet qui dépasse est ramené 4 mm sous la surface réelle, vue de côté (et au fond du passage de roue dans son
     ouverture), de dessus, de l'arrière ou de l'avant ; le plus extérieur de cinq rayons voisins, pour ne pas s'enfoncer dans un joint"""
