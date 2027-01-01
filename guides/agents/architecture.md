@@ -22,6 +22,7 @@ assets/arenas/                       terrains .tres et peinture du sol : GÉNÉR
 assets/textures, sounds, fonts, ui   textures (dont damage/), sons, polices, aperçus des arènes
 assets/roches/, docs/roches/         banque de roches commune aux arènes, fichiers identiques : GÉNÉRÉS par tools/blender/post_roches.py
 assets/herbes/, docs/herbes/         banque d'herbes et semis des arènes, fichiers identiques : GÉNÉRÉS par tools/blender/post_herbes.py et tools/herbes_plan.py
+docs/boisement/                        banque d'arbres et d'arbustes (web seulement pour l'instant) : GÉNÉRÉE par tools/blender/blend_boisement.py puis post_boisement.py
 docs/index.html                      jeu web complet
 docs/veh/std/, docs/veh/xq/         paquets DFV1 individuels par véhicule, source des .glb Godot
 tools/                               générateurs Python, tests, conversion des véhicules (dfv_to_glb.py, peau de caisse veh_mur.py), préparation de l'export Web

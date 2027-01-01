@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Banque d'arbres et d'arbustes : atlas communs et un fichier .glb par modèle, à partir des sorties de tools/blender/blend_boisement.py.
 
-Usage : SCANS=<dossier des scans> DF_OUT=<dossier de blend_boisement.py> python3 tools/blender/post_boisement.py
+Usage : DF_OUT=<dossier de blend_boisement.py> python3 tools/blender/post_boisement.py
 Traite tous les modèles présents dans DF_OUT (l'atlas réunit toute une famille : garder ou refaire les autres modèles).
 Sorties dans docs/boisement/ : arbre_2k|1k|512.webp, arbuste_2k|1k|512.webp, bois_<nn>.glb, boisement.json.
 Atlas : couleur sans lumière ; alpha = découpe des feuillages, mais hauteur du relief dans les cases d'écorce.
@@ -79,11 +79,10 @@ def atlas(famille, nums, sortie):
         x, y = R.place(w, h)
         ke, kf = B.MODELES[n]['teinte']
         if nom == 'ecorce':
-            s, m = B.MODELES[n]['ecorce'], w - 2 * PLI
-            c = charge('%s/%s_c.png' % (B.SCANS, s), m, m, ke)[..., :3]
-            g = np.asarray(Image.open('%s/%s_h.png' % (B.SCANS, s)).convert('F').resize((m, m), Image.LANCZOS), np.float32)
-            a, b = np.percentile(g, (1, 99))
-            q = np.dstack([c, np.clip((g - a) / (b - a), 0, 1)])
+            m = w - 2 * PLI
+            z = np.asarray(Image.open('%s/%02d_ecorce.png' % (B.OUT, n)), np.float32) / 255
+            c = verss(np.clip(versl(z[..., :3]) * np.array(ke), 0, 1))
+            q = np.dstack([np.asarray(Image.fromarray(x.astype(np.float32)).resize((m, m), Image.LANCZOS)) for x in (c[..., 0], c[..., 1], c[..., 2], z[..., 3])]).clip(0, 1)
             img[y:y + h, x:x + w] = np.pad(q, ((PLI, PLI), (PLI, PLI), (0, 0)), 'wrap')
             cases[n, nom] = ((x + PLI) / N, (y + PLI) / N, m / N, m / N)
             plein.append((x, y, w, h))
@@ -118,6 +117,7 @@ def ecrire(num, cases, chemins):
                         **(dict(min=bornes[0], max=bornes[1]) if bornes else {})))
         return len(acc) - 1
 
+    pas = 2048 if M['haut'] < 15 else 1024 if M['haut'] < 31 else 512   # positions entières, au 1/pas de mètre
     tri, ray, tout = [0] * 4, [], []
     for v in range(3):
         L = [{k: Z['v%dn%d_%s' % (v, q, k)] for k in 'PNUTCI'} for q in range(4)]
@@ -133,10 +133,11 @@ def ecrire(num, cases, chemins):
         idx = [L[0]['I'] + o0, L[1]['I'] + o1, I2, L[3]['I']]
         l, b, h = B.cadre(L[3]['P'])
         loin = dict(P=[], N=[], U=[], T=[], C=[])
+        m = L[3]['P'][f3].mean(0) * h / L[3]['P'][f3][:, 1].mean()   # penchant : le haut de la carte avance ou recule d'autant
         for a in (0, 1):
             for x, y in ((-1, 0), (1, 0), (1, 1), (-1, 1)):
-                loin['P'].append((x * l, h if y else b, 0))
-                loin['N'].append((x * .72, .62 if y else -.05, .55))
+                loin['P'].append((x * l, h if y else b, y * m[2 if a == 0 else 0]))
+                loin['N'].append((x * .72, .95 if y else .25, .45))
                 loin['U'].append(((x + 1) / 2, y))
                 loin['T'].append(10 + a)
                 loin['C'].append((1, 0, a, 128 / 255))
@@ -154,7 +155,7 @@ def ecrire(num, cases, chemins):
             k = T == t
             uv[k] = np.column_stack([x + U[k, 0] * w, y + (1 - U[k, 1]) * hh])
         p = np.zeros((len(P), 4), '<i2')
-        p[:, :3] = np.round(P * 2048)
+        p[:, :3] = np.round(P * pas)
         n = np.zeros((len(P), 4), 'i1')
         n[:, :3] = np.round(Nn / np.linalg.norm(Nn, axis=1, keepdims=True) * 127)
         a = dict(POSITION=ajoute(p, 5122, 'VEC3', pas=8, bornes=(p[:, :3].min(0).tolist(), p[:, :3].max(0).tolist())), NORMAL=ajoute(n, 5120, 'VEC3', True, pas=4),
@@ -166,7 +167,7 @@ def ecrire(num, cases, chemins):
                 if len(i) > B.TRIS[M['famille']][q]:
                     raise SystemExit('%d niveau %d : %d triangles' % (num, q, len(i)))
             meshes.append(dict(primitives=[dict(attributes=a, indices=ajoute(i.astype('<u2').ravel(), 5123, 'SCALAR', cible=34963), material=0)]))
-            noeuds.append(dict(name='v%dn%d' % (v, q) if q < 4 else 'v%dl' % v, mesh=len(meshes) - 1, scale=[1 / 2048] * 3))
+            noeuds.append(dict(name='v%dn%d' % (v, q) if q < 4 else 'v%dl' % v, mesh=len(meshes) - 1, scale=[1 / pas] * 3))
         # rayon de l'écorce à 1 m du sol, mesuré sur le maillage
         W = L[3]
         e = [(W['P'][i], W['P'][j]) for t in W['I'] if W['T'][t[0]] < 0 for i, j in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0]))]
@@ -179,7 +180,7 @@ def ecrire(num, cases, chemins):
     rc = round(float(np.percentile(np.hypot(ext[:, 0], ext[:, 2]), 98)), 2)
     fiche = dict(nom=M['nom'], famille=M['famille'], r=max(ray) if arbre else rc, h=dims[1], dim=dims, rc=rc, rv=ray if arbre else [0, 0, 0],
                  hv=[round(float(t[:, 1].max()), 2) for t in tout])
-    extra = dict(ec=[round(x, 6) for x in cases[num, 'ecorce']], h=dims[1], vent=M['vent'], relief=M['relief'], arbre=int(arbre), hv=fiche['hv'])
+    extra = dict(ec=[round(x, 6) for x in cases[num, 'ecorce']], h=dims[1], vent=M['vent'], creux=M['creux'], tour=M['tour'], revers=M['revers'], loin=M['loin'], trans=M['trans'], gras=M['gras'], pas=pas, arbre=int(arbre), hv=fiche['hv'])
     doc = dict(asset=dict(version='2.0', generator='post_boisement.py'), scene=0, scenes=[dict(nodes=list(range(len(noeuds))), extras=extra)], nodes=noeuds, meshes=meshes,
                extensionsUsed=['KHR_mesh_quantization'], materials=[dict(name=M['famille'], doubleSided=True)], accessors=acc, bufferViews=vues, buffers=[dict(byteLength=len(data))])
     while len(data) % 4:
@@ -192,12 +193,11 @@ def ecrire(num, cases, chemins):
         raise SystemExit('%d : %d octets' % (num, len(o)))
     for c in chemins:
         open('%s/bois_%02d.glb' % (c, num), 'wb').write(o)
-    # hauteur libre sous la couronne : feuillage au-delà de 1 m du tronc
-    F = ext[np.concatenate([Z['v%dn3_T' % v] for v in range(3)]) >= 0]
-    libre = float(np.percentile(F[:, 1], .2))
-    if M['libre'] and libre < M['libre']:
-        raise SystemExit('%d : %.2f m libres sous la couronne' % (num, libre))
-    print('%2d %-14s haut %.2f large %.2f r %s libre %.2f tri %s %d Ko' % (num, M['nom'], dims[1], max(dims[0], dims[2]), ray, libre, tri, len(o) // 1000))
+    # hauteur libre sous la couronne, variante par variante
+    libre = [round(float(np.percentile(Z['v%dn3_P' % v][Z['v%dn3_T' % v] >= 0][:, 1], .2)), 2) for v in range(3)]
+    if any(a < b for a, b in zip(libre, M['libre'])):
+        raise SystemExit('%d : %s m libres sous la couronne' % (num, libre))
+    print('%2d %-14s haut %.2f large %.2f r %s libre %s tri %s %d Ko' % (num, M['nom'], dims[1], max(dims[0], dims[2]), ray, libre, tri, len(o) // 1000))
     fiche['tri'] = tri
     return fiche
 

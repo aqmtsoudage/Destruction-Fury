@@ -2,6 +2,20 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin maritime des Landes et sapin, planche web
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `5dfd0b07` · Web seulement · suite de l'entrée « pin maritime et ajonc, essai web » ; nouvelle liste de modèles donnée par le propriétaire
+
+- **Avant.** Pin de 12 m, ajonc au numéro 7, pas de sapin. Le commit `4ad4a32b` déclarait une constante `BSM` déjà prise dans `docs/index.html` : le jeu web ne démarrait plus sur cette branche (`main` non touché). C'était la cause de l'essai d'arène sans image.
+- **`docs/index.html`.** Bloc renommé `BSYL`. `matiere` : clarté de la carte de loin selon le soleil (`loin`), lumière traversante (`trans`), épaisseur au loin (`gras`), revers argenté, neige sur le dessus des rameaux, mousse limitée au bas du tronc. Carte de loin inclinée comme l'arbre. `ord` : un arbuste couché à fond restait couché, corrigé.
+- **`tools/blender/blend_boisement.py`.** `pin` : pin des Landes de 16 m (droit, penché, couché par le vent) ; `sapin` (nouveau) : jeune de 5 m, adulte de 15 m, vieux aux étages troués ; `racines` : côtes qui s'enterrent ; `mailles` : axe du tronc ramené sur le pivot à 1 m du sol ; `tuile_pin`, `tuile_sapin` : rameaux plus ajourés, car à 15 m ils se lisaient comme de larges feuilles. Ajonc renuméroté 8, `bois_07.glb` retiré.
+- **`tools/blender/post_boisement.py`.** Nouvelles clés et carte de loin inclinée. Écorces Poly Haven, CC0 : `pine_bark`, `chinese_hackberry_bark`, `bark_brown_02`.
+- **`tools/regression/boisement_web.js`.** Vues `_dos` et `_contre`, `CARTES` (arbres actuels à côté), arrêt immédiat sur erreur de page, `passe` sans rendu.
+- **Testé, rendu logiciel.** Triangles Low / Standard / High / xHigh : pin 60 / 300 / 1 498 / 2 778, 344 Ko ; sapin 60 / 300 / 1 496 / 3 600, 410 Ko. Hauteur libre du pin : 9,8 m, 8,2 m et 3,8 m. Banc en Low, Standard, High, xHigh et téléphone xHigh ; Pacific Fury, Clairière et Alaska en High : aucune erreur. Maillage contre carte de loin à 50 m, avant les dernières retouches de neige : 5 niveaux d'écart moyen au plus en rouge et vert, 8 en bleu. Ajonc : plie, se redresse à moitié, entier au match suivant.
+- **Non testé.** Passage de niveau en roulant, scintillement, textures « Simples », collision du tronc, arènes inchangées, temps d'image, Godot, éditeur, appareils réels.
+- **Limites.** En Low, houppiers clairsemés. Dépôt de neige plus discret en High qu'en Standard.
+- **Prochaine action.** Attendre l'accord du propriétaire sur la planche avant les huit autres modèles.
+
 ## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin maritime et ajonc, essai web (en pause)
 
 Claude Code · `claude/festive-archimedes-wr4wv8` · départ `0255a403` · Web seulement, travail en cours mis en pause par le propriétaire
