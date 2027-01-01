@@ -1,10 +1,10 @@
-# La Flèche (o2) : habitacle fermé et moteur · claude/brave-johnson-cswp1b
+# La Flèche (o2) : coque étanche, moteur, intérieur et vue cockpit · claude/brave-johnson-cswp1b
 
 ## État livré · `o2` seul, Web et Godot
 
-28 décembre 2026. Cellule fermée dans les deux qualités, moteur 1600 S contrôlé sur photos. Aucune donnée de jeu ni code commun changés. Mesures et limites : [guides/o2.md](guides/o2.md) et log.md.
+1er janvier 2027. Coque étanche, moteur 1600 S, intérieur de 1970 et vue cockpit propres au modèle. Aucun équilibre ni code commun changés. Mesures et limites : [guides/o2.md](guides/o2.md) et log.md.
 
-- Ouvert : jours restants à l'épave ; `etancheite_web.js` refuse encore le modèle ; pilote commun 16 cm sous le plancher ; ombre quadrillée en Standard web ; essais sur iPhone et carte graphique réels.
+- Ouvert : bassin du pilote commun sous la caisse, seule cause d'échec d'`etancheite_web.js` (correction proposée dans le guide) ; ombre quadrillée en Standard web ; essais sur iPhone et carte graphique réels.
 - Git : pull request en brouillon, ne pas fusionner sans demande du propriétaire.
 - Prochaine action : relecture du propriétaire.
 

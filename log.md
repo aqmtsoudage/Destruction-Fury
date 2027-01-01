@@ -16,7 +16,12 @@ Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une 
 - **`tools/blender/habitacle_ck.py`** : base du levier et matière `o2_bois` de la fiche `o2`.
 - **Consigne** : trois lignes dans `vehicule-de-reference.md`.
 - **Chiffres.** Standard 48 967 triangles, xHigh 154 945, 55 objets, WHEELCLASH 0, VIDE 0.
-- **Essais.** Série complète à venir, rien de validé à ce commit hormis les mains (`mains_web.js`, q3) et les images de contrôle.
+- **Étanchéité** (`etancheite_web.js`, 13 états, q1 et q3). Bassin du pilote relevé dans une copie de test : 78 mesures sur 78 sans écart, tirages 4242, 1111, 7777. Code du dépôt, tirage 4242 : 0,01 ‰ dedans au plus, mais 21 mesures sur 26 en écart, par le bassin du pilote commun sous la caisse (`pilGeo` de `docs/index.html`, `_pose` de `car_pilot.gd`). Proposé, non fait : hauteur par véhicule, 0,17 m pour `o2`.
+- **Bancs web et Godot, code 0** : `enfoncement`, `mains`, `miroirs`, `vitres_portes`, `lots`, `pilote`, `echappement`, `chassis` web, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, paquets, `veh_mur.py --check`. `miroirs_web` xHigh dépasse 45 s en rendu logiciel : rejoué à délai long, bon.
+- **Images.** Six chocs web et Godot, Low et xHigh, 0 `SCRIPT ERROR` ; planche avant/après. Défauts d'une relecture indépendante corrigés ; cette version-ci n'a été revue que par l'auteur.
+- **Huit exemplaires, `main` de départ → ici** (web, Chromium, rendu logiciel llvmpipe, 4 cœurs, 960×540). xHigh, 3 passes : moyenne 3 117 → 3 239 ms (+4 %), entrée en partie 41,4 → 41,8 s. **Standard, 5 passes : moyenne 973 → 1 129 ms (+16 %), médiane 979 → 1 097 ms (+12 %)**, entrée 7,0 → 7,1 s. Non allégé : Standard tient dans ses 50 000 triangles et le seuil de 10 % vise xHigh ; à mesurer sur carte graphique.
+- **Fiches du menu** refaites (`fiches.py`, `gen_fiches.gd`).
+- **Restes.** Pare-soleil ondulés de près, réservoir peu lisible. Non vérifié : carte graphique, iPhone et Mac réels, multijoueur.
 
 ## 31 décembre 2026 — La Flèche (o2) · coque étanche, intérieur de la 1600 S et vue cockpit
 
