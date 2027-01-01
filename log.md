@@ -2,6 +2,20 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — La Tornade (ec) : coque étanche, moteur, habitacle et vue cockpit
+
+Claude Code · `claude/awesome-brown-nv7vyy` · base `89a7e186` · Web et Godot
+
+- **Avant.** Pas de coque modelée (`etancheite_web.js` refusait le véhicule), moteur commun, habitacle sommaire, poste de conduite commun. 40 173 triangles en Standard, 104 990 en xHigh, 52 objets, 18 matières.
+- **`tools/blender/blend_cars.py`, bloc `ECI`.** Coque et ouvrants (`eci_coque`, `eci_cadres`, `eci_demibloc`, `eci_joints`, `eci_doublure`, `eci_volet`, `eci_malle`, `eci_capot`), moteur (`eci_moteur`), dessous (`eci_dessous`), habitacle (`eci_garnitures`, `eci_sieges`, `eci_planche`, `eci_volant`, `eci_console`, `eci_divers`, `eci_pilote`), pieds d'aileron et de rétroviseur coupés sous la tôle (`eci_rogne`), baguettes de flanc coupées au joint de porte (`eci_baguettes`), faces enfouies retirées (`eci_alleger`). Glace de rétroviseur en matière propre, quelques pièces de calandre passées en garniture noire.
+- **`tools/blender/habitacle_ck.py`.** Fiche `ec`, qui produit `hab_ec.glb`.
+- **Jeux.** `docs/index.html` : `hab:1` pour `ec`, `ec` dans `UBOWN`. `vehicle_types.gd` : `"hab": true`. `car_extras.gd` : `ec` dans `OWN_UNDER`. `vehicles_meta.gd` : seul `ec` change. Aucun réglage d'équilibre touché.
+- **Après.** 51 140 triangles en Standard, 149 404 en xHigh, 55 objets, 25 matières. La tolérance de 2 000 du Standard est utilisée (1 140) pour ne pas dégrader la tôle visible, gardée à 18 620 triangles.
+- **Vérifié sur cette version.** `WHEELCLASH` 0 en Standard et xHigh, aucune vitre ouverte, aucun organe du moteur au-dessus du capot fermé (garde mini 30,2 mm et 18,7 mm).
+- **Vérifié juste avant la coupe des baguettes.** Silhouettes de profil, face et dessus : IoU d'au moins 0,99988 avec la caisse de départ.
+- **En cours, non conclu.** Étanchéité (q1 et q3, trois tirages), enfoncement, pilote, mains, miroirs, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, lots, échappement, `vide`, tests des paquets.
+- **Non fait à ce stade.** Coût avec huit exemplaires, images finales, relecture indépendante, fiches du menu.
+
 ## 30 décembre 2026 — Marmotte (ra) : résultats sur le code fusionné
 
 Claude Code · `claude/gallant-lovelace-9xafkx` · PR 329 fusionnée · Web et Godot · journal et guide seuls

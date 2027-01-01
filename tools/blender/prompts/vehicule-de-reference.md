@@ -452,6 +452,14 @@ Venues de l'Éclaireur (`tg`), SUV à sept places :
 - **Puits du combiné** (`tgi_planche`) : planche et bandeau reculés derrière la dalle côté conducteur, sinon ils cachent les instruments en vue cockpit.
 - **Coût d'une coque en Standard** : `tient` et `intv` font passer peinture et garniture noire en double face (`docs/index.html`, code commun) ; à mesurer avant et après, machine au repos.
 
+Venues de La Tornade (`ec`), caisse existante fermée sans la redessiner :
+
+- **Pied d'aileron ou de rétroviseur noyé dans la tôle** (`eci_rogne`) : coupe exacte sur la surface de la peau décalée de 3,5 mm. La partie visible garde ses sommets, et plus rien n'entre dans l'habitacle.
+- **Motif de tissu en relief** (`eci_motif`) : points du motif projetés par rayon sur les coussins ; il suit la mousse sans texture ni matière de plus par siège.
+- **Faces enfouies** (`eci_alleger`) : 48 rayons par face, retirée si aucun ne fait 12 cm sans toucher son groupe de pièces. À faire par groupe solidaire, sinon un ouvrant arraché montre un trou.
+- **Branches de volant propres à la vue cockpit** (`'CK_OUT' in globals()`) : abaissées de 20° à 9° et pincées près de la jante, là seulement où les gants les toucheraient (`mains_web.js`, contact « branche »).
+- **Contrôles sans image** : silhouettes avant et après comparées en projection (IoU), surfaces confondues, garde du moteur sous le capot fermé, faces vues de dos par rayons. Ils évitent des rendus intermédiaires.
+
 ## 10. Contrôles
 
 ```bash
