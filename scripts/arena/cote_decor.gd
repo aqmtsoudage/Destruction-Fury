@@ -16,6 +16,8 @@ var _mat_ds: ShaderMaterial            # toiles et oyats : deux faces
 var _mat_ar: ShaderMaterial            # pièces arrachées par le tsunami : une face, deux faces
 var _mat_ar_ds: ShaderMaterial
 var _crew: MultiMeshInstance3D          # équipiers : ils partent à l'alerte
+var _oyats: Array[MultiMesh] = []       # oyats, par carrés de 24 m, et le centre de chaque carré
+var _oyats_c := PackedVector2Array()
 var barrieres: Array[MultiMesh] = []    # zone militaire : tronçons de barrière, puis leurs panneaux (CoteZone les déplace)
 var _land := PackedFloat32Array()       # nappe du tsunami hors de l'aire : sol et épaisseur d'eau (m), bloc 4
 var _land_g := Vector4()                # coin (x, z), pas, points par rangée
@@ -229,6 +231,9 @@ func _build_meshes() -> void:
 			tint.append(b.decode_u8(q + 9) / 255.0)
 		if xf.is_empty():
 			continue
+		if b.decode_u8(vo + 13) == 3:
+			_add_oyats(ci, mesh, mat, xf, tint)
+			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -250,6 +255,48 @@ func _build_meshes() -> void:
 			mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			if ql > 0:
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## Oyats : carrés de 24 m sautés hors du champ, éclaircis au loin (_process). Ordre mélangé : les premières touffes d'un carré le
+## couvrent en entier. Même loi que le jeu web (coteDecor, tuftOrd).
+func _add_oyats(ci: int, mesh: ArrayMesh, mat: Material, xf: Array[Transform3D], tint: PackedFloat32Array) -> void:
+	var cells := {}
+	for i in xf.size():
+		var k := Vector2i(floori(xf[i].origin.x / 24.0), floori(xf[i].origin.z / 24.0))
+		if not cells.has(k):
+			cells[k] = []
+		cells[k].append(i)
+	for k: Vector2i in cells:
+		var ids: Array = cells[k]
+		ids.sort_custom(func(p: int, q: int) -> bool: return fposmod(p * 0.618034, 1.0) < fposmod(q * 0.618034, 1.0))
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = ids.size()
+		for i in ids.size():
+			var t := tint[ids[i]]
+			mm.set_instance_transform(i, xf[ids[i]])
+			mm.set_instance_color(i, Color(t, t, t))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Oyats%d_%d_%d" % [ci, k.x, k.y]
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+		_oyats.append(mm)
+		_oyats_c.append(Vector2(k.x * 24.0 + 12.0, k.y * 24.0 + 12.0))
+
+
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if not cam:
+		return
+	var p := Vector2(cam.global_position.x, cam.global_position.z)
+	for i in _oyats.size():
+		var n := ceili(_oyats[i].instance_count * (1.0 - 0.7 * smoothstep(40.0, 120.0, _oyats_c[i].distance_to(p) - 17.0)))
+		if n != _oyats[i].visible_instance_count:
+			_oyats[i].visible_instance_count = n
 
 
 # ---------------------------------------------------------------- océan

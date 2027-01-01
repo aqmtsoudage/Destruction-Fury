@@ -93,6 +93,21 @@ func _process(_dt: float) -> void:
 		_hidden = hide
 		for t in _tufts:
 			t.visible = not hide
+	# Dune verte de Pacific Fury : densité entière autour du joueur, un quart des touffes au loin (quelques pixels, sur le tapis). Le
+	# semis est régulier : les premières de la liste s'éclaircissent partout pareil. Même loi que tuftOrd du jeu web.
+	var cam := get_viewport().get_camera_3d() if arena.kind == Arena.COTE and not hide else null
+	if cam:
+		var p := cam.global_position
+		for t in _tufts:
+			if not t.has_meta("rond"):
+				var b := t.multimesh.get_aabb()
+				var c := b.get_center()
+				t.set_meta("rond", Vector3(c.x, c.z, b.size.length() * 0.5))
+				t.set_meta("n", t.multimesh.visible_instance_count)
+			var q: Vector3 = t.get_meta("rond")
+			var n := roundi(int(t.get_meta("n")) * (1.0 - 0.75 * smoothstep(35.0, 100.0, Vector2(q.x - p.x, q.y - p.z).length() - q.z)))
+			if n != t.multimesh.visible_instance_count:
+				t.multimesh.visible_instance_count = n
 	# Vent : plus fort par temps couvert et sous la pluie (CROWDU.uWd du jeu web).
 	if _weather and is_instance_valid(_weather):
 		var w := 0.3 + float(_weather.get("c")) * 0.5 + float(_weather.get("r")) * 0.4

@@ -36,7 +36,7 @@ float vn2(vec2 p) {
 // Mer de tempête (tous sauf Low) : rangs de rouleaux du large à la plage, plus serrés près du bord. x : place dans le rang (0 au
 // pied du front, croît vers le large), y : écart entre les rangs, z : part du rang qui déferle ici. Même calcul que ctRk.
 vec3 rangs(float s, float a, float t) {
-	float q = max(s + (vn2(vec2(a * 0.0105, 9.0)) - 0.5) * min(s * 0.9, 46.0)      // chaque tronçon de côte avance ou retarde sur son voisin
+	float q = max(s + (sin(a * 0.033 + 1.7) + sin(a * 0.0191)) * 0.2 * min(s * 0.9, 46.0)      // chaque tronçon de côte avance ou retarde sur son voisin
 		+ (vn2(vec2(a * 0.021, t * 0.03)) - 0.5) * 8.0 + (vn2(vec2(a * 0.09 + 7.0, t * 0.05)) - 0.5) * 2.4
 		+ (vn2(vec2(a * 0.013 + 3.0, s * 0.017)) - 0.5) * min(s * 0.7, 64.0), 0.0);
 	float ph = log(1.0 + q * 0.00909) * 10.0 + t * 0.135, id = floor(ph);
@@ -160,7 +160,7 @@ void fragment() {
 	vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
 	// ---- couleur de l'eau : laiteuse au bord, plaques turquoise et vertes étirées le long du rivage (bancs de sable), puis bleu profond
 	float big = vn2(p * 0.011 + 3.0) * 0.6 + vn2(p * 0.037 - 1.0) * 0.4;
-	float bar = smoothstep(0.36, 0.7, vn2(vec2(p.x * 0.0085 + 4.0, s * 0.021 + 1.0)) * 0.7 + vn2(vec2(p.x * 0.026, s * 0.05 + 7.0)) * 0.3);
+	float bar = smoothstep(0.36, 0.7, vn2(vec2(p.x * 0.0085 + 4.0, s * 0.021 + 1.0)) * 0.75 + big * 0.25);
 	vec3 body = mix(vec3(0.125, 0.18, 0.15), mix(vec3(0.012, 0.085, 0.088), vec3(0.036, 0.2, 0.165), bar), smoothstep(3.0, 30.0, s + big * 22.0));
 	body = mix(body, vec3(0.0035, 0.024, 0.05), smoothstep(80.0, 300.0, s + big * 130.0 - bar * 40.0));
 	// Sur la plage, l'eau brassée se charge de sable.
