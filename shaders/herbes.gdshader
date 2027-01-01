@@ -31,7 +31,7 @@ void vertex() {
 	float ech = length(m[0]);
 	v_h = clamp(VERTEX.y / haut, 0.0, 1.0);
 	v_sol = df_in(textureLod(sol_col, (o.xz + g_origin) / g_size, 0.0).rgb);
-	v_pied = 1.0 - smoothstep(0.0, 0.17, VERTEX.y * ech);
+	v_pied = 1.0 - smoothstep(0.0, min(0.17, haut * 0.45), VERTEX.y * ech);
 	float ph = dot(o.xz, vec2(1.7, 2.3));
 	float raf = max(sin(dot(o.xz, vec2(0.19, 0.11)) - TIME * (1.1 + wind) + sin(o.z * 0.13 + o.x * 0.07) * 1.4), 0.0);
 	raf *= raf;
