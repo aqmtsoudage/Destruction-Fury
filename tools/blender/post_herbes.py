@@ -15,18 +15,39 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from herbes_plan import PLANTES
 
 N, MARGE = 2048, 3
-# tuiles : (x, y, largeur, hauteur) dans l'atlas de 2048 ; les dix autres plantes prendront les places libres
+# tuiles : (x, y, largeur, hauteur) dans l'atlas de 2048
 TUILES = {
     'oyats': {'s0': (0, 0, 180, 390), 's1': (180, 0, 180, 390), 's2': (360, 0, 180, 390), 'epi': (540, 0, 180, 390),
               'motte0': (720, 0, 232, 232), 'motte1': (720, 256, 232, 232)},
     'coquelicots': {'loin': (1024, 0, 256, 256), 'tiges0': (1280, 0, 128, 256), 'tiges1': (1408, 0, 128, 256),
                     'fleur0': (1024, 256, 128, 128), 'fleur1': (1152, 256, 128, 128), 'fanee': (1280, 256, 128, 128),
                     'bouton': (1024, 384, 91, 128), 'capsule': (1120, 384, 91, 128), 'coupe': (1216, 384, 91, 128)},
+    'pelouse': {'s0': (1024, 1366, 512, 170), 's1': (1536, 1366, 512, 170), 's2': (512, 1322, 512, 170), 's3': (1536, 0, 512, 170),
+                'dessus0': (1536, 240, 256, 256), 'dessus1': (1792, 240, 256, 256)},
+    **{p: {'s0': (x, 512, 128, 264), 's1': (x + 128, 512, 128, 264), 's2': (x + 256, 512, 128, 264), 'epi': (x + 384, 512, 128, 264),
+           'loin0': (x, 776, 256, 232), 'loin1': (x + 256, 776, 256, 232)} for p, x in (('herbe_haute', 0), ('herbe_seche', 512))},
+    'mais': {'tige': (1024, 512, 90, 512), 'feuille0': (1114, 512, 60, 512), 'feuille1': (1174, 512, 60, 512), 'feuille2': (1234, 512, 60, 512),
+             'loin': (1294, 512, 242, 512)},
+    'roseaux': {'s0': (1536, 512, 114, 512), 's1': (1650, 512, 114, 512), 'epi': (1764, 512, 114, 512), 'loin': (1878, 512, 170, 512)},
+    'mais_sec': {'tige': (0, 1024, 90, 512), 'feuille0': (90, 1024, 60, 512), 'feuille1': (150, 1024, 60, 512), 'feuille2': (210, 1024, 60, 512),
+                 'loin': (270, 1024, 242, 512), 'chaume': (512, 1024, 512, 296)},
+    'ble': {'s0': (1024, 1024, 156, 340), 's1': (1180, 1024, 156, 340), 's2': (1336, 1024, 156, 340), 's3': (1492, 1024, 156, 340),
+            'loin0': (1648, 1024, 200, 256), 'loin1': (1848, 1024, 200, 256)},
+    'fougeres': {'fronde0': (0, 1536, 170, 408), 'fronde1': (170, 1536, 170, 408), 'fronde2': (340, 1536, 170, 408), 'fronde3': (510, 1536, 170, 408),
+                 'loin0': (680, 1536, 344, 196), 'loin1': (680, 1740, 344, 196)},
+    'fleurs_champs': {'tiges0': (1024, 1536, 160, 266), 'tiges1': (1184, 1536, 160, 266), 'loin': (1344, 1536, 192, 192),
+                      'marguerite': (1024, 1804, 112, 112), 'bleuet': (1136, 1804, 112, 112), 'bouton_or': (1248, 1804, 112, 112),
+                      'cote_marguerite': (1024, 1918, 112, 88), 'cote_bleuet': (1136, 1918, 112, 88), 'cote_bouton_or': (1248, 1918, 112, 88)},
+    'mauvaises_herbes': {'chardon': (1536, 1536, 170, 252), 'ortie': (1706, 1536, 170, 252), 'pissenlit': (1876, 1536, 170, 252),
+                         'ros_chardon': (1536, 1790, 170, 170), 'ros_ortie': (1706, 1790, 170, 170), 'ros_pissenlit': (1876, 1790, 170, 170)},
 }
-TRANS = {'oyats': .85, 'coquelicots': 1.0}          # lumière qui traverse la feuille à contre-jour
+TRANS = {'oyats': .85, 'coquelicots': 1.0, 'herbe_haute': .9, 'herbe_seche': .8, 'pelouse': .7, 'mais': .9, 'mais_sec': .8, 'ble': .8,
+         'fleurs_champs': .8, 'roseaux': .7, 'fougeres': .9, 'mauvaises_herbes': .8}          # lumière qui traverse la feuille à contre-jour
 # Le jeu éclaire fort (soleil, ciel puis ACES à 1,8) : les tuiles peintes « à l'œil » sortiraient ivoire. Facteur appliqué en
 # linéaire pour rester au niveau des textures d'herbe du jeu (tex/touffe.webp, moyenne 50, 68, 23).
-ALBEDO = {'oyats': .34, 'coquelicots': .65}
+ALBEDO = {'oyats': .34, 'coquelicots': .65, 'herbe_haute': .36, 'herbe_seche': .27, 'pelouse': .34, 'mais': .46, 'mais_sec': .36, 'ble': .3,
+          'fleurs_champs': .42, 'roseaux': .4, 'fougeres': .5, 'mauvaises_herbes': .5}
+ALBEDO_TUILE = {('fleurs_champs', t): .7 for t in TUILES['fleurs_champs'] if t not in ('tiges0', 'tiges1', 'loin')}
 
 
 def assombrit(im, k):
@@ -61,7 +82,7 @@ def atlas(src, out):
     for plante, tuiles in TUILES.items():
         for nom, (x, y, w, h) in tuiles.items():
             im = Image.open(os.path.join(src, '%s_%s.png' % (plante, nom))).convert('RGBA')
-            im = np.asarray(assombrit(im, ALBEDO[plante]).convert('RGBa').resize((w - 2 * MARGE, h - 2 * MARGE), Image.LANCZOS), np.float32) / 255
+            im = np.asarray(assombrit(im, ALBEDO_TUILE.get((plante, nom), ALBEDO[plante])).convert('RGBa').resize((w - 2 * MARGE, h - 2 * MARGE), Image.LANCZOS), np.float32) / 255
             prem[y + MARGE:y + h - MARGE, x + MARGE:x + w - MARGE] = im[..., :3]
             alpha[y + MARGE:y + h - MARGE, x + MARGE:x + w - MARGE] = im[..., 3]
     for taille, nom in ((2048, '2k'), (1024, '1k'), (512, '512')):
@@ -123,6 +144,21 @@ class Maille:
             c = d * (r0 + haut * (penche * s + arc * s * s)) + HAUT * (haut * (s - .35 * arc * s * s))
             nor = HAUT + d * .35
             rangs.append((self.sommet(tuile, c - t * larg / 2, nor, u0, s), self.sommet(tuile, c + t * larg / 2, nor, u1, s)))
+        for a, b in zip(rangs, rangs[1:]):
+            self.i += [a[0], a[1], b[1], a[0], b[1], b[0]]
+
+    def feuille(self, tuile, az, pied, larg, long_, t0, t1, segs, roulis=0.0, exp=1.3, flip=False):
+        """Feuille qui part d'un point, d'un angle t0 (depuis la verticale) à un angle t1 : maïs, fougère. roulis : la tourne sur elle-même."""
+        d, t = horiz(az), horiz(az + math.pi / 2)
+        u0, u1 = (1, 0) if flip else (0, 1)
+        c, rangs, pas = np.array(pied, float), [], 12
+        for k in range(pas + 1):
+            th = t0 + (t1 - t0) * (k / pas) ** exp
+            av = d * math.sin(th) + HAUT * math.cos(th)
+            if k % (pas // segs) == 0:
+                w = (t * math.cos(roulis) + np.cross(av, t) * math.sin(roulis)) * larg / 2
+                rangs.append((self.sommet(tuile, c - w, HAUT + d * .3, u0, k / pas), self.sommet(tuile, c + w, HAUT + d * .3, u1, k / pas)))
+            c = c + av * (long_ / pas)
         for a, b in zip(rangs, rangs[1:]):
             self.i += [a[0], a[1], b[1], a[0], b[1], b[0]]
 
@@ -238,7 +274,186 @@ def coquelicots(v, niveau, infos):
     return m
 
 
-FABRIQUES = {'oyats': oyats, 'coquelicots': coquelicots}
+# port d'une plante en bandes : bandes de chaque variante, hampes (nombre par variante), cartes de loin, étalement du pied, penche, arc
+PORTS = {
+    'herbe_haute': dict(bandes=(('s0', 's1'), ('s1', 's0', 's2'), ('s2', 's0'), ('s0', 's1', 's1')), epis=(1, 3, 2, 0), loin=('loin0', 'loin0', 'loin1', 'loin0'),
+                        ech=(1.0, 1.12, 1.02, .78), r0=(.01, .12), penche=(0, .14), arc=(.04, .32), coeur=.8),
+    'herbe_seche': dict(bandes=(('s0', 's1'), ('s1', 's0', 's2'), ('s2', 's0'), ('s1', 's1', 's0')), epis=(2, 3, 1, 0), loin=('loin0', 'loin1', 'loin0', 'loin1'),
+                        ech=(1.0, 1.1, .92, .74), r0=(.01, .12), penche=(0, .18), arc=(.04, .36), coeur=.8),
+    'ble': dict(bandes=(('s0', 's1', 's2'), ('s1', 's3', 's0'), ('s2', 's0', 's1'), ('s3', 's2', 's3')), epis=(0, 0, 0, 0), loin=('loin0', 'loin1', 'loin0', 'loin1'),
+                ech=(1.0, .95, 1.05, .9), r0=(0, .09), penche=(-.04, .08), arc=(0, .1), coeur=.94),
+    'roseaux': dict(bandes=(('s0', 's1'), ('s0', 's0', 's1'), ('s1', 's0'), ('s1', 's1', 's0')), epis=(3, 2, 1, 0), loin=('loin',) * 4,
+                    ech=(1.0, 1.06, .9, .74), r0=(0, .13), penche=(0, .08), arc=(0, .14), coeur=.86),
+}
+DIMS = {}          # dimensions des tuiles (m), écrites par blend_herbes.py
+
+
+def bandes(nom, v, niveau):
+    """Plante en lames : des bandes courbes autour de deux cartes croisées qui ferment le cœur de la touffe."""
+    q, dim = PORTS[nom], DIMS[nom]
+    sc, r = q['ech'][v], random.Random(7000 + 97 * sorted(PORTS).index(nom) + v)
+    a0 = r.uniform(0, math.pi)
+    lw, lh = dim[q['loin'][v]]
+    m = Maille(nom)
+    if niveau in (0, 4):
+        n = 2 if niveau == 4 else 3
+        for k in range(n):
+            m.carte(q['loin'][v], a0 + k * math.pi / n, lw * sc, lh * sc, (.12, -.1, .14)[k], flip=k == 1)
+        return m
+    for k in range(2):
+        m.carte(q['loin'][v], a0 + k * math.pi / 2, lw * sc * .9, lh * sc * q['coeur'], .12 if k else -.12, flip=k == 1)
+    nb, segs = {1: (3, 2), 2: (9, 2), 3: (12, 3)}[niveau]
+    for i in range(12):
+        t = 'epi' if 2 <= i < 2 + q['epis'][v] else q['bandes'][v][i % len(q['bandes'][v])]
+        w, h = dim[t]
+        b = dict(az=a0 + i * 2.39996 + r.uniform(-.3, .3), larg=w * sc * r.uniform(.9, 1.1), haut=h * sc * r.uniform(.84, 1.06), r0=r.uniform(*q['r0']),
+                 penche=r.uniform(*q['penche']), arc=r.uniform(*q['arc']) * (.4 if t == 'epi' else 1), flip=r.random() < .5)
+        if i < nb:
+            m.bande(t, segs=segs, **b)
+    return m
+
+
+def mais(v, niveau, infos, nom='mais'):
+    """Tige croisée et feuilles retombantes, une à une ; la dernière variante du maïs sec est le chaume coupé."""
+    sec, dim = nom == 'mais_sec', DIMS[nom]
+    r = random.Random((7600 if sec else 7500) + v)
+    a0, m = r.uniform(0, math.pi), Maille(nom)
+    if sec and v == 3:
+        w, h = dim['chaume']
+        n = (3, 5, 8, 10, 2)[niveau]
+        for k in range(n):
+            s = r.uniform(.8, 1.15)
+            o = (0, 0) if niveau in (0, 4) else (r.uniform(-.14, .14), r.uniform(-.14, .14))
+            m.carte('chaume', a0 + k * math.pi / min(n, 5) + (.3 if k > 4 else 0), w * s, h * s, r.uniform(-.15, .15), o, k % 2 == 1)
+        return m
+    sc = (1.0, 1.07, .88, .74)[v]
+    lw, lh = dim['loin']
+    if niveau in (0, 4):
+        n = 2 if niveau == 4 else 3
+        for k in range(n):
+            m.carte('loin', a0 + k * math.pi / n, lw * sc, lh * sc, .015 if k else -.015, flip=k == 1)
+        return m
+    if niveau == 1:
+        for k in range(2):
+            m.carte('loin', a0 + k * math.pi / 2, lw * sc, lh * sc, .015 if k else -.015, flip=k == 1)
+    else:
+        w, h = dim['tige']
+        for k in range(2):
+            m.carte('tige', a0 + k * math.pi / 2, w * sc, h * sc)          # droites et confondues : une seule tige, une seule panicule
+    nf, segs = {1: (3, 2), 2: (6, 3), 3: (9, 4)}[niveau]
+    fw, fh = dim['feuille0']
+    for i in range(nf):
+        t = (i + .5) / nf
+        z = (.16 + 1.52 * t) * sc
+        bas = sec or t < .2
+        az = a0 + .5 + (i % 2) * math.pi + r.uniform(-.65, .65)
+        m.feuille('feuille%d' % r.randrange(3), az, horiz(az) * .012 + HAUT * z, fw * 1.15 * sc, fh * sc * (1.08 - .9 * (t - .5) ** 2) * r.uniform(.88, 1.08),
+                  r.uniform(.25, .5), r.uniform(2.2, 2.8) if bas else r.uniform(1.6, 2.3), segs, r.choice((-1, 1)) * r.uniform(.15, .6), flip=r.random() < .5)
+    return m
+
+
+def fougeres(v, niveau, infos):
+    dim = DIMS['fougeres']
+    sc, r, m = (1.0, 1.14, .9, .7)[v], random.Random(7700 + v), Maille('fougeres')
+    a0 = r.uniform(0, math.pi)
+    loin = 'loin%d' % (v == 2)
+    if niveau in (0, 4):
+        n = 2 if niveau == 4 else 3
+        for k in range(n):
+            m.carte(loin, a0 + k * math.pi / n, dim[loin][0] * sc, dim[loin][1] * sc, (.3, -.3, .3)[k], flip=k == 1)
+        return m
+    ages = ((0, 1, 0, 2), (0, 1, 1, 0), (2, 1, 3, 2), (0, 0, 1, 0))[v]
+    w, h = dim['fronde0']
+    nb, segs = {1: (4, 2), 2: (10, 2), 3: (13, 3)}[niveau]
+    for i in range(nb):
+        coeur_ = i >= 8          # frondes du milieu, plus dressées
+        m.feuille('fronde%d' % ages[i % 4], a0 + i * (2 * math.pi / min(nb, 8) if not coeur_ else 2.39996) + r.uniform(-.25, .25), (0.0, -.01, 0.0), w * sc * 1.1,
+                  h * sc * r.uniform(.85, 1.08) * (.8 if coeur_ else 1), r.uniform(.05, .3) if coeur_ else r.uniform(.3, .65),
+                  r.uniform(.7, 1.1) if coeur_ else r.uniform(1.5, 2.0), segs, r.uniform(-.3, .3), flip=r.random() < .5)
+    return m
+
+
+FLEURS = (('marguerite', 'bleuet', 'bouton_or', 'marguerite'), ('bleuet', 'bouton_or', 'bleuet', 'marguerite'), ('bouton_or', 'marguerite', 'bouton_or', 'bleuet'),
+          ('marguerite', 'bouton_or', 'marguerite', 'bleuet'))
+
+
+def fleurs_champs(v, niveau, infos):
+    dim = DIMS['fleurs_champs']
+    sc, r, m = (1.0, 1.1, .88, .74)[v], random.Random(7800 + v), Maille('fleurs_champs')
+    a0 = r.uniform(0, math.pi)
+    if niveau in (0, 4):
+        n = 2 if niveau == 4 else 3
+        for k in range(n):
+            m.carte('loin', a0 + k * math.pi / n, dim['loin'][0] * sc, dim['loin'][1] * sc, .08 if k % 2 else -.08, flip=k == 1)
+        return m
+    cartes, tetes = [], []
+    w, h = dim['tiges0']
+    for c, da in enumerate((0.0, math.pi / 2, math.pi / 4, 3 * math.pi / 4)):
+        az, pied, s = a0 + da, (r.uniform(-.07, .07), r.uniform(-.07, .07)), sc * r.uniform(.86, 1.08)
+        cartes.append((c % 2, az, pied, s, c >= 2))
+        for x, z in infos['tiges'][c % 2]:
+            tetes.append((np.array((pied[0], 0.0, pied[1])) + horiz(az) * ((-x if c >= 2 else x) * s) + HAUT * (z * s), az, s))
+    nc, nt = {1: (2, 6), 2: (4, 16), 3: (4, 16)}[niveau]
+    for t, az, pied, s, flip in cartes[:nc]:
+        m.carte('tiges%d' % t, az, w * s, h * s, 0.0, pied, flip)
+    place = {1: 16, 2: 40, 3: 80}[niveau]
+    cw, ch = dim['cote_bleuet']
+    for j, (p, az, s) in enumerate(tetes[:nt]):
+        rr = random.Random(7850 + 31 * v + j)
+        g = FLEURS[v][(j + j // 4) % 4]
+        k = rr.uniform(1.0, 1.35) * s * (1.15 if g == 'marguerite' else .95 if g == 'bouton_or' else 1.0)
+        creux = niveau == 3 and j % 4 != 3
+        # une corolle vue de dessus et une vue de côté : la fleur se lit de partout
+        if m.tris() + (6 if creux else 2) <= place:
+            m.disque(g, p + HAUT * .012 * k, .05 * k * .86, HAUT + horiz(rr.uniform(0, 6.283)) * rr.uniform(.1, .6), creux=.1 if creux else 0.0, phase=rr.uniform(0, 6.283))
+        if m.tris() + 2 <= place and (niveau == 3 or j % 4 == 0):
+            t, b = horiz(az + rr.uniform(-.9, .9)) * cw * k / 2, p - HAUT * .008 * k
+            m.quad('cote_' + g, (b - t, b + t, b + t + HAUT * ch * k, b - t + HAUT * ch * k), HAUT)
+    return m
+
+
+def mauvaises_herbes(v, niveau, infos):
+    """Chardon, ortie, pissenlit, puis les trois mêlés : pieds debout et rosette à plat."""
+    dim, tous = DIMS['mauvaises_herbes'], ('chardon', 'ortie', 'pissenlit')
+    r, m = random.Random(7900 + v), Maille('mauvaises_herbes')
+    a0, sc = r.uniform(0, math.pi), (1.0, 1.05, .9, .8)[v]
+    n = (1, 2, 4, 5, 2)[niveau]
+    for k in range(n):
+        g = tous[v] if v < 3 else tous[(k + 1) % 3]
+        w, h = dim[g]
+        s = sc * (1.0 if k < 2 else r.uniform(.7, .95))
+        m.carte(g, a0 + k * math.pi / max(n, 2) + r.uniform(-.15, .15), w * s, h * s, (.14, -.14)[k % 2], (0, 0) if niveau in (0, 4) or k < 1 else (r.uniform(-.06, .06), r.uniform(-.06, .06)), k % 2 == 1)
+    if niveau in (1, 2, 3):
+        t = 'ros_' + (tous[v] if v < 3 else 'pissenlit')
+        m.disque(t, HAUT * .035, dim[t][0] * sc * (.95 if niveau == 3 else .8), HAUT, creux=.12 if niveau == 3 else 0.0, phase=a0)
+    return m
+
+
+def pelouse(v, niveau, infos):
+    """Touffe large : cartes croisées au centre, couronne de cartes penchées vers l'extérieur, et la touffe vue de dessus, qui cache le sol."""
+    dim, r, m = DIMS['pelouse'], random.Random(8000 + v), Maille('pelouse')
+    a0, sc = r.uniform(0, math.pi), (1.0, 1.1, .94, .84)[v]
+    suite = (('s0', 's1', 's0'), ('s1', 's0', 's3'), ('s2', 's0', 's2'), ('s3', 's1', 's0'))[v]
+    centre, tour = {0: (1, 0), 1: (2, 0), 2: (2, 2), 3: (3, 4), 4: (2, 0)}[niveau]
+    for k in range(centre + tour):
+        t = suite[k % 3]
+        w, h = dim[t]
+        s = sc * r.uniform(.92, 1.04)
+        if k < centre:
+            m.carte(t, a0 + k * math.pi / max(centre, 2) + r.uniform(-.15, .15), w * s, h * s * 1.08, r.choice((-1, 1)) * r.uniform(.05, .2), flip=r.random() < .5)
+        else:
+            az = a0 + .5 + (k - centre) * 2 * math.pi / tour + r.uniform(-.2, .2)
+            o = horiz(az + math.pi / 2) * (.1 * sc)
+            m.carte(t, az, w * s * .84, h * s * .95, r.uniform(.3, .6), (o[0], o[2]), r.random() < .5)
+    if niveau in (1, 2, 3):
+        t = 'dessus%d' % (v == 2)
+        m.disque(t, HAUT * .03 * sc, dim[t][0] * sc * .72, HAUT, phase=a0)
+    return m
+
+
+FABRIQUES = {'oyats': oyats, 'coquelicots': coquelicots, 'mais': mais, 'mais_sec': lambda v, n, i: mais(v, n, i, 'mais_sec'), 'fougeres': fougeres,
+             'fleurs_champs': fleurs_champs, 'mauvaises_herbes': mauvaises_herbes, 'pelouse': pelouse,
+             **{p: (lambda v, n, i, p=p: bandes(p, v, n)) for p in PORTS}}
 
 
 def ecrire_glb(chemin, maillages, extras):
@@ -287,9 +502,11 @@ def main():
     os.makedirs(godot, exist_ok=True)
     fiches = {}
     atlas(src, out)
-    for plante, fabrique in FABRIQUES.items():
+    for plante in PLANTES:
+        fabrique = FABRIQUES[plante]
         with open(os.path.join(src, plante + '.json')) as f:
             infos = json.load(f)
+        DIMS[plante] = infos.get('dim')
         p = PLANTES[plante]
         maillages, tris = [], [[] for _ in range(5)]
         budget = BUDGET[p['haut'] > .4]

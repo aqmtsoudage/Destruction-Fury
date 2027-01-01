@@ -1120,7 +1120,7 @@ const HERBES=HB_PLAN[ARN]?(()=>{
 vSol=vec4(0.);vHk=clamp(transformed.y/uH,0.,1.);
 #ifdef USE_INSTANCING
 {vec3 ip=instanceMatrix[3].xyz;float s2=max(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),1e-6),debout=max(normalize(instanceMatrix[1].xyz).y,0.);
- vec3 sol=texture2D(tGp,vec2((ip.x+${OX.toFixed(1)})/${CW.toFixed(1)},1.-(ip.z+${OZ.toFixed(1)})/${CH.toFixed(1)})).rgb;vSol=vec4(pow(sol,vec3(2.2)),1.-smoothstep(0.,.17,transformed.y*sqrt(s2)));
+ vec3 sol=texture2D(tGp,vec2((ip.x+${OX.toFixed(1)})/${CW.toFixed(1)},1.-(ip.z+${OZ.toFixed(1)})/${CH.toFixed(1)})).rgb;vSol=vec4(pow(sol,vec3(2.2)),1.-smoothstep(0.,min(.17,uH*.45),transformed.y*sqrt(s2)));
  /* vent : fronts de rafales qui traversent la nappe, pied fixe */
  float ph=dot(ip.xz,vec2(1.7,2.3)),raf=max(sin(dot(ip.xz,vec2(.19,.11))-uT*(1.1+uWd)+sin(ip.z*.13+ip.x*.07)*1.4),0.),k=vHk*vHk*uVent*uH*debout;raf*=raf;
  float bx=k*(raf*(.08+uWd*.24)+sin(uT*1.9+ph)*(.014+uWd*.035))+sin(uT*6.+ph+transformed.x*23.+transformed.y*11.)*vHk*uVent*(.002+uWd*.008)*debout,bz=k*(-raf*(.03+uWd*.09)+cos(uT*1.4+ph*1.7)*(.012+uWd*.03));

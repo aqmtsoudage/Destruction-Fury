@@ -2,6 +2,35 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque d'herbes : pelouse plus fournie
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ : tête de la PR 362 · Web et Godot · demandé par le propriétaire, suite de « les dix autres plantes »
+
+- **Avant.** Touffes de pelouse maigres, sol visible entre elles, trouées de terre dans la nappe.
+- **`blend_herbes.py`, `pelouse`.** 760 brins par carte (190 avant) avec une sous-couche courte, bords effilés, plus de trèfle ; touffe vue de dessus de 2 300 brins (430 avant). Tuiles deux fois plus larges dans l'atlas.
+- **`post_herbes.py`, `pelouse`.** Cartes croisées au centre, couronne penchée vers l'extérieur, fond effiloché dessous. Mêmes triangles : 2 / 6 / 10 / 16 / 4.
+- **`herbes_plan.py`.** Pelouse : 14 pieds/m² (12), emprise 24 cm (16), clé `plein` (aucune trouée) ; parcelle d'essai au Champ de maïs.
+- **Testé, rendu logiciel.** Positions web et Godot dans les 12 arènes : identiques dans 8, 25 écarts au plus (Bois, 1,1 %). Vue au Champ de maïs en xHigh dans les deux jeux, web Low et téléphone : aucune erreur. Un premier essai en coussins bombés a été écarté : dalles hexagonales visibles.
+- **Atlas.** 2K 975 Ko, 1K 317 Ko, 512 103 Ko (913, 298 et 98 avant).
+- **Temps d'image.** SwiftShader, banc du Stade (4 392 pieds, nouvelle pelouse comprise) contre autant de touffes de même taille : téléphone xHigh −0,3 % (+7,4 % au passage précédent : mesure très bruitée), ordinateur High +4,0 % aux deux passages. **+3 % non tenu sur ordinateur, non tranché sur téléphone.**
+- **Limites.** En Low, une seule carte par pied : le sol se voit entre les touffes de près. Ni iPhone ni Mac réels.
+
+## 1er janvier 2027 — Banque d'herbes : les dix autres plantes
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `0255a403` · Web et Godot · suite des deux entrées « Banque d'herbes »
+
+- **Avant.** Douze plantes au catalogue, deux modelées ; le semoir refusait les dix autres.
+- **`tools/blender/blend_herbes.py`.** `Planche`, `arc`, `lame` et une fonction par plante : herbe haute, herbe sèche, pelouse à trèfle, maïs vert, maïs sec et chaume, blé, fleurs des champs, roseaux, fougères, mauvaises herbes. Tout est calculé, aucun scan.
+- **`tools/blender/post_herbes.py`.** Places de l'atlas, `bandes`, `Maille.feuille` et un maillage par plante ; `ALBEDO_TUILE` garde les corolles claires. Atlas 2K, 1K et 512 : 913, 298 et 98 Ko (146, 47 et 15 avant) ; un `.glb` fait 26 à 51 Ko. Oyats et coquelicots inchangés.
+- **`tools/herbes_plan.py`.** Clé `prete` retirée ; `BANC` : douze spécimens sur la dalle du Stade, douze parcelles, bande mêlée, sable de Pacific Fury, terre de la Casse ; `CONTROLE` mêle les douze plantes.
+- **`docs/index.html` (`HERBES`), `shaders/herbes.gdshader`.** Hauteur fondue dans la couleur du sol : 17 cm au plus et 45 % de la plante, sinon la pelouse courte prenait toute la couleur du sol. Sans effet sur les plantes de plus de 38 cm.
+- **`tools/regression/herbes_web.js`, `passe`.** Plants relevés comptés à la première image du match suivant : plus tard, les voitures des IA en recouchent (48 comptés à tort en Standard).
+- **Maïs, `mais`.** Cartes de tige confondues et cartes de loin presque droites : leur écart donnait deux panicules par pied (vu en rendu studio). Revu au Stade en High, web et Godot.
+- **Guide.** `guides/herbes.md` : douze lignes au catalogue, douze vignettes studio (Cycles, modèles et atlas du jeu).
+- **Testé, rendu logiciel.** Budgets de triangles et de poids tenus. Positions web et Godot : identiques dans 8 arènes, écarts de 2 à 18 plants au Stade, à la Clairière, à la Casse et aux Bois (1 % au plus). Aucun pied web en zone interdite. Passage d'une voiture : 297 plants couchés en Standard, 311 au téléphone xHigh, 304 sous Godot. Web Low, Standard, High, xHigh, textures « Simples » et téléphone ; Godot Low, Standard, High et xHigh en Compatibility : aucune erreur de script ni de shader. Tables vides : rien de chargé au Stade et à Pacific Fury.
+- **Temps d'image, SwiftShader.** Banc entier (4 103 pieds, deux fois la charge visée) contre autant de touffes de même taille : téléphone xHigh +7,4 %, ordinateur High +4,0 % ; **au-delà des +3 % visés**. Un seul passage chacun, avant la correction des tiges de maïs (mêmes triangles).
+- **Limites.** Ni iPhone ni Mac réels, scintillement en mouvement non vu, partie Godot complète en rendu Mobile non vue.
+
 ## 1er janvier 2027 — Le patron (p06) : visage repris, même relevé
 
 Claude Code · `claude/dreamy-brown-bb5c3e` · départ `dd08d70` · Web et Godot · suite de « Le patron (p06) : coiffure refaite »
