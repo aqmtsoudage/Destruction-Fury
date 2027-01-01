@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "familles": [
+  {
+   "type": "roche",
+   "titre": "Roches",
+   "donnees": "../roches/roches.json",
+   "modeles": "../roches/roche_{nn}.glb",
+   "maillage": "n0",
+   "vignettes": "vignettes/roche_{nn}.webp",
+   "groupes": {"gres": "Grès", "claire": "Roche claire", "commune": "Roche commune"},
+   "echelle": [0.7, 1.3],
+   "obstacle_des": 0.5
+  }
+ ]
+}

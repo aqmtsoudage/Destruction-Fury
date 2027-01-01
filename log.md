@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Éditeur de plan, étape 1 : données, plan, pose, fiche, export et import (en attente d'accord)
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `61a0e31f` · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Banque de roches : banque complète à douze ». Demande du propriétaire : placer lui-même les roches sur une arène, à la souris ou au doigt, puis exporter un fichier de positions qu'une autre mission posera dans les deux jeux.
+- **`docs/editeur/index.html` (nouveau).** Plan vu de dessus jamais en miroir (`BASE`, `ecran`, `monde`), couches, lecture de la hauteur comme `hgt`, palette, pose, cap, échelle, obstacle ou décor, historique, sauvegarde par arène, export et import (`texte`, `analyse`). Contour d'une roche tiré de son maillage Low, coupé au sol (`forme`).
+- **`docs/editeur/catalogue.json` (nouveau).** Familles d'objets ; les roches renvoient à `docs/roches/roches.json`.
+- **`tools/gen_plan_editeur.py`, `tools/plan_editeur_releve.js` (nouveaux).** Données d'arène depuis `ArenaDef`, `cote_plan.py` et le jeu chargé sans match : circuits des IA, départs permis (`startOk`, `startDir`), obstacles, objets, vue de dessus. Sorties dans `docs/editeur/plans/` : Pacific Fury et Alaska.
+- **Essais, Chromium sans écran.** Repères de Pacific Fury : écart nul entre une caméra du jeu et l'éditeur ; image du jeu au même endroit sur 219 points. Cap de 30° : même orientation que three.js. 200 points contre `cote_plan.py` : hauteur à 7 mm près, type de sol 200 sur 200 au centre des cases (0,5 m), 198 au point exact. Bâtiments, objets et obstacles identiques au plan. Souris et toucher simulés, aller-retour du fichier, texte invalide refusé sans rien perdre : 0 erreur de page. Défaut trouvé et corrigé : image de fond mal placée.
+- **Constat.** Sur sol plat, seul le pilier (3) déborde nettement de son cercle (1,57 m pour 1,16). L'amas (8) fait 7,3 m avec ses pierres enterrées, 5,2 × 4,8 m hors du sol.
+- **Pas fait.** Alertes, vue iso, `tools/regression/editeur_web.js`, `guides/editeur.md` et ses liens : après accord du propriétaire. **Pas vérifié.** Aucun vrai iPhone.
+- **Prochaine action.** Avis du propriétaire sur les deux captures, puis étapes 5 à 7 de sa demande et ouverture de la PR.
+
 ## 1er janvier 2027 — Banque de roches : pilier érodé (3) et amas de trois blocs (8), banque complète à douze
 
 Claude Code · `claude/brave-bell-tp7jgx` · départ `9beeb877` · Web et Godot
