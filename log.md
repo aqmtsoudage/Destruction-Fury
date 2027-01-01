@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — La Précieuse (o3) : revalidation après fusion de main
+
+Claude Code · `claude/happy-cori-bwhp90` · [PR 292](https://github.com/aqmtsoudage/Destruction-Fury/pull/292) · départ `5fa89802`, puis `main` jusqu'à la PR 342 · Web et Godot · journal et guides seuls, paquets inchangés
+
+- **Suite de** « La Précieuse (`o3`) : coque étanche, moteur, coffre et intérieur » (28 décembre). Aucune géométrie modifiée : Standard 49 867 triangles, xHigh 164 182, 55 objets, 25 matières, WHEELCLASH 0, VIDE 0.
+- **`etancheite_web.js`.** 78 mesures sur 78 sans écart (13 états, q1 et q3, tirages 4242, 1111, 7777).
+- **Web et Godot, code 0.** `enfoncement` (q0, q1, q3), `mains`, `miroirs`, `vitres_portes`, `lots`, `pilote`, `echappement` ; `chassis` web ; `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush` ; `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`. `miroirs_web` en xHigh dépasse son délai de 45 s en rendu logiciel : rejoué avec 400 s, bon.
+- **Flanc xHigh web.** Le banc corrigé de `main` compte les plis affichés : 21 cm, « ok ». L'écart signalé le 28 décembre est levé.
+- **Images.** Six chocs web et Godot en Low et xHigh, sans erreur de script ; planche avant/après. Relues par un agent qui n'avait pas fait le travail : aucun trou vers l'extérieur.
+- **Relevé, non corrigé.** Dos des pare-chocs (`O3Bump`, identique sur `main`) : éventail de triangles noirs quand la pièce est tombée. Cadre de vitre de porte resté droit quand la porte est très enfoncée, sous Godot.
+- **Après la fusion de la PR 342** (`mu` et `my` seuls, aucun code commun) : bancs non rejoués.
+- **Non vérifié.** Carte graphique, iPhone et Mac réels, multijoueur.
+
 ## 30 décembre 2026 — Marmotte (ra) : résultats sur le code fusionné
 
 Claude Code · `claude/gallant-lovelace-9xafkx` · PR 329 fusionnée · Web et Godot · journal et guide seuls
