@@ -5,7 +5,7 @@
 // et écume de inc/eau.gdshaderinc.
 // Low (lq) : une octave de vagues, pas de scintillement. Même calcul que COTEW (docs/index.html).
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_back, unshaded, world_vertex_coords;
+render_mode blend_mix, depth_draw_always, cull_back, unshaded, world_vertex_coords;
 #include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/inc/untonemap.gdshaderinc"
@@ -22,6 +22,7 @@ uniform vec3 light = vec3(1.0);                        // éclairement de l'eau 
 
 varying vec3 v_w;
 varying float v_sea;           // surface de la mer, sans la houle (m)
+varying vec4 v_r;              // errance des rangs (m), leur horloge, m au large, recul de l'anse : calculés aux sommets
 
 float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn2(vec2 p) {
@@ -30,19 +31,21 @@ float vn2(vec2 p) {
 	return mix(mix(hs2(i), hs2(i + vec2(1.0, 0.0)), f.x), mix(hs2(i + vec2(0.0, 1.0)), hs2(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// Errance des rangs (m) à s m au large : chaque tronçon de côte avance ou retarde sur son voisin. Même calcul que ctWr (docs/index.html).
+float errance(float s, float a, float t) {
+	float q = (sin(a * 0.033 + 1.7) + sin(a * 0.0191)) * 0.2 * min(s * 0.9, 46.0)
+		+ (vn2(vec2(a * 0.021, t * 0.03)) - 0.5) * 8.0 + (vn2(vec2(a * 0.013 + 3.0, s * 0.017)) - 0.5) * min(s * 0.7, 64.0);
+	return lq ? q : q + (vn2(vec2(a * 0.09 + 7.0, t * 0.05)) - 0.5) * 2.4;
+}
+
 // Mer de tempête : rangs de rouleaux du large à la plage, plus serrés près du bord. x : place dans le rang (0 au pied du front,
 // croît vers le large), y : écart entre les rangs (m), z : part du rang qui déferle ici (tout l'avant de l'anse), w : taille de la
 // vague (vague_taille), inégale le long du rang. Même calcul que ctRk (docs/index.html).
-vec4 rangs(float s, float a, float t) {
-	float c = anse(a), b = s - c;
-	s = b + c * (1.0 - smoothstep(10.0, 120.0, b));                  // au large, les rangs ignorent l'anse
-	float q = s + (sin(a * 0.033 + 1.7) + sin(a * 0.0191)) * 0.2 * min(s * 0.9, 46.0)      // chaque tronçon de côte avance ou retarde sur son voisin
-		+ (vn2(vec2(a * 0.021, t * 0.03)) - 0.5) * 8.0 + (vn2(vec2(a * 0.013 + 3.0, s * 0.017)) - 0.5) * min(s * 0.7, 64.0);
-	if (!lq) {
-		q += (vn2(vec2(a * 0.09 + 7.0, t * 0.05)) - 0.5) * 2.4;
-	}
-	q = max(q, 0.0);
-	float ph = log(1.0 + q * 0.006875) * 9.0909 + vague_phase(a), id = floor(ph);
+vec4 rangs(float a, vec4 r) {
+	float c = r.w, b = r.z - c;
+	float s = b + c * (1.0 - smoothstep(10.0, 120.0, b));                  // au large, les rangs ignorent l'anse
+	float q = max(s + r.x, 0.0);
+	float ph = log(1.0 + q * 0.006875) * 9.0909 + r.y, id = floor(ph);
 	float la = a * (0.009 + 0.011 * hs2(vec2(id, 5.0))) + id * 3.37, f = smoothstep(0.0, 1.0, fract(la)), i = floor(la);
 	return vec4(fract(ph), 16.0 + 0.11 * q,
 		max(smoothstep(0.3, 0.6, mix(hs2(vec2(id, i)), hs2(vec2(id, i + 1.0)), f)), min(c * 0.05, 0.85) * (1.0 - smoothstep(0.0, 40.0, b))),
@@ -50,14 +53,15 @@ vec4 rangs(float s, float a, float t) {
 }
 
 // La houle que porte ce rang : x hauteur (m), y pente vers le large, z 1 là où le maillage la dresse (au loin, elle n'est que
-// peinte). Le front monte en 3 m, le dos redescend jusqu'au rang suivant. Même calcul que ctHo.
-vec3 houle(vec4 k, float s, float a) {
+// peinte). Le front monte en 3 m près du bord, en 9 m au large où les
+// mailles sont plus larges (sinon la crête sort en dents de scie), le dos redescend jusqu'au rang suivant. Même calcul que ctHo.
+vec3 houle(vec4 k, float s, float a, float c) {
 	float g = (1.0 - smoothstep(330.0, 430.0, s)) * (1.0 - smoothstep(230.0, 400.0, abs(a)));
-	float h = mix(0.5 * smoothstep(1.0, 10.0, s), 2.7 * (1.0 - 0.35 * smoothstep(120.0, 330.0, s)), smoothstep(7.0, 42.0, s - anse(a)))
+	float h = mix(0.5 * smoothstep(1.0, 10.0, s), 2.7 * (1.0 - 0.35 * smoothstep(120.0, 330.0, s)), smoothstep(7.0, 42.0, s - c))
 		* (0.3 + 1.05 * k.w) * mix(0.72, 1.0, k.z) * g;
-	float u = k.x * k.y, b = 0.92 * k.y - 3.0;
-	float x = clamp(u / 3.0, 0.0, 1.0), y = clamp((u - 3.0) / b, 0.0, 1.0), e = 1.0 - y;
-	return vec3(h * x * x * (3.0 - 2.0 * x) * e * e, h * (u < 3.0 ? 2.0 * x * (1.0 - x) : -2.0 * e / b), g);
+	float u = k.x * k.y, w = mix(3.0, 9.0, smoothstep(30.0, 110.0, s)), b = 0.92 * k.y - w;
+	float x = clamp(u / w, 0.0, 1.0), y = clamp((u - w) / b, 0.0, 1.0), e = 1.0 - y;
+	return vec3(h * x * x * (3.0 - 2.0 * x) * e * e, h * (u < w ? 6.0 * x * (1.0 - x) / w : -2.0 * e / b), g);
 }
 
 void vertex() {
@@ -65,8 +69,9 @@ void vertex() {
 	float s = shore_z(p.x) - p.y;
 	v_sea = sea_level(p.x, s);
 	VERTEX.y = v_sea;
+	v_r = vec4(errance(max(s, 0.0), p.x, mer_t), vague_phase(p.x), s, anse(p.x));
 	if (s > 1.0) {
-		VERTEX.y += houle(rangs(s, p.x, mer_t), s, p.x).x + 0.16 * sin(p.x * 0.11 + p.y * 0.23 + mer_t * 0.9) * smoothstep(8.0, 50.0, s);
+		VERTEX.y += houle(rangs(p.x, v_r), s, p.x, v_r.w).x + 0.16 * sin(p.x * 0.11 + p.y * 0.23 + mer_t * 0.9) * smoothstep(8.0, 50.0, s);
 	}
 	v_w = VERTEX;
 }
@@ -94,8 +99,8 @@ float cells(vec2 p, float t) {
 void fragment() {
 	vec2 p = v_w.xz;
 	float t = mer_t;
-	float s = shore_z(p.x) - p.y;                       // m au large
-	float so = s - anse(p.x);                           // le même sans l'anse : vers la haute mer
+	float s = v_r.z;                                    // m au large
+	float so = s - v_r.w;                               // le même sans l'anse : vers la haute mer
 	float depth = v_sea - sea_floor(p);                 // épaisseur d'eau (bornée)
 	vec3 v = normalize(v_w - CAMERA_POSITION_WORLD);
 	float dc = length(v_w - CAMERA_POSITION_WORLD);
@@ -128,8 +133,8 @@ void fragment() {
 		}
 	}
 	// La houle : sa pente, et une crête mince qui laisse passer la lumière.
-	vec4 k = rangs(s, p.x, t);
-	vec3 ho = houle(k, s, p.x);
+	vec4 k = rangs(p.x, v_r);
+	vec3 ho = houle(k, s, p.x, v_r.w);
 	sl.y -= ho.y;
 	float crete = clamp(ho.x * 0.45, 0.0, 1.0) * (1.0 - k.z);
 	vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
@@ -144,23 +149,25 @@ void fragment() {
 		// Le fond, vu là où le rayon arrive une fois plié par la surface ; à l'aller et au retour l'eau prend d'abord le
 		// rouge, puis donne sa propre couleur.
 		float dz = max(depth, 0.0) + 2.6 * smoothstep(7.0, 55.0, so + big * 14.0 - 7.0) + 9.0 * smoothstep(45.0, 260.0, so + big * 60.0);
-		vec3 rf = refract(v, n, 0.752);
-		float ry = max(-rf.y, 0.35);
-		vec2 b = p + rf.xz / ry * min(dz, 2.5);
-		float ca = smoothstep(0.02, 0.4, depth) * exp(-dz * 0.55) * (1.0 - smoothstep(0.12, 0.5, fp));
-		float sb = 0.61;                                    // moyenne de l'image : ce qu'il en reste de loin
-		if (fp < 0.5 && dz < 3.0) {
-			float q = texture(sable_tex, b / 3.1).b - sable_moy + 0.61;
-			sb = mix(q, 0.61, smoothstep(0.2, 0.5, fp));
+		if (dz < 6.0) {                                     // plus profond, on n'en voit plus rien
+			vec3 rf = refract(v, n, 0.752);
+			float ry = max(-rf.y, 0.35);
+			vec2 b = p + rf.xz / ry * min(dz, 2.5);
+			float ca = smoothstep(0.02, 0.4, depth) * exp(-dz * 0.55) * (1.0 - smoothstep(0.12, 0.5, fp));
+			float sb = 0.61;                                    // moyenne de l'image : ce qu'il en reste de loin
+			if (fp < 0.5 && dz < 3.0) {
+				float q = texture(sable_tex, b / 3.1).b - sable_moy + 0.61;
+				sb = mix(q, 0.61, smoothstep(0.2, 0.5, fp));
+			}
+			vec3 bed = vec3(0.36, 0.285, 0.185) * (0.62 + 0.76 * sb) * (light * 0.62 + sun_col * 0.2);
+			if (ca > 0.01) {
+				vec3 c = eau_filet(b - sun_dir.xz / sun_dir.y * dz * 0.25 + ri * 0.10, t);
+				bed *= 1.0 - 0.22 * ca;
+				bed += (bed + vec3(0.05, 0.085, 0.075) * sun_col) * vec3(0.95, 1.5, 1.35) * c * (2.2 * ca) * sun_col;
+			}
+			vec3 tr = exp(-dz * (1.0 / ry + 0.9) * vec3(0.80, 0.50, 0.48));                                     // brassée : elle cache le fond en un pas
+			body = mix(body, bed, tr * (1.0 - smoothstep(4.5, 6.0, dz)));
 		}
-		vec3 bed = vec3(0.36, 0.285, 0.185) * (0.62 + 0.76 * sb) * (light * 0.62 + sun_col * 0.2);
-		if (ca > 0.01) {
-			vec3 c = eau_filet(b - sun_dir.xz / sun_dir.y * dz * 0.25 + ri * 0.10, t);
-			bed *= 1.0 - 0.22 * ca;
-			bed += (bed + vec3(0.05, 0.085, 0.075) * sun_col) * vec3(0.95, 1.5, 1.35) * c * (2.2 * ca) * sun_col;
-		}
-		vec3 tr = exp(-dz * (1.0 / ry + 0.9) * vec3(0.80, 0.50, 0.48));                                     // brassée : elle cache le fond en un pas
-		body = bed * tr + body * (1.0 - tr);
 		// Crête mince à contre-jour : la lumière la traverse.
 		body += vec3(0.06, 0.19, 0.16) * sun_col * crete * crete * (0.05 + 0.45 * pow(max(dot(v, sun_dir), 0.0), 3.0));
 	}
@@ -188,7 +195,7 @@ void fragment() {
 	// déformé pour étirer les mailles, les fils changent d'épaisseur et une carte de présence laisse de l'eau libre
 	// entre les nappes de dentelle. Au loin les fils s'épaississent et pâlissent au lieu de scintiller.
 	vec2 pw = p;
-	if (!lq) {
+	if (!lq && dc < 200.0) {
 		pw += (vec2(vn2(p * 0.45 + vec2(t * 0.05, 3.0)), vn2(p * 0.45 + vec2(7.0, -t * 0.04))) - 0.5) * 1.6;
 	}
 	float brk = 1.0;
@@ -215,10 +222,10 @@ void fragment() {
 	float r_fa = 0.0, r_tr = 0.0, r_mi = 0.0, r_re = 1.0;
 	{
 		float fs = max(abs(dFdx(s)), abs(dFdy(s))), u = k.x * k.y, off = smoothstep(3.0, 34.0, s), ht = max(ho.x, 0.0);
-		float hg = mix(0.22, 1.25, off) * (1.0 - 0.62 * smoothstep(170.0, 460.0, s)) * (0.2 + 1.35 * vn2(vec2(p.x * 0.05 + k.y * 2.0, t * 0.06)))
-			* (0.7 + 0.8 * vn2(vec2(p.x * 0.4, k.y * 3.0 + t * 0.4))) * (0.6 + 0.8 * vn2(vec2(p.x * 1.5, k.y * 9.0 + t * 1.1)));
+		float hg = mix(0.22, 1.25, off) * (1.0 - 0.62 * smoothstep(170.0, 460.0, s)) * (0.875 + 0.6 * sin(p.x * 0.23 + k.y * 3.0 + 1.4 * sin(p.x * 0.11 + t * 0.3)))
+			* (1.1 + 0.34 * sin(p.x * 1.7 + k.y * 5.0 + 1.6 * sin(p.x * 0.71 + t * 0.9))) * (1.0 + 0.3 * sin(p.x * 5.3 + k.y * 9.0 + 2.0 * sin(p.x * 2.3 - t * 1.7)));
 		// Bord du déferlement effiloché ; une crête blanche court plus loin que lui.
-		float fr = vn2(vec2(p.x * 0.55, k.y * 5.0 + t * 0.5));
+		float fr = 0.5 + 0.26 * sin(p.x * 2.1 + k.y * 5.0 + 2.0 * sin(p.x * 0.9 + t * 0.8)) + 0.18 * sin(p.x * 5.9 - k.y * 7.0);
 		float br = max(smoothstep(0.1, 0.75, k.z + (fr - 0.5) * 0.7 * (1.0 - abs(2.0 * k.z - 1.0))), 0.3 * smoothstep(0.4, 0.9, fr) * ho.z)
 			* (1.0 - 0.7 * smoothstep(150.0, 420.0, s));
 		float w = min((1.0 + hg) * mix(0.6, 2.6, off) + hg * (1.0 - ho.z) * max(-v.z, 0.0) / max(-v.y, 0.012), 0.5 * k.y) * br;
@@ -227,7 +234,7 @@ void fragment() {
 		r_fa = mix(r_fa, min(w / k.y, 1.0) * 0.8, far);
 		float y = clamp(u / max(w, 0.05), 0.0, 1.0);
 		r_tr = step(w * 0.7, u) * exp(-max(u - w, 0.0) / (k.y * 0.42)) * br * ft * smoothstep(1.0, 12.0, s) * (1.0 - 0.6 * far);
-		r_mi = (0.2 + 0.66 * smoothstep(0.3, 0.74, vn2(p * vec2(0.05, 0.11) + vec2(t * 0.02, t * 0.05)))) * smoothstep(1.0, 14.0, s) * (1.0 - smoothstep(150.0, 400.0, s + big * 80.0));
+		r_mi = s > 560.0 ? 0.0 : (0.2 + 0.66 * smoothstep(0.3, 0.74, vn2(p * vec2(0.05, 0.11) + vec2(t * 0.02, t * 0.05)))) * smoothstep(1.0, 14.0, s) * (1.0 - smoothstep(150.0, 400.0, s + big * 80.0));
 		// Volutes : creux gris-bleu, bosses blanches, pied sombre.
 		float yy = mix(y * hg * 2.4, ht * 2.2 - max(u - 3.0, 0.0) * 0.5, ho.z);
 		float va = vn2(vec2(p.x * 0.75, yy * 1.1 - t * 0.9)), vb = vn2(vec2(p.x * 1.9 + va * 2.0, yy * 2.1 - t * 1.5)), vc = vn2(vec2(p.x * 4.7 + 3.0, yy * 4.3 - t * 2.2));
@@ -251,8 +258,10 @@ void fragment() {
 		edge = 0.0;
 		band = 0.0;
 		if (max(c, r_fa) > 0.04) {
-			vec2 e = eau_ecume(pw + vec2(t * 0.05, t * 0.12), c);
-			e.x = mix(e.x, c * 0.55, smoothstep(0.12, 0.7, fp));      // plus fin qu'un pixel : sa moyenne, sans scintiller
+			vec2 e = vec2(c * 0.55, 0.5);                       // plus fin qu'un pixel : sa moyenne, sans scintiller
+			if (fp < 0.7) {
+				e = mix(eau_ecume(pw + vec2(t * 0.05, t * 0.12), c), e, smoothstep(0.12, 0.7, fp));
+			}
 			edge = max(e.x, r_fa * (0.84 + 0.3 * e.y));
 			relief = mix(0.66 + 0.62 * e.y, r_re * (0.8 + 0.4 * e.y), r_fa);
 		}

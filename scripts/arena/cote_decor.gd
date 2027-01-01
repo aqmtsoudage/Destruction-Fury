@@ -245,8 +245,8 @@ func _process(dt: float) -> void:
 
 # ---------------------------------------------------------------- océan
 
-## Maillage de la nappe : une rangée de sommets par z, une colonne par x ; du large vers la plage, pour qu'une crête cache ce
-## qui la suit (la nappe, transparente, n'écrit pas la profondeur).
+## Maillage de la nappe : une rangée de sommets par z, une colonne par x ; triangles rangés de la plage vers le large,
+## et la nappe écrit la profondeur : ce qu'une vague cache n'est jamais calculé.
 static func _sheet(xs: PackedFloat32Array, zs: PackedFloat32Array) -> ArrayMesh:
 	var nx := xs.size()
 	var nz := zs.size()
@@ -256,7 +256,7 @@ static func _sheet(xs: PackedFloat32Array, zs: PackedFloat32Array) -> ArrayMesh:
 		for i in nx:
 			v[j * nx + i] = Vector3(xs[i], 0.0, zs[j])
 	var idx := PackedInt32Array()
-	for j in nz - 1:
+	for j in range(nz - 2, -1, -1):
 		for i in nx - 1:
 			var a := j * nx + i
 			idx.append_array([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx])      # sens horaire vu du dessus
@@ -271,23 +271,24 @@ static func _sheet(xs: PackedFloat32Array, zs: PackedFloat32Array) -> ArrayMesh:
 
 
 func _build_sea() -> void:
-	# Mailles de 1 m en travers du rivage, puis de 2 à 5 m jusqu'à 420 m : la houle s'y dresse (houle, dans le shader) ; au-delà,
+	# Mailles de 1,5 m en travers du rivage, puis de 2 à 17 m jusqu'à 420 m (plus fines, elles tombent sous le pixel et coûtent
+	# cher) : la houle s'y dresse (houle, dans le shader) ; au-delà,
 	# elle n'est que peinte. Mêmes rangées que docs/index.html.
-	var fi := Quality.level() > 0 and not Quality._phone()
 	var run := func(l: PackedFloat32Array, a: float, b: float, d: float) -> PackedFloat32Array:
 		while a <= b + 0.01:
 			l.append(a)
 			a += d
 		return l
 	var xs := PackedFloat32Array([-4200.0, -2400.0, -1400.0, -900.0, -620.0, -460.0])
-	xs = run.call(xs, -404.0, -224.0, 20.0)
-	xs = run.call(xs, -204.0, 204.0, 3.0 if fi else 6.0)
-	xs = run.call(xs, 224.0, 404.0, 20.0)
+	xs = run.call(xs, -400.0, -220.0, 20.0)
+	xs = run.call(xs, -200.0, 200.0, 5.0)
+	xs = run.call(xs, 220.0, 400.0, 20.0)
 	xs.append_array([460.0, 620.0, 900.0, 1400.0, 2400.0, 4200.0])
 	var zs := PackedFloat32Array([-4200.0, -2500.0, -1500.0, -950.0, -700.0, -560.0])
-	zs = run.call(zs, -480.0, -310.0, 5.0 if fi else 10.0)
-	zs = run.call(zs, -300.0, -122.0, 2.0 if fi else 3.0)
-	zs = run.call(zs, -120.0, -15.0, 1.0 if fi else 1.5)
+	zs = run.call(zs, -480.0, -310.0, 17.0)
+	zs = run.call(zs, -300.0, -128.0, 4.0)
+	zs = run.call(zs, -125.0, -77.0, 2.0)
+	zs = run.call(zs, -75.0, -15.0, 1.5)
 	_sea = ShaderMaterial.new()
 	_sea.shader = preload("res://shaders/cote_mer.gdshader")
 	_sea.set_shader_parameter("lq", Quality.level() == 0)

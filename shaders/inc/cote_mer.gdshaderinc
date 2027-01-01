@@ -59,9 +59,12 @@ float sea_floor(vec2 p) {
 	float o = max(e.x, e.y);
 	// Interpolation faite ici, entre quatre points lus tels quels : le filtrage de la carte graphique arrondit
 	// parfois à 8 bits, et le bord de la nappe dessinait des paliers.
-	vec2 q = clamp(uv / sea_map.zw / sea_step - 0.5, vec2(0.0), 1.0 / (sea_map.zw * sea_step) - 1.001);
-	vec2 i = floor(q), f = q - i;
-	float h = mix(mix(sea_pt(i), sea_pt(i + vec2(1.0, 0.0)), f.x), mix(sea_pt(i + vec2(0.0, 1.0)), sea_pt(i + vec2(1.0, 1.0)), f.x), f.y) * 1.2;
+	float h = 0.0;
+	if (o < 0.0) {
+		vec2 q = clamp(uv / sea_map.zw / sea_step - 0.5, vec2(0.0), 1.0 / (sea_map.zw * sea_step) - 1.001);
+		vec2 i = floor(q), f = q - i;
+		h = mix(mix(sea_pt(i), sea_pt(i + vec2(1.0, 0.0)), f.x), mix(sea_pt(i + vec2(0.0, 1.0)), sea_pt(i + vec2(1.0, 1.0)), f.x), f.y) * 1.2;
+	}
 	if (o > -24.0) {
 		float t = p.y - shore_z(p.x);
 		float tb = t + anse(p.x);

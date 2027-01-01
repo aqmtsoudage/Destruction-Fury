@@ -2,6 +2,17 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Pacific Fury : océan agité allégé
+
+Claude Code · `claude/kind-bell-jmdyqs` · départ `d9260962` · Web et Godot · suite de l'entrée suivante
+
+- **Avant.** Image +51 % au ras du rivage en High (ordinateur) : mailles plus fines qu'un pixel au loin, vagues cachées calculées, rangs refaits à chaque pixel.
+- **Maillage** (`docs/index.html`, bloc « ocean » ; `cote_decor.gd` : `_sheet`, `_build_sea`). Mailles de 5 m sur 1,5 à 17 m, rangées de la plage au large, profondeur écrite.
+- **Shader** (`ctWr`, `ctRk`, `ctHo`, `ctFlo` ; `errance`, `rangs`, `houle` de `cote_mer.gdshader`, `sea_floor` de `inc/cote_mer.gdshaderinc`). Errance des rangs, trait de côte et anse aux sommets ; bruits du front remplacés par des sinus croisés ; fond lu seulement là où la carte le couvre et où il se voit ; image d'écume sautée quand elle passe sous le pixel. Le front des vagues s'élargit au large (3 à 9 m), sinon les crêtes sortaient en dents de scie.
+- **Temps d'image, Web, rendu logiciel, contre la version avec tsunami.** Ordinateur High : 0 % face au large et dos à la mer, +2 % de haut, +15 % dans l'anse, +21 % au ras du rivage, là où l'eau couvre du sable autrefois sec. Téléphone xHigh : −6 à +6 %. La cible de +3 % n'est pas tenue près de l'eau en High sur ordinateur. Ce rendu exécute aussi les branches sautées : leur gain n'y paraît pas.
+- **Essais.** `cote` et `cote_web`, « sable » : 25,2 et 25,0 m/s après 5 s sur le rivage (Web, Godot), 14,8 et 14,6 dans l'eau de l'anse ; « parcours » : 36 points sur 36 dans les deux jeux, sans arrêt. `cote_regles` 38 sur 38, `cote_regles_web` 39 sur 39. Captures sans erreur : Web High et xHigh ordinateur, Low et Standard téléphone ; Godot Low et High.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image sous Godot.
+
 ## 1er janvier 2027 — Pacific Fury : plus de tsunami, un océan agité qui freine les voitures
 
 Claude Code · `claude/kind-bell-jmdyqs` · départ `9a6b6ba3` · Web et Godot
