@@ -37548,7 +37548,7 @@ def t2i_dessous(S,m,X):
     cuve(TR,R4(1.190,1.300,-.400,.400),.1480,.95);r(AL,[(.017,0.),(.017,.420)],(1.100,-.210,.165),(0,1,0),n(6,12))
     for sy in(1,-1):
         r(TR,n([(.017,0.),(.021,.030),(.011,.110)],[(.017,0.)]+[(.022 if i%2 else .016,.010+.011*i) for i in range(1,9)]+[(.010,.110)]),(1.100,sy*.210,.165),(0,sy,0),n(6,12));cuve(TR,R4(-.560,1.090,sy*.330,sy*.392),.1480,.985)
-    for sy in(1,-1):cuve(TR,R4(-.200,.040,sy*.085,sy*.3225),.1500,.965)      # cuvette sous chaque siège : le bas du pilote du jeu descend à 0,164 m
+    for sy in(1,-1):cuve(TR,R4(-.200,.040,sy*.085,sy*.3480),.1500,.975)      # cuvette sous chaque siège : le bas du pilote du jeu descend à 0,164 m
     # plancher : nervures, tuyaux d'eau et gaine des commandes dans l'axe
     for x in n((.62,.10,-.36),(.80,.62,.36,.10,-.14,-.36)):cuve(TR,R4(x-.022,x+.022,-.322,.322),.1620,.96)
     for y in(-.040,.040):r(AC,[(.0145,0.),(.0145,1.560)],(1.040,y,.166),(-1,0,0),n(6,10))
