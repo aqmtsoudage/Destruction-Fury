@@ -458,6 +458,10 @@ Venues de La Tornade (`ec`), caisse existante fermée sans la redessiner :
 - **Motif de tissu en relief** (`eci_motif`) : points du motif projetés par rayon sur les coussins ; il suit la mousse sans texture ni matière de plus par siège.
 - **Faces enfouies** (`eci_alleger`) : 48 rayons par face, retirée si aucun ne fait 12 cm sans toucher son groupe de pièces. À faire par groupe solidaire, sinon un ouvrant arraché montre un trou.
 - **Branches de volant propres à la vue cockpit** (`'CK_OUT' in globals()`) : abaissées de 20° à 9° et pincées près de la jante, là seulement où les gants les toucheraient (`mains_web.js`, contact « branche »).
+- **Logement du ressort** (`eci_dessous`) : le ressort-amortisseur commun penche vers l'axe. Quand la joue du passage de roue passe à moins de 7 cm derrière lui, la creuser à cet endroit, devant la tour de la coque, puis fondre les faces coplanaires (`dissolve_limit`).
+- **Butée de roue arrière** (`eci_coque`) : garder 10 cm entre le pneu et la contremarche du plancher. Plus près, une roue repoussée par un coin enfoncé se voit de l'habitacle (`etancheite_web.js`, état `epave`, classe « autre »).
+- **Cadrans tronqués** (`eci_cadran`, `coupe=(milieu, demi-angle)`) : combiné dont les cadrans se recouvrent ou sont coupés par la casquette.
+- **Creux dans une grande tôle plate** : la couper d'abord au bord du creux (`bisect_plane`), puis extruder ; sinon le bord suit la triangulation, en dents de scie.
 - **Contrôles sans image** : silhouettes avant et après comparées en projection (IoU), surfaces confondues, garde du moteur sous le capot fermé, faces vues de dos par rayons. Ils évitent des rendus intermédiaires.
 
 ## 10. Contrôles

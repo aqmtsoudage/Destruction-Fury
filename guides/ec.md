@@ -8,17 +8,17 @@ Caisse du 22 décembre 2026 conservée ; coque étanche, moteur, habitacle, dess
 
 | | Avant | Après | Plafond |
 |---|---:|---:|---:|
-| Triangles, Standard | 40 173 | 51 188 | 50 000 (tolérance 2 000) |
-| Triangles, xHigh | 104 990 | 149 809 | 200 000 (150 000 visés) |
+| Triangles, Standard | 40 173 | 51 851 | 50 000 (tolérance 2 000) |
+| Triangles, xHigh | 104 990 | 149 458 | 200 000 (150 000 visés) |
 | Objets / matières | 52 / 18 | 55 / 25 | 55 / 25 |
-| Habitacle et portes, Standard / xHigh | 2 588 / 4 696 | 7 394 / 23 454 | |
-| Moteur, Standard / xHigh | 0 / 0 (moteur commun) | 2 557 / 18 162 | |
-| Coque, cadres et doublures, Standard / xHigh | 0 / 0 | 6 408 / 12 312 | |
-| DFV gzip, Standard / xHigh (octets) | 382 990 / 943 184 | 524 118 / 1 409 450 | |
-| GLB, Standard / xHigh (octets) | 1 656 356 / 3 610 440 | 2 341 428 / 5 773 176 | |
-| Vue cockpit | poste commun | propre au modèle : 15 772 triangles, 385 563 octets gzip | |
+| Habitacle et portes, Standard / xHigh | 2 588 / 4 696 | 7 399 / 22 156 | |
+| Moteur, Standard / xHigh | 0 / 0 (moteur commun) | 2 639 / 18 390 | |
+| Coque, cadres et doublures, Standard / xHigh | 0 / 0 | 6 740 / 13 118 | |
+| DFV gzip, Standard / xHigh (octets) | 382 990 / 943 184 | 531 009 / 1 402 922 | |
+| GLB, Standard / xHigh (octets) | 1 656 356 / 3 610 440 | 2 378 832 / 5 713 744 | |
+| Vue cockpit | poste commun | propre au modèle : 14 831 triangles, 328 163 octets gzip | |
 
-La tolérance du Standard sert à garder la tôle visible (18 620 triangles) telle quelle. La réserve xHigh au-dessus de 150 000 n'est pas entamée.
+La tolérance du Standard (1 851 triangles utilisés) sert à garder la tôle visible (18 758 triangles) telle quelle. La réserve xHigh au-dessus de 150 000 n'est pas entamée.
 
 ## Coque, moteur et habitacle
 
@@ -28,6 +28,7 @@ Code : bloc `ECI` de `tools/blender/blend_cars.py`, fiche `ec` de `tools/blender
 - **Moteur** (`eci_moteur`) : quatre cylindres en ligne posé en long à l'avant, 1 993 cm³, double arbre, 16 soupapes, turbocompresseur Garrett hybride T3/T04B, échangeur, injection Weber-Marelli, boîte MT75 à cinq rapports, transmission intégrale permanente 34/66. Sources : [Wikipedia](https://en.wikipedia.org/wiki/Ford_Escort_RS_Cosworth), [evo](https://www.evo.co.uk/ford/ford-escort-rs-cosworth/18710/ford-escort-rs-cosworth-history-specs-and-buying-guide), [Car & Classic](https://www.carandclassic.com/buyer-guides/ford-escort-rs-cosworth-models-and-specs). [WhichCar](https://whichcar.com.au/features/1992-ford-escort-rs-cosworth-quick-history-lesson) annonce une boîte T5 : non retenu.
 - **Dessous** (`eci_dessous`) : carter, différentiel avant, boîte de transfert, arbre, ligne, différentiel arrière, bras tirés et réservoir ; il remplace le châssis commun (`UBOWN` web, `OWN_UNDER` Godot).
 - **Habitacle** : `eci_sieges`, `eci_planche`, `eci_cadran`, `eci_volant`, `eci_console`, `eci_garnitures`, `eci_divers`, `eci_pilote`. Photos de trois voitures de 1992 et 1993 vendues sur Bring a Trailer (1992-ford-escort-rs-cosworth-5 et -6, 1993-ford-escort-rs-cosworth-15), hors dépôt.
+- **Passages de roue** : logement du ressort creusé dans chaque joue (`eci_dessous`), sinon le ressort commun aux voitures perce la garniture ; contremarche du plancher à 10 cm du pneu arrière, qui y bute au lieu d'entrer dans l'habitacle (`eci_coque`).
 - **Économies** (`eci_alleger`) : faces enfouies retirées par lancer de 48 rayons.
 
 **Estimé, faute de photo :** face arrière du moteur, tracé des faisceaux, profondeurs de l'habitacle. La barre anti-rapprochement et la soupape de décharge des voitures photographiées sont des accessoires : omises.
