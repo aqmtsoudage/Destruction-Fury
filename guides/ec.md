@@ -4,12 +4,49 @@ Raccordée le 22 décembre 2026 dans Classics, jouable sur Web et Godot (PR 127)
 
 ## État livré
 
-| Qualité | Triangles | DFV gzip (octets) | GLB (octets) | Groupes | WHEELCLASH |
-|---|---:|---:|---:|---:|---:|
-| Standard | 40 173 | 382 990 | 1 656 356 | 52 | 0 |
-| xHigh | 104 990 | 943 184 | 3 610 440 | 52 | 0 |
+Caisse du 22 décembre 2026 conservée ; coque étanche, moteur, habitacle, dessous et vue cockpit ajoutés le 1er janvier 2027.
 
-Blender 5.3.1. Caisse refaite en surface continue (moteur HtSkin de La Puce), pièces posées aux coordonnées du plan. 18 matières, 52 objets : sous les limites de poids de [Véhicules](agents/vehicules.md). Avant cette passe : 24 046 et 128 998 triangles, 56 groupes.
+| | Avant | Après | Plafond |
+|---|---:|---:|---:|
+| Triangles, Standard | 40 173 | 51 851 | 50 000 (tolérance 2 000) |
+| Triangles, xHigh | 104 990 | 149 458 | 200 000 (150 000 visés) |
+| Objets / matières | 52 / 18 | 55 / 25 | 55 / 25 |
+| Habitacle et portes, Standard / xHigh | 2 588 / 4 696 | 7 399 / 22 156 | |
+| Moteur, Standard / xHigh | 0 / 0 (moteur commun) | 2 639 / 18 390 | |
+| Coque, cadres et doublures, Standard / xHigh | 0 / 0 | 6 740 / 13 118 | |
+| DFV gzip, Standard / xHigh (octets) | 382 990 / 943 184 | 530 933 / 1 403 070 | |
+| GLB, Standard / xHigh (octets) | 1 656 356 / 3 610 440 | 2 378 752 / 5 713 664 | |
+| Vue cockpit | poste commun | propre au modèle : 14 831 triangles, 328 165 octets gzip | |
+
+La tolérance du Standard (1 851 triangles utilisés) sert à garder la tôle visible (18 758 triangles) telle quelle. La réserve xHigh au-dessus de 150 000 n'est pas entamée.
+
+## Coque, moteur et habitacle
+
+Code : bloc `ECI` de `tools/blender/blend_cars.py`, fiche `ec` de `tools/blender/habitacle_ck.py`.
+
+- **Coque** : `eci_coque`, `eci_demibloc`, `eci_cadres`, `eci_joints`, `eci_doublure`, `eci_volet`, `eci_malle`. Les pieds de l'aileron et des rétroviseurs, qui entraient dans la voiture, sont coupés sous la tôle par `eci_rogne` : rien ne bouge dehors. `eci_baguettes` coupe les baguettes de flanc au joint de porte.
+- **Moteur** (`eci_moteur`) : quatre cylindres en ligne posé en long à l'avant, 1 993 cm³, double arbre, 16 soupapes, turbocompresseur Garrett hybride T3/T04B, échangeur, injection Weber-Marelli, boîte MT75 à cinq rapports, transmission intégrale permanente 34/66. Sources : [Wikipedia](https://en.wikipedia.org/wiki/Ford_Escort_RS_Cosworth), [evo](https://www.evo.co.uk/ford/ford-escort-rs-cosworth/18710/ford-escort-rs-cosworth-history-specs-and-buying-guide), [Car & Classic](https://www.carandclassic.com/buyer-guides/ford-escort-rs-cosworth-models-and-specs). [WhichCar](https://whichcar.com.au/features/1992-ford-escort-rs-cosworth-quick-history-lesson) annonce une boîte T5 : non retenu.
+- **Dessous** (`eci_dessous`) : carter, différentiel avant, boîte de transfert, arbre, ligne, différentiel arrière, bras tirés et réservoir ; il remplace le châssis commun (`UBOWN` web, `OWN_UNDER` Godot).
+- **Habitacle** : `eci_sieges`, `eci_planche`, `eci_cadran`, `eci_volant`, `eci_console`, `eci_garnitures`, `eci_divers`, `eci_pilote`. Photos de trois voitures de 1992 et 1993 vendues sur Bring a Trailer (1992-ford-escort-rs-cosworth-5 et -6, 1993-ford-escort-rs-cosworth-15), hors dépôt.
+- **Passages de roue** : logement du ressort creusé dans chaque joue (`eci_dessous`), sinon le ressort commun aux voitures perce la garniture ; contremarche du plancher à 10 cm du pneu arrière et arrondi avant plus plein (superellipse, exposant 2,6), pour qu'une roue avancée et inclinée par un choc n'entre pas dans l'habitacle (`eci_coque`).
+- **Économies** (`eci_alleger`) : faces enfouies retirées par lancer de 48 rayons.
+
+**Estimé, faute de photo :** face arrière du moteur, tracé des faisceaux, profondeurs de l'habitacle. La barre anti-rapprochement et la soupape de décharge des voitures photographiées sont des accessoires : omises.
+
+## Contrôles de la coque, du moteur et de l'habitacle
+
+[Planche avant / après](vehicules/ec-interieur.jpg). Détail des essais : `log.md`, entrée du 1er janvier 2027.
+
+- `etancheite_web.js`, Standard et xHigh, tirages 4242, 1111 et 7777 : 78 mesures à OK. Au pire 0,71 ‰ (épave, 1,5 admis) et 0,05 ‰ ailes retirées.
+- Silhouettes avant et après : IoU de 0,99988 au moins sur les trois projections (xHigh).
+- Garde sous le capot fermé : 10,5 mm en Standard, 11,0 mm en xHigh. WHEELCLASH et `vide` : 0.
+- Bancs `enfoncement`, `mains`, `miroirs`, `pilote`, `vitres_portes`, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, lots et échappement : OK dans les deux jeux.
+
+**Restent ouverts, dans le code commun :**
+
+- Web, Low et vues lointaines : l'habitacle `int` n'est jamais construit, donc une vitre ou un hayon parti montre une cabine vide (aussi `g1` et `ht`).
+- Chocs avant : le vase d'expansion et son bouchon, hors de la boîte rigide du moteur, s'étirent avec la tôle.
+- Aucune mesure sur appareil réel.
 
 ## Recouvrement sur plan coté
 

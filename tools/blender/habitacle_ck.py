@@ -92,6 +92,10 @@ FICHES = {
     'ji': dict(volant=((.185, .335, 1.095), 64., .180), bras='x4', levier=((.205, 0., .628), (.128, 0., .905)), miroir=((.375, 0., 1.520), .13), noir=2.2, ciel=(1.45, 3.),
                mat={'dashm': 'ck_vinyl', 'dark': 'ck_plastic', 'seatm': 'ck_fabric', 'tissuji': 'ck_fabric', 'ji_ciel': 'ck_fabric', 'ji_bronze': 'ck_plastic', 'ji_ecran': 'ck_plastic', 'ji_vert': 'ck_mark', 'ji_orange': 'ck_mark', 'ji_cadran': 'ck_plastic', 'chrome': 'ck_chrome',
                     'plate': 'ck_mark', 'suit': 'ck_red'}),
+    # La Tornade : cadrans blancs à aiguilles, volant à trois branches, trois manomètres sur la planche
+    'ec': dict(volant=((.315, .360, .874), 66., .1775), bras='x4', levier=((.392, 0., .454), (.384, 0., .618)), miroir=((.232, 0., 1.215), .13), noir=2.4, ciel=(1.25, 3.),
+               mat={'ec_plas': 'ck_vinyl', 'ec_cuir': 'ck_leather', 'ec_velours': 'ck_fabric', 'ec_tissu': 'ck_fabric', 'ec_motif': 'ck_fabric', 'ec_moq': 'ck_fabric', 'ec_ciel': 'ck_fabric',
+                    'ec_alu': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
     'ht': dict(volant=((.330, .360, .900), 66., .1725), bras='x4', levier=((.385, 0., .448), (.372, 0., .608)), miroir=((.262, 0., 1.262), .13), noir=2.4, ciel=(1.275, 3.),
                mat={'ht_plas': 'ck_vinyl', 'ht_cuir': 'ck_leather', 'ht_moq': 'ck_fabric', 'ht_alu': 'ck_alu', 'ht_ecran': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
