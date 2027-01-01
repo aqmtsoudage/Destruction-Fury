@@ -2,6 +2,24 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque de pilotes : six pilotes, Godot, bancs et catalogue
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `4c5bb02` · Web et Godot · suite de « mains, cou et buste repris, quatre pilotes de plus »
+
+- **Avant.** Six pilotes en web seulement, sans banc ni catalogue ; p06 sculpté à l'œil ; p05 à 2,17 m casqué.
+- **`tools/blender/blend_pilotes.py`.** `releve`, clé `scan`, `RELEVE6` : visage de p06 réglé sur un relevé de points, méthode du recouvrement des véhicules (0,44 mm d'écart moyen de face, 0,5 mm en profondeur sur les profils). `bord_levres`, `barbe_tracee` : lèvres et barbe au tracé. Fiche 5 : taille .22 au lieu de .55, 1,94 m casqué. Fond de combinaison limité sous l'assise. `post_pilotes.py` suit.
+- **`docs/pilotes/pilotes.js`, `matiere`.** La lumière sous la peau ne s'appliquait pas en jeu : `docs/index.html` remplace le calcul de three.js que le module corrigeait. Branchée sur `RE_Direct_Physical` et `ltVu`. Nouveau mode `leger` (fichiers `_tel` assis) : ni relief fin ni lumière sous la peau.
+- **Godot (nouveaux).** `scripts/vehicle/pilot_bank.gd` (`PilotBank` : `charge`, `own_look`, `material`, `dress`, `assis`, `Standing`) ; `shaders/pilote_commun.gdshaderinc`, `pilote_peau.gdshader`, `pilote_casque.gdshader`.
+- **Bancs (nouveaux).** `tools/regression/pilotes_web.js` et `pilotes.gd` : budgets, chargement, tenues, place dans `g1`, `pk`, `tr`, `o2`, images, temps d'image (web).
+- **Catalogue.** `guides/pilotes.md` et ses six vignettes, liens dans `AGENTS.md` et `architecture.md`.
+- **`export_presets.cfg`, préréglage Web.** `assets/pilotes/*` exclu : 40 Mo que rien n'utilise. `.gitignore` : textures extraites des pilotes.
+- **Inchangés.** `docs/index.html`, `pilote.glb`, `blend_pilote.py`, `car_pilot.gd` : rien n'appelle encore la banque.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart (casque sous le toit, 6 mm au plus juste dans `o2` ; gants à 9 à 22 mm de ceux de `pilote.glb`). `pilote_web.js` et `pilote.gd` : 58 véhicules, 0 écart. p05 et p06 : casque +17,8 mm au plus, épaules +14,9 mm au plus pour 20 permis. Images web et Godot (rendu Mobile) des six pilotes.
+- **Temps d'image, web, rendu logiciel, en alternance, pilotes de la banque contre pilote actuel.** Ordinateur High +1,6 % (7 pilotes : le huitième véhicule n'en montre pas) ; profil téléphone xHigh +1,0 %, +7,7 % avant le mode `leger`.
+- **Essais corrigés en route.** Gants mesurés par une fenêtre fixe : elle prenait les genoux dans `pk` et `o2` ; remplacée par les sommets du gant. Planche web : lampes sans effet, `LT.A` non rempli.
+- **Vu, non touché.** Camion `tr`, web : de face, ni volant ni planche de bord visibles devant les mains, avec l'ancien pilote aussi. `pilote.gd` et `pilotes.gd` finissent sur « 3 resources still in use at exit ».
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image sous Godot.
+
 ## 1er janvier 2027 — Pacific Fury : barrières, zone militaire, oyats en mottes, et toute la plage landaise sous Godot
 
 Claude Code · `claude/kind-bell-jmdyqs` · départ `89350a36` · Web et Godot
