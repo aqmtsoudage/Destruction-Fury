@@ -27,7 +27,8 @@ uniform int q_lv = 3;
 uniform sampler2D ice_tex : filter_linear_mipmap_anisotropic, repeat_enable;      // fissures de la glace fragile (alaska_glace.webp)
 uniform bool scan_rock = false;
 uniform sampler2D cliff_color : filter_linear_mipmap, repeat_enable;
-uniform sampler2D bank_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+#include "res://shaders/inc/alaska_bank.gdshaderinc"
+varying float v_foot;
 uniform float sway = 0.0;                             // sapins : branches que le vent fait à peine bouger (0 : immobile)
 global uniform vec4 df_sky;
 
@@ -59,6 +60,12 @@ void vertex() {
 	v_tw = UV.x;
 	v_mat = UV.y;
 	v_vm = COLOR.a;
+	v_foot = 0.0;
+	if (UV.y == 1.0) {
+		float code = floor(COLOR.g * 255.0 + 0.5);
+		v_foot = floor(code / 16.0) / 15.0;
+		COLOR.g = mod(code, 16.0) / 15.0;
+	}
 }
 
 void fragment() {
@@ -76,6 +83,7 @@ void fragment() {
 		float n1 = vn2(v_w.xz * 0.05 + v_w.y * 0.031);
 		float n2 = vn2(v_w.xz * 0.21 + v_w.y * 0.11 + 3.0);
 		float n3 = vn2(v_w.xz * 0.83 + v_w.y * 0.37 + 7.0);
+		vec4 foot = vec4(0.0);
 		float lit_k = 1.0;
 		vec3 ice_detail = vec3(0.0);
 		if (v_mat < 1.5) {
@@ -85,27 +93,33 @@ void fragment() {
 			float rock = smoothstep(0.30, 0.44, steep + (n2 - 0.5) * 0.24 + (n1 - 0.5) * 0.14 + (n3 - 0.5) * 0.1 * smoothstep(420.0, 120.0, dcam) + (COLOR.r - 0.502) * 2.0);
 			float wind = vn2(vec2(dot(v_w.xz, vec2(0.21, 0.05)), dot(v_w.xz, vec2(-0.015, 0.06))));
 			vec3 snow = vec3(0.885, 0.912, 0.962) * (0.84 + 0.14 * COLOR.g + 0.08 * wind) * (1.0 - 0.3 * COLOR.b);
-			if (v_mat > 0.5 && v_tw > 0.0 && dcam < 58.0) {
-				float coat = v_tw * (1.0 - smoothstep(25.0, 58.0, dcam)) * (1.0 - 0.43 * fresh);
-				// Projection le long de la lisière et sur la hauteur. La
-				// couture de l'azimut tombe au sud, dans la falaise.
-				vec2 az = v_w.xz / vec2(100.0, 78.0);
-				vec2 uv = vec2(12.8 * atan(az.x, az.y), (v_w.y + 0.39 * length(v_w.xz)) * 0.25);
-				vec3 texel = texture(bank_tex, uv).rgb;
-				vec2 slope = 2.0 * texel.rg - 1.0;
-				if (scan_rock) {
-					vec3 fine = texture(bank_tex, uv * 2.73 + vec2(0.31, 0.73)).rgb;
-					slope += (fine.rg * 2.0 - 1.0) * (0.28 * (1.0 - smoothstep(10.0, 31.0, dcam)));
-					texel.b = mix(texel.b, fine.b, 0.14);
+			if (v_mat > 0.5 && v_tw > 0.0) {
+				float detail = 1.0 - smoothstep(25.0, 58.0, dcam);
+				vec3 texel = vec3(0.5);
+				if (detail > 0.0) {
+					vec2 uv = bank_uv(v_w);
+					texel = texture(bank_tex, uv).rgb;
+					vec2 slope = 2.0 * texel.rg - 1.0;
+					float crust = smoothstep(0.22, 0.72, n2 * 0.62 + n3 * 0.38 + 0.15 * steep);
+					float coat = v_tw * detail * (1.0 - 0.43 * fresh) * (0.42 + 0.58 * crust);
+					float tone = texel.b;
+					if (scan_rock && dcam < 31.0) {
+						// Seconde échelle tournée, décalée suivant les plaques de neige.
+						mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+						vec3 fine = texture(bank_tex, turn * uv * 3.17 + vec2(n2, n3) * 0.65).rgb;
+						float k = 1.0 - smoothstep(10.0, 31.0, dcam);
+						slope += ((fine.rg * 2.0 - 1.0) * turn) * (0.39 * k);
+						tone += (fine.b - 0.52) * (0.37 * k);
+					}
+					vec3 u = vec3(v_w.z, 0.0, -v_w.x);
+					u = normalize(u - n * dot(u, n));
+					vec3 v = cross(u, n);
+					n = normalize(n - coat * (u * slope.x + v * slope.y) * 0.92);
+					vec3 tint = mix(vec3(0.54, 0.65, 0.79), vec3(1.31, 1.22, 1.09),
+						smoothstep(0.17, 0.82, tone));
+					snow *= mix(vec3(1.0), tint, coat);
 				}
-				vec3 u = vec3(az.y, 0.0, -az.x);
-				u = normalize(u - n * dot(u, n));
-				vec3 v = cross(u, n);
-				v *= v.y < 0.0 ? -1.0 : 1.0;
-				n = normalize(n - coat * (u * slope.x + v * slope.y) * 1.32);
-				vec3 tint = mix(vec3(0.61, 0.72, 0.89), vec3(1.19, 1.15, 1.09),
-					smoothstep(0.31, 0.90, texel.b));
-				snow *= mix(vec3(1.0), tint, coat);
+				foot = bank_powder(texel, v_foot, smoothstep(0.2, 0.4, amb_sky.x), detail);
 			}
 			float st = vn2(vec2(v_w.y * 0.31 + n1 * 3.4, dot(v_w.xz, vec2(0.021, 0.013))));
 			float run = vn2(vec2(dot(v_w.xz, vec2(0.61, 0.37)), v_w.y * 0.035));
@@ -175,6 +189,12 @@ void fragment() {
 		L += twi_c * (v_mat > 0.5 && v_mat < 1.5 ? 0.0 : v_tw);
 		L += aur_c * (0.4 + 0.6 * max(n.z, 0.0)) * hem;
 		c = alb * L;
+		if (v_mat > 0.5 && v_mat < 1.5) {
+			// Diffusion sous la surface, même sur les pentes tournées vers l'ombre.
+			float fill = 0.32 * v_tw;
+			c = mix(c, alb * vec3(0.84, 0.87, 0.95) * (0.42 + amb_sky.x), fill);
+			c = mix(c, foot.rgb, foot.a);
+		}
 		if (lake) {
 			// Glace du lac : reflet du ciel selon l'angle, chemin de Lune, reflet de l'aurore.
 			vec3 vw = normalize(CAMERA_POSITION_WORLD - v_w);

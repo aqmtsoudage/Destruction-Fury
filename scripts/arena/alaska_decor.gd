@@ -68,7 +68,6 @@ func _ready() -> void:
 	if raw.size() < 8 or raw.slice(0, 4).get_string_from_ascii() != "AKD1":
 		push_error("Alaska : décor illisible")
 		return
-	_bank_tex = _detail_map("bank")
 	var near_mat := ArenaDecor.std()
 	near_mat.vertex_color_use_as_albedo = true
 	near_mat.roughness = 0.9
@@ -90,6 +89,8 @@ func _ready() -> void:
 	var lodge: Material = near_mat
 	var bridge: Material = near_mat
 	var detailed := ql >= 2 and not Quality._phone() and not Phone.app()
+	_bank_tex = _detail_map("bank_hd" if detailed else "bank")
+	decor.arena.ground_mat.set_shader_parameter("bank_tex", _bank_tex)
 	if detailed:
 		_ice_depth = _detail_map("depth")
 		decor.arena.ground_mat.set_shader_parameter("ice_depth_map", _ice_depth)

@@ -757,6 +757,13 @@ def forest_k(x, z, h, ny, info):
     return np.clip(k, 0, 1) * ~road * ~paddock * (info["s"] > 8.5) * (P.gorge_d(x, z) > 5.0)
 
 
+def bank_margin(x, z):
+    """Secteurs du raccord de poudreuse. Même masque sur le sol Web et Godot."""
+    west = smooth(5.5, 8., abs(z - P.ARCH[1])) * smooth(-54., -42., z)
+    east = smooth(7., 16., abs(z - P.BRIDGE[1])) * smooth(-14., -4., z)
+    return np.where(x < 0, west, east) * smooth(1., 5., P.lake_d(x, z))
+
+
 def far_terrain(m, contacts):
     """Maillage en anneaux autour de la barrière."""
     NA, NK = 360, 70
@@ -841,11 +848,19 @@ def far_terrain(m, contacts):
     # Matière 1 : le canal de crépuscule est libre sur ces fronts bas.
     # Il reçoit le fondu de matière, à zéro aux raccords de l'anneau.
     cover = smooth(.02, .44, info["bank"]) * (1 - smooth(6.5, 9.0, info["s"])) * (1 - info["pad"]) * (1 - info["lake"])
-    cover = np.round(cover * 15).reshape(-1)
+    # Les premiers anneaux recouvrent le sol sur 30 cm. La poudreuse
+    # se fond dans la croûte plus ou moins haut selon les dépôts.
+    reach = .82 + .74 * vnoise(x*.54 + 8.3, z*.54)
+    foot = bank_margin(x, z) * (1 - smooth(.02, reach, info["s"]))
+    cover = np.round(np.maximum(cover, foot) * 15).reshape(-1)
     tmat = np.where((tmat == 0) & (cover[tri] > 0).any(1), 1, tmat)
     uniq, inv = np.unique(tri * 4 + tmat[:, None], return_inverse=True)
     vid, um = uniq // 4, uniq % 4
     csel = np.where((um == 3)[:, None], g_c.reshape(-1, 3)[vid], np.where((um == 2)[:, None], ice_c.reshape(-1, 3)[vid], col.reshape(-1, 3)[vid]))
+    # Sur la matière 1 uniquement, G contient deux poids sur quatre bits.
+    # Les séparer avant interpolation, sans attribut ni dessin en plus.
+    banks = um == 1
+    csel[banks, 1] = np.round(csel[banks, 1]/17) + 16*np.round(15*foot.ravel()[vid[banks]])
     rgba = np.concatenate([np.clip(csel, 0, 255), (vm.reshape(-1)[vid] * 255)[:, None]], 1)
     light = np.clip(np.round(vt.reshape(-1)[vid] * 15), 0, 15)
     e = np.where(um == 1, cover[vid], light) * 16 + um
