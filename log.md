@@ -10534,3 +10534,14 @@ Claude · `claude/gifted-carson-vzze24`, départ `15d9dffa` · web et Godot. Cl�
 
 - **Tests effectués sur les paquets finaux** (`main` fusionné) : `etancheite_web.js` 12 sur 12 OK ; web : mains, miroirs, pilote, enfoncement, `VIDE` 0, paquets : OK ; Godot : mains, miroirs, pilote, `cockpit_fit`, `cockpit_match`, enfoncement, `crush_box.gd` à 8, 10 et 12 m, échappement, lots : OK (`crush_box.gd` au départ par défaut : échec « mur » de `mu` connu, noté plus haut).
 - **Non vérifié** : Godot en rendu Mobile, téléphone réel, exports de bureau, multijoueur.
+
+## 1er janvier 2027 — La Bavaroise (e3) · Coque étanche, moteur, intérieur et vue cockpit
+
+Claude Code · `claude/trusting-johnson-8tlf9p`, départ `89a7e186` · web et Godot (paquets, une clé de fiche par jeu). Suite de l'entrée du 22 décembre 2026 (modèle refait).
+
+- **Avant.** Aucune coque modelée : au banc, 721 ‰ de rayons perdus depuis l'habitacle (voiture neuve, Standard). Moteur et poste de conduite communs. 52 459 et 155 999 triangles, 54 objets.
+- **`tools/blender/blend_cars.py`.** Nouveau bloc `E3-HABITACLE` : `e3i_coque`, `e3i_cadres`, `e3i_malle`, `e3i_plage`, `e3i_joints`, `e3i_bas`, `e3i_doublure`, `e3i_volet`, `e3i_baie`, `e3i_garnitures`, `e3i_sieges`, `e3i_cadran`, `e3i_planche`, `e3i_volant`, `e3i_console`, `e3i_divers`, `e3i_pilote`, `e3i_moteur`, `e3i_habitacle`. Hors bloc : `e3_fonds`, `E3Skin.cache`, `E3Bump.cache`, `e3_x` (pied de rétroviseur coupé, verre agrandi de 2,5 mm, segments des ronds), branche e3 de `SPEC0`.
+- **`tools/blender/habitacle_ck.py`.** Fiche `e3` ; sortie `hab_e3.glb`. Clé `hab` : `TYPES.e3` (`docs/index.html`) et `e3` (`scripts/data/vehicle_types.gd`). Aucun code commun modifié, aucune donnée de conduite touchée.
+- **Poids.** Standard 50 391 triangles, 53 objets ; la tolérance sert aux optiques et au combiné, visibles de près. xHigh 185 746, 55 objets. `WHEELCLASH` 0 dans les deux.
+- **Tests effectués à ce commit.** `etancheite_web.js` q=1, 160 000 rayons, trois tirages : 39 sur 39 OK. Web : mains et pilote q 0 à 3, miroirs q 0 à 2, enfoncement q 0 et 3, vitres de portes, lots, échappement, paquets : OK. Godot : `cockpit_fit`, `cockpit_match`, mains, pilote, miroirs q 1, `crush_box`, `roof_crush`, enfoncement, vitres de portes, lots, échappement : OK. Silhouette du dehors : 1,1 ‰ des rayons changés au plus.
+- **En cours à ce commit.** Étanchéité xHigh, miroirs xHigh, `VIDE`, coût en temps, images.

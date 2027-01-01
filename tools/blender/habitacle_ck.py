@@ -88,6 +88,10 @@ FICHES = {
     'ht': dict(volant=((.330, .360, .900), 66., .1725), bras='x4', levier=((.385, 0., .448), (.372, 0., .608)), miroir=((.262, 0., 1.262), .13), noir=2.4, ciel=(1.275, 3.),
                mat={'ht_plas': 'ck_vinyl', 'ht_cuir': 'ck_leather', 'ht_moq': 'ck_fabric', 'ht_alu': 'ck_alu', 'ht_ecran': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
+    # Bavaroise : combiné à quatre cadrans, façade centrale tournée vers le conducteur ; volant à trois branches à la jante du kit
+    'e3': dict(volant=((.365, .365, .850), 66., .1780), bras='x4', levier=((.335, 0., .425), (.315, 0., .588)), miroir=((.215, 0., 1.205), .13), noir=2.2, ciel=(1.275, 3.),
+               mat={'e3_plas': 'ck_vinyl', 'e3_cuir': 'ck_leather', 'e3_moq': 'ck_fabric', 'e3_drap': 'ck_fabric', 'e3_karo': 'ck_fabric', 'e3_trait': 'ck_fabric', 'e3_ciel': 'ck_fabric',
+                    'e3_ecran': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
     'rd': dict(volant=((.455, .400, 1.275), 64., .186), bras='x4', levier=((.490, .088, 1.066), (.479, .088, 1.172)), miroir=((.560, 0., 1.688), .16), noir=2.2, ciel=(1.60, 3.),
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'alu': 'ck_plastic', 'chrome': 'ck_chrome', 'ecran': 'ck_mark', 'ciel': 'ck_fabric', 'suit': 'ck_red'}),
     # Titan : sélecteur à poignée de la console, volant à trois branches à la jante du kit

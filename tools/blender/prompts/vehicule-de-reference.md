@@ -452,6 +452,16 @@ Venues de l'Éclaireur (`tg`), SUV à sept places :
 - **Puits du combiné** (`tgi_planche`) : planche et bandeau reculés derrière la dalle côté conducteur, sinon ils cachent les instruments en vue cockpit.
 - **Coût d'une coque en Standard** : `tient` et `intv` font passer peinture et garniture noire en double face (`docs/index.html`, code commun) ; à mesurer avant et après, machine au repos.
 
+Venues de La Bavaroise (`e3`), coupé à deux portes :
+
+- **Joint de vitre à deux faces** (`e3i_joints`) : une bande continue sous chaque joint, dessinée des deux côtés à 1 mm. Avec une seule face, le joint intérieur disparaît vu du dehors par la vitre d'en face.
+- **Pied de rétroviseur coupé au ras de la tôle** : il entrait de 4 cm dans l'habitacle.
+- **Bras de train avant** : il perçait le coin du plancher. Remonter la marche du passage de roue et écarter le pied du tunnel.
+- **Fond de passage de roue noir** (`e3i_baie`) : une joue de coque peinte donne un passage rouge au lieu de noir, sans qu'aucun banc d'étanchéité ne le voie.
+- **Comparaison du dehors, avant et après** : rayons parallèles depuis sept directions sur les deux `.glb`, silhouette, profondeur et matière touchée. Trois secondes, et c'est elle qui a trouvé le passage rouge.
+- **Motif de tissu sur un panneau** : 2,5 mm au moins entre le panneau, le tissu et le motif, sinon les surfaces se confondent en xHigh.
+- **Fond caché des rebords d'ouvrants** (`e3_fonds`) : réduit à ses points utiles en Standard.
+
 ## 10. Contrôles
 
 ```bash
