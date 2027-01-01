@@ -20,6 +20,7 @@ shaders/                             car_paint, car_glass, car_metal, car_part, 
 assets/vehicles/                     modèles .glb des véhicules (+ xq/ pour xHigh) et vehicles_meta.gd : GÉNÉRÉS (section 6)
 assets/arenas/                       terrains .tres et peinture du sol : GÉNÉRÉS par tools/gen_arenas.py et gen_ground.py
 assets/textures, sounds, fonts, ui   textures (dont damage/), sons, polices, aperçus des arènes
+assets/roches/, docs/roches/         banque de roches commune aux arènes, fichiers identiques : GÉNÉRÉS par tools/blender/post_roches.py
 docs/index.html                      jeu web complet
 docs/veh/std/, docs/veh/xq/         paquets DFV1 individuels par véhicule, source des .glb Godot
 tools/                               générateurs Python, tests, conversion des véhicules (dfv_to_glb.py, peau de caisse veh_mur.py), préparation de l'export Web
@@ -30,5 +31,6 @@ tools/blender/                       scripts Blender (textures, ciels, véhicule
 
 - Modèles : un fichier par identifiant et niveau de détail (`docs/veh/std/<id>.dfv.gz`, `docs/veh/xq/<id>.dfv.gz`, `assets/vehicles/<id>.glb` et `assets/vehicles/xq/<id>.glb`). Les index JSON ne contiennent que les identifiants ; ne reconstruire que les paquets modifiés. Les formats existants de géométrie, pivots, groupes, matériaux et dégâts doivent être conservés.
 - Arènes : terrains `assets/arenas/<nom>.tres`, textures de sol `assets/arenas/ground/<nom>_*` et aperçus par arène, déjà indépendants ; le web construit ses arènes procéduralement à partir des fonctions du jeu. Ne pas agréger les données lourdes entre arènes.
+- Roches : un fichier par modèle et un atlas par famille, lus à la demande ; [catalogue et pose](../roches.md).
 - Autres ressources : séparer par objet, famille ou niveau de qualité lorsque les usages sont indépendants. Conserver les atlas réellement partagés si leur découpage augmente les appels de dessin, les coutures ou le coût mémoire. Éviter les archives globales générées et viser des fichiers inférieurs à 10 Mio lorsque possible sans perte de qualité ; examiner toute ressource dépassant 50 Mio avant commit.
 - Vérifier le diff : une retouche d'un véhicule ou d'une arène ne doit pas produire de changements binaires ailleurs sans raison documentée. Ne réécris pas l'historique pour cette optimisation.
