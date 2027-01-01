@@ -461,6 +461,12 @@ Venues de La Bavaroise (`e3`), coupé à deux portes :
 - **Comparaison du dehors, avant et après** : rayons parallèles depuis sept directions sur les deux `.glb`, silhouette, profondeur et matière touchée. Trois secondes, et c'est elle qui a trouvé le passage rouge.
 - **Motif de tissu sur un panneau** : 2,5 mm au moins entre le panneau, le tissu et le motif, sinon les surfaces se confondent en xHigh.
 - **Fond caché des rebords d'ouvrants** (`e3_fonds`) : réduit à ses points utiles en Standard.
+- **Combiné du jeu** (`cornGeo`, `car_corners.gd`) : il monte à 30 à 35 cm au-dessus du moyeu, 9 à 18,5 cm vers l'intérieur et 2 à 12 cm à côté de l'essieu (en arrière devant, en avant derrière), cotes du modèle. Creuser la tour à l'avant et en poser une dans le coffre, sinon le ressort perce la doublure. Il tourne avec la roue braquée : garder 4 cm de plus.
+- **Trou de simplification dans la caisse** : la clé `cache` peut ouvrir la tôle loin de la zone cachée (bas de caisse, sous la porte). Après l'export, tirer des rayons horizontaux et plongeants vers le bas de caisse : rien de `coque` ne doit sortir. Reboucher un côté dans `fin`, puis le copier en miroir.
+- **Pied de rétroviseur et levier** : `habitacle_ck.py` prend comme levier tout morceau de `dash` au-dessus du soufflet, même au plafond. Ranger le pied de rétroviseur central dans `seat`, sinon il suit le levier.
+- **Chiffre « 1 » seul** (`g1_txt`) : lui donner une largeur de 0,24 fois la hauteur, sinon il devient un carré plein.
+- **Dos du bouclier** : un bouclier modelé en coque fermée peut traverser le coffre ou la baie. Un coffre ouvert vu du dessus le montre ; aucun banc d'étanchéité ne le voit. L'ôter dans `fin`.
+- **Aileron sur une malle détachable** : il ne part avec elle que si 25 % de ses sommets la touchent. Trop d'anneaux sur la lame font passer sous le seuil, et l'aileron flotte (`VIDE` à 1).
 
 ## 10. Contrôles
 

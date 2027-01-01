@@ -10545,3 +10545,21 @@ Claude Code · `claude/trusting-johnson-8tlf9p`, départ `89a7e186` · web et Go
 - **Poids.** Standard 50 391 triangles, 53 objets ; la tolérance sert aux optiques et au combiné, visibles de près. xHigh 185 746, 55 objets. `WHEELCLASH` 0 dans les deux.
 - **Tests effectués à ce commit.** `etancheite_web.js` q=1, 160 000 rayons, trois tirages : 39 sur 39 OK. Web : mains et pilote q 0 à 3, miroirs q 0 à 2, enfoncement q 0 et 3, vitres de portes, lots, échappement, paquets : OK. Godot : `cockpit_fit`, `cockpit_match`, mains, pilote, miroirs q 1, `crush_box`, `roof_crush`, enfoncement, vitres de portes, lots, échappement : OK. Silhouette du dehors : 1,1 ‰ des rayons changés au plus.
 - **En cours à ce commit.** Étanchéité xHigh, miroirs xHigh, `VIDE`, coût en temps, images.
+
+## 1er janvier 2027 — La Bavaroise (e3) · Défauts vus au rendu final, contrôles complets
+
+Claude Code · `claude/trusting-johnson-8tlf9p`, départ `ca98d1e9` · web et Godot. Suite de l'entrée précédente ; les images du rendu final ont montré des défauts qu'aucun banc ne signalait.
+
+- **`tools/blender/blend_cars.py`.**
+  - `E3Skin.fin` (nouveau) : rebouche le trou de 10 cm ouvert par la simplification dans le bas de caisse, sous les portes, en xHigh.
+  - `E3Bump.fin` : ôte le mur avant et le dos du bouclier arrière, qui traversaient le coffre.
+  - `e3i_baie` : tour creusée et doublure noire autour du combiné avant, paroi plate d'origine ôtée (elle coupait le ressort), nez en plastique noir devant la traverse peinte. `e3i_malle` : tour de ressort arrière. `e3i_coque` : pied avant rentré sous la marche du bas de caisse.
+  - `e3i_moteur` : ventilateur avancé dans une buse plus profonde, durite du vase reprise au bas du bocal. `e3i_planche` : fente de dégivrage noire. `e3i_cadran` : le « 1 » n'est plus un carré plein. `e3i_divers` : pied de rétroviseur rangé dans `seat`, il suivait le levier en vue cockpit.
+  - Portes et flancs arrière : tissu décollé du panneau. Aileron : 15 anneaux au lieu de 21, il part avec la malle (règle des 25 % de sommets, `VIDE` passé de 1 à 0 en xHigh).
+- **`tools/blender/habitacle_ck.py`**, fiche `e3` : `noir` 2,2 → 1,4, combiné trop gris au soleil.
+- **Fiches du menu** refaites. Guides : `guides/e3.md`, `vehicule-de-reference.md`.
+- **Poids final.** Standard 50 316 triangles (52 459 avant), 53 objets, 22 matières ; 316 triangles de tolérance pour garder les optiques et le combiné. xHigh 183 850 (155 999 avant), 55 objets, 23 matières. Paquets 537 293 et 1 750 528 octets, `hab_e3.glb` 1 270 116 octets.
+- **Tests effectués sur cette version.** `etancheite_web.js` q=1 et q=3, trois tirages, 160 000 rayons : 78 sur 78 OK, 0,34 ‰ au plus (721 ‰ et 73 ‰ avant). `WHEELCLASH` 0. `VIDE` 0 web et Godot, q 1 et 3. Web : mains, pilote q 0 à 3, miroirs q 0 à 2, enfoncement q 3, vitres de portes, lots, échappement, paquets : OK ; miroirs q 3 OK avec une attente de chargement allongée, le banc d'origine dépasse ses 45 s sur cette machine. Godot : `cockpit_fit`, `cockpit_match`, mains, pilote et miroirs q 1 et 3, `crush_box`, `roof_crush`, enfoncement, vitres de portes, lots, échappement : OK. Six chocs Low et xHigh regardés dans les deux jeux. Dehors : 28 rayons de côté sur 59 170 diffèrent de l'origine.
+- **Coût** (avant-dernière version, SwiftShader, 4 cœurs, 640 × 360, City, huit exemplaires). xHigh −0,6 %. Standard +11 % : `intv` environ 5 points, tôle dessinée des deux côtés pour les véhicules à clé `tient` environ 6 points, code commun de `docs/index.html` non modifié.
+- **Relecture indépendante** : bas de caisse percé, ressort coupé, « 1 » plein, durite et ventilateur corrigés à sa suite. Gardés : carreaux du tissu (sellerie d'époque), pare-soleil et tours d'amortisseur à facettes, bord d'ombre crénelé sur le flanc de l'assise.
+- **Non vérifié.** Carte graphique réelle, téléphone réel, Godot en rendu Mobile, exports de bureau, multijoueur.
