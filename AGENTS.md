@@ -106,6 +106,7 @@ En plus du parcours obligatoire, lire les guides correspondant aux domaines touc
 - Utilitaire : en plus, [Utilitaires](guides/agents/utilitaires.md).
 - Old School (1960 à 1970) : en plus, [Old School](guides/oldschool.md).
 - Matériaux véhicule : [Rendu véhicule](tools/blender/prompts/rendu-vehicule.md), [Véhicule de référence](tools/blender/prompts/vehicule-de-reference.md) (peinture et matières), [Commun Blender](tools/blender/prompts/commun.md) si Blender, [Véhicules](guides/agents/vehicules.md) si intégration/export.
+- Pilotes (banque de personnages assis et en pied) : [Pilotes](guides/pilotes.md), [Commun Blender](tools/blender/prompts/commun.md).
 - Dégâts : [Dégâts](guides/agents/degats.md) + [Performances](guides/agents/performances.md), guides de modélisation/export si géométrie ou pivots modifiés, [Véhicule de référence](tools/blender/prompts/vehicule-de-reference.md) pour la coque étanche et le moteur.
 - Décors, arènes, textures, sons, ciels, animations : [Arènes](guides/agents/arenes.md) et modules de [PROMPTS.md](tools/blender/PROMPTS.md), dont [Nouvelle arène](tools/blender/prompts/nouvelle-arene.md) pour les créations.
 - Rochers et pierres, toutes arènes : [Banque de roches](guides/roches.md) (modèles, pose, teinte et dépôt par carte).

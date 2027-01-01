@@ -2,6 +2,60 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Le patron (p06) : visage repris, même relevé
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `dd08d70` · Web et Godot · suite de « Le patron (p06) : coiffure refaite »
+
+- **Avant.** Maillage juste au relevé, mais yeux ronds et grands ouverts, poches et rides marquées, peau brillante, bouche pincée, barbe en moustache et bouc séparés, front dégagé.
+- **Cause.** Les vues de contrôle étaient prises à 50 cm, la photo à 28 cm : la perspective faisait paraître la bouche et le visage trop larges. Nouvelle vue de contrôle avec l'appareil du relevé.
+- **`tools/blender/blend_pilotes.py`.** Fiche p06 : paupières moins ouvertes (`eye-height2-incr` .85 à .40, fermeture .13), poches réduites, rides et cernes adoucis, iris, blanc de l'œil, lèvres et teinte de peau revenus aux valeurs relevées, bosse des coins de bouche retirée, mèches du front. `bord_levres` : tracé relevé rétabli. `barbe_tracee` : joues pleines, trous sous la bouche presque fermés. `peau` : clés `mat` et `levre_relief`. `barbe` : poils plus courts et plus bruns. `construire_tete` : bord de l'œil trié par angle avant de poser les cils.
+- **Données.** Quatre `p06_*.glb` dans `docs/pilotes/` et `assets/pilotes/`, vignette, catalogue.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart dans `g1`, `pk`, `tr`, `o2`. p06 : casque +17,8 mm, épaules +12,1 mm, 2,97 Mo au plus. Images web et Godot (Mobile, rendu logiciel).
+- **Essai annulé.** `eye-height2-incr` à .15 : pli sombre sous l'œil droit.
+- **Restent.** Moustache plus sombre que sur la photo, sans poils gris ; nez plus étroit ; relevé non recalculé après le changement des paupières.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image non remesuré.
+
+## 1er janvier 2027 — Le patron (p06) : coiffure refaite
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `9c9ce59` · Web et Godot · suite de « Le patron (p06) : 1,69 m, visage de face repris »
+
+- **Avant.** Mèches posées une à une : rideau droit sur les côtés, brosse au sommet, fond lisse visible.
+- **`tools/blender/blend_pilotes.py`.** `meches_libres` réécrite : 250 groupes de 6 cartes et 110 mèches isolées, guide avec sens de pousse, ondulation, pesanteur et appui sur le crâne. `cheveux` : fond moins épais, plus sombre, moins strié. Compression JPEG de p06 en pied renforcée, pour rester sous 3 Mo.
+- **Données.** Quatre `p06_*.glb` dans `docs/pilotes/` et `assets/pilotes/`, vignette, catalogue.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart dans `g1`, `pk`, `tr`, `o2`. p06 : 38 243 triangles en pied, casque +17,8 mm. Images web et Godot (Mobile, rendu logiciel).
+- **Essai annulé.** 232 groupes : le fond se voyait à l'arrière.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image non remesuré.
+
+## 1er janvier 2027 — Le patron (p06) : 1,69 m, visage de face repris
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `7afc81f` · Web et Godot · suite de « Banque de pilotes : six pilotes »
+
+- **Avant.** p06 plus grand ; de face, oreilles dégagées, joues sans barbe, bouche trop large, yeux trop clairs ; de profil, vide entre la barbe et le col.
+- **`tools/blender/blend_pilotes.py`.** Fiche p06 : taille 1,69 m sans les semelles, peau, iris, blanc de l'œil (clé `blanc`), sourcils (clé `fin`), oreilles, cou. `RELEVE6` réduit de 5,5 % avec la tête. `maille_tete` : clé `gorge`, reprend le cou que les UV de MakeHuman rangent avec le torse ; `fabrique` ne la garde que tête nue. `bord_levres`, `barbe_tracee`, `peau`, `construire_tete`, `meches_libres` : bouche resserrée, barbe des joues plus haute et moins brillante, mèches sur les oreilles. Compression JPEG plus forte quand le pilote a des cheveux longs, pour rester sous 3 Mo.
+- **`docs/pilotes/pilotes.js`, `matiere`.** Reflet du décor sur l'œil de .45 à .2 : il grisait les iris. Vaut pour les six pilotes, web seulement.
+- **Données.** Quatre `p06_*.glb` dans `docs/pilotes/` et `assets/pilotes/`, vignette et catalogue.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart dans `g1`, `pk`, `tr`, `o2`. p06 : casque +17,8 mm, épaules +12,1 mm. Visage comparé aux photos par un second agent, puis retouché ; pas de nouveau contrôle de sa part après ces retouches. Images web et Godot (Mobile, rendu logiciel).
+- **Essai corrigé.** Cou ajouté aussi sous le casque : +45,9 mm hors de l'enveloppe, retiré.
+- **Restent.** De face, base du nez 12 pixels plus bas que sur la photo (cadre de 1 000) ; mèches des côtés plus raides. `p01` à `p05` non reconstruits.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image non remesuré.
+
+## 1er janvier 2027 — Banque de pilotes : six pilotes, Godot, bancs et catalogue
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `4c5bb02` · Web et Godot · suite de « mains, cou et buste repris, quatre pilotes de plus »
+
+- **Avant.** Six pilotes en web seulement, sans banc ni catalogue ; p06 sculpté à l'œil ; p05 à 2,17 m casqué.
+- **`tools/blender/blend_pilotes.py`.** `releve`, clé `scan`, `RELEVE6` : visage de p06 réglé sur un relevé de points, méthode du recouvrement des véhicules (0,44 mm d'écart moyen de face, 0,5 mm en profondeur sur les profils). `bord_levres`, `barbe_tracee` : lèvres et barbe au tracé. Fiche 5 : taille .22 au lieu de .55, 1,94 m casqué. Fond de combinaison limité sous l'assise. `post_pilotes.py` suit.
+- **`docs/pilotes/pilotes.js`, `matiere`.** La lumière sous la peau ne s'appliquait pas en jeu : `docs/index.html` remplace le calcul de three.js que le module corrigeait. Branchée sur `RE_Direct_Physical` et `ltVu`. Nouveau mode `leger` (fichiers `_tel` assis) : ni relief fin ni lumière sous la peau.
+- **Godot (nouveaux).** `scripts/vehicle/pilot_bank.gd` (`PilotBank` : `charge`, `own_look`, `material`, `dress`, `assis`, `Standing`) ; `shaders/pilote_commun.gdshaderinc`, `pilote_peau.gdshader`, `pilote_casque.gdshader`.
+- **Bancs (nouveaux).** `tools/regression/pilotes_web.js` et `pilotes.gd` : budgets, chargement, tenues, place dans `g1`, `pk`, `tr`, `o2`, images, temps d'image (web).
+- **Catalogue.** `guides/pilotes.md` et ses six vignettes, liens dans `AGENTS.md` et `architecture.md`.
+- **`export_presets.cfg`, préréglage Web.** `assets/pilotes/*` exclu : 40 Mo que rien n'utilise. `.gitignore` : textures extraites des pilotes.
+- **Inchangés.** `docs/index.html`, `pilote.glb`, `blend_pilote.py`, `car_pilot.gd` : rien n'appelle encore la banque.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart (casque sous le toit, 6 mm au plus juste dans `o2` ; gants à 9 à 22 mm de ceux de `pilote.glb`). `pilote_web.js` et `pilote.gd` : 58 véhicules, 0 écart. p05 et p06 : casque +17,8 mm au plus, épaules +14,9 mm au plus pour 20 permis. Images web et Godot (rendu Mobile) des six pilotes.
+- **Temps d'image, web, rendu logiciel, en alternance, pilotes de la banque contre pilote actuel.** Ordinateur High +1,6 % (7 pilotes : le huitième véhicule n'en montre pas) ; profil téléphone xHigh +1,0 %, +7,7 % avant le mode `leger`.
+- **Essais corrigés en route.** Gants mesurés par une fenêtre fixe : elle prenait les genoux dans `pk` et `o2` ; remplacée par les sommets du gant. Planche web : lampes sans effet, `LT.A` non rempli.
+- **Vu, non touché.** Camion `tr`, web : de face, ni volant ni planche de bord visibles devant les mains, avec l'ancien pilote aussi. `pilote.gd` et `pilotes.gd` finissent sur « 3 resources still in use at exit ».
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image sous Godot.
 ## 1er janvier 2027 — Banque d'herbes : semoir Godot, guide, bancs d'essai (oyats et coquelicots)
 
 Claude Code · `claude/relaxed-thompson-02yc4e` · départ `96a4eb5f`, fusion de `main` `723fb6e9` · Web et Godot · suite de l'entrée « deux plantes d'essai », validée par le propriétaire
@@ -10996,6 +11050,28 @@ Claude Code · `claude/optimistic-tesla-eal2m3` · `0b2cb237` + `8dc434e4` · We
 - Conflit dans `log.md` seul, entrées des deux branches gardées. Aucun autre changement de code.
 - **Vérifié** : `vehicles_meta.gd`, seul `p9` diffère de `main` ; `p9` reconstruit, mêmes triangles, WHEELCLASH 0 ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `vitres_portes.js` et `pilote.gd` (p9, o3) : conformes ; import Godot sans erreur de script.
 - **Non relancé** : les autres bancs, déjà conformes sur ces mêmes paquets.
+
+## 1er janvier 2027 — Banque de pilotes : deux pilotes d'essai (web)
+
+- **Agent, branche, départ** : Claude Code, `claude/dreamy-brown-bb5c3e`, depuis `8df25d2`.
+- **Avant** : un seul pilote de 878 triangles, casque fermé, sans visage.
+- **Demande** : dix pilotes, ramenés à **cinq, dont une femme**, par le propriétaire pendant le travail. Étape en cours : deux pilotes d'essai, à valider avant les trois autres.
+- **Ajouté** : `tools/blender/blend_pilotes.py` (corps MakeHuman CC0, visage, tissu simulé, casque, fiches 1 et 2) ; `tools/blender/post_pilotes.py` (`peint_combi`, `tache`, `harnais`, `cheveux`, `manchette`, `morceaux`, `finit`, `ecrit` : peinture, cuisson, niveaux, fichiers) ; `docs/pilotes/pilotes.js` (`DFPilotes.charge`, `assis`, `pied`, `habille`) ; `docs/pilotes/p01_*.glb` et `p02_*.glb`.
+- **Portée** : web seulement, rien n'appelle encore `pilotes.js` ; `docs/index.html`, `pilote.glb`, `blend_pilote.py` et Godot sont inchangés.
+- **Contrôlé** : assis 14 923 / 4 958 / 1 473 triangles (p01) et 14 943 / 4 991 / 1 496 (p02) ; en pied 40 000 et 15 000 au plus ; fichiers de 0,6 à 2,9 Mo ; normales unitaires ; dépassement de l'ancien pilote : casque 17,8 mm (p01) et 12,2 mm (p02), épaules 18,4 mm et 17,0 mm, pour 20 permis ; vus dans `g1` avec `pilFit`, en rendu logiciel ; `pilote_web.js` sur `g1`, `u7`, `ht` : 0 écart.
+- **À savoir** : le casque est dessiné avant les vitres (`renderOrder` -1), sinon le pare-brise le cache. Le tissu de p02 a été simulé avant les dernières retouches du visage et du cou : une reconstruction sans cache donne un maillage très proche, pas identique.
+- **Reste** : trois pilotes, Godot (chargeur, `assets/pilotes/`), catalogue `guides/pilotes.md` et liens, bancs, 4x4, camion et toit bas, mesures de temps d'image. Chaussures à affiner.
+
+## 1er janvier 2027 — Banque de pilotes : mains, cou et buste repris, quatre pilotes de plus
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · suite de « deux pilotes d'essai (web) »
+
+- **Demande.** Deux pilotes d'essai et choix des trois autres validés, avec une réserve sur les mains, le cou et le buste ; puis un sixième pilote, « Le patron », sculpté à l'œil (aucune photo dans les textures ni dans le dépôt).
+- **`tools/blender/blend_pilotes.py`.** `doigts` : flexion par phalange, doigts serrés, pouce opposé, prise de volant. `debout` : bras et jambes réglés sur la longueur du membre (`tendu`), clavicules. `etoffe`, `col` : tissu serré au cou et aux épaules, col au-dessus du tissu. Nouvelles pièces : `casquette` (visière courte du casque jet), moustache et barbe fournie dans `barbe`, mèches en désordre (`epis`), pièces cousues (`pieces`), cagoule portée (`masque`). Fiches et poses 3 à 6.
+- **`tools/blender/post_pilotes.py`.** `manchette`, `serre_manche` : poignets. `enveloppe`, `serre_env` : épaules et harnais ramenés à moins de 2 cm de `pilote.glb`, qui reste en lecture seule. Visière et calottes soudées avant réduction.
+- **`docs/pilotes/pilotes.js`.** Opacité de la visière propre à chaque pilote (`fume`), pour l'anonyme.
+- **Fichiers.** 24 `.glb`, 40,5 Mo, aucun au-dessus de 3 Mo ; les mêmes dans `assets/pilotes/`.
+- **Contrôles faits.** Assis : 14 906 à 14 946, 4 949 à 4 959 et 1 470 à 1 479 triangles ; casque +9,4 à +19,9 mm, épaules +10,6 à +15,7 mm hors de l'ancien pilote. Vus dans `g1` en rendu logiciel.
 
 ## 1er janvier 2027 — La Frondeuse (s5) · Coque étanche, moteur, habitacle, dessous et vue cockpit (Web et Godot)
 
