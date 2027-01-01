@@ -36933,7 +36933,7 @@ def t2i_lat():
      ['fender',[v for p in((.7235,.6060),(.800,.6070),(1.100,.6095),(1.450,.6120),(1.640,.6140)) for v in p]]+[v for p in eci_enveloppe([(.7240,.3105),(.9350,.3105),(1.5850,.5650),(1.6400,.6000),(1.6400,.7200),(1.6000,.7900),(.8700,.8500),(.7240,.8500)]) for v in p]]
 def t2i_mats(m):
     """matières de l'habitacle de 1983 : plastique gris anthracite, cuir noir, moquette noire, ciel et pare-soleil gris beige"""
-    return dict(P=M('t2plas',(.0600,.0580,.0570),0,.72),C=M('t2cuir',(.0125,.0125,.0135),0,.44),Q=M('t2moq',(.0130,.0130,.0140),0,.97),CI=M('t2ciel',(.300,.285,.255),0,.95),N=m['TR'],R=M('suit',(.55,.1,.04),0,.75),W=m['PL'],H=m['CH'],PA=m['PA'],A=M('t2alu',(.62,.61,.58),.8,.32),G=M('t2cadre',(.30,.30,.295),.25,.38))
+    return dict(P=M('t2plas',(.0600,.0580,.0570),0,.72),C=M('t2cuir',(.0125,.0125,.0135),0,.44),Q=M('t2moq',(.0130,.0130,.0140),0,.97),CI=M('t2ciel',(.300,.285,.255),0,.95),N=m['TR'],R=M('suit',(.55,.1,.04),0,.75),W=m['PL'],H=m['CH'],PA=m['PA'],A=M('t2fonte',(.155,.155,.153),.70,.40),G=M('t2cadre',(.30,.30,.295),.25,.38))
 def t2i_br(Q,k):
     """branche d'un contour, fonction de sa coordonnée k"""
     Q=np.asarray(Q,float);Q=Q[np.argsort(Q[:,k],kind='stable')];Q=Q[np.r_[True,np.diff(Q[:,k])>1e-5]];return lambda t:np.stack([np.interp(t,Q[:,k],Q[:,a]) for a in range(3)],-1)
@@ -37259,7 +37259,7 @@ T2I_CE=.022      # milieu de la pile centrale (y)
 def t2i_cadran(N,bs,u0,v0,R,n,X,maj,mi,Z,ai,src=None,arc=(),fin=.80,txt=(),he=.20):
     """cadran rond enterré, fond noir, graduations et chiffres orange aux angles relevés sur photo (degrés horaires depuis midi), aiguille rouge ; src : aiguille vivante de la vue cockpit ; arc : zones (début, fin, rayon, largeur)"""
     OR,RO,CU=Z['OR'],Z['R'],Z['C'];cc=lambda w,q:(u0-q*math.sin(math.radians(w)),v0+q*math.cos(math.radians(w)))
-    g1_rev(Z['N'],[(R*1.03,.0016),(R*1.00,.0018),(R*.97,-.0034)] if X else [(R*1.03,.0016),(R*.97,-.0030)],bs(u0,v0,0.),tuple(Vector(bs(u0,v0,1.))-Vector(bs(u0,v0,0.))),n,nom=N);g1_plat(N,CU,bs,[eci_cercle(u0,v0,R*.985,n)],-.0030)
+    g1_rev(Z['N'],[(R*1.03,-.0060),(R*1.03,.0016),(R*1.00,.0018),(R*.97,-.0034)] if X else [(R*1.03,-.0060),(R*1.03,.0016),(R*.97,-.0036)],bs(u0,v0,0.),tuple(Vector(bs(u0,v0,1.))-Vector(bs(u0,v0,0.))),n,nom=N);g1_plat(N,CU,bs,[eci_cercle(u0,v0,R*.985,n)],-.0030)
     def tr(w,a,b,l):s,c=math.sin(math.radians(w)),math.cos(math.radians(w));return [(u0-s*q-c*e,v0+c*q-s*e) for q,e in((a,-l/2),(b,-l/2),(b,l/2),(a,l/2))]
     Q=[tr(w,R*.63,R*.76,R*.028) for w in maj]+([tr(w,R*.68,R*.76,R*.018) for w in mi] if X else [])
     for a,b,q,l in arc:
@@ -37314,11 +37314,11 @@ def t2i_planche(S,m,X):
         for i in range(24 if X else 0):g1_bloc(N,PL,lambda u,v,h:(.600+v,u,.9015+h),a+(b-a)*(i+.5)/24,0.,.0018,.0072,.001,.0030)
     # combiné : fond noir incliné, deux grands cadrans, voyants ronds, jauge, clignotants, température
     U_=np.array((-.0230,0,.1200));U_/=np.linalg.norm(U_);W_=np.array((-U_[2],0,U_[0]));o=np.array((.4650,.3290,.8240));bs=lambda u,v,h:tuple(o+(0,u,0)+U_*v+W_*h)
-    g1_relief(N,NO,[eci_arr([(-.1655,-.0590),(.1655,-.0590),(.1655,.0590),(-.1655,.0590)],.004)],bs,-.004,.0008);n=40 if X else 14
-    vk=[(k,-130.+260.*k/220) for k in range(0,221,20)];t2i_cadran(N,bs,.0560,-.0020,.0475,n,X,[q for _,q in vk],[-130+260.*k/220 for k in range(10,220,20)],Z,-130.,('kmh',220.,(-130.,130.)),fin=.72,txt=[(q,str(k),.870) for k,q in vk],he=.150)
-    tk=[(k,-130.+260.*k/80) for k in range(0,81,10)];t2i_cadran(N,bs,-.0500,-.0020,.0475,n,X,[q for _,q in tk],[-130+260.*k/80 for k in range(5,80,10)],Z,-130.,('rpm',8000.,(-130.,130.)),arc=((65.,130.,.69,.10),),fin=.72,txt=[(q,str(k),.870) for k,q in tk],he=.165)
+    g1_relief(N,NO,[eci_arr([(-.1655,-.0590),(.1655,-.0590),(.1655,.0590),(-.1655,.0590)],.004)],bs,-.004,.0008);n=40 if X else 14;bd=lambda u,v,h:bs(u,v,h+.0042)      # cadrans posés devant le fond : enterrés sous lui, l'allègement des faces cachées les ôterait
+    vk=[(k,-130.+260.*k/220) for k in range(0,221,20)];t2i_cadran(N,bd,.0560,-.0020,.0475,n,X,[q for _,q in vk],[-130+260.*k/220 for k in range(10,220,20)],Z,-130.,('kmh',220.,(-130.,130.)),fin=.72,txt=[(q,str(k),.870) for k,q in vk],he=.150)
+    tk=[(k,-130.+260.*k/80) for k in range(0,81,10)];t2i_cadran(N,bd,-.0500,-.0020,.0475,n,X,[q for _,q in tk],[-130+260.*k/80 for k in range(5,80,10)],Z,-130.,('rpm',8000.,(-130.,130.)),arc=((65.,130.,.69,.10),),fin=.72,txt=[(q,str(k),.870) for k,q in tk],he=.165)
     if X:
-        g1_relief(N,PL,[[(u,v) for u,v in((.0380,.0120),(.0740,.0120),(.0740,.0205),(.0380,.0205))]],bs,-.0030,-.0022);g1_txt(N,BL,'007828',lambda u,v,h:bs(.0560-u,.0162+v,h),.032,.0060,-.0016,res=1);g1_txt(N,OR,'km/h',lambda u,v,h:bs(.0560-u,-.0340+v,h),.011,.0045,-.0022,res=1);g1_txt(N,OR,'tr/min x100',lambda u,v,h:bs(-.0500-u,-.0330+v,h),.024,.0040,-.0022,res=1)
+        g1_relief(N,PL,[[(u,v) for u,v in((.0380,.0120),(.0740,.0120),(.0740,.0205),(.0380,.0205))]],bd,-.0030,-.0022);g1_txt(N,BL,'007828',lambda u,v,h:bd(.0560-u,.0162+v,h),.032,.0060,-.0016,res=1);g1_txt(N,OR,'km/h',lambda u,v,h:bd(.0560-u,-.0340+v,h),.011,.0045,-.0022,res=1);g1_txt(N,OR,'tr/min x100',lambda u,v,h:bd(-.0500-u,-.0330+v,h),.024,.0040,-.0022,res=1)
     for u in(.1330,-.1480):
         for i in range(5):g1_rev(CU,[(.0098,-.001),(.0094,.0016),(0.,.0016)],bs(u,.0420-.0213*i,0.),tuple(W_),14 if X else 6,nom=N);X and g1_bloc(N,(BL,OR,BL,BL,BL)[i],bs,u,.0420-.0213*i,.0042,.0028,.0012,.0022)
     for v,ai in((.0280,-32.),(-.0270,6.)):
@@ -37375,7 +37375,7 @@ def t2i_volant(S,m,X):
         a=math.radians(a);u=np.array((math.cos(a),math.sin(a)));v=np.array((-u[1],u[0]));bw=lambda r_:float(np.interp(r_,(.050,.100,R0-.008),(.0290,.0225 if ck else .0235,.0105 if ck else .0190)))
         def fn(Q,d,u=u,v=v):return np.array([lc(*(u*q[0]+v*q[1]),zh(q[0])+float(e)) for q,e in zip(np.asarray(Q),np.broadcast_to(d,(len(Q),)))])
         b=[(.045,-bw(.045)),(.100,-bw(.100)),(R0-.006,-bw(R0)),(R0-.006,bw(R0)),(.100,bw(.100)),(.045,bw(.045))];tr=[eci_cercle(r_,0.,q,16) for r_,q in((.088,.0125),(.1130,.0088),(.1330,.0060))] if X else [eci_cercle(.095,0.,.0125,7)]
-        ve=tuple(c+nr*3);g1=t2i_nappe(N,[GR],fn,b,tr,.020 if X else .05,ve,h=.0020,bord=-.0020,pair=False,ang=50);t2i_nappe(N,[GR],fn,b,tr,.020 if X else .05,tuple(c-nr*3),h=-.0020,pair=False,ang=50)
+        ve=tuple(c+nr*3);g1=t2i_nappe(N,[PL],fn,b,tr,.020 if X else .05,ve,h=.0020,bord=-.0020,pair=False,ang=50);t2i_nappe(N,[PL],fn,b,tr,.020 if X else .05,tuple(c-nr*3),h=-.0020,pair=False,ang=50)
         if a>4. or not ck:g1_relief(N,CU,[[tuple(u*q+v*e) for q,e in((R0-.026,-.0165),(R0-.004,-.0185),(R0-.004,.0185),(R0-.026,.0165))]],lambda x,y_,h:lc(x,y_,h),-.0055,.0055,.002 if X else 0.)      # fourreau au droit de la jante
     g1_rev(CU,[(.050,-.040),(.062,-.032),(.0655,-.012),(.0640,.004),(.0560,.0120),(.0300,.0150),(0.,.0155)] if X else [(.060,-.032),(.0655,-.006),(.0540,.0120),(0.,.0155)],lc(0,0,0),tuple(nr),36 if X else 14,nom=N)
     for a in(38.,142.,270.) if X else():
@@ -37435,7 +37435,7 @@ def t2i_pilote(S,m,X):
     for s in(1,-1):rod('arm',(xh+.035,yd+s*.17,zh-.275),(xw-.02,yd+s*.165,zw+.03),.042,SUIT,5);box('leg',.42,.12,.12,(xh+.31,yd+s*.090,.490),SUIT,0,seg=1);box('leg',.12,.11,.20,(.500,yd+s*.090,.330),SUIT,0,seg=1)
 def t2i_moteur(S,m,X):
     """quatre cylindres en ligne de 1 397 cm³ à turbo, en long derrière les sièges, boîte derrière lui (photos des deux voitures, fiche FIA 3087) : à gauche répartiteur d'admission à quatre conduits et manchons bleus, échangeur, allumeur et dosage d'essence ; à droite et derrière, collecteur et turbo sous leur écran d'acier poli ; tours d'amortisseur et barre couleur caisse"""
-    Z=S['ecm'];NO,AL,GR,PA=Z['N'],Z['A'],Z['G'],Z['PA'];BU=M('t2bleu',(.010,.045,.50),0,.34);OR=M('t2or',(.34,.17,.055),.35,.45);S['hidp']=S.get('hidp',{});N='trunkin';S['hidp'][N]={};n=lambda a,b:b if X else a;tu=lambda mat,P,r,k=8,c=10:g1_tuyau(mat,P,r,n(max(4,c//2),c),n(max(2,k//3),k),nom=N);rv=lambda mat,Q,c,d,k=20:g1_rev(mat,Q,c,d,n(max(6,k*2//5),k),nom=N);pv=lambda mat,c,d,r=0.,b=0.,rot=0.:g1_pave(mat,(c[0]-d[2]/2*math.sin(rot),c[1],c[2]-d[2]/2*math.cos(rot)),d,r if X else 0.,b if X else 0.,rot,nom=N)      # bloc centré sur c
+    Z=S['ecm'];NO,AL,GR,PA=Z['N'],Z['A'],Z['A'],Z['PA'];BU=M('t2bleu',(.010,.045,.50),0,.34);OR=M('t2or',(.17,.090,.030),.35,.50);S['hidp']=S.get('hidp',{});N='trunkin';S['hidp'][N]={};n=lambda a,b:b if X else a;tu=lambda mat,P,r,k=8,c=10:g1_tuyau(mat,P,r,n(max(4,c//2),c),n(max(2,k//3),k),nom=N);rv=lambda mat,Q,c,d,k=20:g1_rev(mat,Q,c,d,n(max(6,k*2//5),k),nom=N);pv=lambda mat,c,d,r=0.,b=0.,rot=0.:g1_pave(mat,(c[0]-d[2]/2*math.sin(rot),c[1],c[2]-d[2]/2*math.cos(rot)),d,r if X else 0.,b if X else 0.,rot,nom=N)      # bloc centré sur c
     # tours d'amortisseur et barre : tôle de la caisse
     for sd in(1,-1):
         R=[[(x,sd*y,z) for x,y in Q][::sd] for Q,z in(([(-1.300,.300),(-1.045,.300),(-1.045,.4945),(-1.300,.4945)],.1910),([(-1.262,.330),(-1.072,.330),(-1.072,.4945),(-1.262,.4945)],.560),([(-1.256,.336),(-1.078,.336),(-1.078,.4945),(-1.256,.4945)],.694),([(-1.248,.344),(-1.086,.344),(-1.086,.4945),(-1.248,.4945)],.701))];crisp(loft_rings('coque',R,PA),30)
@@ -37533,7 +37533,7 @@ def t2i_alleger(S,m,X):
         print('ENFOUI',noms[0],k1,'faces sur',k0,flush=True)
 def t2i_dessous(S,m,X):
     """dessous propre au modèle, à la place du châssis commun (qui met un carter et un arbre à l'avant) : crémaillère et traverse avant, longerons, tuyaux d'eau dans l'axe, deux réservoirs derrière les sièges, carter nervuré et boîte à l'arrière, berceau tubulaire ; logé dans un creux de la tôle plate, rien ne dépasse"""
-    Z=S['ecm'];TR,AL,AC=Z['N'],Z['A'],Z['G'];N='dessous';n=lambda a,b:b if X else a;H=.1805;Z0=.1465;av={o.name for o in bpy.data.objects}
+    Z=S['ecm'];TR,AL,AC=Z['N'],M('t2alu',(.62,.61,.58),.8,.32),Z['G'];N='dessous';n=lambda a,b:b if X else a;H=.1805;Z0=.1465;av={o.name for o in bpy.data.objects}
     x0,x1,ym=-1.480,1.500,.455;o=bpy.data.objects['body'];b=bmesh.new();b.from_mesh(o.data);plat=lambda f:f.normal.z<-.9 and max(v.co.z for v in f.verts)<.175
     for co,no in(((0,ym,0),(0,1,0)),((0,-ym,0),(0,1,0)),((x0,0,0),(1,0,0)),((x1,0,0),(1,0,0))):      # la tôle plate est d'abord coupée au bord du creux : contour droit
         G_=[f for f in b.faces if plat(f) and max(v.co.x for v in f.verts)>x0 and min(v.co.x for v in f.verts)<x1 and (no[1] or max(abs(v.co.y) for v in f.verts)<ym+1e-4)];bmesh.ops.bisect_plane(b,geom=G_+list({e for f in G_ for e in f.edges})+list({v for f in G_ for v in f.verts}),plane_co=co,plane_no=no,dist=1e-5)
@@ -37582,7 +37582,7 @@ def t2i_habitacle(S,m):
     for f in('haut','joints','demibloc','malle','capot','volet','garnitures','sieges','planche','volant','console','dessous','divers','pilote','moteur','alleger'):
         g=globals().get('t2i_'+f)
         if g:g(S,m,X)
-T2I_FUS={('int','chrome'):'t2alu',('int','t2cadre'):'t2alu',('int','dark'):'t2plas',('int','trim'):'t2cuir',('int','t2moq'):'t2cuir',('int','t2oran'):'suit',('int','t2vert'):'t2plas',('int','plate'):'helmet',('porte','dark'):'t2cuir',('porte','trim'):'t2cuir',('porte','t2plas'):'t2cuir',('coque','t2plas'):'trim',('coque','t2ciel'):'t2moq',('volet','trim'):'t2moq',('capot','dark'):'trim',('malle','t2cadre'):'t2alu',('mirL','dark'):'trim',('mirR','dark'):'trim',('grille','t2noir'):'trim',('grille','t2elast'):'trim',('grille','t2chr'):'chrome',('static','t2plaque2'):'plate',('static','t2clair'):'plate',('bumpF','t2plaque'):'plate',('bumpF','t2clair'):'plate'}      # matières voisines réunies par pièce
+T2I_FUS={('int','chrome'):'t2fonte',('int','t2cadre'):'t2fonte',('int','dark'):'t2plas',('int','trim'):'t2cuir',('int','t2moq'):'t2cuir',('int','t2oran'):'suit',('int','t2vert'):'t2plas',('int','plate'):'t2fonte',('porte','dark'):'t2cuir',('porte','trim'):'t2cuir',('porte','t2plas'):'t2cuir',('coque','t2plas'):'trim',('coque','t2ciel'):'t2moq',('volet','trim'):'t2moq',('capot','dark'):'trim',('malle','t2cadre'):'t2fonte',('mirL','dark'):'trim',('mirR','dark'):'trim',('grille','t2noir'):'trim',('grille','t2elast'):'trim',('grille','t2chr'):'chrome',('static','t2plaque2'):'plate',('static','t2clair'):'plate',('bumpF','t2plaque'):'plate',('bumpF','t2clair'):'plate'}      # matières voisines réunies par pièce
 T2I_SPEC=dict(interieur=t2i_habitacle,hidfix=g1_caches,capot=T2I_CAPOT,hcr=T2I_CAR,hcb=.7245,gate=t2i_gate(),gaten=-2.,lat=t2i_lat(),fixe=('grille',),
     tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood'),porte=('int','porte','door')),fusmat=T2I_FUS,aonu=(('coque','paint'),),hidao=('trunkin','malle'),aolis=.10,aopart=.45,aok=96,
     checkw_extra=('bumper','bumpr','coque','porte','volet','capot','dash','seat','stcol','stw','trunkin','malle','exh'))
