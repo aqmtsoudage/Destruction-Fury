@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin maritime et ajonc, essai web (en pause)
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `0255a403` · Web seulement, travail en cours mis en pause par le propriétaire
+
+- **Avant.** Chaque arène a ses propres arbres ; aucune banque commune.
+- **`tools/blender/blend_boisement.py`, `post_boisement.py` (nouveaux).** Croissance calculée, rameaux rendus en tuiles, trois variantes, quatre niveaux et une vue de loin ; atlas, `.glb` et `boisement.json` dans `docs/boisement/`. Écorces : Poly Haven `pine_bark` et `bark_brown_02`, CC0.
+- **`docs/index.html`.** Bloc `BSM` et `boisement(n, P, o)` ; appels dans `tuftOrd`, la boucle des voitures, `newMatch` et `__derby`. Aucune arène ne l'appelle.
+- **`tools/regression/boisement_web.js` (nouveau).** Modes `banc` (sans arène), `vues` et `passe`.
+- **Testé.** Mode `banc` en High, rendu logiciel : aucune erreur. Pin 60 / 300 / 1 496 / 3 600 triangles, 475 Ko ; ajonc 30 / 150 / 600 / 1 500, 228 Ko.
+- **Non testé.** Vraie arène (un essai sur Pacific Fury coupé à 5 minutes, sans image), modes `vues` et `passe`, Low, Standard, xHigh, téléphone, arènes inchangées, temps d'image.
+- **Défauts connus.** Carte de loin plus claire que le maillage, soleil dans le dos ; racines du pin en griffes ; ajonc à 1,58 m au lieu de 1,4 m, pin à 12,58 m au lieu de 12 m.
+- **Prochaine action.** À la reprise : corriger ces défauts, puis planche des deux modèles à soumettre au propriétaire avant les huit autres.
+
 ## 1er janvier 2027 — Le patron (p06) : visage repris, même relevé
 
 Claude Code · `claude/dreamy-brown-bb5c3e` · départ `dd08d70` · Web et Godot · suite de « Le patron (p06) : coiffure refaite »
