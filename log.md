@@ -2,6 +2,17 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Le patron (p06) : coiffure refaite
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `9c9ce59` · Web et Godot · suite de « Le patron (p06) : 1,69 m, visage de face repris »
+
+- **Avant.** Mèches posées une à une : rideau droit sur les côtés, brosse au sommet, fond lisse visible.
+- **`tools/blender/blend_pilotes.py`.** `meches_libres` réécrite : 250 groupes de 6 cartes et 110 mèches isolées, guide avec sens de pousse, ondulation, pesanteur et appui sur le crâne. `cheveux` : fond moins épais, plus sombre, moins strié. Compression JPEG de p06 en pied renforcée, pour rester sous 3 Mo.
+- **Données.** Quatre `p06_*.glb` dans `docs/pilotes/` et `assets/pilotes/`, vignette, catalogue.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart dans `g1`, `pk`, `tr`, `o2`. p06 : 38 243 triangles en pied, casque +17,8 mm. Images web et Godot (Mobile, rendu logiciel).
+- **Essai annulé.** 232 groupes : le fond se voyait à l'arrière.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image non remesuré.
+
 ## 1er janvier 2027 — Le patron (p06) : 1,69 m, visage de face repris
 
 Claude Code · `claude/dreamy-brown-bb5c3e` · départ `7afc81f` · Web et Godot · suite de « Banque de pilotes : six pilotes »

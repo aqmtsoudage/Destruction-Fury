@@ -194,43 +194,38 @@ def cuir_chevelu(P,c):
     if 'ligne' in c:yh=np.interp(a,*c['ligne'])
     yh=yh-c.get('bas',0.)*sm(85,60,a);s=Q[:,1]-yh+.0016*bruit(Q,.004,31,2);q=Q-(0,.745,0);f=np.arctan2(P.reshape(-1,3)[:,0],q[:,1]);z=P.shape[:-1];return s.reshape(z),o.reshape(z),f.reshape(z)
 def meches_libres(H,c,f,g):
-    """Mèches longues et souples : chacune avance sur le crâne selon le sens de pousse, se soulève puis retombe."""
-    P0=H['P0'];s,o,_=cuir_chevelu(P0,c);K=cKDTree(P0);rg=5
-    def sens(p):
-        x,y,z=p.T;ha=sm(.805,.835,y);av=sm(.045,.070,z)*sm(.755,.785,y)*(np.abs(x)<.066);dr=sm(-.022,-.045,x)
-        d=np.array((0,-1.,.22))*(1-ha)[:,None]+np.array((.60,.05,.85))*ha[:,None];a_=np.array((1.,-.05,.05))*(1-dr)[:,None]+np.array((-.45,-.85,.1))*dr[:,None];d=d*(1-av)[:,None]+a_*av[:,None];return norm(d+.34*np.stack([bruit(p,.020,f['graine']+80+i,2) for i in range(3)],1))
-    n=c.get('n',900);w=sm(-.001,.003,s)*(1-o)*(1+1.5*np.exp(-((s-.008)/.008)**2)*(P0[:,2]>.03))*(1+.9*sm(.80,.83,P0[:,1]))*(1-.55*sm(.70,.66,P0[:,1]))*np.where((P0[:,2]>.066)&(P0[:,1]<.742),0,1)*(1+8*((P0[:,1]>.742)&(P0[:,1]<.790)&(P0[:,2]>-.012)&(P0[:,2]<.070)));_,_,p=semis(H,w,n,g);n=len(p);y=p[:,1];ha=sm(.80,.835,y)
-    lon=g.uniform(.040,.060,n)*(1+.15*ha)*(.35+.65*sm(.675,.735,y))*np.where((p[:,2]>.066)&(y<.742),.35,1);haut=(g.uniform(.0015,.0055,n)+.015*ha*g.uniform(.2,1,n)*(1+.5*(p[:,2]>.04)))*(.3+.7*sm(.68,.74,y));dres=(g.random(n)<.14)*ha*.024;ph=g.uniform(0,6.28,n);am=g.uniform(.0015,.0042,n);lar=g.uniform(.0035,.0075,n)
-    def pose(p,h):
-        _,i=K.query(p,k=4);return H['V'][i].mean(1)+norm(H['N'][i].mean(1))*h[:,None],norm(H['N'][i].mean(1)),P0[i].mean(1)
-    L=[];q=p.copy();dm=None
-    pa=(p[:,2]>.066)&(y<.79);lon=np.where(pa,np.minimum(lon,np.maximum(.012,y-.722)),lon);lon=np.where((p[:,0]<.022)&(p[:,2]>.07)&(y>.770),np.minimum(lon,.024),lon);or_=(y>.744)&(y<.794)&(p[:,2]>-.012)&(p[:,2]<.070);lon=np.where(or_,np.minimum(y-.684,.090)*g.uniform(.62,1.08,n),lon);lar=np.where(or_,lar*1.5,lar);cote=np.sign(p[:,:1])*np.array([[1.,0,0]])
-    g_o=g.random(n)
-    for r in range(rg):
-        t=r/(rg-1);h=-.0015*(r==0)+haut*np.sin(np.pi*min(1,t*.85+.02))+dres*t*t;X,N,q0=pose(q,h)
-        if r==0:X0=X
-        X=np.where(or_[:,None],X0+cote*(.003+(.0085-.006*g_o[:,None])*np.sin(np.pi*.80*t))+np.stack([0*y,-1.+0*y,.02+.20*sm(.02,.06,p[:,2])],1)*(lon*t)[:,None]+np.array([[0,0,1.]])*(.010*np.sin(ph)*t+.004*np.sin(ph+5*t)*t)[:,None],X);N=np.where(or_[:,None],cote,N);L.append([X,N]);d=sens(q);N0=N;d=norm(d-N0*(d*N0).sum(1)[:,None]);c_=np.cross(N0,d);dm=d if dm is None else norm(.68*dm+.32*d);q=q0+dm*(lon/(rg-1))[:,None]+c_*(am*.7*np.cos(ph+3.4*t))[:,None]
-    def ruban(pts,nb,lg,hb,disp):                  # mèche dessinée : points en position neutre (x, y) sur le front
-        pts=np.array(pts,float);R_=[];t=np.linspace(0,1,rg);u=np.linspace(0,1,len(pts));cx,cy=np.interp(t,u,pts[:,0]),np.interp(t,u,pts[:,1]);av=P0[P0[:,2]>.05];k2=cKDTree(av[:,:2])
-        e=g.normal(size=(nb,2))*disp;e[:,1]=np.maximum(e[:,1],-.005);hb=hb*g.uniform(.3,1,nb)
-        for r in range(rg):
-            xy=np.array((cx[r],cy[r]))+e*(1-.75*t[r]);z=av[k2.query(xy)[1]][:,2];X,N,_=pose(np.c_[xy,z],np.full(nb,-.001) if r==0 else ( hb*np.sin(np.pi*(.05+.80*t[r]))));R_.append([X,N])
-        return R_,np.full(nb,lg)
-    G=[(L,lar)]
-    for z in c.get('dessin',()):G.append(ruban(*z))
-    V=[];U=[];NN=[];F=[];o_=0;x0,y0,x1,y1=ZM;cw=(x1-x0)//8
-    for L,la in G:
-        m=len(la);ca=g.integers(5,8,m);X=np.stack([a for a,_ in L],1)
-        for _ in range(2):X[:,1:-1]=.5*X[:,1:-1]+.25*(X[:,:-2]+X[:,2:])
-        N=np.stack([b for _,b in L],1);T_=norm(np.gradient(X,axis=1));S=norm(np.cross(T_,N)+1e-9);S=norm(S+N*g.normal(size=(m,1,1))*.35)
-        for r in range(rg):
-            t=r/(rg-1)
-            for k in(-1,1):V.append((X[:,r]+S[:,r]*(k*la*.5*(1-.35*t))[:,None],o_));U.append(np.c_[x0+(ca+(k+1)/2*.92+.04)*cw,np.full(m,y0+1+t*(y1-y0-2))]);NN.append(norm(N[:,r]+S[:,r]*k*.35))
-        o_+=1
-    A=[];B=[];C=[];b0=0;i=0
-    for L,la in G:
-        m=len(la);v=np.stack([V[i+j][0] for j in range(2*rg)],1);A.append(v.reshape(-1,3));B.append(np.stack(U[i:i+2*rg],1).reshape(-1,2));C.append(np.stack(NN[i:i+2*rg],1).reshape(-1,3));F.append((b0+np.arange(m)[:,None,None]*2*rg+np.array([(2*r,2*r+1,2*r+3,2*r+2) for r in range(rg-1)])[None]).reshape(-1,4));b0+=m*2*rg;i+=2*rg
-    return dict(V=np.concatenate(A),UV=np.concatenate(B)/TA,N=np.concatenate(C),F=np.concatenate(F))
+    """Mèches groupées : chaque groupe suit un guide qui part de la racine, se soulève, ondule puis retombe sur le crâne et le haut des oreilles ; ses cartes se rejoignent vers la pointe."""
+    P0=H['P0'];VV=H['V'];K=cKDTree(VV);s,o,_=cuir_chevelu(P0,c);rg=6;ns=15;up=np.array((0,1.,0))
+    def peau_(X):
+        d,i=K.query(X,k=5);N=norm(H['N'][i].mean(1));return ((X-VV[i].mean(1))*N).sum(1),N,P0[i].mean(1),s[i].mean(1)
+    def sens(p):                                   # sens de pousse : épi à l'arrière du sommet, tout part de là ; devant, balayé vers sa gauche
+        x,y,z=p.T;ha=sm(.800,.832,y)[:,None];av=(sm(.040,.068,z)*sm(.760,.788,y)*sm(.066,.046,np.abs(x)))[:,None];dr=sm(-.026,-.045,x)[:,None];ar=sm(.00,-.045,z)[:,None]
+        cote=np.stack([0*x,-1+0*x,np.where(z>.035,.18,-.42)],1)*(1-ar)+np.array((0,-1.,.02))*ar;rad=norm(np.stack([x*1.0+.006,0*x,z+.030],1))+np.array((.42,0,.25))*sm(-.01,.03,z)[:,None]
+        d=cote*(1-ha)+rad*ha;front=np.array((1.,-.10,.22))*(1-dr)+np.array((-.55,-.80,.15))*dr;return norm(d*(1-av)+front*av)
+    w=sm(-.001,.003,s)*(1-o)*(1+1.3*np.exp(-((s-.008)/.009)**2)*(P0[:,2]>.03))*(1+.7*sm(.80,.83,P0[:,1]))*(1+1.2*((P0[:,1]>.738)&(P0[:,1]<.795)&(P0[:,2]>-.02)&(P0[:,2]<.066)))*np.where((P0[:,2]>.066)&(P0[:,1]<.742),0,1)
+    ng,nc=c.get('groupes',250),c.get('cartes',6);_,_,p0=semis(H,w,ng,g);X0=VV[cKDTree(P0).query(p0)[1]];ng=len(X0);nf=c.get('folles',110);_,_,pf=semis(H,w*sm(.77,.82,P0[:,1]),nf,g);nf=len(pf);p0=np.r_[p0,pf];X0=np.r_[X0,VV[cKDTree(P0).query(pf)[1]]];n=ng+nf;fol=np.arange(n)>=ng
+    y=p0[:,1];z=p0[:,2];ha=sm(.795,.835,y);nu=sm(.735,.690,y);co=(1-ha)*(1-nu)
+    lon=(.074*ha+.061*co+.030*nu)*g.uniform(.72,1.18,n)*np.where(fol,1.1,1);vol=(.0145*ha+.0085*co+.0035*nu)*g.uniform(.45,1.15,n)*np.where(fol,1.7,1);ph=g.uniform(0,6.28,n);am=(.85*ha+.85*co+.5*nu)*g.uniform(.5,1.3,n);fr=g.uniform(.8,1.5,n);bas=g.uniform(.692,.724,n);tor=g.normal(size=(n,3))*.26;reb=g.uniform(.0,1.,n)*(co*.45+nu*.8)
+    X=X0.copy();_,N,q,_=peau_(X);d=norm(sens(q)+N*.9);G=[X.copy()];NN=[N];vif=np.ones(n)
+    for k in range(1,ns):                          # le guide avance pas à pas : sens de pousse, ondulation, pesanteur, jamais dans la peau
+        t=k/(ns-1);h,N,q,sq=peau_(X);S=norm(np.cross(N,d)+1e-9);but=vol*np.sin(np.pi*min(.86,.18+.80*t));e=np.clip((but-h)/.006,-1,1)
+        v=sens(q)+tor+S*(am*np.sin(ph+6.28*fr*t))[:,None]+N*(np.where(e<0,1.5,.75)*e*(1-.35*t))[:,None]-up*(.35*t)+N*(reb*sm(.62,1.,t)*1.1)[:,None];d=norm(.52*d+.48*norm(v))
+        devant=(q[:,2]>.045)&(sq<-.0015);trop=devant|(q[:,1]<bas)&(q[:,2]>-.035)&(y>.735)|(sq<-.010)&(q[:,2]<-.02);vif=vif*np.where(trop,.25,1);X=X+d*(lon/(ns-1)*vif)[:,None];h,N,_,_=peau_(X);X=X+N*np.maximum(0,.0016-h)[:,None];G.append(X.copy());NN.append(N)
+    G=np.stack(G,1);NN=np.stack(NN,1)
+    i=np.r_[np.repeat(np.arange(ng),nc),np.arange(ng,n)];m=len(i);so=i>=ng;r=.0085*np.sqrt(g.random(m))*(~so);a=g.uniform(0,6.28,m);N0=NN[i,0];A=norm(np.cross(N0,up+1e-3));B=np.cross(N0,A);D=(A*np.cos(a)[:,None]+B*np.sin(a)[:,None])*r[:,None];t=np.linspace(0,1,rg);L_=g.uniform(.70,1.0,m);u=t[None]*L_[:,None]*(ns-1);k=np.minimum(u.astype(int),ns-2);fx=(u-k)[...,None];ii=i[:,None]
+    X=G[ii,k]*(1-fx)+G[ii,k+1]*fx;Nn=norm(NN[ii,k]*(1-fx)+NN[ii,k+1]*fx);X=X+D[:,None]*(1-.72*t**.8)[None,:,None]+g.normal(size=(m,1,3))*.0032*(t**1.6)[None,:,None];lg=np.where(so,g.uniform(.0016,.0030,m),g.uniform(.0050,.0100,m)*(1-.25*nu[i]))
+    for j in range(rg):h,N,_,_=peau_(X[:,j]);X[:,j]+=N*np.maximum(0,(.0004 if j==0 else .0018)+.0009*g.random(m)-h)[:,None]
+    X[:,0]-=N0*.0010;LX=[(X,Nn,lg)];av=P0[:,2]>.05;k2=cKDTree(P0[av][:,:2]);VA=VV[av];NA=H['N'][av]
+    for pts,nb,la,hb,disp in c.get('dessin',()):   # mèches dessinées : points en position neutre (x, y) sur le front
+        pts=np.array(pts,float);uu=np.linspace(0,1,len(pts));cx,cy=np.interp(t,uu,pts[:,0]),np.interp(t,uu,pts[:,1]);e=g.normal(size=(nb,2))*disp;e[:,1]=np.maximum(e[:,1],-.005);hb_=hb*g.uniform(.3,1,nb);ond=g.uniform(0,6.28,nb);R_=[];M_=[]
+        for j in range(rg):
+            q=np.array((cx[j],cy[j]))+e*(1-.75*t[j])+np.c_[np.sin(ond+5*t[j]),np.cos(ond+4*t[j])]*.0016*t[j];_,ix=k2.query(q,k=4);N=norm(NA[ix].mean(1));R_.append(VA[ix].mean(1)+N*(np.full(nb,-.001) if j==0 else hb_*np.sin(np.pi*(.05+.80*t[j])))[:,None]);M_.append(N)
+        LX.append((np.stack(R_,1),np.stack(M_,1),np.full(nb,la)*g.uniform(.7,1.4,nb)))
+    X=np.concatenate([a for a,_,_ in LX]);N=np.concatenate([b for _,b,_ in LX]);lg=np.concatenate([b for _,_,b in LX]);m=len(X)
+    for _ in range(1):X[:,1:-1]=.6*X[:,1:-1]+.2*(X[:,:-2]+X[:,2:])
+    T_=norm(np.gradient(X,axis=1));S=norm(np.cross(T_,N)+1e-9);S=norm(S+N*g.normal(size=(m,1,1))*.42);x0,y0,x1,y1=ZM;cw=(x1-x0)//8;ca=g.integers(5,8,m);la=lg[:,None]*np.interp(t,(0,.25,.6,1),(.75,1.,.85,.30))[None];V=np.stack([X-S*la[...,None]*.5,X+S*la[...,None]*.5],2);C=np.stack([norm(N-S*.45),norm(N+S*.45)],2)
+    U=np.stack([np.stack([x0+(ca[:,None]+b*.92+.04)*cw+0*t[None],np.broadcast_to(y0+1+t*(y1-y0-2),(m,rg))],-1) for b in(0,1)],2);F=(np.arange(m)[:,None,None]*2*rg+np.array([(2*r,2*r+1,2*r+3,2*r+2) for r in range(rg-1)])[None]).reshape(-1,4)
+    return dict(V=V.reshape(-1,3),UV=U.reshape(-1,2)/TA,N=C.reshape(-1,3),F=F)
 def cheveux(T,f,g,casque_):
     """Cheveux tirés vers la nuque (volume, mèches peintes, cartes au bord, chignon) ou coupés ras."""
     c=f.get('cheveux')
@@ -238,15 +233,15 @@ def cheveux(T,f,g,casque_):
     H=T['haut'];ras=c.get('type')=='ras';fou=c.get('type')=='epis';s,o,fi=cuir_chevelu(H['P0'],c);l=soude(H['V']);k=(1-o)*sm(0,.004 if ras else .024,s);N=H['N'];ep=(.0012 if ras else .0150 if fou else .0085)*((.15 if fou else .3) if casque_ else 1)
     rel=lambda fi,P,e:bruit(np.stack([np.cos(fi)*.08,np.sin(fi)*.08,P[...,2]*.05],-1),e,f['graine']+61,2)
     if fou:                                        # volume : côtés pleins, nuque et pattes courtes, sommet modéré
-        p_=H['P0'];k=(1-o)*sm(.004,.015+.013*((p_[:,2]>.035)&(p_[:,1]<.79)),s)*np.interp(p_[:,1],(.65,.69,.735,.76,.79,.825,.86),(.25,.38,.85,1.02,1.05,1.10,1.15))*np.where((p_[:,2]>.066)&(p_[:,1]<.745),.18,1)*(1+.16*bruit(p_,.018,f['graine']+70,2)*(1-casque_*.8))
+        p_=H['P0'];k=(1-o)*sm(.004,.015+.013*((p_[:,2]>.035)&(p_[:,1]<.79)),s)*np.interp(p_[:,1],(.65,.69,.735,.76,.79,.825,.86),(.20,.26,.46,.58,.66,.74,.78))*np.where((p_[:,2]>.066)&(p_[:,1]<.745),.18,1)*(1+.16*bruit(p_,.018,f['graine']+70,2)*(1-casque_*.8))
         rel=lambda fi,P,e:bruit(np.stack([np.cos(np.arctan2(P[...,0],P[...,2]-.01))*.08,np.sin(np.arctan2(P[...,0],P[...,2]-.01))*.08,P[...,1]*.06],-1),e,f['graine']+61,2)
     elif not ras:k=k*(1+.10*rel(fi,H['P0'],.009))
     d=(k*ep);_,pr=np.unique(l,return_index=True);H['V']=H['V']+N*d[pr][l][:,None];H['N']=nrm(H['V'],H['F'],l)
     Q0=T['Q0'];s,o,fi=cuir_chevelu(Q0,c);m=(1-o)*T['plein'];t=np.array(c['teinte'])
     if ras:n=np.abs(bruit(Q0*(1,.35,1),.0007,f['graine']+62));m=m*sm(-.002,.010,s)*np.clip(.42+.45*n,0,.92);br=.6+.5*n;h=.00012*n
     else:
-        n=rel(fi,Q0,.0008);n2=rel(fi,Q0,.0032);m=m*np.clip(sm(-.0035,.0005,s+.0022*n) if fou else sm(-.0015,.0065,s+.0022*n),0,1);br=np.clip(1+.38*n+.28*n2,.3,2.2);h=.00013*n+(.00015 if fou else .00035)*n2
-    T['col']=T['col']*(1-m[...,None])+t*(br*m)[...,None];T['rug']=T['rug']*(1-m)+(.62 if ras or fou else .40)*m;T['relief']=T['relief']*(1-m)+h*m;T['poil_']=m
+        n=rel(fi,Q0,.0008);n2=rel(fi,Q0,.0032);m=m*np.clip(sm(-.0035,.0005,s+.0022*n) if fou else sm(-.0015,.0065,s+.0022*n),0,1);br=np.clip(1+.38*n+.28*n2,.3,2.2);h=(.00006 if fou else .00013)*n+(.00005 if fou else .00035)*n2
+    T['col']=T['col']*(1-m[...,None])+t*(br*m*(.5 if fou else 1))[...,None];T['rug']=T['rug']*(1-m)+(.62 if ras or fou else .40)*m;T['relief']=T['relief']*(1-m)+h*m;T['poil_']=m
     if ras or casque_:return []
     if fou:T['cartes'].append((meches_libres(H,c,f,g),c['teinte']));return []
     s,o,_=cuir_chevelu(H['P0'],c);w=np.exp(-((s-.0025)/.0028)**2)*(1-o);p,n,p0=semis(H,w*sm(.25,.6,H['N'][:,2]),c.get('n',260),g);q=norm((p0-(0,.745,0))*(1,1,0));a=np.clip(n[:,2:],0,1);d=q*a+np.array((0,0,-1.))*(1-a*.8);d=norm(d-n*(d*n).sum(1)[:,None]);T['cartes'].append((cartes(p+n*.0002,n,d,g.uniform(.009,.017,len(p)),g.uniform(.0035,.006,len(p)),g.integers(5,8,len(p)),g,3,.13,.10),c['teinte']))
@@ -417,7 +412,7 @@ def part(m,no,V):
 def ecrit(k,ver,f,JT,B,dz,A,res,L,t0):
     for tel in (0,1):
         n=TA//(2 if tel else 1);im={};z=lambda a:a if not tel else a.reshape(n,2,n,2,3).mean((1,3))
-        im['c']=jpg(image(srgb(z(A['c']))),86 if tel or ver=='assis' else 83-14*(f.get('cheveux',{}).get('type')=='epis'));im['n']=jpg(image(norm(z(A['n']))*.5+.5),86 if tel else 84 if ver=='assis' else 79-14*(f.get('cheveux',{}).get('type')=='epis'));im['o']=jpg(image(z(A['o'])),80);im['m']=jpg(image(z(A['m'])).resize((n//2,n//2),Image.LANCZOS),86)
+        im['c']=jpg(image(srgb(z(A['c']))),86 if tel or ver=='assis' else 83-18*(f.get('cheveux',{}).get('type')=='epis'));im['n']=jpg(image(norm(z(A['n']))*.5+.5),86 if tel else 84 if ver=='assis' else 79-20*(f.get('cheveux',{}).get('type')=='epis'));im['o']=jpg(image(z(A['o'])),80-25*(ver=='pied' and not tel and f.get('cheveux',{}).get('type')=='epis'));im['m']=jpg(image(z(A['m'])).resize((n//2,n//2),Image.LANCZOS),86)
         if ver=='assis':lots=[('',res[0]),('_1',res[1]),('_2',res[2])] if not tel else [('_2',res[2])]
         else:lots=[('',res[0])] if not tel else [('',res[1])]
         nd=[]

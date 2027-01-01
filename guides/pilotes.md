@@ -9,7 +9,7 @@ Six pilotes à visage humain, pour le web et Godot. Aucun n'est encore utilisé 
 | p03 | Le ferrailleur, 45 ans, nez cassé | ![p03](pilotes/p03.jpg) | jet usé, combinaison rapiécée | 14 909 / 4 950 / 1 478 | 39 805 / 14 916 | 2,44 · 0,65 · 2,74 · 1,09 |
 | p04 | Le routier, 52 ans, moustache | ![p04](pilotes/p04.jpg) | jet à visière courte | 14 915 / 4 957 / 1 475 | 39 815 / 14 914 | 2,29 · 0,60 · 2,67 · 1,08 |
 | p05 | L'anonyme, silhouette athlétique | ![p05](pilotes/p05.jpg) | intégral, visière fumée | 14 910 / 4 949 / 1 478 | 39 796 / 14 909 | 2,03 · 0,53 · 2,39 · 0,98 |
-| p06 | Le patron, barbe brune | ![p06](pilotes/p06.jpg) | jet, lunettes sur le front | 14 932 / 4 949 / 1 491 | 38 101 / 14 995 | 2,37 · 0,60 · 2,97 · 1,31 |
+| p06 | Le patron, barbe brune | ![p06](pilotes/p06.jpg) | jet, lunettes sur le front | 14 933 / 4 950 / 1 490 | 38 243 / 14 993 | 2,35 · 0,59 · 2,96 · 1,37 |
 
 Low garde l'ancien pilote. Un seul pilote en pied affiché à la fois.
 
@@ -65,6 +65,8 @@ add_child(d)                                       # respiration, regard et clig
 `MH=… MPFB=… python tools/blender/post_pilotes.py 1 assis`, puis `1 pied` (une à deux minutes chacun), et copier les `.glb` dans `assets/pilotes/`. Fiches : `FICHES` et `POSES` dans `blend_pilotes.py`. Vider `CACHE` si la morphologie ou la pose change.
 
 Visage d'après photos (p06), même principe que le recouvrement des véhicules : appareil reconstitué, repères relevés par le même détecteur sur la photo et sur le modèle vu par cet appareil, contours des deux profils, puis déformation du maillage jusqu'à recouvrement (`releve`). Le détecteur se trompe sous une moustache : relever la bouche à la main. Tracer ensuite sourcils, lèvres et barbe sur la photo et les reporter en position neutre. Résultat : 0,44 mm d'écart moyen de face, 0,5 mm en profondeur sur les profils ; menton jugé à travers la barbe, à 2 mm près au mieux. Ces écarts datent de la première taille ; p06 mesure depuis 1,69 m, sans les semelles, et le relevé est réduit d'autant.
+
+Cheveux longs (`type='epis'`, `meches_libres`) : des groupes de cartes suivent un guide calculé pas à pas (sens de pousse, ondulation, pesanteur, appui sur la peau et les oreilles) et se rejoignent à la pointe. Réglages : `groupes`, `cartes`, `folles`. Des mèches posées une à une, toutes parallèles, font un rideau et une brosse.
 
 Tête nue : mettre `gorge=1` dans la fiche, sinon le cou manque entre la barbe et le col (MakeHuman le range avec le torse). Sous le casque, `fabrique` l'ôte : il sortirait de l'enveloppe.
 
