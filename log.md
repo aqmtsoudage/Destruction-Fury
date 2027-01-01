@@ -10862,3 +10862,14 @@ Claude Code · `claude/optimistic-tesla-eal2m3` · `0b2cb237` + `8dc434e4` · We
 - Conflit dans `log.md` seul, entrées des deux branches gardées. Aucun autre changement de code.
 - **Vérifié** : `vehicles_meta.gd`, seul `p9` diffère de `main` ; `p9` reconstruit, mêmes triangles, WHEELCLASH 0 ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `vitres_portes.js` et `pilote.gd` (p9, o3) : conformes ; import Godot sans erreur de script.
 - **Non relancé** : les autres bancs, déjà conformes sur ces mêmes paquets.
+
+## 1er janvier 2027 — Banque de pilotes : deux pilotes d'essai (web)
+
+- **Agent, branche, départ** : Claude Code, `claude/dreamy-brown-bb5c3e`, depuis `8df25d2`.
+- **Avant** : un seul pilote de 878 triangles, casque fermé, sans visage.
+- **Demande** : dix pilotes, ramenés à **cinq, dont une femme**, par le propriétaire pendant le travail. Étape en cours : deux pilotes d'essai, à valider avant les trois autres.
+- **Ajouté** : `tools/blender/blend_pilotes.py` (corps MakeHuman CC0, visage, tissu simulé, casque, fiches 1 et 2) ; `tools/blender/post_pilotes.py` (`peint_combi`, `tache`, `harnais`, `cheveux`, `manchette`, `morceaux`, `finit`, `ecrit` : peinture, cuisson, niveaux, fichiers) ; `docs/pilotes/pilotes.js` (`DFPilotes.charge`, `assis`, `pied`, `habille`) ; `docs/pilotes/p01_*.glb` et `p02_*.glb`.
+- **Portée** : web seulement, rien n'appelle encore `pilotes.js` ; `docs/index.html`, `pilote.glb`, `blend_pilote.py` et Godot sont inchangés.
+- **Contrôlé** : assis 14 923 / 4 958 / 1 473 triangles (p01) et 14 943 / 4 991 / 1 496 (p02) ; en pied 40 000 et 15 000 au plus ; fichiers de 0,6 à 2,9 Mo ; normales unitaires ; dépassement de l'ancien pilote : casque 17,8 mm (p01) et 12,2 mm (p02), épaules 18,4 mm et 17,0 mm, pour 20 permis ; vus dans `g1` avec `pilFit`, en rendu logiciel ; `pilote_web.js` sur `g1`, `u7`, `ht` : 0 écart.
+- **À savoir** : le casque est dessiné avant les vitres (`renderOrder` -1), sinon le pare-brise le cache. Le tissu de p02 a été simulé avant les dernières retouches du visage et du cou : une reconstruction sans cache donne un maillage très proche, pas identique.
+- **Reste** : trois pilotes, Godot (chargeur, `assets/pilotes/`), catalogue `guides/pilotes.md` et liens, bancs, 4x4, camion et toit bas, mesures de temps d'image. Chaussures à affiner.
