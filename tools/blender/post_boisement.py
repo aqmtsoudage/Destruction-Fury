@@ -69,7 +69,7 @@ def atlas(famille, nums, sortie):
         e = ECORCE[famille]
         demandes.append((e, e, n, 'ecorce'))
         demandes += [(256, 256, n, t) for t in B.TUILES]
-        for v in range(3):
+        for v in range(B.MODELES[n].get('nv', 3)):
             for a in (0, 1):
                 w, h = Image.open('%s/%02d_loin%d%d.png' % (B.OUT, n, v, a)).size
                 k = (LOIN[famille] - 2 * MARGE) / h
@@ -119,7 +119,7 @@ def ecrire(num, cases, chemins):
 
     pas = 2048 if M['haut'] < 15 else 1024 if M['haut'] < 31 else 512   # positions entières, au 1/pas de mètre
     tri, ray, tout = [0] * 4, [], []
-    for v in range(3):
+    for v in range(M.get('nv', 3)):
         L = [{k: Z['v%dn%d_%s' % (v, q, k)] for k in 'PNUTCI'} for q in range(4)]
         f3, f2 = L[3]['T'] >= 0, L[2]['T'] >= 0
         n3, n2, c2 = int((~f3).sum()), int((~f2).sum()), int(f2.sum())
@@ -194,7 +194,7 @@ def ecrire(num, cases, chemins):
     for c in chemins:
         open('%s/bois_%02d.glb' % (c, num), 'wb').write(o)
     # hauteur libre sous la couronne, variante par variante
-    libre = [round(float(np.percentile(Z['v%dn3_P' % v][Z['v%dn3_T' % v] >= 0][:, 1], .2)), 2) for v in range(3)]
+    libre = [round(float(np.percentile(Z['v%dn3_P' % v][Z['v%dn3_T' % v] >= 0][:, 1], .2)), 2) for v in range(M.get('nv', 3))]
     if any(a < b for a, b in zip(libre, M['libre'])):
         raise SystemExit('%d : %s m libres sous la couronne' % (num, libre))
     print('%2d %-14s haut %.2f large %.2f r %s libre %s tri %s %d Ko' % (num, M['nom'], dims[1], max(dims[0], dims[2]), ray, libre, tri, len(o) // 1000))

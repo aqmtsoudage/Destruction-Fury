@@ -87,66 +87,82 @@ def racines(A, r, tronc, n, rb, portee):
 
 
 def pin(v):
-    """Pin maritime des Landes : long tronc nu, moignons sous la couronne, houppier haut et ouvert porté par peu de branches.
-    Variantes : pin de forêt droit, pin de lisière penché et courbé au pied, pin de dune couché par le vent."""
-    r = random.Random(1100 + v)
+    """Pin maritime des Landes : long tronc nu, moignons sous la couronne, houppier dense porté par de grosses branches en éventail.
+    Quatre ports demandés par le propriétaire : droit (parasol), tordu (boule), penché (parasol), très penché (boule aplatie).
+    La couronne part de sa forme : des bouquets répartis sur l'enveloppe, puis une branche jusqu'à chacun."""
+    r = random.Random(1150 + v)
     A = Plante()
-    H, rb = (15.0, 13.4, 7.0)[v], (.225, .235, .185)[v]
-    bas, nc, portee = (.69, .60, .50)[v], (13, 14, 11)[v], (2.9, 3.3, 2.9)[v]
-    az, lean = (.4, .2, 0.0)[v], (.035, .16, .34)[v]
-    vent = horiz(az)
+    H, rb = (12.6, 10.6, 11.2, 7.3)[v], (.235, .235, .24, .215)[v]
+    Ra, Ht, Bs, nb = ((4.1, 2.5, .55, 62), (3.0, 2.75, 1.9, 60), (4.0, 2.4, .55, 62), (3.1, 2.1, 1.1, 54))[v]    # rayon, hauteur au-dessus et au-dessous du coeur, bouquets
+
+    def axe(s):
+        """Écart du tronc à la verticale du pied, s de 0 au sol à 1 au sommet."""
+        o = V3(math.sin(s * 5.1 + v) - math.sin(v), 0, math.cos(s * 4.3 + 2 * v) - math.cos(2 * v)) * .09 * s ** .5
+        if v == 1:                                         # tordu : des coudes dans deux plans
+            o = o + V3(.62 * math.sin(s * 7.2) * ss(0, .25, s), 0, .50 * math.sin(s * 5.6 + 1.1) - .50 * math.sin(1.1)) * (.55 + .45 * s)
+        if v == 2:                                         # penché dès le pied, redressé vers la lumière
+            o = o + V3(1, 0, .25) * 3.3 * s ** .8
+        if v == 3:                                         # très penché, presque couché au pied, la cime remonte
+            o = o + V3(1, 0, -.2) * 6.2 * (1 - (1 - min(s, 1)) ** 1.55)
+        return o
     pts, ray = [], []
-    for i in range(19):
-        y = -.42 + (H + .42) * (i / 18) ** 1.12            # commence sous le sol, anneaux plus serrés en bas
+    for i in range(23):
+        y = -.42 + (H + .42) * (i / 22) ** 1.12            # commence sous le sol, anneaux plus serrés en bas
         s = max(y, 0) / H
-        x = H * lean * ((s ** .62 if v == 1 else s) + (.35 * s ** 2.2 if v == 2 else 0))
-        pts.append(vent * x + V3(math.sin(s * 5.1 + v), 0, math.cos(s * 4.3 + 2 * v) - math.cos(2 * v)) * (.10 + .1 * (v == 2)) * s ** .7 + HAUT * y)
-        ray.append(rb * (1 - .78 * s ** 1.25) * (1 + .85 * math.exp(-max(y, 0) / .3)))
+        pts.append(axe(s) + HAUT * y)
+        ray.append(rb * (1 - .62 * s ** 1.25) * (1 + .85 * math.exp(-max(y, 0) / .3)))
     T = Branche(pts, ray, 0, (0, .2))
     A.br.append(T)
     racines(A, r, T, 6, rb, 1.15)
-    for k in range((11, 10, 6)[v]):                        # moignons de branches mortes
-        t = bas * r.uniform(.5, .98)
-        p, _, q = T.a(t)
-        n = r.uniform(.12, .55) if r.random() < .7 else r.uniform(.7, 1.3)
+    for k in range((9, 7, 8, 4)[v]):                       # moignons de branches mortes
+        p, _, q = T.a(r.uniform(.36, .80))
+        n = r.uniform(.12, .55) if r.random() < .7 else r.uniform(.7, 1.2)
         P, R = pousse(r, p, horiz(r.uniform(0, 6.28)) + HAUT * r.uniform(-.3, .25), q + n, .032, .013, 3, tord=.1)
         A.br.append(Branche(P, R, 3, (.03, .1)))
-    a, trou = r.uniform(0, 6.28), r.uniform(0, 6.28)
-    for k in range(nc):
-        f = (k + .4) / nc
-        t = bas + (.985 - bas) * f ** .92
-        a += 2.39996 + r.uniform(-.5, .5)
-        p, _, q = T.a(t)
-        L = portee * (.42 + .62 * math.sin(math.pi * min(1, .30 + .62 * f))) * r.uniform(.6, 1.18)
-        L *= 1 - .4 * max(0, math.cos(a - trou)) ** 3
-        d = horiz(a)
-        if v:                                              # la couronne file sous le vent
-            sous = float(d @ vent)
-            L *= 1 + (.25, .5)[v - 1] * sous
-            d = d + vent * (.3, .75)[v - 1]
-        d = unit(d) + HAUT * (.16 + .95 * f ** 2.2)
-        ph = r.random()
-        P, R = pousse(r, p, d, L, min(q * .6, .022 + .02 * L), .012, 6, monte=.30, tord=.13, tombe=.05)
-        B = Branche(P, R, 1, (.14, .5), ph)
+    # enveloppe : dôme ou boule bosselés, autour du bout du tronc
+    coeur = T.a(1.0)[0] + HAUT * (.1 if v in (0, 2) else .9)
+    b1, b2, b3 = (r.uniform(0, 6.28) for _ in range(3))
+
+    def forme(d, k=1.0):
+        a = math.atan2(d[2], d[0])
+        bosse = 1 + .09 * math.sin(3 * a + b1) + .06 * math.sin(5 * a + b2 + 3 * d[1]) + .05 * math.sin(7 * d[1] + b3)
+        return coeur + V3(d[0] * Ra, d[1] * (Ht if d[1] > 0 else Bs), d[2] * Ra) * bosse * k
+
+    def arc(p0, d0, p1, r0, r1, rang, flex, ph, n):
+        """Branche en arc de p0 (départ selon d0) à p1."""
+        L = float(np.linalg.norm(p1 - p0))
+        c, t2 = p0 + unit(d0) * L * .5, [i / n for i in range(n + 1)]
+        g = V3(r.gauss(0, 1), r.gauss(0, .6), r.gauss(0, 1)) * L * .035
+        return Branche([p0 * (1 - t) ** 2 + c * 2 * t * (1 - t) + p1 * t * t + g * math.sin(6.28 * t) for t in t2], [r0 + (r1 - r0) * t ** .8 for t in t2], rang, flex, ph)
+    mai = []
+    nm = (11, 10, 11, 9)[v]
+    for k in range(nm):                                    # grosses branches en éventail
+        f = (k + .5) / nm
+        a = k * 2.39996 + r.uniform(-.3, .3)
+        t = (.86 if v in (0, 2) else .78) + (.995 - (.86 if v in (0, 2) else .78)) * f
+        p, d, q = T.a(t)
+        y = -.25 + 1.1 * f ** 1.4
+        fin = forme(unit(horiz(a) * math.sqrt(max(.05, 1 - min(y, .97) ** 2)) + HAUT * y), r.uniform(.66, .78))
+        B = arc(p, horiz(a) * (.9 - .5 * f) + HAUT * (.55 + .5 * f), fin, min(q * .62, .105), .03, 1, (.12, .45), r.random(), 7)
         A.br.append(B)
-        m = max(3, int(round(1.7 * L)))
-        bouts = [(B.a(1.0)[0], B.a(1.0)[1], .55)]
-        for j in range(m):
-            u = .55 + .43 * (j + r.uniform(.2, .8)) / m
-            p2, d2, q2 = B.a(u)
-            lat = unit(np.cross(d2, HAUT)) * (1 if j % 2 else -1)
-            P, R = pousse(r, p2, d2 * .7 + lat * r.uniform(.6, 1.05) + HAUT * r.uniform(.05, .5), L * r.uniform(.16, .44), q2 * .55, .008, 3, monte=.35, tord=.12)
-            b = Branche(P, R, 2, (.4, .6), ph)
-            A.br.append(b)
-            bouts.append((b.a(1.0)[0], b.a(1.0)[1], .65))
-        for p3, d3, fx in bouts:
-            A.centres.append(p3)
-            for j in range(10):                            # bouquet : rameaux dressés autour du bout, le ciel entre les bouquets
-                e = 2.39996 * j + r.uniform(-.4, .4)
-                w = unit(np.cross(d3, V3(.3, .2, .9)))
-                lat = w * math.cos(e) + np.cross(d3, w) * math.sin(e)
-                dd = unit(d3 * r.uniform(.2, .95) + lat * r.uniform(.5, 1.0) + HAUT * r.uniform(.15, .6))
-                A.rameau(r, p3 - d3 * r.uniform(.0, .42), dd, r.uniform(.5, .76), 'r0' if r.random() < .8 else 'r1', fx, ph)
+        mai.append(B)
+    for k in range(nb):                                    # bouquets sur toute l'enveloppe, le dessous moins garni
+        y = 1 - (k + .5) / nb * (1.38 if v in (0, 2) else 1.68)
+        a = k * 2.39996 + r.uniform(-.2, .2)
+        d = unit(horiz(a) * math.sqrt(max(.02, 1 - y * y)) + HAUT * y)
+        c = forme(d, r.uniform(.84, 1.0))
+        B = min(mai, key=lambda b: float(np.linalg.norm(b.a(.8)[0] - c)))
+        u = r.uniform(.5, .95)
+        p, d2, q = B.a(u)
+        b = arc(p, d2 + HAUT * .25, c, min(q * .7, .032), .010, 2, (.4, .5), B.phase, 3)
+        A.br.append(b)
+        A.centres.append(c - d * .25)
+        w = unit(np.cross(d, V3(.3, .2, .9)))
+        for j in range(12):                                # rameaux dressés vers le dehors et le ciel
+            e = 2.39996 * j + r.uniform(-.4, .4)
+            lat = w * math.cos(e) + np.cross(d, w) * math.sin(e)
+            dd = unit(d * r.uniform(.25, .9) + lat * r.uniform(.45, 1.05) + HAUT * r.uniform(.2, .6))
+            A.rameau(r, c - d * r.uniform(.05, .6) + lat * r.uniform(0, .28), dd, r.uniform(.66, .94), 'r0' if r.random() < .88 else 'r1', .6, B.phase)
     return A
 
 
@@ -254,11 +270,11 @@ def ajonc(v):
 
 # haut : hauteur du plus grand des trois ; teinte : facteurs de couleur (linéaires) de l'écorce et du feuillage, réglés dans la lumière du jeu,
 # pas dans Blender. ecorce : scan Poly Haven, part du scan gardée, gris (0 à 1), noirceur des fentes ; bois : triangles de bois au plus par niveau ;
-# grand : agrandissement au plus des rameaux communs à High et xHigh ; tour : largeur réelle couverte par la tuile (m) ; creux : relief de l'écorce (m) ; revers : dessous argenté ; gras : épaisseur rendue au feuillage quand il s'éloigne ; trans : lumière qui traverse à contre-jour ; libre : hauteur libre, par variante ;
+# grand : agrandissement au plus des rameaux communs à High et xHigh ; tour : largeur réelle couverte par la tuile (m) ; creux : relief de l'écorce (m) ; nv : nombre de variantes (3 sinon) ; revers : dessous argenté ; gras : épaisseur rendue au feuillage quand il s'éloigne ; trans : lumière qui traverse à contre-jour ; libre : hauteur libre, par variante ;
 # loin : clarté de la carte de loin, soleil dans le dos puis en face, réglée pour égaler le maillage (mesurée au banc).
 MODELES = {
     1: dict(cle='pin', nom='Pin maritime des Landes', famille='arbre', fab=pin, ecorce=('pine_bark', .62, 0, .75), bois=(20, 76, 560, 1400), grand=1.5, tour=1.3, masse=(2.5, 1.5),
-            haut=16.0, teinte=((1.15, .98, 1.0), (.70, .74, .58)), vent=1.0, creux=.03, revers=0, libre=(3, 3, 0), loin=(.56, 1.45), gras=.12, trans=.30),
+            haut=16.0, teinte=((1.15, .98, 1.0), (.70, .74, .58)), vent=1.0, creux=.03, revers=0, libre=(3, 3, 3, 0), nv=4, loin=(.56, 1.45), gras=.12, trans=.30),
     2: dict(cle='sapin', nom='Sapin', famille='arbre', fab=sapin, ecorce=('chinese_hackberry_bark', 1, .8, .3), bois=(8, 40, 200, 760), grand=1.5, tour=1.2, masse=(2.9, 1.1),
             haut=15.0, teinte=((3.0, 3.0, 3.1), (.55, .56, .50)), vent=.8, creux=.006, revers=.14, libre=(-1, -1, -1), loin=(.62, 1.9), gras=.24, trans=.12),
     8: dict(cle='ajonc', nom='Ajonc', famille='arbuste', fab=ajonc, ecorce=('bark_brown_02', 1, .2, .3), bois=(0, 24, 150, 420), grand=1.5, tour=.3, masse=(.56, .42),
@@ -435,7 +451,7 @@ def couleur(C):
 
 def mailles(num):
     M = MODELES[num]
-    sortie, AA = {}, [M['fab'](v) for v in range(3)]
+    sortie, AA = {}, [M['fab'](v) for v in range(M.get('nv', 3))]
     g = np.asarray(tuile_ecorce(M)[..., 3])
     g = (g + np.roll(g, 9, 0) + np.roll(g, -9, 0) + np.roll(g, 9, 1) + np.roll(g, -9, 1)) / 5
     M['bosses'] = lambda u, w: (float(g[int((1 - w % 1) * (len(g) - 1)), int(u % 1 * len(g)) % len(g)]) - .6) * M['creux'] * 1.5
@@ -724,7 +740,7 @@ def loin(num):
     import bpy
     Z = np.load('%s/%02d.npz' % (OUT, num))
     M = MODELES[num]
-    for v in range(3):
+    for v in range(M.get('nv', 3)):
         sc = scene()
         P, U, T, C, I = (Z['v%dn3_%s' % (v, k)] for k in 'PUTCI')
         me = bpy.data.meshes.new('a')

@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin refait, quatre ports (en cours)
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `3b36cd21` · Web seulement · suite de l'entrée « planche web »
+
+- **Avis du propriétaire.** Sapin validé. Pin refusé : il veut plusieurs formes (droit, tordu, penché, très penché) et un houppier plus dense, en parasol ou en boule.
+- **`tools/blender/blend_boisement.py`, `pin`.** Réécrit : quatre ports ; la couronne part de son enveloppe, avec des bouquets répartis dessus et une branche jusqu'à chacun. Clé `nv` : nombre de variantes d'un modèle (3 sinon), lue par `mailles`, `loin` et `post_boisement.py`.
+- **`docs/index.html`, `BSYL`.** Le nombre de variantes est lu dans le modèle.
+- **Mesuré.** Pin 60 / 300 / 1 498 / 2 886 triangles, 498 Ko, hauteur libre 6,7 m au moins. Un premier essai plus fourni pesait 639 Ko, au-delà des 500 Ko demandés.
+- **Testé.** Banc en High, rendu logiciel : aucune erreur.
+- **Non testé.** Autres niveaux, arènes, écart entre maillage et carte de loin pour ce nouveau pin (réglages `loin` de l'ancien).
+- **Limites.** Trouées visibles dans le houppier vu d'en dessous.
+- **Prochaine action.** Limite de poids du pin à trancher par le propriétaire, puis densité, mesures et nouvelle planche.
+
 ## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin maritime des Landes et sapin, planche web
 
 Claude Code · `claude/festive-archimedes-wr4wv8` · départ `5dfd0b07` · Web seulement · suite de l'entrée « pin maritime et ajonc, essai web » ; nouvelle liste de modèles donnée par le propriétaire
