@@ -13,7 +13,7 @@ Claude Code · `claude/optimistic-mayer-1p0mql` · départ `77221abc` · Web seu
 - **`tools/regression/batiments_web.js` (nouveau).** Planche de vues, avec l'ancienne version de la banque (`vieux`).
 - **Corrigé pendant l'essai.** Standard : l'ombre portée venait d'un mur non percé et noircissait les fenêtres. Ombre aux sommets mesurée au coin même, collé au mur : portes noires à l'ombre. Contour clair autour de la peinture écaillée.
 - **Testé, rendu logiciel.** Triangles 150 / 566 / 2 329 / 5 648 et 250 / 1 184 / 4 011 / 7 956 ; de loin 30 et 48 ; `.glb` 405 et 598 Ko ; dimensions à moins de 5 % ; brique 23,4 cm joint compris, assise 7 cm, 36 cm visibles par tuile. Banc en Low, Standard, High et xHigh, jour, nuit, neige et sable : aucune erreur.
-- **Limites.** Données générées (`docs/batiments/`, `assets/batiments/`) pas encore versionnées : elles le seront une fois le rendu accepté. Dépôt Patina inaccessible depuis cette machine : usure écrite d'après les recettes déjà décrites dans le dépôt. Pas essayé dans une arène, ni sous Godot, ni en profil téléphone ; temps d'image et fermeture des faces non mesurés.
+- **Limites.** Données générées (`docs/batiments/`, `assets/batiments/`, 30 Mo chacun) versionnées avant l'accord du propriétaire : à régénérer si le rendu change. Dépôt Patina inaccessible depuis cette machine : usure écrite d'après les recettes déjà décrites dans le dépôt. Pas essayé dans une arène, ni sous Godot, ni en profil téléphone ; temps d'image et fermeture des faces non mesurés.
 
 ## 1er janvier 2027 — Banque d'herbes : pelouse plus fournie
 
