@@ -99,10 +99,10 @@ const check = (name, cond, detail = '') => { n++; if (cond) ok++; console.log(`$
   check('« Suivant » actif', await p.evaluate(() => !document.getElementById('vNext').disabled));
   await p.click('#vNext');
   check('étape Départ ouverte', await vis('scReady'));
-  // Heure et météo fixes : le joueur a réglé « Nuit » et « Pluie », l'arène reste en fin d'après-midi, au soleil
+  // Heure et météo fixes : le joueur a réglé « Nuit » et « Pluie », l'arène garde son éclaircie de tempête
   check('heure et météo fixes : ni nuit ni pluie malgré les réglages', await p.evaluate(() => { const D = window.__derby; return D.NIGHT === false && D.WX.kind === 'clear' && D.WX.r === 0; }));
-  check('étape Départ : mention fixe, pas de choix Jour / Nuit ni Météo', await p.evaluate(() => { const r = document.getElementById('scReady'), f = r.querySelector('[data-wxr]'); return !f.hidden && f.textContent.includes('Fin d\'après-midi, grand soleil') && r.querySelector('[data-tr]').hidden && !r.querySelector('[data-tod],[data-w]'); }));
-  check('paramètres, onglet Jeu : même mention, aucun réglage d\'heure ni de météo', await p.evaluate(() => { const r = document.querySelector('#scSet [data-sp="game"]'), f = r.querySelector('[data-wxr]'); return !f.hidden && f.textContent.includes('Fin d\'après-midi, grand soleil') && r.querySelector('[data-tr]').hidden && !r.querySelector('[data-tod],[data-w]') && r.querySelector('[data-wxn]').hidden; }));
+  check('étape Départ : mention fixe, pas de choix Jour / Nuit ni Météo', await p.evaluate(() => { const r = document.getElementById('scReady'), f = r.querySelector('[data-wxr]'); return !f.hidden && f.textContent.includes('Éclaircie de tempête') && r.querySelector('[data-tr]').hidden && !r.querySelector('[data-tod],[data-w]'); }));
+  check('paramètres, onglet Jeu : même mention, aucun réglage d\'heure ni de météo', await p.evaluate(() => { const r = document.querySelector('#scSet [data-sp="game"]'), f = r.querySelector('[data-wxr]'); return !f.hidden && f.textContent.includes('Éclaircie de tempête') && r.querySelector('[data-tr]').hidden && !r.querySelector('[data-tod],[data-w]') && r.querySelector('[data-wxn]').hidden; }));
   check('réglages du joueur gardés pour les autres arènes', await p.evaluate(() => JSON.parse(localStorage.getItem('bf_night')) === true && JSON.parse(localStorage.getItem('bf_wx')) === 'rain'));
   await p.click('#scReady [data-back]');
   // Onglet ouvert d'une autre catégorie : il prend son premier véhicule admis (Classics : La Tornade, pas La Gouaille)

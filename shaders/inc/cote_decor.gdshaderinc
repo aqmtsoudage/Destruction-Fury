@@ -1,7 +1,7 @@
 // Décor de Pacific Fury (scripts/arena/cote_decor.gd, maillages de tools/gen_cote_decor.py) : relief de la baie,
 // roche, constructions, toiles, oyats. COLOR : couleur sRGB ; UV.x : prise au vent ; UV.y : matière
 // (0 mat, 1 roche, 2 sable et sols, 3 feuillage, 4 toile, 5 banderole, 6 lampe, 7 métal, 8 falaise : roche aux strates
-// calculées au pixel, 9 rocher de l'aire : rouge = ombrage, vert = rang du banc / 16, bleu = sable déposé).
+// calculées au pixel, 9 rocher de l'aire : rouge = ombrage, vert = rang du banc / 16, bleu = sable déposé ; 10 tuiles, 11 planches, 12 pierre et enduit : tools/cote_village.py).
 // Mêmes formules que COTEG dans docs/index.html. Inclus par cote_decor.gdshader (une face) et
 // cote_decor_ds.gdshader (deux faces : toiles et oyats).
 #include "res://shaders/inc/rendu.gdshaderinc"
@@ -12,9 +12,14 @@ uniform vec2 wind = vec2(0.45, 0.893);       // vent du large
 uniform float gust = 1.0;                    // force du vent (météo)
 uniform vec3 gain = vec3(0.70, 0.67, 0.62);  // albédo (comme tint de ground_cote.gdshader) : les couleurs sont celles du plein jour
 uniform bool hq = false;                     // Standard et au-delà : relief de la roche
-uniform bool scan = false;                   // et hors téléphones : roche photographiée
+uniform bool scan = false;                   // et, sur téléphone, à partir de High seulement : roche photographiée
 uniform bool hq2 = false;                    // High et au-delà : seconde taille de la roche, strates calculées
 uniform sampler2D roche : filter_linear_mipmap_anisotropic, repeat_enable;      // falaise1k.webp (tools/gen_falaise.py) : couleur / 3 fois la moyenne, relief dans l'alpha
+
+#ifdef COTE_ARRACHE
+uniform vec4 piece[100];                     // pièces arrachées par le tsunami : pivot, heure du front (s)
+uniform float tsu_t = 0.0;                   // heure du tsunami (s)
+#endif
 
 varying vec3 v_col;
 varying vec3 v_w;
@@ -113,6 +118,25 @@ vec3 roche_n(vec3 n, vec3 sx, vec3 sy, vec2 dh, float k) {
 void vertex() {
 	v_cliff = UV.y > 7.5 && UV.y < 8.5 ? 1.0 : 0.0;
 	v_kind = v_cliff > 0.5 ? 1.0 : UV.y;
+#ifdef COTE_ARRACHE
+	// Ce que le tsunami arrache : UV.x = numéro de la pièce, piece = son pivot et l'heure du front. Elle bascule dans le sens du
+	// flot, tourne, dérive vers les terres et s'enfonce. Même calcul que uPv dans docs/index.html.
+	int id = int(UV.x * 255.0 + 0.5);
+	if (id > 0) {
+		vec4 pv = piece[id];
+		float k = tsu_t - pv.w;
+		if (k > 0.0) {
+			float r1 = fract(float(id) * 0.618), r2 = fract(float(id) * 0.377);
+			float s = smoothstep(0.0, 3.5, k), a = (0.3 + 0.9 * r1) * s, b = (r2 - 0.5) * 1.8 * s;
+			mat3 m = mat3(vec3(cos(b), 0.0, -sin(b)), vec3(0.0, 1.0, 0.0), vec3(sin(b), 0.0, cos(b)))
+				* mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(a), sin(a)), vec3(0.0, -sin(a), cos(a)));
+			VERTEX = k > 7.0 ? vec3(pv.x, -60.0, pv.z) : pv.xyz + m * (VERTEX - pv.xyz)
+				+ vec3((r2 - 0.5) * 10.0 * s, 1.1 * smoothstep(0.0, 0.6, k) - 19.0 * smoothstep(1.2, 7.0, k), 26.0 * (1.0 - exp(-k * 0.45)));
+			NORMAL = m * NORMAL;
+		}
+	}
+	vec3 p = VERTEX;
+#else
 	float k = UV.x;
 	vec3 p = VERTEX;
 	if (k > 0.0) {
@@ -125,10 +149,11 @@ void vertex() {
 			VERTEX.xz += vec2(-wind.y, wind.x) * a * k * gust;
 			VERTEX.y += sin(TIME * 5.1 - k * 5.0 + ph) * 0.05 * k * gust;
 		} else {
-			VERTEX.xz += wind * k * gust * (0.10 + 0.16 * g) + vec2(sin(TIME * 2.3 + ph), cos(TIME * 1.9 + ph * 1.3)) * k * 0.035 * gust;
+			VERTEX.xz += wind * k * gust * (0.24 + 0.16 * g) + vec2(sin(TIME * 2.3 + ph), cos(TIME * 1.9 + ph * 1.3)) * k * 0.035 * gust;
 			VERTEX.y -= k * k * 0.05 * g * gust;
 		}
 	}
+#endif
 	v_col = COLOR.rgb;
 	v_w = p;
 }
@@ -191,8 +216,8 @@ void fragment() {
 		rough = mix(mix(1.0, 0.7, damp * 0.75), 0.45, film);
 		spec = mix(0.08, 0.2, max(damp * 0.6, film));
 	} else if (v_kind < 3.5) {
-		rough = 0.85;
-		spec = 0.2;
+		rough = 0.92;
+		spec = 0.07;
 #ifdef COTE_DS
 		if (hq) {
 			// Oyats : éclairés d'en haut et par le soleil bas sur leurs deux faces (un brin vu de dos virait au noir).
@@ -210,6 +235,32 @@ void fragment() {
 		rough = 0.42;
 		metal = 0.6;
 		spec = 0.5;
+	} else if (v_kind > 9.5) {
+		// Front de mer (tools/cote_village.py) : 10 tuiles, 11 planches ensablées, 12 pierre et enduit ; le motif se fond avant de
+		// passer sous le pixel.
+		vec3 wn = normalize(cross(dFdx(v_w), dFdy(v_w)));
+		vec2 hd = wn.xz / max(length(wn.xz), 0.001);
+		float u = dot(v_w.xz, vec2(hd.y, -hd.x)), px = max(length(dFdx(v_w)), length(dFdy(v_w)));
+		if (v_kind < 10.5) {
+			vec2 q = vec2(u / 0.24, v_w.y / max(length(wn.xz), 0.2) / 0.36), f = fract(q);
+			float r = hs2(floor(q)), e = 1.0 - smoothstep(0.05, 0.2, px);
+			c *= mix(vec3(0.9), (0.5 + 0.5 * smoothstep(0.0, 0.16, f.y)) * (0.66 + 0.44 * sin(f.x * 3.1416)) * (0.78 + 0.4 * r)
+				* mix(vec3(1.0), vec3(1.12, 1.0, 0.86), step(0.8, r)), e) * (0.8 + 0.36 * vn2(v_w.xz * 0.5 + v_w.y));
+			rough = 0.78;
+		} else if (v_kind < 11.5) {
+			bool tp = abs(wn.y) > 0.5;
+			float q = (tp ? v_w.z : u) / 0.145, e = 1.0 - smoothstep(0.03, 0.12, px);
+			float j = hs2(vec2(floor(q), floor((tp ? v_w.x : v_w.y) / 3.1 + hs2(vec2(floor(q), 3.0)) * 3.0)));
+			c *= mix(1.0, (0.5 + 0.5 * smoothstep(0.0, 0.09, fract(q))) * (0.74 + 0.46 * j), e);
+			if (tp) {
+				c = mix(c, vec3(0.60, 0.51, 0.38) * pow(v_col.r / 0.62, 2.2), 0.7 * smoothstep(0.48, 0.72, vn2(v_w.xz * vec2(0.16, 0.1)) * 0.7 + vn2(v_w.xz * 0.9) * 0.3));
+			}
+			rough = 0.85;
+		} else {
+			c *= 0.82 + 0.2 * vn2(vec2(u * 0.5, v_w.y * 0.4)) + 0.12 * vn2(vec2(u * 3.1, v_w.y * 0.3)) + 0.1 * (vn2(vec2(u * 9.0, v_w.y * 9.0)) - 0.5) * (1.0 - smoothstep(0.04, 0.15, px));
+			rough = 0.88;
+		}
+		spec = 0.08;
 	} else {
 		// Rocher de l'aire : ses bancs, puis le sable que le vent a laissé sur les replats et au pied.
 		float d = length(v_w - CAMERA_POSITION_WORLD);
@@ -243,4 +294,7 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
+	if (brume_n > 0.0) {
+		FOG = cote_brume(cote_vers(v_w - CAMERA_POSITION_WORLD), 1.0);
+	}
 }

@@ -1,6 +1,6 @@
 // Pacific Fury (la côte sauvage), jeu web : mêmes poses, mêmes essais et mêmes mesures que cote.gd (pendant Godot).
 // Huit 4x4, Classique, Math.random à graine 4242, pas fixe de 1/60 s (horloge virtuelle). Pacific Fury n'a qu'une heure et
-// qu'un temps (fin d'après-midi, soleil) : NUIT=1 et TEMPS=<temps> ne servent qu'avec ARENE=<n> (autre arène, même banc) ;
+// qu'un temps (éclaircie de tempête) : NUIT=1 et TEMPS=<temps> ne servent qu'avec ARENE=<n> (autre arène, même banc) ;
 // Low en profil téléphone (?mob=1). Temps d'image : SwiftShader, valable en relatif seulement.
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
 //   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [FIGE=1] [BRUME=0] node tools/regression/cote_web.js <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicule] [largeur]
@@ -22,14 +22,13 @@ const [q, prefix, views, nTime, carId, width] = [+process.argv[2], process.argv[
 const QP = [{mat:0,res:60,sh:1,rf:0,gr:0,cr:40,dc:40,pt:50,li:0,tx:0,lod:3},{mat:1,res:100,sh:3,rf:0,gr:0,cr:80,dc:70,pt:75,li:0,tx:1,lod:2},
   {mat:2,res:100,sh:5,rf:1,gr:70,cr:100,dc:100,pt:100,li:2,tx:2,lod:2},{mat:3,res:100,sh:5,rf:2,gr:100,cr:100,dc:100,pt:100,li:2,tx:3,lod:1}];
 const PI = Math.PI;
-const POSES = {depart:[-20,-7,PI,0],plage:[10,-22,-1.75,14],rivage:[-52,-53,PI/2,18],rivage_o:[30,-53.5,-PI/2,18],eau:[-10,-63,-1.4,12],elan:[75.2,32.8,-1.9199,17],crete:[45.6,22.1,-1.9199,15],
-  reception:[20,12.7,-1.9199,14],arche:[-48,-12,-1.9199,14],dunes:[-30,22,-.9,12],saignee:[-45,16,0,10],rochers:[92,-8,-2.6,11],goulet:[70,-39,-PI/2,11]};
-const CAMS = {ensemble:[96,44,-126,-8,0,6],baie:[118,30,70,-40,2,-30],dessus:[0,190,-.1,0,0,0],sommet:[49.5,8.6,23.4,-72.8,2,-21],mer:[-24,1.3,-50,-60,.2,-66],ecume:[6,2.2,-54,2,0,-62],grain:[-42,1.9,30,-50,2.4,40],
-  roche:[72,2.4,-22,82,1.6,-17],camp:[-10,5,30,-30,6,92],falaise:[40,3,-40,130,22,-20],coin:[70,5,-80,60,0,-62],bord:[6,1.2,-57,3,0,-61.5],oyats:[-40,3.4,24,-47,2.6,33],recif:[96,16,-96,88,0,-70],apercu:[104,24,-96,-70,6,-28]};
-const RIVALS = [[-28,-30,2.6],[-46,-18,1.2],[-6,-36,-2.2],[-62,-40,1.8],[4,-14,-1.2],[-36,-46,3],[-74,-28,-1.6]];
-const PARCOURS = [[-20,-10],[-22,-48],[-60,-52],[-90,-36],[-72.8,-21],[-52,-6],[-45,12],[-44.5,40],[-44,62],[-8,52],[26,60],[60,62],[93,48],[87,37.1],[63.5,28.6],[40,20],[-7,3],[8,-30],[38,-54],[62,-56],[84,-57],
-  [91,-47],[83,-39],[72,-39],[50,-39],[20,-28]];
-const BIG = [40, 20, -.9397, -.3420], SAUT_V = [14, 18, 22, 26, 30];
+const POSES = {depart:[-20,15,PI,0],plage:[10,-2,-1.75,14],rivage:[-52,-53,PI/2,18],rivage_o:[30,-53.5,-PI/2,18],eau:[-10,-63,-1.4,12],elan:[75.5,40.3,-1.7453,17],crete:[45.9,35,-1.7453,15],
+  reception:[19.3,30.4,-1.7453,14],arche:[-48,18.5,-1.7453,14],dunes:[-30,38,-0.9,12],saignee:[-47,38,0,10],rochers:[92,10,-2.6,11],goulet:[70,-23,-PI/2,11],talus:[-30,-24,3.14159,10]};
+const CAMS = {ensemble:[96,50,-126,-8,8,6],baie:[118,40,70,-40,8,-30],dessus:[0,190,-0.1,0,0,0],sommet:[49.5,18.6,36.4,-72.8,12,14],mer:[-24,1.3,-50,-60,0.2,-66],ecume:[6,2.2,-54,2,0,-62],grain:[-42,13.5,34,-50,12.4,42],roche:[72,13,-4,82,11.4,1],
+  camp:[-10,15,30,-30,14,92],falaise:[40,13,-20,130,26,-10],coin:[70,5,-80,60,0,-62],bord:[6,1.2,-57,3,0,-61.5],oyats:[-40,14.5,38,-47,12.8,47],recif:[96,20,-96,88,0,-70],apercu:[104,28,-96,-70,10,-10],village:[-60,14,30,-130,13,20]};
+const RIVALS = [[-28,-8,2.6],[-46,2,1.2],[-6,-14,-2.2],[-62,-18,1.8],[4,8,-1.2],[-36,-48,3],[-74,0,-1.6]];
+const PARCOURS = [[-20,12],[-22,-48],[-60,-52],[-90,-36],[-88,-6],[-72.8,14.1],[-56,22],[-47,34],[-46.5,50],[-46,62],[-8,58],[26,66],[64,64],[93,58],[80,41],[64,38.2],[40,34],[-7,25.7],[8,0],[38,-54],[62,-56],[84,-57],[91,-47],[90,-31],[83,-23],[73,-23],[50,-23],[20,-10]];
+const BIG = [40, 34, -.9848, -.1736], SAUT_V = [14, 18, 22, 26, 30];
 const root = process.env.DOCS || path.join(__dirname, '..', '..', 'docs');
 const TYPES = {'.html':'text/html','.js':'text/javascript','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gz':'application/octet-stream','.svg':'image/svg+xml'};
 const srv = http.createServer((rq, rs) => {
@@ -76,7 +75,7 @@ const srv = http.createServer((rq, rs) => {
   };
   await p.evaluate(([RIV]) => {
     const D = window.__derby;
-    window.__put = (c, x, z, h, v) => { c.x = x; c.z = z; c.y = c.gP = D.hgt(x, z); c.h = h; c.vx = Math.sin(h) * v; c.vz = Math.cos(h) * v; c.vy = 0; c.w = 0; c.vy = 0; c.pit = c.rol = 0; c.flip = 0; };
+    window.__put = (c, x, z, h, v) => { c.x = x; c.z = z; c.y = c.gP = D.hgt(x, z); c.h = h; c.vx = Math.sin(h) * v; c.vz = Math.cos(h) * v; c.vy = 0; c.w = c.pq = c.rw = 0; c.pit = c.rol = c.rl = 0; c.flip = 0; };
     // Roue k dans le monde, et creux moyen sous les quatre roues (mm) : ce que lit la physique à cet instant.
     window.__wheel = (c, k) => { const w = c.wl[k], s = Math.sin(c.h), q = Math.cos(c.h); return [c.x + w.x * q + w.z * s, c.z - w.x * s + w.z * q]; };
     window.__under = c => [0, 1, 2, 3].reduce((a, k) => a + D.rutAt(...window.__wheel(c, k)), 0) * 250;
@@ -102,11 +101,11 @@ const srv = http.createServer((rq, rs) => {
   if (!views.includes('tsunami') && !views.includes('partie')) await p.evaluate(() => { const t = window.__derby.TSU; if (t) t.t = -1e6; });   // pas de vague pendant les autres épreuves : elle noierait le véhicule après 45 s
   if (views.includes('tsunami')) {
     // [x, distance au rivage vers la plage (m ; z absolu si abs), cap, noyé attendu, nom] : le joueur, puis les sept autres.
-    const SET = [[-20, 5, PI / 2, 1, 'sable à 5 m'], [-28, 14, PI / 2, 1, 'creux au pied des dunes', 1], [-107, 20, 0, 1, 'couloir ouest', 1], [-50, 67, PI / 2, 1, 'fond, pied du talus', 1], [92, 16, PI / 2, 0, 'dalle rocheuse à 16 m'],
-      [-60, 34, 0, 0, 'dune', 1], [22, 3, PI, 0, "IA au bord de l'eau"], [-104, 50, PI, 0, 'IA au bout du couloir ouest', 1]];
+    const SET = [[-20, 5, PI / 2, 1, 'sable à 5 m'], [-30, 30, PI / 2, 1, 'plateau, entre les buttes', 1], [-105, 20, 0, 1, 'bord ouest', 1], [-45, 65, PI / 2, 1, 'fond du plateau', 1], [40, 40, .17, 0, 'crête de la Grande Dune', 1],
+      [-68, 50, 0, 0, 'butte de l\'ouest', 1], [22, 3, PI, 0, "IA au bord de l'eau"], [-104, 50, PI, 0, 'IA au coin nord-ouest', 1]];
     // lecture des deux cartes : [x, z, inondé attendu], mêmes points que cote.gd
-    const PTS = [[-30, -20, 1], [40, -34, 1], [40, -24, 1], [40, -8, 0], [-28, 17, 1], [-28, 24, 0], [-107, 0, 1], [-100, 20, 1], [-90, 20, 0], [-98, 50, 1], [-60, 58, 0], [-40, 66, 1], [-4, 70, 1], [10, 68, 0], [60, 60, 0], [78, -56, 1], [92, -54, 1], [92, -44, 0]];
-    const VUES = { plage: [-46, 4.2, -42, -8, .4, -57], large: [-22, 20, -16, -12, 0, -64], roche: [70, 8, -24, 80, .3, -56], creux: [-2, 5, 8, -34, .5, -14], ouest: [-92, 7, 6, -109, 2.5, 30], fond: [-20, 8, 54, -62, 1, 69] };
+    const PTS = [[-30,-20,1],[40,-34,1],[40,-8,1],[40,34,0],[40,50,0],[-28,17,1],[-22,54,0],[-107,0,1],[-68,50,0],[-90,20,1],[-98,50,1],[-45,66,1],[-4,70,1],[90,44,0],[60,60,1],[78,-56,1],[92,-44,1],[92,-10,1]];
+    const VUES = {plage:[-46,4.2,-46,-8,0.4,-57],large:[-22,24,-6,-12,2,-64],roche:[70,17,4,80,6,-44],creux:[-2,16,24,-34,10,0],ouest:[-96,18,20,-150,12,16],fond:[-8,18,50,-52,10,69]};
     let fails = 0; const bad = m => { fails++; console.log('TSUNAMI ECHEC : ' + m); };
     const lu = await p.evaluate(P => { const D = window.__derby; return P.map(([x, z]) => [x, z, D.tsuE(x, z), D.tsuA(x, z), D.tsuFl(x, z)]); }, PTS);
     console.log('TSUNAMI cartes (x;z bord chemin) : ' + lu.map(l => `${l[0]};${l[1]} ${l[2].toFixed(2)} ${l[3].toFixed(1)}`).join(' | '));
@@ -148,15 +147,19 @@ const srv = http.createServer((rq, rs) => {
     const wall = nTime ? await ftime(Math.min(nTime, 40)) : 0;   // la grande vague occupe le haut de l'image
     await until(t1 - .4); await snap('plage', '4_deferle');
     console.log(`TSUNAMI épave endormie avant la vague : ${!!(await p.evaluate(() => window.__ts.cs[5].slp))}`);
-    const ia = await p.evaluate(() => { const D = window.__derby; return [6, 7].map(k => { const c = window.__ts.cs[k]; c.hold = true; return [c.x, c.z, -D.tsuE(c.x, c.z), D.tsuFl(c.x, c.z)]; }); });   // la suite se joue véhicules à l'arrêt
-    ia.forEach((r, k) => { console.log(`TSUNAMI IA ${k + 5} en (${r[0].toFixed(0)} ; ${r[1].toFixed(0)}) à l'arrivée de la vague, à ${r[2].toFixed(1)} m du bord de l'eau (sol inondable : ${r[3]})`); if (r[3]) bad('une IA est restée dans la bande inondable'); });
     await snap('roche', '4_deferle');
     // ---- la vague court sur le sable
     await until(t1 + .6); await snap('plage', '5_front');
     if (!(await p.evaluate(() => { const D = window.__derby; return D.TSUN.vg.visible && D.tsuState(D.TSU.t)[9] > .99; }))) bad('la grande vague n\'est pas dessinée');
     await until(t1 + 1.9); await snap('plage', '6_inonde'); await snap('large', '6_inonde'); await snap('roche', '6_inonde');
     if (nTime) console.log(`TSUNAMI TEMPS_IMAGE_MS mer calme ${calm.toFixed(1)}, grande vague ${wall.toFixed(1)}, plage inondée ${(await ftime(nTime)).toFixed(1)} (moyenne de ${nTime} images, vue « plage », ${width} px)`);
-    await until(t1 + 2.9); await snap('creux', '6_inonde'); await until(t1 + 5); await snap('ouest', '6_inonde'); await until(t1 + 11); await snap('fond', '6_inonde');
+    await until(t1 + 2.9); await snap('creux', '6_inonde');
+    await until(t1 + 5); await snap('ouest', '6_inonde');
+    // le front n'est pas encore aux buttes : les IA doivent avoir gagné une butte
+    await until(t1 + 6.8);
+    const ia = await p.evaluate(() => { const D = window.__derby; return [6, 7].map(k => { const c = window.__ts.cs[k]; c.hold = true; return [c.x, c.z, -D.tsuE(c.x, c.z), D.tsuFl(c.x, c.z)]; }); });   // la suite se joue véhicules à l'arrêt
+    ia.forEach((r, k) => { console.log(`TSUNAMI IA ${k + 5} en (${r[0].toFixed(0)} ; ${r[1].toFixed(0)}) à l'arrivée de la vague, à ${r[2].toFixed(1)} m du bord de l'eau (sol inondable : ${r[3]})`); if (r[3]) bad('une IA est restée dans la bande inondable'); });
+    await until(t1 + 11); await snap('fond', '6_inonde');
     await until(t1 + T[5] + 6); await snap('creux', '7_reflux'); await snap('plage', '7_reflux');
     await p.waitForFunction('window.__derby.TSU.ph===4&&!window.__derby.TSU.sw.length', null, { timeout: 300000, polling: 50 }); await frames(150); await snap('plage', '8_apres'); await snap('large', '8_apres');
     // ---- bilan
@@ -172,10 +175,10 @@ const srv = http.createServer((rq, rs) => {
     console.log('ERREURS', errs.length); for (const e of errs.slice(0, 6)) console.log('  ', e);
     await b.close(); srv.close(); return;
   }
-  const park = () => p.evaluate(() => { const D = window.__derby; let q = 0; D.cars.forEach(o => { if (o !== D.player) { window.__put(o, -84 + 3.5 * q++, 22, 0, 0); o.hold = true; } }); });
+  const park = () => p.evaluate(() => { const D = window.__derby; let q = 0; D.cars.forEach(o => { if (o !== D.player) { window.__put(o, -84 + 3.5 * q++, -2, 0, 0); o.hold = true; } }); });
   if (views.includes('sable')) {
     await park();
-    for (const [nom, x, z] of [['rivage compact', 52, -53], ['plage', 30, -22], ['sable sec', 12, 40]]) {
+    for (const [nom, x, z] of [['rivage compact', 52, -53], ['plateau', 40, 4], ['sable sec', 12, 46]]) {
       await p.evaluate(([x, z, ab]) => { const D = window.__derby, c = D.player; c.hold = false; window.__put(c, x, z, -Math.PI / 2, 0); c.lastHitT = D.simT; if (ab) { c.hp = 30; c.wd = [60, 60, 60, 60]; } }, [x, z, process.env.ABIME === '1']);
       await frames(20); await p.keyboard.down('ArrowUp');
       // mid : une roue arrière à mi-course (la trace qu'elle laisse) ; body : hauteur de la caisse sur le relief, dernière seconde
@@ -189,7 +192,7 @@ const srv = http.createServer((rq, rs) => {
   // du rivage, dans le sable sec et dans la dune ; capture de l'arrière, capture d'une roue arrière, profondeurs lues par la physique.
   if (views.includes('traces')) {
     await park();
-    for (const [nom, x, z] of [['rivage', 40, -53], ['sec', 12, 40], ['dune', -18, 30]]) {
+    for (const [nom, x, z] of [['rivage', 40, -53], ['sec', -14, 42], ['dune', -26, 52]]) {
       if (process.env.SOL && process.env.SOL !== nom) continue;
       await p.evaluate(([x, z]) => { const D = window.__derby, c = D.player; c.hold = false; c.lastHitT = D.simT; window.__put(c, x, z, -Math.PI / 2, 0); }, [x, z]);
       await frames(20); await p.keyboard.down('ArrowUp');
@@ -225,7 +228,7 @@ const srv = http.createServer((rq, rs) => {
   }
   if (views.includes('parcours')) {
     const r = await p.evaluate(async P => {
-      const D = window.__derby, c = D.player; let q = 0; D.cars.forEach(o => { if (o !== c) { window.__put(o, -84 + 3.5 * q++, 22, 0, 0); o.hold = true; } });   // rivaux immobiles, hors du parcours
+      const D = window.__derby, c = D.player; let q = 0; D.cars.forEach(o => { if (o !== c) { window.__put(o, -84 + 3.5 * q++, -2, 0, 0); o.hold = true; } });   // rivaux immobiles, hors du parcours
       const K = (k, d) => window.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: k, code: k, bubbles: true }));
       window.__put(c, ...P[0], 0, 6); let k = 1, n = 0, air = 0, run = 0, am = 0, hm = 0, vm = 0, st = 0, w = '', tilt = 0, bk = 0, still = 0, nb = 0, hs = c.hp; const down = {}, hits = []; const set = (key, on) => { if (!!down[key] !== on) { down[key] = on; K(key, on); } };
       await new Promise(r => { window.__hook = () => { while (k < P.length && Math.hypot(P[k][0] - c.x, P[k][1] - c.z) < 7) k++; if (k >= P.length || n > 6000) { ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach(a => set(a, false)); window.__hook = null; return r(); }
@@ -245,8 +248,8 @@ const srv = http.createServer((rq, rs) => {
     await p.evaluate(() => window.__riv());
     if (v === 'accrochage') {
       const hp0 = await p.evaluate(() => { const D = window.__derby, o = D.cars.find(c => c !== D.player); window.__acc = o; return D.player.hp; });
-      await p.evaluate(() => window.__pose(-20, -36, 0, 12));
-      await p.evaluate(() => { window.__put(window.__acc, -19.4, -4, Math.PI, 11); });
+      await p.evaluate(() => window.__pose(-20, 2, 0, 12));
+      await p.evaluate(() => { window.__put(window.__acc, -19.4, 34, Math.PI, 11); });
       await p.keyboard.down('ArrowUp');
       const hit = await p.evaluate(() => new Promise(r => { const c = window.__derby.player; let n = 0, v = [c.vx, c.vz]; window.__hook = () => { n++; const d = Math.hypot(c.vx - v[0], c.vz - v[1]); v = [c.vx, c.vz]; if (d > 2 || n > 120) { window.__hook = null; r(n); } }; }));
       await frames(4); await shot('choc'); await p.keyboard.up('ArrowUp');

@@ -130,7 +130,7 @@ func _build_mesh() -> void:
 	arr[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	m.custom_aabb = AABB(Vector3(-1200.0, -8.0, -1100.0), Vector3(2400.0, 30.0, 1240.0))
+	m.custom_aabb = AABB(Vector3(-1200.0, -8.0, -1100.0), Vector3(2400.0, 44.0, 1240.0))
 	mesh = m
 
 
@@ -173,7 +173,7 @@ func _build_table() -> void:
 		var x := -124.0 + 4.0 * i
 		var sh := CoteData.shore_z(x)
 		_east[i] = 1.0 - 0.68 * smoothstep(54.0, 90.0, x)
-		var out := 1.0 - smoothstep(110.0, 124.0, absf(x))
+		var out := 1.0 - smoothstep(110.0, 124.0, x)      # à l'ouest, elle court sur le front de mer
 		var xm := clampf(x, -108.0, 108.0)          # hors de l'enceinte, la vague prolonge celle du bord
 		var last := sh                             # limite de l'eau dans cette colonne
 		while last < 76.0 and Tsunami.edge(xm, last + 0.25) > 0.0:
@@ -186,7 +186,8 @@ func _build_table() -> void:
 				z += 0.25
 			var k := (r * N_COL + i) * 4
 			_tab[k] = z - sh
-			_tab[k + 1] = (1.0 - smoothstep(stop - 30.0, stop + 24.0, want)) * smoothstep(0.0, 8.0, Tsunami.edge(xm, z - 8.0)) * out
+			_tab[k + 1] = (1.0 - smoothstep(stop - 30.0, stop + 24.0, want)) * smoothstep(0.0, 8.0, Tsunami.edge(xm, z - 8.0)) * out \
+				* (1.0 - 0.6 * clampf(arena.height_at(xm, z) / float(CoteData.TSU[8]), 0.0, 1.0))      # ce qu'elle grimpe, elle le perd
 			_tab[k + 2] = arena.height_at(xm, z)
 			var zb := z - BACK
 			var eb := Tsunami.edge(xm, zb)
