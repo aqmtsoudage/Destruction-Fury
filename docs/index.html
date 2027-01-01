@@ -1095,14 +1095,14 @@ const FGS=new Float32Array(4),FGW={v:0};{const C=THREE.ShaderChunk;if(QL){THREE.
 const HB_PLAN={}/*herbes_plan*/;
 const HERBES=HB_PLAN[ARN]?(()=>{
  const NOMS=['oyats','herbe_haute','herbe_seche','pelouse','mais','mais_sec','ble','coquelicots','fleurs_champs','roseaux','fougeres','mauvaises_herbes'];
- const LV=MOB?Math.min(QL,1):QL,AT=LQ?512:MOB||QL<2?1024:2048,FAR=MOB?22:32,TZ=MOB?12:22,CELL=2,o3=new THREE.Object3D(),axe=new THREE.Vector3(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),HAUTV=new THREE.Vector3(0,1,0);
+ const LV=MOB?Math.min(QL,1):QL,AT=LQ?512:MOB||QL<2?1024:2048,FAR=MOB?17:32,TZ=MOB?12:22,CELL=2,o3=new THREE.Object3D(),axe=new THREE.Vector3(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),HAUTV=new THREE.Vector3(0,1,0);
  const P=[],Z=[],G=new Map(),refus={};let dernier=[],pret=false;
  /* motif de refus (0 : bon) : 1 goudron, 2 eau ou glace, 3 roche ou pente, 4 objet, 5 mur */
- const interdit=(x,z,r)=>{for(const[dx,dz]of[[0,0],[r,0],[-r,0],[0,r],[0,-r]])if(tarFn(x+dx,z+dz)>.4)return 1;
-  if(A10&&z-ctSh(x)<3||A8&&mzPond(x,z)<.4||A9&&akTh(x,z)>-.6||A11&&boWa(x,z)>-.12)return 2;
+ const interdit=(x,z,r,goudron)=>{if(!goudron)for(const[dx,dz]of[[0,0],[r,0],[-r,0],[0,r],[0,-r]])if(tarFn(x+dx,z+dz)>.4)return 1;
+  if(A10&&z-ctSh(x)<3||A8&&mzPond(x,z)<.4||A9&&(akTh(x,z)>-.6||iceAt(x,z)>.5)||A11&&boWa(x,z)>-.12)return 2;
   if(A12&&voSl(x,z)>.35||Math.hypot(hgt(x+.5,z)-hgt(x-.5,z),hgt(x,z+.5)-hgt(x,z-.5))>.7)return 3;
   for(const[a,b,R]of OBST)if((x-a)**2+(z-b)**2<(R+r*.6)**2)return 4;
-  return Math.abs(adf(x,z))<r+.3?5:0};
+  return Math.abs(adf(x,z))<r+.3||BLK&&blockSd(x,z)<r+.3?5:0};
  /* départs et objets mobiles : revus à chaque match */
  const gene=(p)=>dernier.some(s=>Math.hypot(s[0]-p.x,s[1]-p.z)<3.4+p.r)||PROPS.some(o=>Math.hypot(o.p.x-p.x,o.p.z-p.z)<Math.max(o.r,o.h[0],o.h[2])+p.r*.6);
  const pose=(p,etat,ux,uz,ang)=>{o3.position.set(p.x,p.y,p.z);o3.quaternion.setFromAxisAngle(HAUTV,p.cap);o3.scale.setScalar(etat<0?0:p.s);
@@ -1134,8 +1134,8 @@ vSol=vec4(0.);vHk=clamp(transformed.y/uH,0.,1.);
     .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.directSpecular*=.15;\n#if NUM_DIR_LIGHTS>0\n{float tr=max(dot(-normalize(vViewPosition),ltD(0).direction),0.);reflectedLight.directDiffuse*=mix(.78,1.08,smoothstep(0.,.5,vHk))*(1.+tr*tr*vHk*uTr*vec3(.75,.8,.3));}\n#endif')};
   m.customProgramCacheKey=()=>'herbes';return a2c(vLit(m))};
  const batir=(buf,tex,geos)=>{const dv=new DataView(buf),n=dv.getUint32(4,true),zones=new Map(),mats={};
-  for(let i=0;i<n;i++){const o=8+i*10,x=dv.getInt16(o,true)/100,z=dv.getInt16(o+2,true)/100,t=dv.getUint8(o+4),v=dv.getUint8(o+5),E=geos[t]['v'+v+'l4'].userData.nd.extras,cacher=dv.getUint8(o+8)&1;let s=dv.getUint8(o+7)/100;
-   const rs=E.rayon,m=interdit(x,z,rs*s*.5);if(m){refus[m]=(refus[m]||0)+1;continue}
+  for(let i=0;i<n;i++){const o=8+i*10,x=dv.getInt16(o,true)/100,z=dv.getInt16(o+2,true)/100,t=dv.getUint8(o+4),v=dv.getUint8(o+5),E=geos[t]['v'+v+'l4'].userData.nd.extras,drap=dv.getUint8(o+8),cacher=drap&1;let s=dv.getUint8(o+7)/100;
+   const rs=E.rayon,m=interdit(x,z,rs*s*.5,drap&2);if(m){refus[m]=(refus[m]||0)+1;continue}
    /* plants hauts près de la piste (dans l'enceinte) : éclaircis et rabaissés, sauf si la zone les laisse cacher une voiture */
    if(!cacher&&E.haut*s>=.9&&adf(x,z)<0){if((Math.imul(i+1,2654435761)>>>8)%100<45)continue;s=Math.min(s,.9/E.haut)}
    const k=t+','+v+','+Math.floor(x/TZ)+','+Math.floor(z/TZ),p={x,y:hgt(x,z)-.03,z,t,v,s,rs,r:rs*s,H:E.haut*s,cap:dv.getUint8(o+6)/256*6.2832,couche:0,cache:false};P.push(p);

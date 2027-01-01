@@ -4,13 +4,15 @@
 Usage :
   python3 tools/herbes_plan.py               écrit les données du jeu d'après ZONES
   python3 tools/herbes_plan.py --banc DOSSIER  écrit dans DOSSIER les semis des bancs d'essai (table BANC), sans toucher au jeu
+  … --banc DOSSIER --controle                  la table CONTROLE à la place : un cercle dans chaque arène
 
-Sorties : docs/herbes/plan_<arène>.bin (une arène qui a des zones) et la ligne HB_PLAN de docs/index.html.
+Sorties : docs/herbes/plan_<arène>.bin et assets/herbes/plan_<arène>.bin, identiques (une arène qui a des zones), et la ligne
+HB_PLAN de docs/index.html. Mode d'emploi et catalogue : guides/herbes.md.
 Le semis est calculé ici une fois pour toutes : les deux jeux lisent les mêmes plants et n'ont qu'à écarter ceux qui tombent
 sur une zone interdite (goudron, eau, roche, objets, murs, départs) et à les poser sur le relief.
 
 Format d'un semis : « HRB1 », nombre de plants (uint32), puis 10 octets par plant : x et z en centimètres (int16), plante
-(0 à 11), variante (0 à 3), cap (0 à 255 pour un tour), taille (centièmes), drapeaux (1 : peut cacher une voiture), 0.
+(0 à 11), variante (0 à 3), cap (0 à 255 pour un tour), taille (centièmes), drapeaux (1 : peut cacher une voiture, 2 : accepte le goudron), 0.
 
 Une zone, en une ligne :
   zone({'coquelicots': .6, 'herbe_haute': .4}, ('cercle', 20, -35, 12), densite=.6, graine=7)
@@ -18,7 +20,8 @@ Une zone, en une ligne :
   zone('roseaux', ('bande', x0, z0, x1, z1, largeur))
   zone('oyats', ('polygone', [(x0, z0), (x1, z1), (x2, z2)]))
 densite : part de la densité conseillée de chaque plante (1 : celle du catalogue). cache=True : les plants hauts peuvent
-cacher une voiture (sinon le semoir les éclaircit près de la piste).
+cacher une voiture (sinon le semoir les éclaircit près de la piste). goudron=True : la zone accepte le bitume et le béton
+(fissures, bords de mur).
 """
 import argparse, math, os, re, struct
 
@@ -27,25 +30,25 @@ RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 # Catalogue. n : numéro ; bloc : case de l'atlas (0 à 11) ; densite : pieds au mètre carré ; rayon : emprise d'un pied (m) ;
 # haut : hauteur (m) ; vent : amplitude du balancement. Les plantes sans « prete » ne sont pas encore modelées.
 PLANTES = {
-    'oyats': dict(n=1, bloc=0, densite=1.4, rayon=.40, haut=1.0, vent=1.0, prete=True),
-    'herbe_haute': dict(n=2, bloc=1, densite=4.0, rayon=.25, haut=.8, vent=.9),
-    'herbe_seche': dict(n=3, bloc=2, densite=4.0, rayon=.25, haut=.8, vent=.8),
-    'pelouse': dict(n=4, bloc=3, densite=12.0, rayon=.16, haut=.12, vent=.3),
-    'mais': dict(n=5, bloc=4, densite=2.5, rayon=.35, haut=2.3, vent=.6),
-    'mais_sec': dict(n=6, bloc=5, densite=2.5, rayon=.35, haut=2.2, vent=.6),
-    'ble': dict(n=7, bloc=6, densite=10.0, rayon=.18, haut=.9, vent=.8),
-    'coquelicots': dict(n=8, bloc=7, densite=5.0, rayon=.22, haut=.6, vent=.8, prete=True),
-    'fleurs_champs': dict(n=9, bloc=8, densite=5.0, rayon=.22, haut=.5, vent=.7),
-    'roseaux': dict(n=10, bloc=9, densite=3.0, rayon=.3, haut=1.8, vent=.6),
-    'fougeres': dict(n=11, bloc=10, densite=1.6, rayon=.45, haut=.6, vent=.4),
-    'mauvaises_herbes': dict(n=12, bloc=11, densite=3.0, rayon=.22, haut=.35, vent=.4),
+    'oyats': dict(nom='Oyats', n=1, bloc=0, densite=1.4, rayon=.40, haut=1.0, vent=1.0, prete=True),
+    'herbe_haute': dict(nom='Herbe haute verte', n=2, bloc=1, densite=4.0, rayon=.25, haut=.8, vent=.9),
+    'herbe_seche': dict(nom='Herbe haute sèche', n=3, bloc=2, densite=4.0, rayon=.25, haut=.8, vent=.8),
+    'pelouse': dict(nom='Pelouse courte', n=4, bloc=3, densite=12.0, rayon=.16, haut=.12, vent=.3),
+    'mais': dict(nom='Maïs vert', n=5, bloc=4, densite=2.5, rayon=.35, haut=2.3, vent=.6),
+    'mais_sec': dict(nom='Maïs sec', n=6, bloc=5, densite=2.5, rayon=.35, haut=2.2, vent=.6),
+    'ble': dict(nom='Blé mûr', n=7, bloc=6, densite=10.0, rayon=.18, haut=.9, vent=.8),
+    'coquelicots': dict(nom='Coquelicots', n=8, bloc=7, densite=5.0, rayon=.22, haut=.6, vent=.8, prete=True),
+    'fleurs_champs': dict(nom='Fleurs des champs', n=9, bloc=8, densite=5.0, rayon=.22, haut=.5, vent=.7),
+    'roseaux': dict(nom='Roseaux', n=10, bloc=9, densite=3.0, rayon=.3, haut=1.8, vent=.6),
+    'fougeres': dict(nom='Fougères', n=11, bloc=10, densite=1.6, rayon=.45, haut=.6, vent=.4),
+    'mauvaises_herbes': dict(nom='Mauvaises herbes', n=12, bloc=11, densite=3.0, rayon=.22, haut=.35, vent=.4),
 }
 ARENES = (0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12)      # numéros des arènes dans les deux jeux
 
 
-def zone(plantes, forme, densite=1.0, taille=1.0, graine=1, cache=False):
+def zone(plantes, forme, densite=1.0, taille=1.0, graine=1, cache=False, goudron=False):
     return dict(plantes={plantes: 1.0} if isinstance(plantes, str) else plantes, forme=forme, densite=densite,
-                taille=taille, graine=graine, cache=cache)
+                taille=taille, graine=graine, cache=cache, goudron=goudron)
 
 
 # Table de semis des arènes (numéro de l'arène : liste de zones). Vide : aucune arène ne change.
@@ -68,6 +71,11 @@ def _banc_parcelles():
 
 
 BANC = _banc_parcelles()
+# Contrôle des refus et des positions : un cercle semé au centre de chaque arène (Skatepark : refusé en entier ;
+# Parking et City, tout en bitume, l'acceptent), un autre sur la mare du Champ de maïs et sur l'eau de Pacific Fury.
+CONTROLE = {k: [zone('oyats', ('cercle', 0, 0, 30), densite=.5, graine=60 + k, goudron=k in (6, 7))] for k in ARENES}
+CONTROLE[8].append(zone('oyats', ('cercle', -62.5, -22.5, 9), graine=80))
+CONTROLE[10].append(zone('oyats', ('cercle', 0, -52, 12), graine=81))
 
 
 class Alea:
@@ -182,7 +190,7 @@ def semer(zones):
                 continue
             taille = z['taille'] * (.62 + .38 * bord) * (.76 + .5 * paquet) * al(.84, 1.16)
             plants.append((x, zz, PLANTES[noms[k]]['n'] - 1, int(al() * 4) % 4, int(al() * 256) % 256, taille,
-                           1 if z['cache'] else 0, al()))
+                           (1 if z['cache'] else 0) | (2 if z['goudron'] else 0), al()))
     plants.sort(key=lambda p: p[-1])
     return [p[:-1] for p in plants]
 
@@ -198,18 +206,22 @@ def ecrire(chemin, plants):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--banc', metavar='DOSSIER', help="écrire les semis des bancs d'essai dans DOSSIER")
+    ap.add_argument('--controle', action='store_true', help='avec --banc : la table CONTROLE, un cercle dans chaque arène')
     a = ap.parse_args()
-    table = BANC if a.banc else ZONES
-    dossier = a.banc or os.path.join(RACINE, 'docs', 'herbes')
-    os.makedirs(dossier, exist_ok=True)
+    table = (CONTROLE if a.controle else BANC) if a.banc else ZONES
+    dossiers = [a.banc] if a.banc else [os.path.join(RACINE, d, 'herbes') for d in ('docs', 'assets')]
+    for dossier in dossiers:
+        os.makedirs(dossier, exist_ok=True)
     for arn in ARENES:
-        chemin = os.path.join(dossier, 'plan_%d.bin' % arn)
-        if table.get(arn):
-            plants = semer(table[arn])
-            ecrire(chemin, plants)
+        plants = semer(table[arn]) if table.get(arn) else []
+        if plants:
             print('arène %d : %d plants' % (arn, len(plants)))
-        elif os.path.exists(chemin):
-            os.remove(chemin)
+        for dossier in dossiers:
+            chemin = os.path.join(dossier, 'plan_%d.bin' % arn)
+            if plants:
+                ecrire(chemin, plants)
+            elif os.path.exists(chemin):
+                os.remove(chemin)
     if a.banc:
         return
     html = os.path.join(RACINE, 'docs', 'index.html')

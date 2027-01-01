@@ -2,6 +2,21 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque d'herbes : semoir Godot, guide, bancs d'essai (oyats et coquelicots)
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `96a4eb5f`, fusion de `main` `723fb6e9` · Web et Godot · suite de l'entrée « deux plantes d'essai », validée par le propriétaire
+
+- **Avant.** Semoir web seulement, sans guide ni banc dans le dépôt ; City, Parking et Skatepark refusaient tout.
+- **`scripts/arena/herbes.gd`, `shaders/herbes.gdshader` (nouveaux).** `Herbes` : mêmes semis, mêmes refus (`interdit`, `_dalle` pour la roche du volcan), même matière, même vent, même loi de distance, même couchage que `HERBES`. Maillages repris sans les versions réduites de l'import. Appels : `Arena._ready`, `main.gd` (`match_neuf` après `starts`, en solo et en ligne), `Weather` (`set_sun`) ; `GroundMarks.assombrir` peint le sol sous les pieds.
+- **`docs/index.html`, `HERBES.interdit`.** Option `goudron` ; refus de la glace vive et des îlots bâtis. Téléphone : maillage simple dès 17 m (22 m avant).
+- **`tools/herbes_plan.py`, `tools/blender/post_herbes.py`.** Écrivent aussi `assets/herbes/` ; `goudron=True`, table `CONTROLE`, `herbes.json` pour l'éditeur de plan (famille « Herbes » dans `catalogue.json`).
+- **`export_presets.cfg`.** Les semis `assets/herbes/*.bin` partent dans les quatre exports.
+- **Bancs.** `tools/regression/herbes_web.js`, `herbes.gd`, `herbes_compare.py`. **Guide.** `guides/herbes.md`, liens dans AGENTS.md, architecture.md, arenes.md.
+- **Effet attendu.** Aucune arène ne change : tables vides, rien de chargé.
+- **Testé, rendu logiciel.** Un cercle semé dans les 12 arènes, deux jeux : mêmes plants dans 9 arènes ; Clairière 1 écart sur 143, Casse 1 sur 1 146, Bois 9 sur 1 080, aux bords du goudron ou d'un objet. Aucun pied web gardé en zone interdite. Mare du Maïs (128 refus), mer de Pacific Fury (154), glace d'Alaska (40) et îlots de City (539) refusés. Passage d'une voiture : 215 plants couchés dans chaque jeu, 0 au match suivant. Godot Low, High, xHigh en Compatibility : aucune erreur de shader ; shader seul en rendu Mobile (Vulkan), correct. Exemples du guide semés, puis retirés : `index.html` identique. `editeur_web.js` : tout est bon. Tables vides : aucun semis, dessins et triangles dans l'écart entre deux lancements de `main` (Stade, Pacific Fury, Bois).
+- **Temps d'image (1 286 pieds contre autant de touffes de même taille, SwiftShader).** Téléphone xHigh : 0,0 % à 17 m, +3,5 % à 22 m. Ordinateur High : +2,8 % à +7,3 % selon le passage, mesure très bruitée (un passage à +17 % écarté : la scène nue y était plus lente que les touffes) ; **objectif de +3 % non démontré**. Ramener le maillage simple à 20 m sur ordinateur n'y changeait rien : laissé à 32 m.
+- **Limites.** Partie complète en rendu Mobile non vue (trop lente ici). Ni iPhone ni Mac réels. Scintillement en mouvement et nuit non vus. Dix plantes restent à modeler.
+
 ## 1er janvier 2027 — Banque d'herbes : deux plantes d'essai (oyats, coquelicots) et semoir web
 
 Claude Code · `claude/relaxed-thompson-02yc4e` · départ `9a6b6ba3` · Web seulement, étape soumise à l'accord du propriétaire

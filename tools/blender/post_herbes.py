@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Banque d'herbes : atlas commun et un maillage .glb par plante, à partir des tuiles de tools/blender/blend_herbes.py.
 
-Usage : python3 tools/blender/post_herbes.py <dossier des tuiles> [dossier de sortie, docs/herbes par défaut]
-Sorties : atlas_2k.webp, atlas_1k.webp, atlas_512.webp (couleur sans ombre, découpe en alpha, couleur étalée sous le
+Usage : python3 tools/blender/post_herbes.py <dossier des tuiles>
+Sorties, identiques dans docs/herbes/ (web) et assets/herbes/ (Godot), plus docs/herbes/herbes.json pour l'éditeur de plan : atlas_2k.webp, atlas_1k.webp, atlas_512.webp (couleur sans ombre, découpe en alpha, couleur étalée sous le
 vide) et <plante>.glb : 4 variantes « v0 » à « v3 » par niveau « l0 » à « l4 » (Low, Standard, High, xHigh, loin),
 sans texture incluse. Arrête avec une erreur si un budget de triangles ou un poids est dépassé.
 """
-import json, math, os, random, struct, sys
+import json, math, os, random, shutil, struct, sys
 
 import numpy as np
 from PIL import Image
@@ -281,8 +281,11 @@ def ecrire_glb(chemin, maillages, extras):
 
 def main():
     src = sys.argv[1]
-    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'herbes')
+    racine = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+    out, godot = os.path.join(racine, 'docs', 'herbes'), os.path.join(racine, 'assets', 'herbes')
     os.makedirs(out, exist_ok=True)
+    os.makedirs(godot, exist_ok=True)
+    fiches = {}
     atlas(src, out)
     for plante, fabrique in FABRIQUES.items():
         with open(os.path.join(src, plante + '.json')) as f:
@@ -300,12 +303,19 @@ def main():
         chemin = os.path.join(out, plante + '.glb')
         haut = max(float(np.array(m.p)[:, 1].max()) for _, m in maillages)
         ecrire_glb(chemin, maillages, dict(haut=round(haut, 3), vent=p['vent'], rayon=p['rayon'], trans=TRANS[plante]))
+        pts = np.concatenate([np.array(m.p) for nom, m in maillages if nom == 'v0l1'])
+        fiches[plante] = dict(nom=p['nom'], famille='herbes', r=p['rayon'], h=round(float(pts[:, 1].max()), 2),
+                              dim=[round(float(x), 2) for x in np.ptp(pts, axis=0)])
+        shutil.copyfile(chemin, os.path.join(godot, plante + '.glb'))
         poids = os.path.getsize(chemin)
         if poids >= 1_000_000:
             raise SystemExit('%s : %d octets' % (plante, poids))
         print('%s : hauteur %.2f m, triangles (Low, Standard, High, xHigh, loin) %s, %d Ko'
               % (plante, haut, ' '.join(str(max(t)) for t in tris), poids // 1024))
+    with open(os.path.join(out, 'herbes.json'), 'w', encoding='utf-8') as f:
+        json.dump(fiches, f, ensure_ascii=False, separators=(',', ':'))
     for n in ('2k', '1k', '512'):
+        shutil.copyfile(os.path.join(out, 'atlas_%s.webp' % n), os.path.join(godot, 'atlas_%s.webp' % n))
         print('atlas_%s.webp : %d Ko' % (n, os.path.getsize(os.path.join(out, 'atlas_%s.webp' % n)) // 1024))
 
 
