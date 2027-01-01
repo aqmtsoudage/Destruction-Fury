@@ -6,9 +6,9 @@ uniform vec3 sun_col = vec3(1.0, 0.72, 0.42);
 uniform vec3 light = vec3(1.0);
 uniform vec4 shore_a = vec4(-60.0, 1.8, 0.071, 0.7);
 uniform vec3 shore_b = vec3(0.9, 0.19, 2.1);
-// Une colonne tous les 4 m, de x = -124 à 124 : avancée du pied depuis le rivage (m), part de la hauteur (0 à 1),
+// Une colonne tous les 4 m, de x = -204 à 204 : avancée du pied depuis le rivage (m), part de la hauteur (0 à 1),
 // hauteur de l'eau ou du sol au pied, puis derrière la vague.
-uniform vec4 col[63];
+uniform vec4 col[103];
 uniform vec4 vg = vec4(0.0);           // hauteur de la crête (m), heure (s depuis le départ de la lèvre), part de terre (0 à 1), opacité
 // Profil en travers (CoteData.WAVE_B64) : un texel par rang et par instant, tous les quarts de seconde depuis -6 s.
 // Rangs : 0 à 12 l'arrière jusqu'à la crête, à 28 le dessus de la lèvre, à 34 son dessous, à 48 la face jusqu'au pied.
@@ -41,17 +41,16 @@ float fbm(vec2 p) {
 }
 
 float shore_z(float x) {
-	float w = clamp(x + 150.0, -1000.0, 0.0);
-	return shore_a.x + shore_a.y * sin(x * shore_a.z + shore_a.w) + shore_b.x * sin(x * shore_b.y + shore_b.z) - 0.00042 * w * w;
+	return shore_a.x + shore_a.y * sin(x * shore_a.z + shore_a.w) + shore_b.x * sin(x * shore_b.y + shore_b.z);
 }
 
 // Colonne à l'abscisse x : avancée lissée (Catmull-Rom), le reste en droite ligne.
 vec4 column(float x) {
-	float t = clamp((x + 124.0) * 0.25, 0.0, 61.999);
+	float t = clamp((x + 204.0) * 0.25, 0.0, 101.999);
 	int i = int(t);
 	float f = t - float(i);
 	vec4 a = col[i], b = col[i + 1];
-	float p = col[max(i - 1, 0)].x, q = col[min(i + 2, 62)].x;
+	float p = col[max(i - 1, 0)].x, q = col[min(i + 2, 102)].x;
 	vec4 r = mix(a, b, f);
 	r.x = a.x + 0.5 * f * (b.x - p + f * (2.0 * p - 5.0 * a.x + 4.0 * b.x - q + f * (3.0 * (a.x - b.x) + q - p)));
 	return r;

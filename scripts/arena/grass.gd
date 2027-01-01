@@ -5,6 +5,8 @@ extends Node3D
 ##   dans le XL, 12 000 × 1,5 aux bois en Low) × réglage Herbe ; pas sur le goudron, le virage relevé, la boue (> 0,26)
 ##   ni à moins de 1,5 m du mur ; cachées en vue aérienne si « Vue éloignée » ≥ Allégée + ; couchées là où les roues
 ##   ont retourné la terre (grass_tuft.gdshader) ;
+## - Pacific Fury : la dune verte porte les touffes et le tapis du Stade et de la Clairière (PLG du jeu web), là où la peinture a du
+##   gazon (canal G de cote_rt.webp) ; ni ailleurs, ni en Low ;
 ## - pelouse dense (Stade, Clairière, bois, au-delà de Low ; PEL du jeu web) : cartes larges et basses
 ##   (tuft_dense.webp) semées régulièrement, penchées comme le terrain, sur un tapis d'herbe peint sous elles
 ##   (ground.gdshader) ; au bois, deux cartes par touffe au lieu de trois (mêmes triangles qu'avant) ; l'usure suit le
@@ -69,6 +71,8 @@ func _ready() -> void:
 		_rt.decompress()
 	if k == Arena.STADE or k == Arena.CLAIRIERE or k == Arena.STADE_XL or k == Arena.BOIS:
 		_build_tufts(rng)
+	if k == Arena.COTE and Quality.level() > 0:
+		_build_tufts(rng)
 	_build_pebbles(rng)
 	_rt = null
 	_weather = arena.get_parent().get("weather") if arena.get_parent() else null
@@ -109,15 +113,16 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	var AZ := d.half_z
 	var xl := arena.kind == Arena.STADE_XL
 	var wood := arena.kind == Arena.BOIS
-	var pel := pelouse(arena.kind)
+	var cote := arena.kind == Arena.COTE
+	var pel := pelouse(arena.kind) or cote
 	# Teinte des touffes : vert moins vif au Stade et à la Clairière, assorti à leur sol.
-	var tb := arena.kind in Tribune.KINDS
+	var tb := arena.kind in Tribune.KINDS or cote
 	# Bois : le vert jaune de la clairière peinte, pour que les nappes se fondent dans le sol.
 	var lo := Vector3(1.05, 0.8, 0.85) if tb else Vector3(1.25, 1.12, 0.8) if wood else Vector3(0.85, 0.9, 0.75)
 	var hi := Vector3(1.4, 1.0, 1.05) if tb else Vector3(1.6, 1.36, 1.0) if wood else Vector3(1.05, 1.1, 0.95)
 	var turf := PackedByteArray()
 	turf.resize(d.mud.size())
-	var ng := 15700 if wood and pel else int((30000.0 if xl else 12000.0 if wood else 20000.0) * 1.5)
+	var ng := 36000 if cote else 15700 if wood and pel else int((30000.0 if xl else 12000.0 if wood else 20000.0) * 1.5)
 	var nap := FastNoiseLite.new()          # bois : herbe haute par nappes, qui raccourcit vers leur bord
 	nap.seed = 11
 	nap.frequency = 0.075
@@ -130,7 +135,8 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	var cid := PackedInt32Array()
 	var count := 0
 	var tries := 0
-	while count < ng and tries < ng * 14:
+	var essais := int(18.7 * AX * AZ) if cote else ng * 14      # dune verte : 4,7 touffes par m², densité mesurée au Stade
+	while count < ng and tries < essais:
 		tries += 1
 		var x: float
 		var z: float
@@ -155,14 +161,17 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 			tall = smoothstep(-0.22, 0.45, nap.get_noise_2d(x, z)) * ce
 			if rng.randf() > (ce if pel else maxf(tall * tall * 1.5, 0.035 * ce)):
 				continue
-		var ta := _tar(x, z)      # l'herbe va jusqu'au bord émietté du bitume, plus courte
+		if cote:                # part de gazon de la peinture, chemins déjà retirés
+			if rng.randf() > 1.25 * _tar(x, z) - 0.1:
+				continue
+		var ta := 0.0 if cote else _tar(x, z)      # l'herbe va jusqu'au bord émietté du bitume, plus courte
 		if ta > (0.42 if tb and Quality.level() > 0 else 0.03):
 			continue
 		var mud := d.mud[arena._cell(x, z)]
-		if mud > (0.4 if wood else 0.3 if pel else 0.26):
+		if not cote and mud > (0.4 if wood else 0.3 if pel else 0.26):
 			continue
 		var s := rng.randf_range(0.85, 1.25) if pel else rng.randf_range(0.7, 1.35)
-		var sy := (rng.randf_range(0.75, 1.15) * (1.0 - 0.55 * smoothstep(0.18, 0.3, mud)) * (lerpf(0.55, 1.0, tall) if wood else 1.0) if pel \
+		var sy := (rng.randf_range(0.75, 1.15) * (1.0 if cote else 1.0 - 0.55 * smoothstep(0.18, 0.3, mud)) * (lerpf(0.55, 1.0, tall) if wood else 1.0) if pel \
 			else rng.randf_range(0.8, 1.3) * lerpf(0.4, 1.0, tall)) * (1.0 - 1.3 * ta if Quality.level() > 0 else 1.0)
 		var r := rng.randf() * 6.28
 		var y := arena.height_at(x, z) - 0.02
@@ -172,7 +181,7 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 				* Basis(Vector3.BACK, atan((arena.height_at(x + 0.4, z) - arena.height_at(x - 0.4, z)) / 0.8)) * b
 		var te := Vector3(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y), rng.randf_range(lo.z, hi.z))
 		if tb and Quality.level() > 0:      # teinte par plaques : du vert à la paille (tuK du jeu web)
-			var pl := seche(x, z, y + 0.02) if pel else clampf((sec.get_noise_2d(x, z) * 0.5 + 0.08) * 2.6, 0.0, 1.0)
+			var pl := clampf((_vnoise(x * 0.09 + 31.0, z * 0.09 + 7.0) - 0.42) * 2.6, 0.0, 1.0) if cote else seche(x, z, y + 0.02) if pel else clampf((sec.get_noise_2d(x, z) * 0.5 + 0.08) * 2.6, 0.0, 1.0)
 			te = Vector3(1.2 + 0.6 * pl, 1.02 + 0.12 * pl, 0.86 - 0.16 * pl) \
 				* (remap(te.y, lo.y, hi.y, 0.9, 1.1) if pel else remap(te.y, lo.y, hi.y, 0.82, 1.18))
 		if pel:          # même teinte à l'écran que la pelouse du jeu web (sans cela : jaune vif)
@@ -279,6 +288,7 @@ func _build_pebbles(rng: RandomNumberGenerator) -> void:
 	# Dôme : pas de cailloux sur le sable ; le détail vient du grain et des rides du sol.
 	if arena.kind == Arena.DOME:
 		return
+	var cote := arena.kind == Arena.COTE
 	var d := arena.data
 	var dome := arena.is_dirt()
 	var np := 1400 if dome else 2600
@@ -291,7 +301,7 @@ func _build_pebbles(rng: RandomNumberGenerator) -> void:
 		tr += 1
 		var x := rng.randf_range(-AX, AX)
 		var z := rng.randf_range(-AZ, AZ)
-		if arena.sdf(x, z) > -1.0 or _tar(x, z) > 0.05:
+		if arena.sdf(x, z) > -1.0 or (arena.tar_at(x, z) if cote else _tar(x, z)) > 0.05:
 			continue
 		if rng.randf() > (0.6 if dome else 0.05 + d.mud[arena._cell(x, z)] * 1.2):
 			continue

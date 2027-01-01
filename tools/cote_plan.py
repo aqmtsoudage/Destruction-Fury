@@ -13,8 +13,8 @@ cote_plan.py, gen_arenas.py 10, gen_ground.py 10, gen_cote_decor.py.
 Repère : la mer du côté -z, la ville du côté +z, le niveau de la mer à y = 0. Dans ce fichier et les suivants, « sud »
 désigne -z (la mer), « nord » +z (la ville), « ouest » -x (l'hôtel et les maisons jumelles), « est » +x (la dune verte) : ce sont
 les axes du jeu. Sur la vraie côte, l'océan est à l'ouest et la ville à l'est : -z est l'ouest, +z l'est, -x le sud, +x le nord.
-L'aire va de x = -200 (maisons jumelles) à x = 150 (barrières) ; les cartes sont centrées sur 0 et vont jusqu'à x = 200, place
-de la zone militaire. Tracé :
+L'aire va de x = -200 (maisons jumelles) à x = 200 (clôture militaire). À x = 150, une ligne de barrières en bois arrachables
+(ZONE) ; derrière, 50 m de zone militaire où un missile détruit tout véhicule resté 6 secondes. Tracé :
     - au sud, en bas, le rivage (shore_z) : sable mouillé compact sur une douzaine de mètres, la ligne rapide ; on roule
       dans l'eau jusqu'à la ligne de bouées (l'enceinte, 0,55 m de fond au plus), où le sable redevient mou ;
     - le talus (TALUS) : la face de la grande dune qui porte l'arène, 9 m à 27 %, praticable partout sur le sable ;
@@ -29,7 +29,8 @@ de la zone militaire. Tracé :
     - à l'est, derrière elle, la dune verte (hill, green) : le point haut, 10 m au-dessus du plateau ; pelouse rase, bords
       mangés par le sable, sentiers de sable (PATHS) ; son sommet est un refuge. L'herbe roule comme un sable ferme ;
     - à l'ouest, l'esplanade (PAD), plane, 6 m au-dessus du plateau et au sec, au bord d'un ravin (RAVIN) : l'hôtel de la plage, sa terrasse (DECKS) et les maisons jumelles ; les bâtiments
-      (BLOCKS) sont des obstacles pleins, que le tsunami n'atteint pas.
+      (BLOCKS) sont des obstacles pleins, que le tsunami n'atteint pas ; un enrochement (ROCKS) borde le pied du ravin ;
+    - au bout est, la zone militaire (ZONE), puis, hors de l'aire, le terrain plat de la base (BASE).
 Le sable sec et le sable compact ne se distinguent que par les cartes de cette arène (mud : sable meuble), lues par la physique commune : aucun coefficient de véhicule n'est modifié.
 """
 import base64
@@ -44,7 +45,14 @@ import cote_vague
 
 ROOT = Path(__file__).resolve().parent.parent
 AX, AZ, AR = 200.0, 72.0, 32.0         # demi-côtés des cartes (sol, sable, traces), rayon des coins de l'enceinte
-ENDS = (-200.0, 150.0)                 # bouts de l'enceinte : 350 x 144 m
+ENDS = (-200.0, 200.0)                 # bouts de l'enceinte : 400 x 144 m
+# Zone militaire : x de la ligne des barrières, temps laissé avant l'impact (s), départ du missile (s), vitesse de choc qui arrache
+# un tronçon (m/s ; en dessous, il plie), longueur d'un tronçon (m), z du premier, nombre de tronçons, rayon et force de l'explosion.
+# L'enceinte s'arrête 50 m derrière la ligne (ENDS). Seule source de ces réglages pour les deux jeux.
+ZONE = (150.0, 6.0, 4.5, 3.5, 2.5, -68.75, 56, 7.5, 1.25)
+# Base militaire, hors de l'aire : terrain plat x0, x1, z0, z1, niveau (m), largeur du raccord ; bouches des lance-missiles [x, y, z].
+BASE = (216.0, 470.0, 2.0, 82.0, 12.0, 14.0)
+LAUNCH = [[224.0, 16.4, 12.0], [224.0, 16.4, 54.0]]
 SHORE = (-60.0, 1.8, .071, .7, .9, .19, 2.1)    # rivage : z moyen, puis deux ondes (amplitude, fréquence, phase)
 # Grande Dune : centre de la crête, sens du saut (unitaire), hauteur de la lèvre, longueur de chaque versant, rayon
 # de l'arrondi de crête, demi-largeur de la lèvre, demi-longueur de la crête (elle s'abaisse de l'une à l'autre),
@@ -65,8 +73,9 @@ DUNES = [
 TALUS = (12.0, 9.0, .27, 6.0, 12.5, 3.0, .05, .6)
 CUT = (-47.0, 36.0, -46.0, 68.0, 2.4, 4.2)      # la Saignée : x0, z0, x1, z1, demi-largeur pleine, bord
 # Dune verte : x du bord ouest, ondulation (amplitude, fréquence, phase), part de bruit (m), largeur du bord, puis pied de la
-# pelouse (m depuis le rivage) et largeur de ce bord ; sable meuble sous l'herbe (celui de la piste damée) et sur un sentier.
-GREEN = (52.0, 6.0, .1, 1.0, 9.0, 6.0, 42.0, 12.0, .18, .36)
+# pelouse (m depuis le rivage) et largeur de ce bord ; sable meuble sous l'herbe (celui de la piste damée) et sur un sentier ;
+# x où la pelouse finit, dans la zone militaire, et largeur de ce bord.
+GREEN = (52.0, 6.0, .1, 1.0, 9.0, 6.0, 42.0, 12.0, .18, .36, 147.0, 12.0)
 # Le point haut : centre, demi-axes du sommet plat, longueur du versant, hauteur au-dessus du plateau (m).
 HILL = (128.0, 43.0, 10.0, 5.0, 51.0, 11.4)
 # Bosses au pied, comme DUNES ; l'herbe les couvre.
@@ -85,6 +94,8 @@ PAD = (-200.0, -106.0, 6.5, 47.0, 16.8, 38.0)
 # Le ravin : devant l'hôtel et les maisons jumelles, la dune tombe presque à pic sur la plage. z du pied, z du bord, puis x où
 # il commence et où il est plein (à l'ouest, il va jusqu'à l'enceinte).
 RAVIN = (-13.0, 2.6, -92.0, -112.0)
+# Enrochement au pied du ravin : z du pied, z du dessus, hauteur (m). Le sol suit le dessus des blocs, que les véhicules ne traversent pas.
+ROCKS = (-19.5, -11.0, 1.7)
 # Sols durs posés dessus [x0, x1, z0, z1] : terrasse en planches, parvis blanc devant l'hôtel. Ni traces ni enfoncement.
 DECKS = [[-151.0, -128.0, 4.0, 35.0], [-128.0, -108.0, 4.0, 11.0]]
 # Bâtiments : contours (sens du tour). L'hôtel et sa rotonde, puis les deux maisons et l'aile qui les relie.
@@ -304,7 +315,7 @@ def lawn(x, z):
     x0, a, f, p, nb, w, t0, tw = GREEN[:8]
     n = vnoise(x * .09 + 41, z * .09 + 17)
     u = (n - .5) * nb
-    return smooth(0, w, x - x0 - a * np.sin(z * f + p) - u) * smooth(t0, t0 + tw, z - shore_z(x) + u)
+    return smooth(0, w, x - x0 - a * np.sin(z * f + p) - u) * smooth(t0, t0 + tw, z - shore_z(x) + u) * (1 - smooth(GREEN[10], GREEN[10] + GREEN[11], x + 1.5 * u))
 
 
 def green(x, z):
@@ -402,7 +413,7 @@ def height(x, z):
     h = h + hd + greens(x, z) + bank(x, z, t)
     h = h + (PAD[4] - h) * pad_k(x, z)
     b = beach(t)
-    r = b + (PAD[4] - b) * smooth(RAVIN[0], RAVIN[1], z)
+    r = b + (PAD[4] - b) * smooth(RAVIN[0], RAVIN[1], z) + ROCKS[2] * smooth(ROCKS[0], ROCKS[1], z) * (1 - smooth(-12, -5, z))
     return h + (r - h) * ravin_k(x) * (1 - smooth(RAVIN[1], RAVIN[1] + 4, z)) + rise(x, z)
 
 
@@ -552,7 +563,7 @@ def nav():
         o = lambda p, q, r: (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
         return o(a, b, c) * o(a, b, d) < 0 and o(c, d, a) * o(c, d, b) < 0
     # Le ravin ne se monte pas : la route passe par son bout est, sauf à le longer.
-    a, b, c = RAVIN[2] - 6, RAVIN[0], RAVIN[1] - 1
+    a, b, c = RAVIN[2] - 6, ROCKS[0], RAVIN[1] - 1
     nv.append([[ENDS[0] - 9, b], [a, b], [a, c], [ENDS[0] - 9, c]])
     nd += [[a + 7, b - 6], [a + 7, c + 5]]
     nd = [q for q in nd if not (q[0] < a and b - 1 < q[1] < c + .5)]
@@ -590,12 +601,13 @@ def check():
         h[ins & (x > 90)].max(), h[ins & (x > 90)].max() - h[ins & top].mean(), (block_sd(x, z) < 0).sum() / 4, np.abs(h - PAD[4])[pad_k(x, z) > .999].max()))
     nd = nav()[0]
     print("route de l'IA :", nd)
-    assert all(float(sdf(np.array(a), np.array(b))) < -2.5 and float(block_sd(np.array(a), np.array(b))) > 3 for a, b in nd), "route de l'IA hors de l'aire"
+    assert all(a < ZONE[0] - 4 and float(sdf(np.array(a), np.array(b))) < -2.5 and float(block_sd(np.array(a), np.array(b))) > 3 for a, b in nd), "route de l'IA hors de l'aire"
     print("plateau : %.1f m en moyenne aux départs ; pente max %.0f %%" % (np.mean([float(height(np.array(q[0]), np.array(q[1]))) for q in [spawn(q, 12) for q in range(12)]]), 100 * slope[sand & top].max()))
     assert slope[sand & top].max() < .22 and slope[sand].max() < .40, "pente trop forte sur le sable"
     assert 3.6 * np.sqrt(9.81 / c0) > 65, "une crête fait décoller hors de la Grande Dune"
     S = [spawn(q, 12) for q in range(12)]
     m = min(np.hypot(a[0] - b[0], a[1] - b[1]) for q, a in enumerate(S) for b in S[:q])
+    assert ENDS[1] - ZONE[0] == 50 and 0 < ZONE[2] < ZONE[1] and ZONE[5] + ZONE[4] * (ZONE[6] - .5) > 68, "zone militaire"
     O = obstacles()
     for q, (sx, sz, _a) in enumerate(S):
         assert float(sdf(np.array(sx), np.array(sz))) < -10, "départ %d contre l'enceinte" % q
@@ -604,7 +616,7 @@ def check():
     print("départs : écart minimal %.1f m à 12, eau à %.1f m du plus proche" % (m, min(a[1] - float(shore_z(np.array(a[0]))) for a in S)))
     assert m > 9
     for t, px, pz, _a in PROPS + PROPS_DC + PROPS_XQ:
-        assert float(sdf(np.array(px), np.array(pz))) < -1.5, ("hors de l'enceinte", t, px, pz)
+        assert float(sdf(np.array(px), np.array(pz))) < -1.5 and px < ZONE[0] - 2, ("hors de l'enceinte", t, px, pz)
         assert min(np.hypot(px - o[0], pz - o[1]) - o[2] for o in O) > .8, ("contre l'arche", t, px, pz)
         assert min(np.hypot(px - a[0], pz - a[1]) for a in S) > 5, ("sur un départ", t, px, pz)
         assert float(shore_z(np.array(px))) < pz - 6, ("dans l'eau", t, px, pz)
@@ -649,7 +661,8 @@ def write_gd():
          flat("BIG", BIG) + "        # Grande Dune : centre, sens du saut, hauteurs, versant, arrondi, lèvre, fuseau, fin",
          flat("DUNES", DUNES), flat("CUT", CUT),
          flat("ENDS", ENDS) + "        # bouts de l'enceinte",
-         flat("PAD", PAD) + "        # esplanade : x0, x1, z0, z1, niveau, raccord", flat("RAVIN", RAVIN), flat("DECKS", DECKS), flat("HOTEL", HOTEL),
+         flat("PAD", PAD) + "        # esplanade : x0, x1, z0, z1, niveau, raccord", flat("RAVIN", RAVIN), flat("ROCKS", ROCKS),
+         flat("ZONE", ZONE) + "        # zone militaire : ligne, délai, départ du missile, choc qui arrache, tronçon, premier z, nombre, explosion (rayon, force)", flat("LAUNCH", LAUNCH), flat("DECKS", DECKS), flat("HOTEL", HOTEL),
          flat("BLOCKS", BLOCKS) + "        # bâtiments pleins", *[flat(n, v) for n, v in zip(("ND", "LK", "NV"), nav())],
          flat("TALUS", TALUS) + "        # grande dune qui porte l'arène : début, hauteur, pente, arrondis, ondulation du bord",
          flat("ARCH", ARCH) + "        # arche : centre, demi-portée, hauteur, rayon des piles",
@@ -679,7 +692,7 @@ def write_gd():
 
 
 def js_block():
-    d = dict(SH=f1(SHORE), BG=f1(BIG), TK=f1(TRACK), DN=f1(DUNES), CU=f1(CUT), TL=f1(TALUS), GR=f1(GREEN), HL=f1(HILL), EN=f1(ENDS), PD=f1(PAD), RV=f1(RAVIN), DK=f1(DECKS), BL=f1(BLOCKS), ND=f1(nav()[0]), LK=nav()[1], NV=f1(nav()[2]), GD=f1(GREENS), PH=f1(PATHS), AR=f1(ARCH), PI=f1(arch_piers()), OB=f1(obstacles()),
+    d = dict(SH=f1(SHORE), BG=f1(BIG), TK=f1(TRACK), DN=f1(DUNES), CU=f1(CUT), TL=f1(TALUS), GR=f1(GREEN), HL=f1(HILL), EN=f1(ENDS), PD=f1(PAD), RV=f1(RAVIN), RO=f1(ROCKS), ZM=f1(ZONE), LN=f1(LAUNCH), DK=f1(DECKS), BL=f1(BLOCKS), ND=f1(nav()[0]), LK=nav()[1], NV=f1(nav()[2]), GD=f1(GREENS), PH=f1(PATHS), AR=f1(ARCH), PI=f1(arch_piers()), OB=f1(obstacles()),
              BK=BANK, SP=f1(SPAWN), TS=f1(TSU), FE=f1(FLOOD_E), FA=f1(FLOOD_A), FM=FLOOD_EM, FB=flood_maps()[2], WV=f1(WAVE), WB=cote_vague.coded(), RG=f1(RISE_G), RQ=RISE_Q,
              RB=base64.b64encode(rise_map().tobytes()).decode(), SW=f1(SHOW), SN=f1(SUN), P0=f1(PROPS), P1=f1(PROPS_DC), P2=f1(PROPS_XQ))
     data = "{" + ",".join("%s:%s" % (k, fmt(v)) for k, v in d.items()) + "}"
@@ -689,7 +702,7 @@ def js_block():
             " ctDn=(x,z,L=CT.DN)=>{let h=0;for(const[cx,cz,rx,rz,hh,a]of L){const c=Math.cos(a),s=Math.sin(a),ux=(x-cx)*c+(z-cz)*s,uz=(z-cz)*c-(x-cx)*s;h+=hh*Math.exp(-2*((ux/rx)**2+(uz/rz)**2))}return h},\n"
             " ctCutD=(x,z)=>{const[x0,z0,x1,z1]=CT.CU,ex=x1-x0,ez=z1-z0,t=clamp(((x-x0)*ex+(z-z0)*ez)/(ex*ex+ez*ez),0,1);return Math.hypot(x-x0-ex*t,z-z0-ez*t)},ctCut=(x,z)=>1-smooth(CT.CU[4],CT.CU[5],ctCutD(x,z)),\n"
             " ctPath=(x,z)=>{let d=99;for(const q of CT.PH)for(let i=0;i+3<q.length;i+=2){const ex=q[i+2]-q[i],ez=q[i+3]-q[i+1],t=clamp(((x-q[i])*ex+(z-q[i+1])*ez)/(ex*ex+ez*ez),0,1);d=Math.min(d,Math.hypot(x-q[i]-ex*t,z-q[i+1]-ez*t))}return 1-smooth(.8,1.7,d+1.1*(vnoise(x*.35+9,z*.35+23)-.5))},\n"
-            " ctLawn=(x,z)=>{const[x0,a,f,p,nb,w,t0,tw]=CT.GR;if(x<x0-a-nb)return 0;const u=(vnoise(x*.09+41,z*.09+17)-.5)*nb;return smooth(0,w,x-x0-a*Math.sin(z*f+p)-u)*smooth(t0,t0+tw,z-ctSh(x)+u)},\n"
+            " ctLawn=(x,z)=>{const[x0,a,f,p,nb,w,t0,tw]=CT.GR;if(x<x0-a-nb)return 0;const u=(vnoise(x*.09+41,z*.09+17)-.5)*nb;return smooth(0,w,x-x0-a*Math.sin(z*f+p)-u)*smooth(t0,t0+tw,z-ctSh(x)+u)*(1-smooth(CT.GR[10],CT.GR[10]+CT.GR[11],x+1.5*u))},\n"
             " ctSd=(x,z)=>{const[a,b]=CT.EN,qx=Math.abs(x-(a+b)/2)-((b-a)/2-AR),qz=Math.abs(z)-(AZ-AR);return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-AR},\n"
             " ctHill=(x,z)=>{const[cx,cz,ax,az,L,H]=CT.HL;return H*(1-smooth(0,L,Math.hypot(Math.max(Math.abs(x-cx)-ax,0),Math.max(Math.abs(z-cz)-az,0))))},\n"
             " ctPad=(x,z)=>{const[a,b,c,d,,w]=CT.PD;return 1-smooth(0,w,Math.hypot(Math.max(a-x,x-b,0),Math.max(c-z,z-d,0)))},\n"
@@ -700,7 +713,7 @@ def js_block():
             "  let h=0;for(let b=0;b<4;b++)for(let a=0;a<4;a++)h+=wz[b]*wx[a]*CTR[(j+b-1)*nx+i+a-1];return h*CT.RQ},\n"
             " ctH=(x,z)=>{const t=z-ctSh(x),n=smooth(20,50,z);let h=ctTal(x,t)-.55*(1-smooth(-13,0,t))+.36*smooth(0,15,t)+.5*smooth(12,26,t)+.25*smooth(23,75,t);\n"
             "  h+=((vnoise(x*.05+20,z*.05+4)-.5)*.22+(vnoise(x*.13+7,z*.13+3)-.5)*.07)*smooth(6,24,t);let hd=ctDn(x,z)+ctBig(x,z)[0];hd-=.3*(1-smooth(1,10,ctCutD(x,z)))*clamp(hd/1.2,0,1);\n"
-            "  h+=hd+ctDn(x,z,CT.GD)+ctHill(x,z)+(1.1+1.3*n)*(1-smooth(60,84,x))*Math.pow(clamp(1+ctSd(x,z)/CT.BK,0,1),2.2)*smooth(4,22,t);h=lerp(h,CT.PD[4],ctPad(x,z));const R=CT.RV;if(x<R[2]&&z<R[1]+4){const b=-.55*(1-smooth(-13,0,t))+.36*smooth(0,15,t)+.5*smooth(12,26,t)+.25*smooth(23,75,t);h=lerp(h,lerp(b,CT.PD[4],smooth(R[0],R[1],z)),(1-smooth(R[3],R[2],x))*(1-smooth(R[1],R[1]+4,z)))}return h+ctRise(x,z)},\n"
+            "  h+=hd+ctDn(x,z,CT.GD)+ctHill(x,z)+(1.1+1.3*n)*(1-smooth(60,84,x))*Math.pow(clamp(1+ctSd(x,z)/CT.BK,0,1),2.2)*smooth(4,22,t);h=lerp(h,CT.PD[4],ctPad(x,z));const R=CT.RV;if(x<R[2]&&z<R[1]+4){const b=-.55*(1-smooth(-13,0,t))+.36*smooth(0,15,t)+.5*smooth(12,26,t)+.25*smooth(23,75,t);h=lerp(h,lerp(b,CT.PD[4],smooth(R[0],R[1],z))+CT.RO[2]*smooth(CT.RO[0],CT.RO[1],z)*(1-smooth(-12,-5,z)),(1-smooth(R[3],R[2],x))*(1-smooth(R[1],R[1]+4,z)))}return h+ctRise(x,z)},\n"
             " ctMud=(x,z)=>{const t=z-ctSh(x),[hb,,v]=ctBig(x,z),k=clamp((ctDn(x,z)+hb)/2.4,0,1),T=CT.TK;let m=.05+.27*smooth(8,24,t)+.22*clamp((fbm(x*.045+3.1,z*.045+9.7)-.45)*2.4,0,1)*smooth(14,30,t);\n"
             "  m+=(.62+.26*k-m)*smooth(.06,.3,k);m+=(T[2]-m)*(1-smooth(T[0],T[1],Math.abs(v)))*smooth(.02,.12,hb/CT.BG[4]);const g=ctLawn(x,z);if(g)m+=(CT.GR[8]+(CT.GR[9]-CT.GR[8])*ctPath(x,z)-m)*g*(1-.8*smooth(.05,.3,hb/CT.BG[4]));m=Math.max(m,ctCut(x,z),.05+.45*smooth(0,11,-t));\n"
             "  return clamp(m,0,1)*(1-smooth(-4,-1,ctSd(x,z))*.5)*(1-ctTar(x,z))},\n"

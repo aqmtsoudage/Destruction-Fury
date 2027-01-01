@@ -36,11 +36,12 @@ float vn2(vec2 p) {
 // Mer de tempête (tous sauf Low) : rangs de rouleaux du large à la plage, plus serrés près du bord. x : place dans le rang (0 au
 // pied du front, croît vers le large), y : écart entre les rangs, z : part du rang qui déferle ici. Même calcul que ctRk.
 vec3 rangs(float s, float a, float t) {
-	float q = max(s + (vn2(vec2(a * 0.021, t * 0.03)) - 0.5) * 8.0 + (vn2(vec2(a * 0.09 + 7.0, t * 0.05)) - 0.5) * 2.4
+	float q = max(s + (vn2(vec2(a * 0.0105, 9.0)) - 0.5) * min(s * 0.9, 46.0)      // chaque tronçon de côte avance ou retarde sur son voisin
+		+ (vn2(vec2(a * 0.021, t * 0.03)) - 0.5) * 8.0 + (vn2(vec2(a * 0.09 + 7.0, t * 0.05)) - 0.5) * 2.4
 		+ (vn2(vec2(a * 0.013 + 3.0, s * 0.017)) - 0.5) * min(s * 0.7, 64.0), 0.0);
 	float ph = log(1.0 + q * 0.00909) * 10.0 + t * 0.135, id = floor(ph);
-	float la = a * (0.006 + 0.012 * hs2(vec2(id, 5.0))) + id * 3.37;
-	return vec3(fract(ph), 11.0 + 0.1 * q, smoothstep(0.34, 0.66, mix(hs2(vec2(id, floor(la))), hs2(vec2(id, floor(la) + 1.0)), smoothstep(0.0, 1.0, fract(la)))));
+	float la = a * (0.011 + 0.014 * hs2(vec2(id, 5.0))) + id * 3.37;
+	return vec3(fract(ph), 11.0 + 0.1 * q, smoothstep(0.44, 0.7, mix(hs2(vec2(id, floor(la))), hs2(vec2(id, floor(la) + 1.0)), smoothstep(0.0, 1.0, fract(la)))));
 }
 
 // Rouleaux de Low : s m au large, a le long du rivage. Renvoie (crête 0 à 1, traîne d'écume derrière elle).
@@ -157,10 +158,11 @@ void fragment() {
 		sl += normalize(v_fl.zw + vec2(0.0, 0.001)) * (tsu_land(v_fl.x, v_fl.y + 0.5).x - tsu_land(v_fl.x, v_fl.y - 0.5).x) * land;
 	}
 	vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
-	// ---- couleur de l'eau : laiteuse au bord, bleu-vert, puis sombre jusqu'à l'horizon ; taches plus claires des hauts-fonds
+	// ---- couleur de l'eau : laiteuse au bord, plaques turquoise et vertes étirées le long du rivage (bancs de sable), puis bleu profond
 	float big = vn2(p * 0.011 + 3.0) * 0.6 + vn2(p * 0.037 - 1.0) * 0.4;
-	vec3 body = mix(vec3(0.12, 0.15, 0.13), vec3(0.026, 0.058, 0.060), smoothstep(4.0, 42.0, s + big * 26.0));
-	body = mix(body, vec3(0.006, 0.030, 0.044), smoothstep(70.0, 340.0, s + big * 150.0));
+	float bar = smoothstep(0.36, 0.7, vn2(vec2(p.x * 0.0085 + 4.0, s * 0.021 + 1.0)) * 0.7 + vn2(vec2(p.x * 0.026, s * 0.05 + 7.0)) * 0.3);
+	vec3 body = mix(vec3(0.125, 0.18, 0.15), mix(vec3(0.012, 0.085, 0.088), vec3(0.036, 0.2, 0.165), bar), smoothstep(3.0, 30.0, s + big * 22.0));
+	body = mix(body, vec3(0.0035, 0.024, 0.05), smoothstep(80.0, 300.0, s + big * 130.0 - bar * 40.0));
 	// Sur la plage, l'eau brassée se charge de sable.
 	body = mix(body, mix(vec3(0.115, 0.135, 0.090), vec3(0.075, 0.20, 0.165), big), 0.86 * land);
 	body *= light;
@@ -250,7 +252,7 @@ void fragment() {
 		float fs = max(abs(dFdx(s)), abs(dFdy(s))), u = k.x * k.y, off = smoothstep(3.0, 34.0, s);
 		float hg = mix(0.22, 1.25, off) * (1.0 - 0.62 * smoothstep(170.0, 460.0, s)) * (0.2 + 1.35 * vn2(vec2(p.x * 0.05 + k.y * 2.0, t * 0.06)))
 			* (0.7 + 0.8 * vn2(vec2(p.x * 0.4, k.y * 3.0 + t * 0.4))) * (0.6 + 0.8 * vn2(vec2(p.x * 1.5, k.y * 9.0 + t * 1.1)));
-		float br = k.z * (1.0 - 0.55 * smoothstep(200.0, 560.0, s));
+		float br = k.z * (1.0 - 0.88 * smoothstep(100.0, 290.0, s));
 		float w = min((0.5 + hg) * mix(0.6, 1.5, off) + hg * max(-v.z, 0.0) / max(-v.y, 0.012), 0.46 * k.y) * br;
 		float ft = smoothstep(0.0, fs * 1.3 + 0.12, u), far = smoothstep(0.3, 0.9, fs / k.y);
 		r_fa = ft * (1.0 - smoothstep(w * 0.9, w + 0.1 + fs * 0.8, u)) * smoothstep(0.08, 0.3, br);
@@ -317,7 +319,6 @@ void fragment() {
 			+ smoothstep(-1.0, 1.0, q) * (1.0 - smoothstep(70.0, 180.0, q)) * fo * (1.0 - smoothstep(20.0, 60.0, tsu.z)));
 	}
 	float foam = clamp(edge + band + surge, 0.0, 1.0) * smoothstep(-0.003, 0.006, depth);
-	foam *= 1.0 - smoothstep(260.0, 520.0, abs(p.x)) * (1.0 - smoothstep(5.0, 18.0, s));          // au loin, l'écume est peinte sur le rivage
 	col = mix(col, vec3(0.93, 0.95, 0.93) * (0.35 + 0.65 * light) * mix(vec3(0.62, 0.86, 0.90), vec3(1.0), relief) * min(relief + 0.12, 1.0), foam * 0.92);
 	float al = clamp(smoothstep(0.0, 0.02, depth) * (0.22 + 0.78 * smoothstep(0.0, 0.42, depth)) + foam * 0.75, 0.0, 1.0);
 	// Sable mouillé là où l'eau est passée ; il sèche à la fin du reflux.
@@ -330,6 +331,6 @@ void fragment() {
 	ALPHA = al;
 	if (brume_n > 0.0) {
 		vec2 bq = cote_vers(v_w - CAMERA_POSITION_WORLD);
-		FOG = cote_brume(bq, mix(0.3, 1.0, bq.x));      // dos au soleil, la mer reste sombre et nette
+		FOG = cote_brume(bq, mix(0.3, 1.0, max(bq.x, 0.85 * smoothstep(1100.0, 3600.0, bq.y))));      // dos au soleil, la mer reste sombre et nette ; l'horizon fond
 	}
 }
