@@ -13,6 +13,7 @@ extends Node3D
 ## d'herbe et cailloux (ArenaGrass), ombres de contact des voitures.
 
 const WALL_H := 1.0         # hauteur du mur au-dessus du virage relevé (m)
+const HULL_DROP := 0.14         # profondeur du sol des caisses (m) : l'enfoncement des roues dans le sable
 const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures qui sautent (m)
 
 const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais", "alaska", "cote", "bois", "volcan"]
@@ -104,6 +105,7 @@ var grass: ArenaGrass
 var pits: VolcanPits            # Réveil du volcan : effondrements du sol (null ailleurs)
 var bombs: VolcanBombs          # Réveil du volcan : bombes de lave du grand spectacle (null ailleurs)
 var ground_body: StaticBody3D   # collision du sol (les roues s'enfoncent dans les ornières)
+var hull_body: StaticBody3D     # Pacific Fury : le même sol, plus bas, pour les caisses (nul ailleurs)
 
 
 ## Numéro d'arène valide : le Stade remplace un numéro inconnu ou le Stade XL supprimé.
@@ -953,6 +955,19 @@ func _build_ground() -> void:
 	body.add_child(shape)
 	add_child(body)
 	ground_body = body
+	if kind == COTE:
+		# Les roues descendent de 14 cm dans le sable, pas la caisse : là où la pente commence, au pied de la dune, elle se posait
+		# dessus et la voiture restait plantée. Les caisses ont donc leur propre sol, plus bas d'autant (Car.setup).
+		hull_body = StaticBody3D.new()
+		hull_body.name = "SolCaisses"
+		hull_body.collision_layer = Car.LAYER_CAISSE
+		hull_body.collision_mask = 0
+		hull_body.position.y = -HULL_DROP
+		var s2 := CollisionShape3D.new()
+		s2.shape = hm
+		s2.scale = shape.scale
+		hull_body.add_child(s2)
+		add_child(hull_body)
 	if pits:
 		pits.build(body)
 
@@ -1004,8 +1019,8 @@ func _build_wall() -> void:
 	var th := 0.7
 	var top := data.bank + WALL_H
 	var ctop := data.bank + WALL_COL_H
-	if kind == COTE:        # l'avant-dune monte à 3,5 m au pied de l'enceinte, la Grande Dune à 6 m
-		ctop = 12.0
+	if kind == COTE:        # le plateau de la dune monte à 12,5 m au pied de l'enceinte, la Grande Dune à 15 m
+		ctop = 24.0
 	var u := 0.0
 	# Couleurs linéaires du jeu web (C3(0xb12a1d) et C3(0xd9d4c8)).
 	var red := Color.hex(0xb12a1dff).srgb_to_linear()

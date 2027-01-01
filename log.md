@@ -10654,3 +10654,79 @@ Claude Code · `claude/trusting-johnson-8tlf9p`, départ `ca98d1e9` · web et Go
 - **Coût** (avant-dernière version, SwiftShader, 4 cœurs, 640 × 360, City, huit exemplaires). xHigh −0,6 %. Standard +11 % : `intv` environ 5 points, tôle dessinée des deux côtés pour les véhicules à clé `tient` environ 6 points, code commun de `docs/index.html` non modifié.
 - **Relecture indépendante** : bas de caisse percé, ressort coupé, « 1 » plein, durite et ventilateur corrigés à sa suite. Gardés : carreaux du tissu (sellerie d'époque), pare-soleil et tours d'amortisseur à facettes, bord d'ombre crénelé sur le flanc de l'assise.
 - **Non vérifié.** Carte graphique réelle, téléphone réel, Godot en rendu Mobile, exports de bureau, multijoueur.
+
+## 31 décembre 2026 — Pacific Fury, web : éclaircie de tempête, front de mer et falaise au téléphone (étape en attente d'accord)
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `2c031d57` (`main`). **Portée** : jeu web ; Godot n'est pas encore repris (voir Limites).
+- **Avant** : grand soleil de fin d'après-midi, mer calme turquoise, aucun bâtiment, falaise au rocher calculé sur téléphone.
+- **Demande** : ambiance d'une vidéo du propriétaire (hors dépôt), même falaise sur téléphone en High et xHigh ; puis, en cours de travail, les maisons et le décor de la vidéo.
+- **Fichiers**
+  - `tools/gen_coast_sky.py` (`compose`, `rain_noise`, `cloud_mask`, `HAZE`, `CREAM`) : ciel coupé en deux, grain et rideau de pluie peints, percée dorée, cumulus et lambeaux ; photos déjà dans le dépôt. Ciels `coast_*` et `sky_coast*` régénérés.
+  - `docs/index.html` : `setTod`, `FGW.v` et brume à deux teintes de l'arène 10 (`FGF`, `FGC`, `FGD`) ; `SOLE` « Éclaircie de tempête » ; `coteDecor` : `SC` ouvert au téléphone en High et xHigh (anisotropie 2), rangs de rouleaux (`ctRk`, `ctRol`) et écume dans le calcul de la mer, sans texture ni passe en plus, sauf en Low ; filets de sable (un dessin, à partir de High) ; herbes plus couchées ; matières 10 à 12 (tuiles, planches, pierre) ; `cote_decor.bin?v=3`.
+  - `tools/cote_village.py` (nouveau) et `tools/gen_cote_decor.py` : villa, terrasse, cabanons, résidences, voitures garées, haies, grue, derrière la clôture ouest, sans collision ni relief changé. Une cabane de sauveteurs passe de z = −22 à z = 5. `cote_decor.bin` et `cote_decor_data.gd` régénérés.
+- **Essais réellement faits** (Chromium, rendu logiciel) : ordinateur High (mer, soleil, falaise, villa) et téléphone simulé xHigh (falaise) : aucune erreur, 10 textures au plus par matériau.
+- **Limites** : Low, Standard, xHigh sur ordinateur, textures « Simples », tsunami, bancs de règles, Bois et Champ de maïs, temps d'image : pas encore vérifiés. Dans Godot, le décor est généré mais les matières 10 à 12, le ciel, la lumière et la mer ne sont pas adaptés. Bandes `cenv_10`, aperçu du menu et guides pas encore refaits. Rien n'est testé sur iPhone ni Mac M1.
+- **Suite** : après accord du propriétaire, Godot, contrôles, `cenv`, aperçu, guides, puis pull request.
+
+## 31 décembre 2026 — Pacific Fury : l'arène et les maisons sur une dune de 10 m, tsunami qui emporte tout (web et Godot)
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `20dc9288`, entrée précédente ; le commit `d36b5b00` (web) est décrit ici. **Portée** : jeu web et Godot. Masses, couples, adhérence et points de vie inchangés.
+- **Avant** : arène presque au niveau de la mer, front de mer au loin intact après la vague, plusieurs grandes zones au sec. Godot gardait le grand soleil et n'avait ni matières ni lumière de tempête.
+- **Demande** : la map et les maisons sur une dune, 10 m au-dessus de l'eau, les vagues en bas ; la vague emporte tout sauf quelques abris ; on peut descendre la pente et remonter.
+- **Fichiers**
+  - `tools/cote_plan.py`, `cote_village.py`, `gen_cote_decor.py` et données régénérées : talus de 27 % (39 % au plus), plateau de 10 à 11 m, quatre buttes de 12 à 15 m, décor découpé en pièces arrachées, sol et inondation autour de l'aire. Peinture du sol, bandes `cenv_10_0` et aperçu du menu refaits.
+  - `docs/index.html` : tsunami de 18 m, pièces arrachées, textes.
+  - Godot : `weather.gd`, `backdrop.gd`, `cote_decor.gd`, `cote_vague.gd`, `tsunami.gd`, `main_menu.gd`, shaders `cote_*` et `ground_cote` : même temps, mêmes matières, mêmes pièces arrachées, filets de sable à partir de High. Le rendu Compatibilité a un facteur propre pour le sable pâle (`pale`), que `tools/gen_cenv.gd` neutralise.
+  - `scripts/arena/arena.gd` (`_build_wall`) : mur invisible de 12 à 24 m, il était plus bas que la dune et une voiture est sortie.
+  - `scripts/arena/arena.gd` (`hull_body`, `HULL_DROP`) et `scripts/vehicle/car.gd` (`setup`, `LAYER_CAISSE`) : sol des caisses 14 cm plus bas à Pacific Fury. Les roues s'enfoncent, la caisse non : au pied de la pente elle se posait et la voiture restait plantée.
+  - `tools/regression/cote.gd`, `cote_web.js`, `cote_regles.gd`, `cote_regles_web.js` : poses, tracé et points du tsunami remontés sur la dune. Dans `cote.gd`, les rivaux retombent 1,5 s avant une photo : posés à plat 15 cm au-dessus du sable, ils paraissaient suspendus (signalé par le propriétaire ; défaut du banc, pas du jeu).
+- **Essais réellement faits** (rendu logiciel seulement)
+  - Départs arrêtés au hasard, Godot, `mu`, `rm`, `cz` : des blocages au pied de la pente avant le sol des caisses ; ensuite un seul relevé, sur un point tiré dans un rocher.
+  - Roues, Godot, huit véhicules : au repos, 125 à 150 mm sous le sable non creusé ; en roulant, écart médian de 1 mm avec le fond des traces (1 648 mesures, 5 % à 95 % : −20 à +21 mm).
+  - `tsunami` : conforme en web Standard et Godot High. Survivants, web Low, quatre tirages : 7, 6, 5 et 5 sur 8, la partie continue.
+  - `partie`, Godot Low : 4 vivants sur 8, 2 arrêts de plus de 4 s, aucune sortie. `parcours` Low : 27/27 (web), 28/28 (Godot), un choc au Goulet, avant la dernière retouche du tracé.
+  - Web Low, Standard, xHigh ordinateur, Low à xHigh téléphone simulé, textures « Simples » : aucune erreur de page ni de shader, 10 textures au plus par matériau. Godot Low à xHigh : aucune erreur de shader.
+  - Règles : web 37/39, Godot 36/38 ; les deux échecs (nombre de véhicules admis) existent aussi sur `2c031d57`.
+- **Limites** : temps d'image ancien/nouveau en cours de mesure. Bois et Champ de maïs : première comparaison sans valeur, le témoin ancien/ancien différait autant (scène non figée) ; à refaire. Rien n'est testé sur iPhone ni Mac M1.
+- **Suite** : finir ces deux contrôles, puis pull request après accord du propriétaire.
+
+## 1er janvier 2027 — Pacific Fury, web : décor hors champ ignoré, falaise allégée au téléphone
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `8949422c`, entrée précédente. **Portée** : web seulement.
+- **Avant** : caméra au ras du rivage, +6,4 % de temps d'image par rapport à `2c031d57` (ordinateur, High) et +10,9 % (profil téléphone, xHigh), témoin ancien/ancien à 0,3 et 1,2 % ; la limite fixée est +3 %. Le décor fixe pesait 45 ms sur 252, dessiné en entier même hors du champ.
+- **`docs/index.html`** : `coteDecor` donne à chaque bloc, et à chaque modèle répété toutes instances comprises, une sphère englobante et laisse three.js sauter ceux qui sont hors du champ ; `TSUN.tr`, `TSUN.cull` (`tsuStep`, `tsuReset`) : pièces arrachées toujours dessinées dès l'arrivée de la vague. Photo de la falaise au téléphone en xHigh : une couche au lieu de deux.
+- **Essais réellement faits** : aucun encore après ce changement ; mesure du temps d'image et captures en cours. Rendu logiciel seulement, rien sur iPhone ni Mac M1.
+- **Suite** : consigner la mesure, comparer le Bois et le Champ de maïs.
+
+## 1er janvier 2027 — Pacific Fury, web : sable moins coûteux au téléphone, mesures et arènes témoins
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `e407c2cc`, deux entrées précédentes. **Portée** : web, téléphone en High et xHigh ; ordinateur inchangé.
+- **Avant** : après l'entrée précédente, caméra au ras du rivage, ordinateur High +2,1 % par rapport à `2c031d57` ; téléphone xHigh encore +8 à +9 %. Sur la dune, le sable couvre plus d'écran que l'ancien ciel, et c'est lui qui coûte le plus par pixel.
+- **`docs/index.html`**
+  - `BSL`, `bSlp` (nouveaux), `coteGround`, `gUp` : pente du relief peint calculée une fois au chargement (deux octets par pixel), lue une fois par pixel au lieu de trois ; `bTex` n'est plus envoyé à la carte graphique dans ce cas.
+  - Éclats de grains calculés jusqu'à 14 m au lieu de 32 ; herbes à la densité de High.
+- **Essais annulés** : mêmes trois lectures limitées à 30 m, avec `textureGrad` (+32 %) ou `textureLod` (+10 %) : plus lentes que la lecture ordinaire partout.
+- **Essais réellement faits** (Chromium, rendu logiciel, 960 × 540, pages ouvertes ensemble, images alternées, véhicules masqués)
+  - Téléphone xHigh, ras du rivage : 227,4 ms (`2c031d57`), 247,9 ms avant, **231,6 ms après, soit +1,8 %**. Témoin ancien/ancien d'une mesure précédente : 0,7 %.
+  - Image du téléphone avant/après : écart moyen de 0,03 sur 255 au ras du rivage, 0,15 sur le plateau ; 0 erreur, 10 textures au plus par matériau.
+  - Bois et Champ de maïs, High : textes des shaders identiques à `2c031d57`, à l'alias `FGD` de la distance de brume près ; restent des variantes de livrée de véhicules, tirées au hasard.
+- **Limites** : banc du tsunami (web High) et comparaison des pixels du Bois et du Champ de maïs relancés, résultats dans l'entrée suivante. Aucun essai sur iPhone ni Mac M1.
+
+## 1er janvier 2027 — Pacific Fury, web : résultats du tsunami et des arènes témoins
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `dd4829d8`, entrée précédente. Aucun code modifié.
+- **Tsunami**, web, après les allègements : High, une IA partie du bord de l'eau emportée à mi-pente (3 échecs qui en découlent), le reste correct. Six essais de plus en Low, profil téléphone : six conformes. C'est donc un aléa du trajet de l'IA, pas systématique ; cause précise non établie.
+- **Bois et Champ de maïs**, web High, scène à tirages figés : ancien/nouveau diffère autant qu'ancien/ancien (1,2 à 1,3 niveau sur 255 en moyenne, 0 à 109 pixels sur 129 600 au-delà de 8 dans les deux cas). L'égalité au pixel près n'est pas atteignable avec ce banc, le grain de l'image change à chaque lancement ; les shaders, eux, sont identiques.
+- **Limites** : rien n'est testé sur iPhone ni Mac M1 ; temps d'image de Godot non mesuré pour ce chantier.
+- **Suite** : pull request après accord du propriétaire.
+
+## 1er janvier 2027 — Fusion de main (PR 342) dans la dune de Pacific Fury
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `6423ee4c` et `89a7e186` (`main`). Conflit dans `log.md` seulement : les deux côtés sont gardés.
+- **Essais réellement faits** après fusion (rendu logiciel) : web Low téléphone et High ordinateur, aucune erreur de page ni de shader (l'avertissement `willReadFrequently` du navigateur reste) ; Godot Low, `partie` avec `mu` parmi huit véhicules : 4 vivants, 1 arrêt de plus de 4 s, aucune sortie.
+- **Limites** : inchangées, rien sur iPhone ni Mac M1.
+
+## 1er janvier 2027 — Fusion de main (PR 283 et 350) dans la dune de Pacific Fury
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `1e51ae0c` et `befec9ca` (`main`). Conflit dans `log.md` seulement : les deux côtés sont gardés.
+- **Essais réellement faits** après fusion (rendu logiciel) : web High ordinateur, 0 erreur ; Godot Low, arène chargée avec `e3`, aucune erreur de script ni de shader.

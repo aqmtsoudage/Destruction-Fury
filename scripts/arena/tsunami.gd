@@ -3,11 +3,11 @@ extends Node
 ## Pacific Fury : le tsunami, une fois par match (réglages CoteData.TSU, tools/cote_plan.py).
 ## - Après TSU[0] secondes de jeu : « L'EAU SE RETIRE ! », puis « ALERTE TSUNAMI ! ». Sirène, la mer recule jusqu'aux
 ##   bouées en DRAW_T secondes, la vague approche pendant TSU[1] secondes.
-## - Elle déferle sur la grande plage, suit le couloir entre les dunes et l'enceinte ouest et finit au fond (TSU[3] mètres
-##   de chemin). Deux cartes de tools/cote_plan.py font la règle : la distance au bord de l'inondation (FLOOD_E, positive
+## - Elle grimpe la face de la dune, déferle sur son bord, passe par-dessus tout le plateau et finit au fond (TSU[3] mètres
+##   de chemin) ; elle arrache le front de mer et le camp (CoteDecor, pièces de cote_decor_data.gd). Deux cartes de tools/cote_plan.py font la règle : la distance au bord de l'inondation (FLOOD_E, positive
 ##   du côté de l'eau) et le chemin parcouru par l'eau depuis le rivage (FLOOD_A, l'ordre d'arrivée).
 ##   Tout véhicule du côté de l'eau quand le front l'atteint est emporté : éliminé, entraîné par le courant, puis caché
-##   et éteint au bout de TSU[7] secondes. La dalle rocheuse, les dunes et le fond est de la plage restent au sec.
+##   et éteint au bout de TSU[7] secondes. Seules quatre buttes restent au sec.
 ## - L'eau se retire, la partie continue. L'IA gagne le sec dès l'alerte et n'en sort qu'après le reflux.
 ## L'océan, le sol et la grande vague (CoteVague) reçoivent le même état (CoteDecor.set_tsunami) ; ni simulation d'eau ni
 ## collision.
@@ -98,8 +98,8 @@ static func depth(e: float) -> float:
 ## État de la mer à l'instant t (s de jeu) : [phase, niveau devant le front, niveau derrière, position du front (m au
 ## large ; sur la plage, moins le chemin parcouru), bourrelet de la nappe (m), écume, queue du reflux (m de chemin),
 ## hauteur de la grande vague (m), son heure dans le profil (s depuis le départ de la lèvre, négative avant), sa part (0 à 1)].
-## La vague grandit et se dresse en approchant ; sa lèvre part au rivage, tombe en 2,7 s, puis le bourrelet d'écume traverse
-## la plage en perdant peu à peu sa hauteur. Au bout du couloir de l'ouest, la nappe continue seule. L'eau se retire, le
+## La vague grandit et se dresse en approchant ; sa lèvre part sur la face de la dune, tombe en 2,7 s sur son bord, puis le
+## bourrelet d'écume traverse le plateau en perdant peu à peu sa hauteur. Au fond, la nappe continue seule. L'eau se retire, le
 ## fond de la plage d'abord.
 static func state(t: float) -> PackedFloat32Array:
 	var T: Array = CoteData.TSU
@@ -120,7 +120,7 @@ static func state(t: float) -> PackedFloat32Array:
 		var d := reach * e
 		return PackedFloat32Array([2.0, draw * (1.0 - smoothstep(0.0, 40.0, d)), lvl, -d,
 			2.0 * smoothstep(96.0, 126.0, d) * (1.0 - pow(e, 6.0)), 1.0, 9999.0, float(T[8]) * (1.0 - 0.62 * smoothstep(40.0, 150.0, d)),
-			(k - float(T[10])) * float(T[11]), 1.0 - smoothstep(112.0, 136.0, d)])
+			(k - float(T[10])) * float(T[11]), 1.0 - smoothstep(116.0, 140.0, d)])
 	var r: float = k - float(T[5])
 	if r < float(T[6]):
 		var e := smoothstep(0.0, float(T[6]), r)
@@ -225,7 +225,7 @@ func _physics_process(dt: float) -> void:
 	if t >= call_t and t - dt < call_t and st != Main.State.END and st != Main.State.OVER:
 		main.announce("ALERTE TSUNAMI !", "")
 	if arena.decor and arena.decor.cote:
-		arena.decor.cote.set_tsunami(s)
+		arena.decor.cote.set_tsunami(s, t)
 	# La vague prend les véhicules calculés ici et toutes les épaves ; les véhicules encore en course des autres
 	# ordinateurs le sont à leur élimination (main.gd).
 	if phase == 1 or phase == 2:
@@ -254,7 +254,7 @@ func _physics_process(dt: float) -> void:
 func _alert() -> void:
 	Sound.siren()
 	if main.state != Main.State.END and main.state != Main.State.OVER:
-		main.announce("L'EAU SE RETIRE !", "Tsunami dans %d s : monte sur la roche ou sur les dunes" % roundi(float(CoteData.TSU[1])))
+		main.announce("L'EAU SE RETIRE !", "Tsunami dans %d s : monte sur une butte" % roundi(float(CoteData.TSU[1])))
 
 
 func _impact() -> void:

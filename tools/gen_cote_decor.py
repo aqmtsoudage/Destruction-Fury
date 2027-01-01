@@ -9,6 +9,7 @@ Tout est procédural (aucun modèle ni texture extérieurs), à partir du plan u
                 nord, la plage de l'ouest, la falaise de l'est, son promontoire et le cap de l'ouest-sud-ouest ;
     roche     : rochers pleins du plateau (mêmes emplacements que les collisions), blocs d'éboulis, îlots ;
     épreuve   : arche « Pacific Fury », barrières, ganivelles, oriflammes, bouées de la limite en mer, mâts d'éclairage ;
+    front de mer : villa, terrasse en planches et résidences, à l'ouest (tools/cote_village.py) ;
     camp      : tentes techniques, remorques, véhicules d'assistance, postes de secours, de police et de sécurité,
                 mirador, cabanes de sauveteurs, équipiers ;
     végétal   : touffes d'oyats (instances), buissons, arbres couchés par le vent du large.
@@ -29,7 +30,8 @@ teinte ; uint8 qualité mini ; un octet nul).
 Matières : 0 mat, 1 roche, 2 sable et sols, 3 feuillage (vent), 4 toile (vent), 5 banderole (r, v = coordonnées dans
 cote_pub.webp, b = clarté), 6 lampe (verre éteint : l'arène ne se joue que de jour), 7 métal, 8 falaise (roche dont
 les jeux calculent les strates au pixel : la couleur du sommet ne porte que la patine ; dalles fines de High et xHigh),
-9 rocher de l'aire en High et xHigh (rouge : ombrage, vert : rang du banc / 16, bleu : sable déposé ; boulder_hq).
+9 rocher de l'aire en High et xHigh (rouge : ombrage, vert : rang du banc / 16, bleu : sable déposé ; boulder_hq),
+10 tuiles, 11 planches, 12 pierre et enduit (cote_village.py : motifs calculés au pixel par les jeux).
 """
 import base64
 import math
@@ -42,6 +44,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cote_plan as P                          # noqa: E402
+import cote_village                            # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RX, RZ = P.AX + 2.0, P.AZ + 2.0                # demi-côtés du sol de l'aire (tools/gen_arenas.py)
@@ -139,7 +142,7 @@ def far_h(x, z):
     x, z = np.asarray(x, np.float64), np.asarray(z, np.float64)
     t = z - shore(x)
     h = -.55 * (1 - ss(-13, 0, t)) - 3.2 * (1 - ss(-70, -13, t)) + .36 * ss(0, 15, t) + .5 * ss(12, 26, t) + .25 * ss(23, 75, t)
-    h = h + 1.3 * ss(60, 130, t)
+    h = h + 1.3 * ss(60, 130, t) + P.talus(x, t)       # la grande dune du plan se prolonge le long de la baie
     # Dunes d'arrière-plage : cordons obliques au vent, plus hauts vers l'intérieur ; replat du camp.
     camp = ss(-92, -78, x) * ss(42, 28, x) * ss(73, 77, z) * ss(121, 112, z)
     u = x * WIND[1] - z * WIND[0]
@@ -274,10 +277,13 @@ class Mesh:
         self.shift, self.qmin, self.qmax, self.flags, self.kind = shift, qmin, qmax, flags, kind
         self.inst = []
         self.nv = 0
+        self.part = 0                                  # pièce en cours (blocs de drapeau 4 : voir part)
 
     def add(self, v, n, c, tris, w=0, k=MAT):
         v = np.asarray(v, np.float64).reshape(-1, 3)
         m = len(v)
+        if self.flags & 4:                             # ce que le tsunami arrache : numéro de pièce au lieu de la prise au vent
+            w = self.part / 255
         self.v.append(v)
         self.n.append(np.broadcast_to(np.asarray(n, np.float64), (m, 3)).copy())
         self.c.append(np.broadcast_to(np.asarray(c, np.float64), (m, 3)).copy())
@@ -422,6 +428,43 @@ class Mesh:
         return head + rec.tobytes() + t.astype("<u2").tobytes() + ins
 
 
+PARTS = {}                                     # pièces que le tsunami arrache : nom -> (numéro, x, y, z du pivot, chemin de l'eau)
+
+
+def part(m, name=None, x=0.0, z=0.0, y=None):
+    """Les pièces ajoutées ensuite à m (bloc de drapeau 4) partent ensemble avec la vague ; pivot au sol en (x, y, z).
+    Sans nom : elles restent en place."""
+    if name is None:
+        m.part = 0
+        return
+    if name not in PARTS:
+        PARTS[name] = (len(PARTS) + 1, x, gy(x, z) if y is None else y, z, z - float(shore(x)))
+        assert len(PARTS) < 100
+    m.part = PARTS[name][0]
+
+
+def parts_block():
+    """Bloc de type 3 : une pièce par ligne, x, y, z du pivot puis chemin de l'eau depuis le rivage (float32)."""
+    return struct.pack("<5B3x3I", 3, 0, 0, 3, 0, len(PARTS), 0, 0) + b"".join(struct.pack("<4f", *q[1:]) for q in PARTS.values())
+
+
+FLOOD_LAND = (-352.0, -84.0, 122, 51, 4.0)      # nappe du tsunami hors de l'aire : coin, nombre de points, pas (m)
+
+
+def flood_land():
+    """Bloc de type 4 : sol et épaisseur d'eau du tsunami autour de l'aire (cm, int16). L'eau passe sur le front de mer et
+    le camp, laisse dehors les dunes de plus de 14 m et la falaise, et meurt aux bords de la carte."""
+    x0, z0, nx, nz, st = FLOOD_LAND
+    X, Z = np.meshgrid(x0 + np.arange(nx) * st, z0 + np.arange(nz) * st)
+    H, _r = land(X, Z)
+    for a, b, c, d, y in cote_village.FLOORS:
+        H = np.where((X >= a) & (X <= b) & (Z >= c) & (Z <= d), np.maximum(H, y), H)
+    D = np.minimum(P.TSU[2], (14.0 - H) * .35)
+    D = np.minimum(D, np.minimum((X - x0) * .06, (z0 + (nz - 1) * st - Z) * .1) - .5)
+    q = np.stack([np.clip(np.round(H * 100), -32000, 32000), np.round(np.maximum(D, -.5) * 100)], -1).astype("<i2")
+    return struct.pack("<5B3x3I", 4, 0, 0, 3, 0, nx, nz, 0) + struct.pack("<4f", x0, z0, st, .01) + q.tobytes()
+
+
 def split(m, limit=60000):
     """Découpe un maillage trop grand en blocs de moins de limit sommets (triangles dans l'ordre)."""
     v, n, c = np.concatenate(m.v), np.concatenate(m.n), np.concatenate(m.c)
@@ -436,8 +479,9 @@ def split(m, limit=60000):
                 used.setdefault(int(q), len(used))
             j += 1
         ids = np.array(sorted(used, key=used.get))
-        mm = Mesh(m.shift, m.qmin, m.qmax, m.flags, m.kind)
+        mm = Mesh(m.shift, m.qmin, m.qmax, m.flags & ~4, m.kind)
         mm.add(v[ids], n[ids], c[ids], np.vectorize(used.get)(t[i:j]), w[ids], k[ids])
+        mm.flags = m.flags
         out.append(mm)
         i = j
     return out
@@ -1348,42 +1392,59 @@ def build():
     st = Mesh(shift=6)
     cl = Mesh(shift=6, flags=1)                        # toiles et oriflammes : deux faces
     arch(st, cl)
-    cz = 96.0
+    # Camp, postes et cabanes : le tsunami les arrache (part).
+    fst, st, cw = st, Mesh(shift=6, flags=4), Mesh(shift=6, flags=5)
     tents = [(-66, 88, .1, 6, 4, ORANGE, DARK), (-56, 89, -.05, 6, 4, WHITE, ORANGE), (-45, 88, .08, 6, 4, TEAL, WHITE), (-34, 89, 0, 6, 4, WHITE, BLUE),
              (-22, 88, -.1, 6, 4, YELLOW, DARK), (-60, 104, .05, 10, 6, WHITE, TEAL), (-40, 105, -.04, 10, 6, CANVAS, ORANGE)]
     for x, z, yaw, w, d, roof, band in tents:
-        tent(cl, x, z, yaw, w, d, roof, band, 2.6 if w < 8 else 3.0, 0 if w < 8 else 1)
+        part(cw, "tente%d" % x, x, z)
+        tent(cw, x, z, yaw, w, d, roof, band, 2.6 if w < 8 else 3.0, 0 if w < 8 else 1)
     for x, z, yaw, col, stripe in [(-74, 104, 1.5, WHITE, ORANGE), (-24, 106, 1.62, C(210, 214, 220), TEAL), (-10, 104, 1.5, C(60, 62, 66), YELLOW)]:
+        part(st, "remorque%d" % x, x, z)
         trailer(st, x, z, yaw, col, stripe)
     for x, z, yaw, col in [(-67, 96, 1.2, C(196, 60, 40)), (-50, 97, -1.9, C(226, 222, 210)), (-30, 97, 1.75, C(54, 84, 60)), (-15, 94, -1.3, C(214, 150, 40)), (-80, 92, .3, C(70, 76, 90))]:
+        part(st, "pick%d" % x, x, z)
         pickup(st, x, z, yaw, col)
     # Secours, police, sécurité : derrière les barrières, face à l'aire.
-    a = tent(cl, 6, 84, 0, 5, 4, WHITE, ORANGE, 2.6, 1)
+    part(cw, "secours", 6, 84)
+    a = tent(cw, 6, 84, 0, 5, 4, WHITE, ORANGE, 2.6, 1)
     a.pub((-2.4, 2.3, 2.12), (2.4, 2.3, 2.12), (2.4, 2.9, 2.12), (-2.4, 2.9, 2.12), 8, .6)
+    part(st, "fourgon", 13, 85)
     van(st, 13, 85, -.25, WHITE, ORANGE)
+    part(st, "police", 26, 84)
     pickup(st, 26, 84, .5, C(232, 232, 228), C(120, 170, 255), BLUE)
+    part(st, "panneau", 21, 80.5)
     b = At(st, 21, 80.5, 0)
     b.box(0, 1.25, 0, .08, 2.5, .08, STEEL, METAL)
     b.pub((-1.1, 1.9, .06), (1.1, 1.9, .06), (1.1, 2.45, .06), (-1.1, 2.45, .06), 9, .6)
+    part(st, "guerite", -96, 79)
     s = At(st, -96, 79, .5)
     s.box(0, 1.2, 0, 2.0, 2.4, 2.0, C(226, 222, 210))
     s.box(0, 2.46, 0, 2.3, .1, 2.3, DARK)
     s.box(0, 1.5, 1.01, 1.2, .8, .04, GLASS, METAL)
     s.pub((-1.0, 2.52, 1.16), (1.0, 2.52, 1.16), (1.0, 3.02, 1.16), (-1.0, 3.02, 1.16), 10, .6)
+    part(st, "panneau2", -42, 79.5)
     b2 = At(st, -42, 79.5, 0)
     b2.box(-1.9, 1.3, 0, .08, 2.6, .08, STEEL, METAL)
     b2.box(1.9, 1.3, 0, .08, 2.6, .08, STEEL, METAL)
     b2.pub((-1.9, 1.9, .05), (1.9, 1.9, .05), (1.9, 2.6, .05), (-1.9, 2.6, .05), 11, .58)
-    mirador(st, cl, -112, 66, .9)
-    hut(st, -122, -22, math.pi / 2, C(238, 232, 214), C(70, 150, 170))
-    hut(st, -121, 22, math.pi / 2 + .12, C(244, 226, 150), C(214, 96, 60))
+    part(st, "mirador", -112, 66)
+    part(cw, "mirador")
+    mirador(st, cw, -112, 66, .9)
+    part(st, "cabane5", -122, 72)
+    hut(st, -122, 72, math.pi / 2, C(238, 232, 214), C(70, 150, 170))
+    part(st, "cabane22", -121, 86)
+    hut(st, -121, 86, math.pi / 2 + .12, C(244, 226, 150), C(214, 96, 60))
+    part(st, "cabane80", 52, 80)
     hut(st, 52, 80, math.pi + .08, C(226, 236, 232), C(214, 96, 60))
     for x, z, yaw in [(-88, 80, 3.0), (-2, 79, 3.2), (72, 79.5, 3.1), (-118, 44, 1.6), (-119, -44, 1.5), (116, 62, -2.2)]:
+        part(st, "mat%d" % (x + z), x, z)
         mast(st, x, z, yaw)
     # Fûts, pneus et caisses du camp.
     for i in range(14):
         x, z = lr.uniform(-76, -12), lr.uniform(92, 100)
         y = gy(x, z)
+        part(st, "fut%d" % (i % 5), x, z)
         if i % 3 == 0:
             for j in range(3):
                 st.cyl((x, y + j * .24, z), (x, y + j * .24 + .23, z), .36, .36, 9, RUBBER)
@@ -1391,10 +1452,11 @@ def build():
             st.cyl((x, y, z), (x, y + .9, z), .3, .3, 9, [C(40, 90, 150), C(200, 60, 40), C(60, 110, 70)][i % 3 - 1 + (i // 3) % 2])
         else:
             st.box((x, y + .3, z), (.8, .6, .6), WOOD * lr.uniform(.8, 1.05), lr.uniform(0, 3))
-    chunks += [st, cl]
+    chunks += [fst, st, cl, cw]
+    chunks += cote_village.build(sys.modules[__name__])       # villa, terrasse et résidences, à l'ouest
     # --- limite de l'aire : barrières au nord, ganivelles et oriflammes à l'ouest, bouées en mer
     protos = {"bar": Mesh(shift=8, kind=1), "bar_a": Mesh(shift=8, kind=1), "bar_b": Mesh(shift=8, kind=1), "bar_c": Mesh(shift=8, kind=1),
-              "gan": Mesh(shift=8, kind=1), "buoy": Mesh(shift=8, kind=1), "man": Mesh(shift=8, kind=1),
+              "gan": Mesh(shift=8, kind=1), "buoy": Mesh(shift=8, kind=1), "man": Mesh(shift=8, kind=1, flags=8),
               "fo": Mesh(shift=8, kind=1, flags=1), "fw": Mesh(shift=8, kind=1, flags=1), "ft": Mesh(shift=8, kind=1, flags=1)}
     barrier(protos["bar"])
     barrier(protos["bar_a"], 1)
@@ -1496,7 +1558,7 @@ def build():
 def main():
     write_pub()
     chunks = [c for c in build() if c.nv]
-    data = b"CTD1" + struct.pack("<H", len(chunks) + 1) + b"".join(c.pack() for c in chunks) + floor_map()
+    data = b"CTD1" + struct.pack("<H", len(chunks) + 3) + b"".join(c.pack() for c in chunks) + floor_map() + parts_block() + flood_land()
     (ROOT / "docs/maps/cote_decor.bin").write_bytes(data)
     b64 = base64.b64encode(data).decode()
     (ROOT / "assets/arenas/cote_decor_data.gd").write_text(

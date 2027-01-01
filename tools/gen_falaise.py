@@ -4,7 +4,7 @@ cliff_side (https://polyhaven.com/a/cliff_side), lue par docs/index.html (coteDe
 RVB : couleur du scan rapportée à sa moyenne (racine 2,2 de couleur / moyenne / 3 : 1 = trois fois la moyenne), sans tache
 large qui se répéterait ; la teinte des bancs reste celle du jeu.  A : hauteur du relief (0,2 au fond, 1 au sommet).
 Usage : SCANS=<dossier : cliff_d.jpg couleur, cliff_h.jpg hauteur, cliff_a.jpg occlusion, 2K> python3 tools/gen_falaise.py
-Sorties : falaise1k.webp dans docs/tex et assets/textures (ordinateur seulement ; les téléphones gardent la roche calculée)"""
+Sorties : falaise1k.webp dans docs/tex et assets/textures (ordinateur dès Standard, téléphone dès High ; en dessous, roche calculée)"""
 import os
 from pathlib import Path
 import numpy as np
