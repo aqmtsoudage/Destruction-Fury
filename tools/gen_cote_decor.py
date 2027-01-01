@@ -1,23 +1,24 @@
 #!/usr/bin/env python3
-"""Décor de Pacific Fury (la côte sauvage) : la baie autour de l'aire de jeu, en un seul fichier de maillages.
+"""Décor de Pacific Fury (la côte sauvage) : la plage landaise autour de l'aire de jeu, en un seul fichier de maillages.
 
 Usage :
     python3 tools/gen_cote_decor.py            (depuis la racine du projet)
 
 Tout est procédural (aucun modèle ni texture extérieurs), à partir du plan unique tools/cote_plan.py :
-    relief    : anneau de terrain qui prolonge le sol de l'aire jusqu'à 2 km, puis dalles plus fines pour les dunes du
-                nord, la plage de l'ouest, la falaise de l'est, son promontoire et le cap de l'ouest-sud-ouest ;
-    roche     : rochers pleins du plateau (mêmes emplacements que les collisions), blocs d'éboulis, îlots ;
-    épreuve   : arche « Pacific Fury », barrières, ganivelles, oriflammes, bouées de la limite en mer, mâts d'éclairage ;
+    relief    : anneau de terrain qui prolonge le sol de l'aire jusqu'à 2 km, puis dalles plus fines pour la plage et le
+                cordon de dunes, en ligne droite des deux côtés ; aucune roche ;
+    épreuve   : arche « Pacific Fury », barrières, ganivelles, planches du bord est, oriflammes, bouées, mâts d'éclairage ;
     front de mer : villa, terrasse en planches et résidences, à l'ouest (tools/cote_village.py) ;
+    ville et pinède : au nord (tools/cote_ville.py) ;
     camp      : tentes techniques, remorques, véhicules d'assistance, postes de secours, de police et de sécurité,
                 mirador, cabanes de sauveteurs, équipiers ;
-    végétal   : touffes d'oyats (instances), buissons, arbres couchés par le vent du large.
+    végétal   : touffes d'oyats et brins de la dune verte (instances), buissons, arbres couchés par le vent du large.
 
 Sorties :
     docs/maps/cote_decor.bin              jeu web (three.js, coteDecor dans docs/index.html)
     assets/arenas/cote_decor_data.gd      Godot (CoteDecor), le même fichier en base64
     docs/maps/cote_pub.webp et assets/arenas/cote_pub.webp     banderoles (commanditaires fictifs, aucune marque réelle)
+    docs/maps/cote_ville.webp et assets/arenas/cote_ville.webp     sol peint de la ville
 
 Format « CTD1 » (petit-boutiste) : magie, uint16 nombre de blocs. Bloc : uint8 type (0 maillage, 1 modèle répété,
 2 carte du fond marin, décrite dans floor_map),
@@ -27,11 +28,10 @@ uint8 décalage (unité = 1 / 2^décalage m), uint8 qualité mini, uint8 qualit�
 uint8 prise au vent ; uint8 r, v, b sRGB ; uint8 matière) ; indices uint16 (sens trigonométrique, three.js) ;
 instances de 12 octets (int16 x, y, z au 1/32 m ; uint8 cap ; uint8 échelle xz / 32 ; uint8 échelle y / 32 ; uint8
 teinte ; uint8 qualité mini ; un octet nul).
-Matières : 0 mat, 1 roche, 2 sable et sols, 3 feuillage (vent), 4 toile (vent), 5 banderole (r, v = coordonnées dans
-cote_pub.webp, b = clarté), 6 lampe (verre éteint : l'arène ne se joue que de jour), 7 métal, 8 falaise (roche dont
-les jeux calculent les strates au pixel : la couleur du sommet ne porte que la patine ; dalles fines de High et xHigh),
-9 rocher de l'aire en High et xHigh (rouge : ombrage, vert : rang du banc / 16, bleu : sable déposé ; boulder_hq),
-10 tuiles, 11 planches, 12 pierre et enduit (cote_village.py : motifs calculés au pixel par les jeux).
+Matières : 0 mat, 2 sable et sols, 3 feuillage (vent), 4 toile (vent), 5 banderole (r, v = coordonnées dans
+cote_pub.webp, b = clarté), 6 lampe (verre éteint : l'arène ne se joue que de jour), 7 métal, 10 tuiles, 11 planches,
+12 pierre et enduit (cote_village.py), 13 façade, 14 cimes, 15 sol peint de la ville (cote_ville.py) ; motifs calculés au
+pixel par les jeux.
 """
 import base64
 import math
@@ -45,13 +45,12 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cote_plan as P                          # noqa: E402
 import cote_village                            # noqa: E402
+import cote_ville                              # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RX, RZ = P.AX + 2.0, P.AZ + 2.0                # demi-côtés du sol de l'aire (tools/gen_arenas.py)
 WIND = np.array([.45, .893])                   # vent du large, vers le nord-est
 MAT, ROCK, SAND, LEAF, CLOTH, PUB, LAMP, METAL = range(8)
-CLIFF = 8                                      # roche des dalles fines à partir de High : strates calculées au pixel
-BLOC = 9                                       # rocher de l'aire à partir de High : bancs au pixel, dans son propre pendage
 rng = np.random.default_rng(20261222)
 
 
@@ -97,81 +96,34 @@ def ridged(x, z, o=3, seed=0):
 # ---------------------------------------------------------------- relief de la baie
 
 def shore(x):
-    """z du rivage : celui du plan près de l'aire ; à l'ouest la baie s'incurve vers le cap."""
-    x = np.asarray(x, np.float64)
-    return P.shore_z(x) - .00042 * np.minimum(x + 150.0, 0.0) ** 2 + 26 * ss(-900, -1500, x)
+    """z du rivage : celui du plan, en ligne droite des deux côtés."""
+    return P.shore_z(np.asarray(x, np.float64))
 
 
-CAPE = [(-1700, 260, 150, 620), (-1150, 30, 104, 300), (-950, -90, 138, 200), (-850, -205, 196, 150), (-790, -330, 232, 112),
-        (-744, -440, 150, 78), (-712, -530, 92, 50), (-694, -590, 58, 36)]
-STACKS = [(-668, -640, 40, 24), (-648, -698, 17, 13), (214, -188, 26, 17), (262, -262, 34, 21), (168, -128, 9, 10), (330, -470, 22, 16)]
-
-
-def cliff_x(z):
-    """x du pied de la falaise de l'est : elle longe l'aire puis part vers le sud-est (promontoire)."""
-    z = np.asarray(z, np.float64)
-    return 127 + 7 * np.sin(z * .027 + 1.3) + 9 * (vn(z * .021, 3.3, 5) - .5) + .00125 * np.minimum(z + 55.0, 0.0) ** 2
-
-
-def terrace(d, top, seed_xz):
-    """Profil de falaise en gradins : d m derrière le pied, top m au sommet."""
-    n = seed_xz
-    k = np.clip(d / (16 + .28 * top), 0, 1)
-    step = np.floor(k * 4 + n * .9) / 4
-    f = k * 4 + n * .9 - np.floor(k * 4 + n * .9)
-    return top * np.clip(step + .25 * ss(.0, .34, f), 0, 1)
-
-
-def ridge(x, z, pts):
-    """Arête rocheuse le long d'une ligne brisée de points (x, z, hauteur, demi-largeur) : flancs en falaise."""
-    best = np.full(np.broadcast(x, z).shape, -9.0)
-    for (x0, z0, h0, w0), (x1, z1, h1, w1) in zip(pts[:-1], pts[1:]):
-        dx, dz = x1 - x0, z1 - z0
-        s = np.clip(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz), 0, 1)
-        d = np.hypot(x - x0 - s * dx, z - z0 - s * dz)
-        hh, w = h0 + (h1 - h0) * s, w0 + (w1 - w0) * s
-        w = w * (.82 + .36 * vn(x * .011, z * .011, 9))
-        r = d / w
-        hgt = hh * (.55 * ss(1.0, .78, r) + .45 * ss(.8, .05, r)) * (.86 + .28 * fbm(x * .006, z * .006, 3, 12)) - 4 * ss(.7, 1.3, r)
-        best = np.maximum(best, np.where(r < 1.4, hgt, -9.0))
-    return best
+def lawn_k(x, z):
+    """Pelouse hors de l'aire : la dune verte se prolonge jusqu'à celle du front de mer, à l'est du camp."""
+    return P.lawn(x, z) * ss(262, 222, x + 24 * (vn(x * .05, z * .05, 15) - .5))
 
 
 def far_h(x, z):
-    """Relief hors de l'aire (m ; la mer est à 0) et part de roche (0 à 1)."""
+    """Relief hors de l'aire (m ; la mer est à 0) et part de pelouse (0 à 1)."""
     x, z = np.asarray(x, np.float64), np.asarray(z, np.float64)
     t = z - shore(x)
     h = -.55 * (1 - ss(-13, 0, t)) - 3.2 * (1 - ss(-70, -13, t)) + .36 * ss(0, 15, t) + .5 * ss(12, 26, t) + .25 * ss(23, 75, t)
-    h = h + 1.3 * ss(60, 130, t) + P.talus(x, t)       # la grande dune du plan se prolonge le long de la baie
-    # Dunes d'arrière-plage : cordons obliques au vent, plus hauts vers l'intérieur ; replat du camp.
+    h = h + 1.2 * ss(60, 130, t) + P.talus(x, t)       # la grande dune du plan se prolonge le long de la côte
+    # Crête de la première dune, à l'est et à l'ouest de l'aire et du front de mer.
+    side = np.maximum(ss(215, 290, x), ss(-318, -390, x))
+    h = h + side * 4.6 * ss(50, 72, t) * ss(128, 86, t) * (.3 + .9 * vn(x * .021, t * .02, 17))
+    # Dunes d'arrière-plage : cordons obliques au vent ; replat du camp ; puis le plat de la ville et de la pinède.
     camp = ss(-92, -78, x) * ss(42, 28, x) * ss(73, 77, z) * ss(121, 112, z)
     u = x * WIND[1] - z * WIND[0]
     w = x * WIND[0] + z * WIND[1]
     dn = ridged(w * .017 + .6 * vn(u * .01, w * .01, 3), u * .009, 3, 21)
-    amp = 5.5 * ss(128, 175, t) + 5 * ss(170, 300, t) + 1.6 * ss(100, 128, t) * (1 - camp)
-    h = h + amp * dn ** 1.5 * (1 - .92 * camp) + 1.25 * camp
-    # Collines puis reliefs de l'arrière-pays.
-    h = h + 62 * ss(300, 900, t) * (.35 + .9 * fbm(x * .0021, z * .0021, 4, 31)) + 190 * ss(800, 1900, t) * ridged(x * .0011, z * .0011, 3, 41) ** 1.3
-    # Falaise et plateau de l'est.
-    d = x - cliff_x(z)
-    tip = ss(-590, -500, z)
-    top = (33 + 16 * fbm(x * .008, z * .008, 3, 51) + 20 * ss(40, 300, d)) * (.45 + .55 * tip)
-    nz = vn(x * .05, z * .05, 61) * .6 + vn(z * .013, x * .013, 62) * .5
-    pl = terrace(d, top, nz) * tip + 3.0 * ss(-9, 0, d) * ss(-640, -560, z) - 3.5 * (1 - tip)
-    pl = np.where(d > -9, pl, -9.0)
-    rock = ss(.5, 3.0, pl - h) * ss(-9, -2, d)
-    h = np.maximum(h, pl)
-    # Cap de l'ouest-sud-ouest et îlots.
-    cp = ridge(x, z, CAPE)
-    rock = np.maximum(rock, ss(-1.0, 4.0, cp - h))
-    h = np.maximum(h, cp)
-    for sx, sz, sh, sw in STACKS:
-        r = np.hypot(x - sx, z - sz) / (sw * (.8 + .4 * vn(x * .06, z * .06, 71)))
-        st = sh * (.6 * ss(1.0, .7, r) + .4 * ss(.75, .1, r)) - 5 * ss(.6, 1.2, r)
-        st = np.where(r < 1.3, st, -9.0)
-        rock = np.maximum(rock, ss(-1.0, 2.0, st - h))
-        h = np.maximum(h, st)
-    return h, np.clip(rock, 0, 1)
+    amp = (4.5 * ss(128, 175, t) + 1.4 * ss(100, 128, t)) * (1 - camp) * (1 - .8 * ss(260, 420, t))
+    h = h + amp * dn ** 1.5 + 1.25 * camp + P.hill(x, z)
+    town = ss(98, 115, z) * ss(-560, -516, x) * ss(560, 516, x)
+    h = h + (cote_ville.TOWN_Y - h) * town
+    return h, lawn_k(x, z)
 
 
 def rect_sd(x, z):
@@ -185,65 +137,37 @@ def land(x, z):
     d = rect_sd(x, z)
     xc, zc = np.clip(x, -RX, RX), np.clip(z, -RZ, RZ)
     hin = P.height(xc, zc)
-    hf, rock = far_h(x, z)
+    hf, green = far_h(x, z)
     # Côté mer, le fond plonge en 7 m : étalée sur 30 m, la dalle de l'aire affleurait au large en îlots plats.
     k = ss(0, 30, d)
     # La dalle dépasse du bord de 0 à 4 m, en festons larges (20 m : l'anneau, taillé à 3 m, les suit ; plus serrés,
     # ils semaient des îlots carrés), puis descend.
     a = 4 * vn(x * .05 + 3, z * .05, 19)
     k = k + (ss(a, a + 8, d) - k) * ss(-.1, -.5, hf)
-    rin = np.clip(P.rock(xc, zc), 0, 1)
-    # La roche du plan s'arrête sur un bord irrégulier (prolongée tout droit, elle dessinait un rectangle sous l'eau).
-    kr = ss(0, 1, d / (5 + 20 * vn(x * .07, z * .07, 7)))
-    return hin + (hf - hin) * k, rin + (rock - rin) * kr
+    return hin + (hf - hin) * k, green
 
 
 C = lambda r, g, b: np.array([r, g, b], np.float64)
 SAND_DRY, SAND_FIRM, SAND_DAMP, SAND_WET = C(204, 181, 138), C(184, 158, 116), C(160, 136, 100), C(126, 106, 80)
-ROCKS_C = [C(176, 136, 96), C(148, 108, 78), C(198, 160, 116), C(118, 88, 68), C(164, 124, 88), C(206, 172, 128)]
-ROCK_MEAN = sum(ROCKS_C) / len(ROCKS_C)        # teinte moyenne : celle que les strates au pixel modulent (ctSt, cliff_strata)
 
-
-def rock_col(x, y, z):
-    """Roche stratifiée : bandes selon l'altitude, ondulées, patine sombre au pied (embruns)."""
-    q = y * .36 + 2.2 * fbm(x * .012, z * .012, 3, 81) + .6 * vn(x * .09, z * .09, 82)
-    i = np.floor(q).astype(np.int64)
-    f = (q - i)[..., None]
-    a = np.array(ROCKS_C)[h2(i, 0, 83).__mul__(5.999).astype(int)]
-    b = np.array(ROCKS_C)[h2(i + 1, 0, 83).__mul__(5.999).astype(int)]
-    c = a + (b - a) * ss(.75, 1.0, f)
-    c = c * (.86 + .26 * vn(x * .31, z * .31 + y * .8, 84))[..., None]
-    c = c * (.62 + .38 * ss(-.2, 3.2, y))[..., None]
-    return c
-
-
-def land_col(x, y, z, rock, slope, cliff=False, slope_w=None):
-    """Couleur sRGB du terrain. cliff : la roche ne reçoit que sa teinte moyenne et sa patine (matière CLIFF) ;
-    slope_w : pente la plus forte à 5 m à la ronde (l'herbe du plateau ne descend plus sur les replats de la falaise)."""
+def land_col(x, y, z, green, slope, raw=False):
+    """Couleur sRGB du terrain. raw : sol peint de la ville, sans la pelouse du plan."""
     t = z - shore(x)
     n = fbm(x * .035, z * .035, 3, 91)
     sand = SAND_FIRM + (SAND_DRY - SAND_FIRM) * ss(8, 30, t)[..., None]
     sand = sand + (SAND_DAMP - sand) * ss(9, 2.5, t)[..., None]
     sand = sand + (SAND_WET - sand) * ss(2.0, -.5, t)[..., None]
     sand = sand * (.93 + .14 * n)[..., None]
-    # Oyats et garrigue : sur les dunes en retrait, puis les collines.
-    veg = ss(105, 190, t) * ss(.35, .62, fbm(x * .02 + 4, z * .02, 3, 92)) * (1 - ss(.35, .7, slope))
-    veg = np.maximum(veg, ss(250, 520, t) * .92)
-    gcol = C(150, 142, 88) + (C(104, 112, 66) - C(150, 142, 88)) * fbm(x * .008, z * .008, 3, 93)[..., None]
-    gcol = gcol + (C(126, 116, 92) - gcol) * ss(900, 1900, t)[..., None]
-    # Plateau de l'est : herbe rase dorée par le soir.
-    top = ss(6, 24, x - cliff_x(z)) * ss(8, 16, y) * (1 - ss(.3, .7, slope if slope_w is None else slope_w)) * ss(-590, -500, z)
-    capt = ss(.9, .4, slope) * ss(30, 60, y) * (ridge(x, z, CAPE) > 20)
-    veg = np.clip(np.maximum(veg, np.maximum(top, capt * .85)), 0, 1)
+    # Oyats sur le versant et la crête de la dune, buissons ras derrière, plus serrés vers la pinède.
+    veg = ss(20, 46, t) * ss(.36, .7, fbm(x * .03 + 4, z * .03, 3, 92) + .22 * (fbm(x * .19, z * .19, 2, 94) - .5)) * (.72 - .2 * ss(128, 200, t))
+    veg = np.maximum(veg, .85 * ss(-46, -4, z - cote_ville.front_z(sys.modules[__name__], x)))
+    gcol = C(150, 146, 96) + (C(108, 116, 70) - C(150, 146, 96)) * fbm(x * .012, z * .012, 3, 93)[..., None]
     c = sand + (gcol - sand) * veg[..., None]
-    rk = np.clip(rock * ss(.25, .6, slope + rock * .35), 0, 1) * (1 - .8 * np.maximum(top, capt))
-    if cliff:                                        # un versant raide ne retient pas le sable : la roche y affleure
-        rk = np.maximum(rk, ss(1.0, 1.7, slope) * ss(.6, 2.5, y) * (1 - .8 * np.maximum(top, capt)))
-    rc = ROCK_MEAN * (.62 + .38 * ss(-.2, 3.2, y))[..., None] if cliff else rock_col(x, y, z)
-    c = c + (rc - c) * rk[..., None]
-    # Sous l'eau : le fond s'assombrit, l'océan le recouvre.
-    c = c * (1 - .5 * ss(0, -1.5, y))[..., None]
-    return np.clip(c, 0, 255), np.where(rk > .5, CLIFF if cliff else ROCK, SAND)
+    if not raw:
+        lawn = C(90, 124, 54) + (C(120, 138, 68) - C(90, 124, 54)) * ss(.35, .7, n)[..., None]
+        c = c + (lawn - c) * np.asarray(green)[..., None]
+    c = c * (1 - .5 * ss(0, -1.5, y))[..., None]     # sous l'eau : le fond s'assombrit, l'océan le recouvre
+    return np.clip(c, 0, 255), np.full(np.shape(y), SAND)
 
 
 _PAINT = None
@@ -263,7 +187,7 @@ def paint_col(x, z):
 
 
 def near_paint(col, X, Z):
-    k = ss(0, 1, (rect_sd(X, Z) - 2) / (6 + 18 * vn(np.asarray(X) * .07, np.asarray(Z) * .07, 7)))[..., None]
+    k = ss(0, 1, (rect_sd(X, Z) - 2) / (12 + 36 * vn(np.asarray(X) * .07, np.asarray(Z) * .07, 7)))[..., None]
     return paint_col(X, Z) * (1 - k) + col * k
 
 
@@ -434,12 +358,12 @@ PARTS = {}                                     # pièces que le tsunami arrache 
 def part(m, name=None, x=0.0, z=0.0, y=None):
     """Les pièces ajoutées ensuite à m (bloc de drapeau 4) partent ensemble avec la vague ; pivot au sol en (x, y, z).
     Sans nom : elles restent en place."""
-    if name is None:
+    if name is None or not m.flags & 4:                # bloc fixe (hôtel, maisons jumelles) : rien ne part
         m.part = 0
         return
     if name not in PARTS:
         PARTS[name] = (len(PARTS) + 1, x, gy(x, z) if y is None else y, z, z - float(shore(x)))
-        assert len(PARTS) < 100
+        assert len(PARTS) < 120          # uPv : 120 pièces au plus dans les deux jeux
     m.part = PARTS[name][0]
 
 
@@ -448,19 +372,17 @@ def parts_block():
     return struct.pack("<5B3x3I", 3, 0, 0, 3, 0, len(PARTS), 0, 0) + b"".join(struct.pack("<4f", *q[1:]) for q in PARTS.values())
 
 
-FLOOD_LAND = (-352.0, -84.0, 122, 51, 4.0)      # nappe du tsunami hors de l'aire : coin, nombre de points, pas (m)
+FLOOD_LAND = (-352.0, -84.0, 152, 66, 4.0)      # nappe du tsunami hors de l'aire : coin, nombre de points, pas (m)
 
 
 def flood_land():
     """Bloc de type 4 : sol et épaisseur d'eau du tsunami autour de l'aire (cm, int16). L'eau passe sur le front de mer et
-    le camp, laisse dehors les dunes de plus de 14 m et la falaise, et meurt aux bords de la carte."""
+    le camp, atteint le premier rang de la ville, laisse dehors les dunes de plus de 14 m, et meurt aux bords de la carte."""
     x0, z0, nx, nz, st = FLOOD_LAND
     X, Z = np.meshgrid(x0 + np.arange(nx) * st, z0 + np.arange(nz) * st)
     H, _r = land(X, Z)
-    for a, b, c, d, y in cote_village.FLOORS:
-        H = np.where((X >= a) & (X <= b) & (Z >= c) & (Z <= d), np.maximum(H, y), H)
     D = np.minimum(P.TSU[2], (14.0 - H) * .35)
-    D = np.minimum(D, np.minimum((X - x0) * .06, (z0 + (nz - 1) * st - Z) * .1) - .5)
+    D = np.minimum(D, np.minimum(np.minimum(X - x0, x0 + (nx - 1) * st - X) * .06, (z0 + (nz - 1) * st - Z) * .1) - .5)
     q = np.stack([np.clip(np.round(H * 100), -32000, 32000), np.round(np.maximum(D, -.5) * 100)], -1).astype("<i2")
     return struct.pack("<5B3x3I", 4, 0, 0, 3, 0, nx, nz, 0) + struct.pack("<4f", x0, z0, st, .01) + q.tobytes()
 
@@ -487,67 +409,54 @@ def split(m, limit=60000):
     return out
 
 
-def grid(m, X, Z, lod_skirt=0.0, detail=None, min_y=-2.2, cliff=False, skip=None, drop=0.0):
-    """Dalle de terrain sur la grille X, Z (2D) : relief, couleurs, normales lissées ; bord abaissé de lod_skirt m.
-    skip(x, z) : vrai là où une dalle plus fine porte déjà le relief à pleine hauteur ; les mailles qu'elle couvre en
-    entier ne sont pas tracées et les sommets qui s'y trouvent plongent de drop m : le bord de la découpe passe sous la
-    dalle fine au lieu de rester en l'air (les deux nappes n'ont pas le même pas, donc pas la même hauteur).
-    Rend les mailles tracées (tableau de booléens), la hauteur tracée des sommets et leur hauteur avant plongée."""
+def sink(x, z):
+    """m dont le relief passe sous la dalle peinte de la ville : un peu au bord, davantage au cœur et loin de l'aire."""
+    a, b, w, d = cote_ville.SOL
+    i = np.minimum(np.minimum(x - a, a + w - x), np.minimum(z - b, b + d - z))
+    return (i > 0) * (.15 + .35 * ss(300, 420, np.abs(x)) + 1.4 * ss(0, 40, i))
+
+
+def grid(m, X, Z, lod_skirt=0.0, min_y=-2.2):
+    """Dalle de terrain sur la grille X, Z (2D) : relief, couleurs, normales lissées ; bord abaissé de lod_skirt m."""
     H, R = land(X, Z)
     D = rect_sd(X, Z)
-    if detail is not None:
-        H = H + detail(X, Z, H, R) * ss(1.0, 8.0, D)
+    H = H - sink(X, Z)
     H = np.where(D < -.01, H - .2, H)                # sous le sol de l'aire : jamais au même niveau que lui
+    H0 = H
     if lod_skirt:
         e = np.zeros_like(H, bool)
         e[0, :] = e[-1, :] = e[:, 0] = e[:, -1] = True
         H = np.where(e, H - lod_skirt, H)
-    gx, gz = np.gradient(H, axis=1) / np.maximum(np.gradient(X, axis=1), 1e-6), np.gradient(H, axis=0) / np.maximum(np.gradient(Z, axis=0), 1e-6)
-    slope = np.hypot(gx, gz)
-    sw = None
-    if cliff:                                        # pente la plus forte dans un carré de 5 x 5 mailles
-        pad = np.pad(slope, 2, mode="edge")
-        sw = np.max([pad[j:j + slope.shape[0], i:i + slope.shape[1]] for j in range(5) for i in range(5)], axis=0)
-    col, kind = land_col(X, H, Z, R, slope, cliff, sw)
+    gx, gz = np.gradient(H0, axis=1) / np.maximum(np.gradient(X, axis=1), 1e-6), np.gradient(H0, axis=0) / np.maximum(np.gradient(Z, axis=0), 1e-6)
+    col, kind = land_col(X, H0, Z, R, np.hypot(gx, gz))
     col = near_paint(col, X, Z)
+    nn = np.stack([-gx, np.ones_like(gx), -gz], -1)     # pente d'avant l'abaissement du bord : sinon il s'assombrit
+    nn /= np.linalg.norm(nn, axis=-1, keepdims=True)
     ny, nx = X.shape
     idx = np.arange(ny * nx).reshape(ny, nx)
     a, b, c, d = idx[:-1, :-1], idx[1:, :-1], idx[:-1, 1:], idx[1:, 1:]
     keep = (np.maximum(np.maximum(H[:-1, :-1], H[1:, :-1]), np.maximum(H[:-1, 1:], H[1:, 1:])) > min_y)
     keep &= np.maximum(np.maximum(D[:-1, :-1], D[1:, :-1]), np.maximum(D[:-1, 1:], D[1:, 1:])) > 0
-    H0 = H
-    if skip is not None:
-        keep &= ~cells_in(X, Z, skip)
-        H = np.where(skip(X, Z), H - drop, H)
     tr = np.concatenate([np.stack([a[keep], b[keep], c[keep]], 1), np.stack([c[keep], b[keep], d[keep]], 1)])
     v = np.stack([X.ravel(), np.maximum(H, min_y - 1).ravel(), Z.ravel()], 1)
     used = np.unique(tr)
     remap = np.full(len(v), -1)
     remap[used] = np.arange(len(used))
-    vv = v[used]
-    mm = Mesh()
-    mm.smooth(v, col.reshape(-1, 3), tr, 0, kind.ravel())
-    n = np.concatenate(mm.n)
-    m.add(vv, n[used], col.reshape(-1, 3)[used], remap[tr], 0, kind.ravel()[used])
-    return keep, H, H0
+    m.add(v[used], nn.reshape(-1, 3)[used], col.reshape(-1, 3)[used], remap[tr], 0, kind.ravel()[used])
 
 
-# Dalles fines : rectangle, pas en High (doublé en Low et Standard), finesse des sommets. La dernière porte le bout de la
-# falaise qui avance dans la mer (laissé à l'anneau, il se dessinait en grandes lames étirées) ; elle recouvre la première
-# de 16 m, pour que les rangs de bord abaissés de l'une soient sous le plein de l'autre.
-PATCHES = [(96, 196, -112, 172), (150, 560, -640, -100), (-1160, -600, -770, 110), (-270, 215, 70, 186), (-270, -108, -112, 82), (84, 200, -216, -96)]
-PATCH_STEP = (2.5, 10.0, 10.0, 4.0, 5.0, 4.0)
-PATCH_SHIFT = (5, 4, 4, 5, 5, 5)
-PATCH_MESH = (0, 1, 2, 3, 4, 0)                # bloc qui porte la dalle : celle du promontoire va avec celle de la falaise
-PATCH_UNDER = {1: (0, 5)}                      # dalle grossière : dalles plus fines qui la recouvrent (voir full)
-UNDER_DROP = 8.0                               # m dont la dalle grossière plonge sous une dalle fine (elle la dépassait de 5,4 m au plus)
+# Dalles fines : rectangle, pas en x et en z en High (doublés en Low et Standard), finesse des sommets : dunes du nord, plage
+# de l'ouest, dunes de l'est, puis le cordon jusqu'à un kilomètre des deux côtés.
+PATCHES = [(-330, 262, 68, 128), (-330, -196, -112, 82), (196, 332, -112, 128), (316, 1186, -112, 248), (-1186, -316, -112, 248)]
+PATCH_STEP = ((4, 4), (5, 5), (4, 4), (15, 6), (15, 6))
+PATCH_SHIFT = (5, 5, 5, 4, 4)
 
 
 def patch_axes(i, k=1.0):
     """Rangs de sommets de la dalle i (k = 1 en High et xHigh, 2 en Low et Standard). Le dernier rang ne tombe pas
     toujours sur le bord du rectangle."""
-    (x0, x1, z0, z1), s = PATCHES[i], PATCH_STEP[i] * k
-    return np.arange(x0, x1 + s * .5, s), np.arange(z0, z1 + s * .5, s)
+    (x0, x1, z0, z1), (sx, sz) = PATCHES[i], PATCH_STEP[i]
+    return np.arange(x0, x1 + sx * k * .5, sx * k), np.arange(z0, z1 + sz * k * .5, sz * k)
 
 
 def full(x, z, only, k):
@@ -563,16 +472,15 @@ def full(x, z, only, k):
 def in_patch(x, z):
     """1 au cœur des dalles fines (l'anneau s'y enfonce pour leur laisser la place), 0 dehors."""
     k = np.zeros(np.broadcast(x, z).shape)
-    for x0, x1, z0, z1 in PATCHES:
-        e = 14 if x1 - x0 < 500 else 34
+    for (x0, x1, z0, z1), (sx, _sz) in zip(PATCHES, PATCH_STEP):
+        e = 14 if sx < 10 else 34
         k = np.maximum(k, ss(x0, x0 + e, x) * ss(x1, x1 - e, x) * ss(z0, z0 + e, z) * ss(z1, z1 - e, z))
     return k
 
 
 def covered(x, z):
     """Vrai là où, à chacun des deux niveaux de pas, une dalle porte le relief à sa pleine hauteur (voir full) : l'anneau
-    n'y sert à rien. Une marge d'un mètre de plus laissait, à la jonction de deux dalles, une maille de l'anneau dont un
-    seul sommet touchait la falaise : une lame de 3 m devant elle."""
+    n'y sert à rien. Une marge d'un mètre de plus laissait des lames à la jonction de deux dalles."""
     al = range(len(PATCHES))
     return full(x, z, al, 1.0) & full(x, z, al, 2.0)
 
@@ -627,7 +535,7 @@ def ring_mesh(m, n_around=248):
     X = np.concatenate([X, X[:, :1]], 1)
     Z = np.concatenate([Z, Z[:, :1]], 1)
     H, R = land(X, Z)
-    H = H - .12 * near_patch(X, Z) - 3.2 * in_patch(X, Z)        # sous les dalles fines, et un peu sous leur lisière
+    H = H - sink(X, Z) - .12 * near_patch(X, Z) - 3.2 * in_patch(X, Z)        # sous les dalles fines, et un peu sous leur lisière
     H[0] -= .3
     gx = np.gradient(H, axis=1) / np.maximum(np.hypot(np.gradient(X, axis=1), np.gradient(Z, axis=1)), 1e-6)
     gz = np.gradient(H, axis=0) / np.maximum(np.hypot(np.gradient(X, axis=0), np.gradient(Z, axis=0)), 1e-6)
@@ -637,9 +545,7 @@ def ring_mesh(m, n_around=248):
     idx = np.arange(ny * nxx).reshape(ny, nxx)
     a, b, c, d = idx[:-1, :-1], idx[1:, :-1], idx[:-1, 1:], idx[1:, 1:]
     keep = np.maximum(np.maximum(H[:-1, :-1], H[1:, :-1]), np.maximum(H[:-1, 1:], H[1:, 1:])) > -2.4
-    # Sous une dalle fine, l'anneau ne sert à rien et, sur la falaise, ses grandes mailles ressortaient devant elle en
-    # lames et en pyramides couleur sable (3,2 m plus bas ne suffisent pas sur une paroi) : on ne trace pas les mailles
-    # entièrement couvertes.
+    # Sous une dalle fine, l'anneau ne sert à rien : on ne trace pas les mailles entièrement couvertes.
     keep &= ~cells_in(X, Z, covered)
     tr = np.concatenate([np.stack([a[keep], b[keep], c[keep]], 1), np.stack([c[keep], b[keep], d[keep]], 1)])
     v = np.stack([X.ravel(), np.maximum(H, -3.4).ravel(), Z.ravel()], 1)
@@ -664,27 +570,9 @@ def floor_map():
     x0, z0, w, h = FLOOR
     X, Z = np.meshgrid(x0 + np.arange(w) + .5, z0 + np.arange(h) + .5)
     H, R = land(X, Z)
-    fine = np.zeros_like(H)
-    for (a, b, c, d), stp in zip(PATCHES, PATCH_STEP):
-        if stp < 6:
-            fine = np.maximum(fine, ((X >= a) & (X <= b) & (Z >= c) & (Z <= d)).astype(float))
-    H = H + cliff_detail(X, Z, H, R) * ss(1.0, 8.0, rect_sd(X, Z)) * fine
-    # Sur la roche qui affleure, le fond vu par l'eau est relevé de 6 à 12 cm : la nappe ne s'y étale que dans les
-    # creux francs, à plus de 6 cm au-dessus de la dalle. Au ras de la roche, elle se découpait selon les triangles
-    # du sol (flaques blanches à bords droits) au lieu de suivre un contour.
-    H = H + np.clip(R, 0, 1) * (.06 + .06 * vn(X * .12 + 5, Z * .12, 23)) * ss(-.5, -.2, H)
     q = np.clip(np.round((np.clip(H, -.6, 1.2) / 1.2 + 1) * 32767.5), 0, 65535).astype(">u2")
     return struct.pack("<5B3x3I", 2, 0, 0, 3, 0, w, h, 0) + struct.pack("<4f", x0, z0, 1.0, 1.2) + q.tobytes()
 
-
-def cliff_detail(X, Z, H, R):
-    """Strates et éboulis de la roche : seulement dans les dalles fines, et au-dessus de l'eau (au ras de l'eau, ils
-    semaient des îlots que la carte du fond et le maillage ne dessinaient pas pareil)."""
-    n = ridged(X * .09 + H * .05, Z * .09, 3, 101)
-    return R * (1.5 * (n - .5) + .5 * (vn(X * .4, Z * .4 + H * .7, 102) - .5)) * ss(.5, 2.0, H)
-
-
-# ---------------------------------------------------------------- rochers
 
 def ico(sub):
     t = (1 + 5 ** .5) / 2
@@ -707,105 +595,6 @@ def ico(sub):
             nf += [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]
         f = nf
     return np.array(v), np.array(f)
-
-
-def boulder(m, o, r, h, seed, sub=2, sink=.35, k=ROCK, col_shift=0.0):
-    """Rocher érodé : bloc aux angles arrondis, pans coupés, bancs en léger relief ; posé sur o (son pied s'enfonce
-    de sink x h). Le contour reste dans le rayon r (celui de la collision)."""
-    v, f = ico(sub)
-    lr = np.random.default_rng(seed)
-    an = lr.uniform(0, 6.283)
-    rot_ = np.array([[math.cos(an), 0, math.sin(an)], [0, 1, 0], [-math.sin(an), 0, math.cos(an)]])
-    vr = v @ rot_
-    d = (vr / (np.abs(vr) ** 3.4).sum(1)[:, None] ** (1 / 3.4)) @ rot_.T      # entre la boule et le cube
-    d = d * (.84 + .3 * fbm(d[:, 0] * 1.3 + seed, d[:, 2] * 1.3 + d[:, 1] * 1.7, 3, seed))[:, None]
-    for _ in range(9):                               # pans coupés
-        a = lr.normal(size=3)
-        a[1] *= .5
-        a /= np.linalg.norm(a)
-        over = d @ a - lr.uniform(.62, .95)
-        d = d - np.outer(np.maximum(over, 0), a)
-    y = d[:, 1]
-    # Bancs : épaisseur inégale, pendage propre à chaque rocher ; les lits tendres reculent à peine.
-    dip = lr.uniform(-.3, .3, 2)
-    q = (y + d[:, 0] * dip[0] + d[:, 2] * dip[1]) * lr.uniform(1.6, 2.4) + seed * .37
-    q = q + .35 * vn(d[:, 0] * 1.5 + seed, d[:, 2] * 1.5, seed)
-    fq = q - np.floor(q)
-    hard = h2(np.floor(q).astype(np.int64), 0, seed) > .35
-    lay = np.where(hard, .03, -.025) * ss(0, .22, fq) * ss(1, .72, fq)
-    if sub >= 3:
-        lay = lay + .045 * (ridged(d[:, 0] * 3.1 + seed, d[:, 2] * 3.1 + y * 2.2, 2, seed + 1) - .5)
-    d[:, 0] *= 1 + lay
-    d[:, 2] *= 1 + lay
-    d[:, 1] = np.where(y > .5, .5 + (y - .5) * .5, y)   # sommet aplati
-    sc = np.minimum(1.0, 1.0 / np.maximum(np.hypot(d[:, 0], d[:, 2]), 1e-6))     # jamais au-delà du rayon de collision
-    d[:, 0] *= sc
-    d[:, 2] *= sc
-    p = d * [r, h * .8, r] + [0, h * (.5 - sink), 0]
-    p = p + np.asarray(o, np.float64)
-    c = rock_col(p[:, 0] + col_shift, (p[:, 1] - o[1]) * 1.6 + seed % 7, p[:, 2])
-    c = c * (.76 + .24 * ss(-.1, 1.0, (p[:, 1] - o[1]) / max(h, .1)))[:, None]
-    c = c * np.where(hard, 1.0, .92)[:, None]
-    m.flat(p, c, f, 0, k)
-
-
-def boulder_hq(m, o, r, h, seed, sink=.35):
-    """Rocher de l'aire, High et au-delà : même bloc que boulder() (mêmes tirages : même contour, dans le rayon de la
-    collision), mais des bancs en gradins francs, des diaclases en creux, des arêtes nettes et des pans lisses
-    (crease). La couleur du sommet ne porte pas la teinte : rouge = ombrage (pied, lits en retrait), vert = rang du
-    banc / 16 dans le pendage du rocher, bleu = sable déposé (replats, pied) ; les jeux en tirent les bancs au pixel."""
-    v, f = ico(3)
-    lr = np.random.default_rng(seed)
-    an = lr.uniform(0, 6.283)
-    rot_ = np.array([[math.cos(an), 0, math.sin(an)], [0, 1, 0], [-math.sin(an), 0, math.cos(an)]])
-    vr = v @ rot_
-    d = (vr / (np.abs(vr) ** 3.4).sum(1)[:, None] ** (1 / 3.4)) @ rot_.T
-    d = d * (.84 + .3 * fbm(d[:, 0] * 1.3 + seed, d[:, 2] * 1.3 + d[:, 1] * 1.7, 3, seed))[:, None]
-    for _ in range(9):
-        a = lr.normal(size=3)
-        a[1] *= .5
-        a /= np.linalg.norm(a)
-        over = d @ a - lr.uniform(.62, .95)
-        d = d - np.outer(np.maximum(over, 0), a)
-    y = d[:, 1]
-    dip = lr.uniform(-.3, .3, 2)
-    q = (y + d[:, 0] * dip[0] + d[:, 2] * dip[1]) * lr.uniform(1.6, 2.4) + seed * .37
-    q = q + .35 * vn(d[:, 0] * 1.5 + seed, d[:, 2] * 1.5, seed)
-    qi = np.floor(q).astype(np.int64)
-    fq = q - qi
-    hard = h2(qi, 0, seed) > .35
-    # Gradins : les lits durs avancent, les tendres reculent, bords francs ; fines lamines dans chaque banc.
-    lay = np.where(hard, .045, -.05) * ss(0, .1, fq) * ss(1, .88, fq)
-    lay = lay + .012 * np.sin(q * 31.4) * ss(.15, .3, fq) * ss(.9, .7, fq)
-    lay = lay + .02 * (ridged(d[:, 0] * 3.1 + seed, d[:, 2] * 3.1 + y * 2.2, 2, seed + 1) - .5)
-    # Diaclases : deux ou trois plans verticaux où la roche s'ouvre en sillon.
-    for _ in range(2 + seed % 2):
-        ja = lr.uniform(0, math.pi)
-        jd = d[:, 0] * math.cos(ja) + d[:, 2] * math.sin(ja) - lr.uniform(-.45, .45)
-        lay = lay - .07 * np.exp(-(jd / .05) ** 2) * ss(-.2, .1, y)
-    d[:, 0] *= 1 + lay
-    d[:, 2] *= 1 + lay
-    d[:, 1] = np.where(y > .5, .5 + (y - .5) * .5, y)
-    sc = np.minimum(1.0, 1.0 / np.maximum(np.hypot(d[:, 0], d[:, 2]), 1e-6))
-    d[:, 0] *= sc
-    d[:, 2] *= sc
-    p = d * [r, h * .8, r] + [0, h * (.5 - sink), 0]
-    p = p + np.asarray(o, np.float64)
-    hh = (p[:, 1] - o[1]) / max(h, .1)
-    # Normale approchée (lissée) pour le dépôt de sable : replats et pied.
-    tn = np.zeros_like(p)
-    fa = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]])
-    for i in range(3):
-        np.add.at(tn, f[:, i], fa)
-    tn /= np.maximum(np.linalg.norm(tn, axis=1, keepdims=True), 1e-9)
-    if (tn * (p - p.mean(0))).sum() < 0:
-        tn = -tn
-    sand = np.clip(ss(.62, .95, tn[:, 1]) * (.55 + .6 * vn(p[:, 0] * .9, p[:, 2] * .9, seed + 5)) + ss(.16, .02, hh) * .8, 0, 1)
-    shade = (.72 + .28 * ss(-.05, .8, hh)) * np.where(hard, 1.0, .92)
-    q0 = math.floor(q.min()) - seed % 5
-    assert q.max() - q0 < 15.5, "trop de bancs pour un octet"
-    c = np.stack([shade, (q - q0) / 16.0, sand], 1) * 255.0
-    m.crease(p, c, f, 0, BLOC, 50.0)
 
 
 # ---------------------------------------------------------------- banderoles
@@ -1149,6 +938,15 @@ def ganivelle(m):
     m.box((-1.25, .62, 0), (.09, 1.34, .09), WOOD_D)
 
 
+def planks(m):
+    """Barrière de bois gris de 2,5 m (modèle répété, x le long) : deux poteaux, trois planches inégales."""
+    lr = np.random.default_rng(12)
+    for s in (-1, 1):
+        m.box((s * 1.1, .55, -.06), (.13, 1.5, .13), C(128, 120, 108))
+    for i, y in enumerate((.34, .7, 1.06)):
+        m.box((0, y + lr.uniform(-.02, .02), .035), (2.5, .2, .04), C(158, 150, 136) * lr.uniform(.86, 1.06), lr.uniform(-.008, .008))
+
+
 def buoy(m):
     """Bouée de la limite en mer (modèle répété) : flotteur orange à bande blanche, voyant."""
     m.cyl((0, -.25, 0), (0, .1, 0), .16, .42, 8, ORANGE)
@@ -1158,7 +956,7 @@ def buoy(m):
     m.box((0, 1.32, 0), (.1, .12, .1), C(255, 170, 60), 0, LAMP)
 
 
-def tuft(m, seed, r=.34, h=.8, blades=8):
+def tuft(m, seed, r=.34, h=.8, blades=8, tint=None):
     """Touffe d'oyats (modèle répété) : brins fins, pliés sous le vent ; normales vers le haut (éclairés comme le sol)."""
     lr = np.random.default_rng(seed)
     for i in range(blades):
@@ -1174,6 +972,8 @@ def tuft(m, seed, r=.34, h=.8, blades=8):
         v = np.array([b0 - s * wd, b0 + s * wd, mid - s * wd * .7, mid + s * wd * .7, tip])
         g0 = C(150, 146, 84) * lr.uniform(.8, 1.1)       # paille verte au pied, blonde en pointe (soleil bas)
         g1 = C(232, 214, 146) * lr.uniform(.85, 1.1)
+        if tint is not None:                             # brin de pelouse
+            g0, g1 = tint[0] * lr.uniform(.85, 1.15), tint[1] * lr.uniform(.85, 1.15)
         m.add(v, [0, 1, 0], [g0 * .7, g0 * .7, g0 + (g1 - g0) * .5, g0 + (g1 - g0) * .5, g1], [[0, 1, 2], [1, 3, 2], [2, 3, 4]], [0, 0, .4, .4, 1], LEAF)
 
 
@@ -1279,61 +1079,6 @@ def wall_points(step, off=.7):
     return out
 
 
-def tri_h(Hg, b, a, u, v):
-    """Hauteur dans la maille (rang b, colonne a) d'une dalle, à la fraction u en x et v en z, sur les deux triangles
-    tels que grid les trace (diagonale du coin x+ au coin z+)."""
-    h00, h01, h10, h11 = Hg[b, a], Hg[b, a + 1], Hg[b + 1, a], Hg[b + 1, a + 1]
-    return np.where(u + v <= 1, h00 + (h01 - h00) * u + (h10 - h00) * v, h11 + (h10 - h11) * (1 - u) + (h01 - h11) * (1 - v))
-
-
-def under_check(i, X, Z, keep, H, H0, zone, fines, min_y=-2.2):
-    """Contrôles de la découpe de la dalle grossière i sous les dalles fines (rangs, mailles tracées, hauteurs) :
-    1. toute la terre d'une maille retirée est sous une maille tracée d'une dalle fine, hors de son rang de bord ;
-    2. dans la zone des dalles fines, les triangles gardés de la dalle grossière (mailles de transition comprises)
-       ne dépassent nulle part ceux de la dalle fine de plus d'un mètre : 9 x 9 points par maille. À la lisière de la
-       zone la dalle grossière n'a pas encore plongé : les deux nappes s'y croisent, à l'écart d'échantillonnage près.
-    Rend le plus grand dépassement, en mètres (négatif : la dalle grossière reste partout dessous)."""
-    def cell(px, pz):                                  # le point est-il dans une maille fine tracée, hors rang de bord ?
-        ok = np.zeros(px.shape, bool)
-        for xs, zs, fk, _ in fines:
-            a, b = np.searchsorted(xs, px, side="right") - 1, np.searchsorted(zs, pz, side="right") - 1
-            ins = (a >= 1) & (b >= 1) & (a < fk.shape[1] - 1) & (b < fk.shape[0] - 1)
-            ok[ins] |= fk[b[ins], a[ins]]
-        return ok
-
-    def height(px, pz):                                # hauteur tracée de la dalle fine la plus haute, -inf hors des mailles tracées
-        h = np.full(px.shape, -np.inf)
-        for xs, zs, fk, fh in fines:
-            ins = (px >= xs[1]) & (px <= xs[-2]) & (pz >= zs[1]) & (pz <= zs[-2])
-            a = np.clip(np.searchsorted(xs, px[ins], side="right") - 1, 1, len(xs) - 3)
-            b = np.clip(np.searchsorted(zs, pz[ins], side="right") - 1, 1, len(zs) - 3)
-            u, v = (px[ins] - xs[a]) / (xs[a + 1] - xs[a]), (pz[ins] - zs[b]) / (zs[b + 1] - zs[b])
-            h[ins] = np.maximum(h[ins], np.where(fk[b, a], tri_h(np.maximum(fh, min_y - 1), b, a, u, v), -np.inf))
-        return h
-
-    land_cell = np.maximum(np.maximum(H0[:-1, :-1], H0[1:, :-1]), np.maximum(H0[:-1, 1:], H0[1:, 1:])) > min_y
-    gone = cells_in(X, Z, zone) & land_cell
-    bad = 0
-    for fa in (.1, .3, .5, .7, .9):
-        for fb in (.1, .3, .5, .7, .9):
-            px = ((X[:-1, :-1] * (1 - fa) + X[1:, :-1] * fa) * (1 - fb) + (X[:-1, 1:] * (1 - fa) + X[1:, 1:] * fa) * fb)[gone]
-            pz = ((Z[:-1, :-1] * (1 - fa) + Z[1:, :-1] * fa) * (1 - fb) + (Z[:-1, 1:] * (1 - fa) + Z[1:, 1:] * fa) * fb)[gone]
-            bad += int((~cell(px, pz) & (land(px, pz)[0] > -.5)).sum())
-    assert bad == 0, "dalle %d : %d points de terre sans dalle fine sous une maille retirée" % (i, bad)
-    low = zone(X, Z)
-    edge = keep & (low[:-1, :-1] | low[1:, :-1] | low[:-1, 1:] | low[1:, 1:])       # mailles gardées qui entrent dans la zone
-    jb, ia = np.nonzero(edge)
-    gap = [np.array([np.inf])]
-    for v in np.linspace(0, 1, 9):
-        for u in np.linspace(0, 1, 9):
-            px, pz = X[jb, ia] + (X[jb, ia + 1] - X[jb, ia]) * u, Z[jb, ia] + (Z[jb + 1, ia] - Z[jb, ia]) * v
-            g = height(px, pz) - tri_h(np.maximum(H, min_y - 1), jb, ia, u, v)
-            gap.append(g[zone(px, pz) & np.isfinite(g)])
-    over = -float(np.concatenate(gap).min())
-    assert over < 1.0, "dalle %d : dans la zone des dalles fines, la dalle grossière dépasse la fine de %.2f m" % (i, over)
-    return over
-
-
 def build():
     chunks = []
     # --- relief
@@ -1341,53 +1086,11 @@ def build():
     ring_mesh(ring)
     chunks.append(ring)
     for q0, q1, k in ((2, 3, 1.0), (0, 1, 2.0)):
-        ms, kept = {}, {}
-        for i in sorted(range(len(PATCHES)), key=lambda j: j in PATCH_UNDER):      # les dalles fines d'abord
-            xs, zs = patch_axes(i, k)
-            X, Z = np.meshgrid(xs, zs)
-            g = PATCH_MESH[i]
-            if g not in ms:
-                ms[g] = Mesh(shift=PATCH_SHIFT[g], qmin=q0, qmax=q1)
-            fine = PATCH_UNDER.get(i)
-            zone = (lambda x, z, f=fine, k=k: full(x, z, f, k)) if fine else None
-            keep, H, H0 = grid(ms[g], X, Z, 3.4, cliff_detail, cliff=q0 >= 2, skip=zone, drop=UNDER_DROP)
-            kept[i] = (xs, zs, keep, H)
-            if fine:
-                print("  dalle %d sous les dalles fines, pas x %d : dépassement maximal %.2f m" % (i, k, under_check(i, X, Z, keep, H, H0, zone, [kept[j] for j in fine])))
-        chunks += [ms[g] for g in sorted(ms)]
-    # --- rochers pleins (mêmes centres, rayons et hauteurs que les collisions), éboulis, îlots
-    # Rochers de l'aire : facettes en Low et Standard, bancs au pixel au-delà ; chacun des deux blocs porte aussi les
-    # éboulis et les îlots (un seul dessin par niveau, comme avant). Drapeau 2 : les téléphones gardent les facettes.
-    rocks = Mesh(shift=5)
-    rocks_lo, rocks_hi = Mesh(shift=5, qmax=1, flags=2), Mesh(shift=5, qmin=2, flags=2)
-    for i, (x, z, r, h) in enumerate(P.ROCKS):
-        boulder(rocks_lo, (x, float(P.height(x, z)), z), r, h + .5, 200 + i, 3, .22)
-        boulder_hq(rocks_hi, (x, float(P.height(x, z)), z), r, h + .5, 200 + i, .22)
+        for i in range(len(PATCHES)):
+            m = Mesh(shift=PATCH_SHIFT[i], qmin=q0, qmax=q1)
+            grid(m, *np.meshgrid(*patch_axes(i, k)), 3.4)
+            chunks.append(m)
     lr = np.random.default_rng(5)
-    for i in range(46):                                # éboulis au pied de la falaise, hors de l'aire
-        z = lr.uniform(-84, 150)
-        x = float(cliff_x(z)) + lr.uniform(-13, 2)
-        if P.sdf(x, z) < 1.5:
-            continue
-        r = lr.uniform(.8, 2.6)
-        boulder(rocks, (x, gy(x, z), z), r, r * lr.uniform(.9, 1.6), 300 + i, 1, .3)
-    for i, (x, z) in enumerate([(106, -64), (112, -70), (118, -78), (101, -74), (126, -90), (140, -98), (-116, -66), (-126, -72)]):
-        r = 1.6 + (i * 37 % 10) * .16
-        boulder(rocks, (x, -.4, z), r, r * 1.3, 400 + i, 1, .25)
-    rocks_lo.extend(rocks)
-    rocks_hi.extend(rocks)
-    chunks += [rocks_lo, rocks_hi]
-    # Petits blocs répétés sur le plateau et au pied des rochers (sans collision : ils restent sous la garde au sol).
-    for v in range(2):
-        pr = Mesh(shift=8, kind=1)
-        boulder(pr, (0, 0, 0), .5, .42, 500 + v, 1, .3)
-        for i in range(110):
-            x, z = lr.uniform(56, 108), lr.uniform(-66, 64)
-            if P.rock(x, z) < .55 or P.sdf(x, z) > -2 or min(math.hypot(x - a, z - b) - r for a, b, r, _ in P.ROCKS) < .4:
-                continue
-            s = lr.uniform(.35, .62)
-            pr.inst.append((x, float(P.height(x, z)), z, lr.uniform(0, 6.28), s, s * lr.uniform(.4, .7), lr.uniform(150, 215), 0 if i % 3 == 0 else 1 if i % 3 == 1 else 2))
-        chunks.append(pr)
     # --- arche, camp, postes, mirador, cabanes, mâts
     st = Mesh(shift=6)
     cl = Mesh(shift=6, flags=1)                        # toiles et oriflammes : deux faces
@@ -1428,16 +1131,16 @@ def build():
     b2.box(-1.9, 1.3, 0, .08, 2.6, .08, STEEL, METAL)
     b2.box(1.9, 1.3, 0, .08, 2.6, .08, STEEL, METAL)
     b2.pub((-1.9, 1.9, .05), (1.9, 1.9, .05), (1.9, 2.6, .05), (-1.9, 2.6, .05), 11, .58)
-    part(st, "mirador", -112, 66)
+    part(st, "mirador", -108, 82)
     part(cw, "mirador")
-    mirador(st, cw, -112, 66, .9)
-    part(st, "cabane5", -122, 72)
-    hut(st, -122, 72, math.pi / 2, C(238, 232, 214), C(70, 150, 170))
-    part(st, "cabane22", -121, 86)
-    hut(st, -121, 86, math.pi / 2 + .12, C(244, 226, 150), C(214, 96, 60))
+    mirador(st, cw, -108, 82, 2.6)
+    part(st, "cabane5", -122, 84)
+    hut(st, -122, 84, math.pi - .1, C(238, 232, 214), C(70, 150, 170))
+    part(st, "cabane22", -130, 85)
+    hut(st, -130, 85, math.pi + .12, C(244, 226, 150), C(214, 96, 60))
     part(st, "cabane80", 52, 80)
     hut(st, 52, 80, math.pi + .08, C(226, 236, 232), C(214, 96, 60))
-    for x, z, yaw in [(-88, 80, 3.0), (-2, 79, 3.2), (72, 79.5, 3.1), (-118, 44, 1.6), (-119, -44, 1.5), (116, 62, -2.2)]:
+    for x, z, yaw in [(-88, 80, 3.0), (-2, 79, 3.2), (72, 79.5, 3.1), (-206, 34, 1.6), (-206, -38, 1.5), (-166, 79, 3.0), (152, 79, 3.3)]:
         part(st, "mat%d" % (x + z), x, z)
         mast(st, x, z, yaw)
     # Fûts, pneus et caisses du camp.
@@ -1454,15 +1157,17 @@ def build():
             st.box((x, y + .3, z), (.8, .6, .6), WOOD * lr.uniform(.8, 1.05), lr.uniform(0, 3))
     chunks += [fst, st, cl, cw]
     chunks += cote_village.build(sys.modules[__name__])       # villa, terrasse et résidences, à l'ouest
-    # --- limite de l'aire : barrières au nord, ganivelles et oriflammes à l'ouest, bouées en mer
+    chunks += cote_ville.build(sys.modules[__name__])         # ville et pinède, au nord
+    # --- limite de l'aire : barrières au nord, planches à l'est, ganivelles et oriflammes à l'ouest, bouées en mer
     protos = {"bar": Mesh(shift=8, kind=1), "bar_a": Mesh(shift=8, kind=1), "bar_b": Mesh(shift=8, kind=1), "bar_c": Mesh(shift=8, kind=1),
-              "gan": Mesh(shift=8, kind=1), "buoy": Mesh(shift=8, kind=1), "man": Mesh(shift=8, kind=1, flags=8),
+              "gan": Mesh(shift=8, kind=1), "pla": Mesh(shift=8, kind=1), "buoy": Mesh(shift=8, kind=1), "man": Mesh(shift=8, kind=1, flags=8),
               "fo": Mesh(shift=8, kind=1, flags=1), "fw": Mesh(shift=8, kind=1, flags=1), "ft": Mesh(shift=8, kind=1, flags=1)}
     barrier(protos["bar"])
     barrier(protos["bar_a"], 1)
     barrier(protos["bar_b"], 2)
     barrier(protos["bar_c"], 5)
     ganivelle(protos["gan"])
+    planks(protos["pla"])
     buoy(protos["buoy"])
     person(protos["man"])
     for key, col in (("fo", ORANGE), ("fw", WHITE), ("ft", TEAL)):
@@ -1472,9 +1177,10 @@ def build():
         t = z - float(P.shore_z(x))
         if t < 3:                                      # dans l'eau : bouées
             continue
-        if x > 100 and z < 64:                         # falaise : la roche ferme l'aire
+        if x > 126:                                    # bord est : planches
+            protos["pla"].inst.append((x, y, z, yaw + math.pi / 2, 1, 1 + .04 * math.sin(i * 1.7), 215 + 40 * math.sin(i * 2.3), 0))
             continue
-        if z > 56 or (x > 60 and z > 40):
+        if z > 56:
             kind = ("bar_a", "bar", "bar", "bar_b", "bar", "bar", "bar_c", "bar", "bar")[i % 9]
             protos[kind].inst.append((x, y, z, yaw + math.pi / 2, 1, 1, 255, 0))
         else:
@@ -1484,7 +1190,7 @@ def build():
     for i, (x, z, yaw) in enumerate(wall_points(6.0, .2)):
         if z - float(P.shore_z(x)) < 1.5:
             protos["buoy"].inst.append((x, 0.0, z, i * 1.1, 1, 1, 255, 0))
-    for x, z, sgn in [(-102, -57.5, 1), (99, -57, -1)]:                      # balises des deux bouts de la ligne de bouées
+    for x, z, sgn in [(-190, -57.5, 1), (140, -57, -1)]:                      # balises des deux bouts de la ligne de bouées
         protos["fo"].inst.append((x, float(P.height(x, z)), z, 0, 1.2, 1.3, 255, 0))
     # Équipiers : commissaires derrière les barrières, mécaniciens au camp.
     for i in range(30):
@@ -1500,27 +1206,31 @@ def build():
     tuft(tp[1], 12, .42, .85, 9)
     tuft(tp[2], 13, .55, 1.05, 11)
     n = 0
-    for i in range(26000):
-        if i < 12000:
+    for i in range(40000):
+        if i < 21000:
             x, z = lr.uniform(-RX, RX), lr.uniform(-RZ, RZ)
         else:
-            x, z = lr.uniform(-250, 205), lr.uniform(60, 182)
+            x, z = lr.uniform(-360, 380), lr.uniform(-34, 118)
         ins = P.sdf(x, z) < 0
         if ins:
             # Dans l'aire : sur le sable sec des dunes et du talus, jamais sur la piste, la Saignée, la roche ni la plage.
             u = (x - P.BIG[0]) * P.BIG[2] + (z - P.BIG[1]) * P.BIG[3]
             v = (x - P.BIG[0]) * P.BIG[3] - (z - P.BIG[1]) * P.BIG[2]
-            dens = ss(.6, .82, float(P.mud(x, z))) * (1 - float(P.cut_k(x, z))) * (1 - ss(.02, .2, float(P.rock(x, z))))
+            dens = ss(.6, .82, float(P.mud(x, z))) * (1 - float(P.cut_k(x, z))) * (1 - ss(.1, .6, float(P.lawn(x, z))))
             if abs(v) < 16 and abs(u) < 56:
                 dens = 0
-            dens = max(dens * .5, ss(-6.5, -1.5, float(P.sdf(x, z))) * (z - float(P.shore_z(x)) > 30) * (1 - ss(.02, .2, float(P.rock(x, z)))))
+            dens = max(dens * .5, ss(-6.5, -1.5, float(P.sdf(x, z))) * (z - float(P.shore_z(x)) > 30) * (1 - ss(.1, .6, float(P.lawn(x, z)))))
+            if -197 < x < -100:                        # dune au pied de l'hôtel et des maisons : oyats serrés
+                dens = max(dens, .9 * ss(-13, -8, z) * ss(3.4, 2, z))
+            if float(P.block_sd(x, z)) < .6 or float(P.deck_k(x, z)) > 0:
+                continue
             y = float(P.height(x, z))
         else:
-            hh, rk = land(np.float64(x), np.float64(z))
+            hh, gk = land(np.float64(x), np.float64(z))
             if rect_sd(np.float64(x), np.float64(z)) < .5:
                 continue
             campk = ss(-92, -78, x) * ss(42, 28, x) * ss(73, 77, z) * ss(121, 112, z)
-            dens = (1 - float(rk)) * (1 - float(campk)) * (.35 + .65 * float(fbm(x * .05, z * .05, 2, 111)))
+            dens = (1 - float(gk)) * (1 - float(campk)) * (1 - .7 * ss(18, -12, z)) * (.25 + .6 * float(fbm(x * .05, z * .05, 2, 111)))
             y = float(hh)
         dens *= .25 + .75 * float(vn(x * .11, z * .11, 112)) ** 1.5 * 1.6
         if lr.uniform() > dens:
@@ -1530,20 +1240,34 @@ def build():
         tp[(0, 1, 1, 2)[n % 4]].inst.append((x, y - .03, z, lr.uniform(0, 6.28), s, s * lr.uniform(.85, 1.2), lr.uniform(170, 255), q))
         n += 1
     chunks += tp
+    # Dune verte : brins ras et serrés sur la pelouse, dans l'aire et juste derrière les barrières.
+    gp = Mesh(shift=8, kind=1, flags=1, qmin=1)
+    tuft(gp, 21, 1.05, .17, 12, (C(70, 104, 40), C(150, 168, 84)))
+    n = 0
+    while n < 2600:
+        x, z = lr.uniform(90, 200), lr.uniform(-26, 96)
+        ins = P.sdf(x, z) < 0
+        if P.sdf(x, z) < -1.5:                         # dans l'aire : touffes du Stade et de la Clairière (tufMk, ArenaGrass)
+            continue
+        g = float(P.green(x, z)) if ins else float(land(np.float64(x), np.float64(z))[1]) * .6
+        if lr.uniform() > g:
+            continue
+        s = lr.uniform(.8, 1.5)
+        gp.inst.append((x, (float(P.height(x, z)) if ins else gy(x, z)) - .02, z, lr.uniform(0, 6.28), s, s * lr.uniform(.6, 1.25), lr.uniform(175, 255), (1, 2, 2, 3, 3)[n % 5]))
+        n += 1
+    chunks.append(gp)
     # Arbres : plateaux lisses en Standard, pins détaillés au-delà ; chaque bloc porte aussi les buissons (un seul dessin
     # par niveau, comme avant). Drapeau 2 : les téléphones gardent les arbres d'origine.
     veg = Mesh(shift=5, qmin=1)
     veg_lo, veg_hi = Mesh(shift=5, qmin=1, qmax=1, flags=2), Mesh(shift=5, qmin=2, flags=2)
-    for i in range(150):
-        x, z = lr.uniform(-320, 420), lr.uniform(84, 330)
-        hh, rk = land(np.float64(x), np.float64(z))
-        t = z - float(shore(x))
-        if float(rk) > .3 or (t < 170 and x < 118) or float(hh) < 2:
+    for i in range(260):
+        x, z = lr.uniform(-460, 500), lr.uniform(-10, 116)
+        hh, gk = land(np.float64(x), np.float64(z))
+        if rect_sd(x, z) < 6 or -95 < x < 60 or -320 < x <= -95 and z < 112 or float(gk) > .3 and i % 4:
             continue
-        r = lr.uniform(1.2, 3.0)
+        r = lr.uniform(.7, 2.2)
         bush(veg, (x, float(hh) - .15, z), r, r * lr.uniform(.4, .65), 600 + i, C(92, 108, 62) * lr.uniform(.8, 1.15))
-    for i, (x, z, h) in enumerate([(150, 96, 9), (162, 60, 11), (171, 18, 8), (158, -30, 10), (176, -64, 9), (148, 138, 12), (190, 110, 10), (-150, 150, 9), (-196, 166, 11), (-40, 172, 10),
-                                   (60, 168, 12), (24, 176, 9), (210, 20, 11), (226, -40, 9), (-110, 176, 10), (110, 176, 11)]):
+    for i, (x, z, h) in enumerate([(178, 102, 8), (216, 84, 9), (256, 98, 10), (312, 104, 9), (368, 92, 10), (-354, 84, 9), (-398, 98, 10), (-450, 88, 8)]):
         tree(veg_lo, x, z, h, 700 + i)
         pine(veg_hi, x, z, h, 700 + i)
     veg_lo.extend(veg)
@@ -1557,6 +1281,7 @@ def build():
 
 def main():
     write_pub()
+    cote_ville.write_sol(sys.modules[__name__])
     chunks = [c for c in build() if c.nv]
     data = b"CTD1" + struct.pack("<H", len(chunks) + 3) + b"".join(c.pack() for c in chunks) + floor_map() + parts_block() + flood_land()
     (ROOT / "docs/maps/cote_decor.bin").write_bytes(data)

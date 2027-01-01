@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Pacific Fury : plage landaise, ville, hôtel de la plage, dune verte et ravin (web)
+
+Claude Code · `claude/kind-bell-jmdyqs` · départ `8df25d2f` · Web ; Godot non porté (attend l'accord du propriétaire)
+
+- **Avant.** Falaise, cap, îlots et rochers ; aire de 220 m ; maisons de décor hors de l'aire.
+- **`tools/cote_plan.py`.** Aire de x = -200 à 150, dune verte à 21,6 m (10,2 m au-dessus du plateau), esplanade à 16,8 m, terrasse, hôtel et maisons jumelles solides, route des IA (`nav`), ravin de 16 m devant les façades (`RAVIN`, `ravin_k`). Deux refuges seulement, demandés par le propriétaire : la dune verte et le plateau de l'hôtel (il y en avait quatre). Pelouse agrandie vers le sud. Exports `CT` et `CoteData` étendus.
+- **`tools/gen_cote_decor.py`, `tools/cote_village.py`, `tools/cote_ville.py` (nouveau), `tools/gen_ground.py`.** Falaise et rochers retirés ; côte droite, ville en trois plans, pinède, hôtel d'après les photos du propriétaire (non versées), pelouse, sentiers, pente végétalisée, ombres peintes.
+- **`docs/index.html`.** `AX` 200 ; `sdfO`, `tarFn`, `cityB`, `cityRoute`, `tsuOut` ; `coteDecor` et `coteGround` sans la roche, avec façades, pins, sol de ville et pelouse ; mer à bancs turquoise et vagues en morceaux ; nappes et grande vague du tsunami élargies ; herbe de la dune verte = touffes et tapis du Stade (`PLG`) ; huit accessoires de terrasse dans `FURN` ; `Car.vert` borne la poussée du sol dans le ravin. `docs/tex/falaise1k.webp` supprimé. Aucun coefficient de véhicule modifié.
+- **Essais, web Low, rendu logiciel.** Parcours 36 points sur 36 sans arrêt ; partie d'IA de 40 s : 0 sortie, 1 arrêt (une IA à l'abri pendant la vague) ; sauts de la Grande Dune : 10 sur 10 debout ; terrasse : 30 objets bousculés, 6 éclatés, façade infranchissable ; ravin : 1,5 m au-dessus du sol par le bas (107 m avant correction), 6,7 m en sautant du bord ; tsunami conforme. Chargement sans erreur : Low, Standard et xHigh téléphone, High ordinateur, High en textures « Simples » ; 11 textures au plus par matériau.
+- **`tools/regression/cote_web.js`.** Épreuve « terrasse », parcours et points du tsunami étendus ; les rivaux immobiles du parcours ne sont plus éliminés par la règle des 60 s.
+- **Temps d'image.** Mesure ancien contre nouveau consignée dans le commit suivant.
+- **Reste.** Barrières et zone militaire, portage Godot, bandes `cenv_*`, aperçu du menu. **Attention : les données Godot de l'arène sont déjà régénérées, son code ne l'est pas : ne pas fusionner avant le portage.** Non vérifié : iPhone et Mac M1 réels.
+
 ## 1er janvier 2027 — La Tornade (ec) : coque étanche, moteur, habitacle et vue cockpit
 
 Claude Code · `claude/awesome-brown-nv7vyy` · base `89a7e186` · Web et Godot

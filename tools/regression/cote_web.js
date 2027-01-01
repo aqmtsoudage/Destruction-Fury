@@ -4,6 +4,7 @@
 // Low en profil téléphone (?mob=1). Temps d'image : SwiftShader, valable en relatif seulement.
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
 //   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [FIGE=1] [BRUME=0] node tools/regression/cote_web.js <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicule] [largeur]
+// « terrasse » : la terrasse de l'hôtel se renverse, la façade arrête.
 // « parcours », « saut » et « partie » abîment le véhicule : à lancer à part des poses. « partie » : le véhicule du joueur
 // reste au départ (personne ne le conduit) et ses points de vie sont remis à 100 à chaque image, pour que les 40 s
 // se jouent en entier (immobile, il est détruit en quelques secondes) ; les arrêts et les points perdus ne comptent que les IA.
@@ -27,7 +28,7 @@ const POSES = {depart:[-20,15,PI,0],plage:[10,-2,-1.75,14],rivage:[-52,-53,PI/2,
 const CAMS = {ensemble:[96,50,-126,-8,8,6],baie:[118,40,70,-40,8,-30],dessus:[0,190,-0.1,0,0,0],sommet:[49.5,18.6,36.4,-72.8,12,14],mer:[-24,1.3,-50,-60,0.2,-66],ecume:[6,2.2,-54,2,0,-62],grain:[-42,13.5,34,-50,12.4,42],roche:[72,13,-4,82,11.4,1],
   camp:[-10,15,30,-30,14,92],falaise:[40,13,-20,130,26,-10],coin:[70,5,-80,60,0,-62],bord:[6,1.2,-57,3,0,-61.5],oyats:[-40,14.5,38,-47,12.8,47],recif:[96,20,-96,88,0,-70],apercu:[104,28,-96,-70,10,-10],village:[-60,14,30,-130,13,20]};
 const RIVALS = [[-28,-8,2.6],[-46,2,1.2],[-6,-14,-2.2],[-62,-18,1.8],[4,8,-1.2],[-36,-48,3],[-74,0,-1.6]];
-const PARCOURS = [[-20,12],[-22,-48],[-60,-52],[-90,-36],[-88,-6],[-72.8,14.1],[-56,22],[-47,34],[-46.5,50],[-46,62],[-8,58],[26,66],[64,64],[93,58],[80,41],[64,38.2],[40,34],[-7,25.7],[8,0],[38,-54],[62,-56],[84,-57],[91,-47],[90,-31],[83,-23],[73,-23],[50,-23],[20,-10]];
+const PARCOURS = [[-20,12],[-22,-48],[-60,-52],[-90,-36],[-88,-6],[-94,6],[-98,48],[-150,47],[-190,42],[-150,54],[-102,54],[-90,24],[-72.8,14.1],[-56,22],[-47,34],[-46.5,50],[-46,62],[-8,58],[26,66],[64,64],[100,60],[128,43],[96,42],[64,38.2],[40,34],[-7,25.7],[8,0],[38,-54],[62,-56],[84,-57],[91,-47],[90,-31],[83,-23],[73,-23],[50,-23],[20,-10]];
 const BIG = [40, 34, -.9848, -.1736], SAUT_V = [14, 18, 22, 26, 30];
 const root = process.env.DOCS || path.join(__dirname, '..', '..', 'docs');
 const TYPES = {'.html':'text/html','.js':'text/javascript','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gz':'application/octet-stream','.svg':'image/svg+xml'};
@@ -101,10 +102,10 @@ const srv = http.createServer((rq, rs) => {
   if (!views.includes('tsunami') && !views.includes('partie')) await p.evaluate(() => { const t = window.__derby.TSU; if (t) t.t = -1e6; });   // pas de vague pendant les autres épreuves : elle noierait le véhicule après 45 s
   if (views.includes('tsunami')) {
     // [x, distance au rivage vers la plage (m ; z absolu si abs), cap, noyé attendu, nom] : le joueur, puis les sept autres.
-    const SET = [[-20, 5, PI / 2, 1, 'sable à 5 m'], [-30, 30, PI / 2, 1, 'plateau, entre les buttes', 1], [-105, 20, 0, 1, 'bord ouest', 1], [-45, 65, PI / 2, 1, 'fond du plateau', 1], [40, 40, .17, 0, 'crête de la Grande Dune', 1],
-      [-68, 50, 0, 0, 'butte de l\'ouest', 1], [22, 3, PI, 0, "IA au bord de l'eau"], [-104, 50, PI, 0, 'IA au coin nord-ouest', 1]];
+    const SET = [[-20, 5, PI / 2, 1, 'sable à 5 m'], [-30, 30, PI / 2, 1, 'plateau, entre les buttes', 1], [-172, 40, 0, 0, 'plateau de l\'hôtel, derrière les maisons', 1], [-45, 65, PI / 2, 1, 'fond du plateau', 1], [40, 40, .17, 1, 'crête de la Grande Dune', 1],
+      [-172, 60, 0, 0, 'plateau de l\'hôtel, au fond', 1], [22, 3, PI, 0, "IA au bord de l'eau"], [-104, 50, PI, 0, 'IA au coin nord-ouest', 1]];
     // lecture des deux cartes : [x, z, inondé attendu], mêmes points que cote.gd
-    const PTS = [[-30,-20,1],[40,-34,1],[40,-8,1],[40,34,0],[40,50,0],[-28,17,1],[-22,54,0],[-107,0,1],[-68,50,0],[-90,20,1],[-98,50,1],[-45,66,1],[-4,70,1],[90,44,0],[60,60,1],[78,-56,1],[92,-44,1],[92,-10,1]];
+    const PTS = [[-30,-20,1],[40,-34,1],[40,-8,1],[40,34,1],[40,50,1],[-28,17,1],[-22,54,1],[-107,0,1],[-68,50,1],[-90,20,1],[-120,50,0],[-45,66,1],[-4,70,1],[128,43,0],[108,43,0],[-172,61,0],[-150,-9,1],[60,60,1],[78,-56,1],[92,-44,1],[92,-10,1]];
     const VUES = {plage:[-46,4.2,-46,-8,0.4,-57],large:[-22,24,-6,-12,2,-64],roche:[70,17,4,80,6,-44],creux:[-2,16,24,-34,10,0],ouest:[-96,18,20,-150,12,16],fond:[-8,18,50,-52,10,69]};
     let fails = 0; const bad = m => { fails++; console.log('TSUNAMI ECHEC : ' + m); };
     const lu = await p.evaluate(P => { const D = window.__derby; return P.map(([x, z]) => [x, z, D.tsuE(x, z), D.tsuA(x, z), D.tsuFl(x, z)]); }, PTS);
@@ -226,15 +227,30 @@ const srv = http.createServer((rq, rs) => {
       await p.evaluate(() => { const c = window.__derby.player; c.vx = c.vz = c.vy = 0; c.pit = c.rol = 0; }); await frames(30);
     }
   }
+  if (views.includes('terrasse')) {
+    // Terrasse de l'hôtel : traversée dans sa longueur (pergola puis tables), puis choc de face contre la rotonde.
+    await park();
+    // Ravin : de la plage contre la pente, puis du haut dans le vide. Jamais plus haut que le bord (+3 m), et la voiture finit sur ses roues.
+    for (const [nom, x, z, h, v] of [['ravin par le bas', -140, -34, 0, 20], ['ravin par le bas, en biais', -185, -30, .7, 24], ['ravin par le haut', -99, 5, -PI / 2 - .9, 16]]) {
+      const r = await p.evaluate(([x, z, h, v]) => new Promise(r => { const D = window.__derby, c = D.player; let n = 0, hm = 0, ym = 0, fl = 0; c.hold = false; c.lastHitT = D.simT; window.__put(c, x, z, h, v); const hp = c.hp;
+        window.__hook = () => { hm = Math.max(hm, c.y - D.hgt(c.x, c.z)); ym = Math.max(ym, c.y); if (Math.abs(c.rol) > 1.2) fl++; if (++n >= 240) { window.__hook = null; r({ hm, ym, fl, x: c.x, z: c.z, hp: hp - c.hp, nan: !Number.isFinite(c.x + c.y + c.z) }); } }; }), [x, z, h, v]);
+      console.log(`RAVIN ${nom} : hauteur max ${r.hm.toFixed(2)} m au-dessus du sol, altitude max ${r.ym.toFixed(1)} m, arrivée (${r.x.toFixed(0)} ; ${r.z.toFixed(0)}), pv perdus ${r.hp.toFixed(1)}, sur le toit ${r.fl} images${r.ym > 20 || r.nan ? ' ÉCHEC' : ''}`);
+    }
+    for (const [nom, x, z, h, v] of [['traversée', -96, 7.1, -PI / 2, 17], ['façade', -90, 32, -PI / 2, 15]]) {
+      const r = await p.evaluate(([x, z, h, v]) => new Promise(r => { const D = window.__derby, c = D.player, P0 = D.PROPS.map(q => [q.p.x, q.p.z, q.alive]); let n = 0, vm = 0, mn = 99; c.hold = false; c.lastHitT = D.simT; window.__put(c, x, z, h, v); const hp = c.hp;
+        window.__hook = () => { vm = Math.max(vm, c.y - D.hgt(c.x, c.z)); mn = Math.min(mn, -D.sdf(c.x, c.z)); if (n < 90) { c.vx = Math.sin(h) * Math.max(Math.hypot(c.vx, c.vz), n < 60 && mn > 3 ? 12 : 0); } if (++n >= 260) { window.__hook = null; let mv = 0, br = 0, hn = 0; D.PROPS.forEach((q, i) => { if (q.k.startsWith('ho')) hn++; if (P0[i][2] && !q.alive) br++; else if (Math.hypot(q.p.x - P0[i][0], q.p.z - P0[i][1]) > .4) mv++; }); r({ mv, br, hn, vm, mn, x: c.x, z: c.z, hp: hp - c.hp, n: D.PROPS.length }); } }; }), [x, z, h, v]);
+      console.log(`TERRASSE ${nom} : ${r.hn} accessoires de l'hôtel sur ${r.n}, ${r.mv} bousculés, ${r.br} éclatés, arrivée (${r.x.toFixed(0)} ; ${r.z.toFixed(0)}), marge au mur ${r.mn.toFixed(2)} m, pv perdus ${r.hp.toFixed(1)}, hauteur max ${r.vm.toFixed(2)} m`);
+    }
+  }
   if (views.includes('parcours')) {
     const r = await p.evaluate(async P => {
       const D = window.__derby, c = D.player; let q = 0; D.cars.forEach(o => { if (o !== c) { window.__put(o, -84 + 3.5 * q++, -2, 0, 0); o.hold = true; } });   // rivaux immobiles, hors du parcours
       const K = (k, d) => window.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: k, code: k, bubbles: true }));
       window.__put(c, ...P[0], 0, 6); let k = 1, n = 0, air = 0, run = 0, am = 0, hm = 0, vm = 0, st = 0, w = '', tilt = 0, bk = 0, still = 0, nb = 0, hs = c.hp; const down = {}, hits = []; const set = (key, on) => { if (!!down[key] !== on) { down[key] = on; K(key, on); } };
-      await new Promise(r => { window.__hook = () => { while (k < P.length && Math.hypot(P[k][0] - c.x, P[k][1] - c.z) < 7) k++; if (k >= P.length || n > 6000) { ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach(a => set(a, false)); window.__hook = null; return r(); }
+      await new Promise(r => { window.__hook = () => { for (const o of D.cars) o.lastHitT = D.simT; while (k < P.length && Math.hypot(P[k][0] - c.x, P[k][1] - c.z) < 7) k++; if (k >= P.length || n > 9000) { ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach(a => set(a, false)); window.__hook = null; return r(); }
         let e = Math.atan2(P[k][0] - c.x, P[k][1] - c.z) - c.h; e -= Math.round(e / 6.283185) * 6.283185; const sp = Math.hypot(c.vx, c.vz), d1 = [P[k][0] - c.x, P[k][1] - c.z], d2 = k + 1 < P.length ? [P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]] : d1;
         const th = Math.abs(Math.atan2(d1[0] * d2[1] - d1[1] * d2[0], d1[0] * d2[0] + d1[1] * d2[1])), vc = k + 1 < P.length ? Math.max(9, 26 - 17 * Math.min(1, th / 1.5)) : 26, back = bk > 0;
-        if (back) bk--; still = sp < .8 && !back ? still + 1 : 0; if (still > 60) { still = 0; bk = 75; nb++; }
+        if (back) bk--; still = sp < .8 && !back ? still + 1 : 0; if (still > 60) { still = 0; bk = 75; nb++; hits.push(`PARCOURS_ARRET en (${c.x.toFixed(0)} ; ${c.z.toFixed(0)}) vers le point ${k}`); }
         const br = back || sp > Math.sqrt(vc * vc + 12 * Math.max(0, Math.hypot(...d1) - 7)) || Math.abs(e) > .7 && sp > 11; set('ArrowDown', br); set('ArrowUp', !br); set('ArrowLeft', back ? e < 0 : e > .1); set('ArrowRight', back ? e > 0 : e < -.1); n++;
         const h = c.y - D.hgt(c.x, c.z); if (c.air) { air++; if (++run > am) { am = run; w = `(${c.x.toFixed(0)} ; ${c.z.toFixed(0)})`; } } else run = 0; hm = Math.max(hm, h); vm = Math.max(vm, sp); if (sp < .8 && n > 60) st++; if (c.hp < hs - 2) { hits.push(`PARCOURS_CHOC en (${c.x.toFixed(0)} ; ${c.z.toFixed(0)}) vers le point ${k} : pv ${hs.toFixed(0)} -> ${c.hp.toFixed(0)}, vitesse ${sp.toFixed(0)} m/s`); hs = c.hp; } }; });
       return { k, n, air, am, hm, vm, st, nb, w, hp: c.hp, hits };
@@ -244,7 +260,7 @@ const srv = http.createServer((rq, rs) => {
   }
   for (const v0 of views) {
     const [v, ph] = v0.split('@');
-    if (['partie', 'parcours', 'saut', 'sable', 'traces'].includes(v)) continue;
+    if (['partie', 'parcours', 'saut', 'sable', 'traces', 'terrasse'].includes(v)) continue;
     await p.evaluate(() => window.__riv());
     if (v === 'accrochage') {
       const hp0 = await p.evaluate(() => { const D = window.__derby, o = D.cars.find(c => c !== D.player); window.__acc = o; return D.player.hp; });
