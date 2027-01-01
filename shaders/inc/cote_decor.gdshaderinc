@@ -13,11 +13,6 @@ uniform float gust = 1.0;                    // force du vent (météo)
 uniform vec3 gain = vec3(0.70, 0.67, 0.62);  // albédo (comme tint de ground_cote.gdshader) : les couleurs sont celles du plein jour
 uniform sampler2D ville : source_color, filter_linear_mipmap_anisotropic, repeat_disable;     // sol peint de la ville (cote_ville.webp)
 
-#ifdef COTE_ARRACHE
-uniform vec4 piece[120];                     // pièces arrachées par le tsunami : pivot, heure du front (s)
-uniform float tsu_t = 0.0;                   // heure du tsunami (s)
-#endif
-
 varying vec3 v_col;
 varying vec3 v_w;
 varying flat float v_kind;
@@ -33,25 +28,6 @@ float vn2(vec2 p) {
 void vertex() {
 	v_u = UV.x;
 	v_kind = UV.y;
-#ifdef COTE_ARRACHE
-	// Ce que le tsunami arrache : UV.x = numéro de la pièce, piece = son pivot et l'heure du front. Elle bascule dans le sens du
-	// flot, tourne, dérive vers les terres et s'enfonce. Même calcul que uPv dans docs/index.html.
-	int id = int(UV.x * 255.0 + 0.5);
-	if (id > 0) {
-		vec4 pv = piece[id];
-		float k = tsu_t - pv.w;
-		if (k > 0.0) {
-			float r1 = fract(float(id) * 0.618), r2 = fract(float(id) * 0.377);
-			float s = smoothstep(0.0, 3.5, k), a = (0.3 + 0.9 * r1) * s, b = (r2 - 0.5) * 1.8 * s;
-			mat3 m = mat3(vec3(cos(b), 0.0, -sin(b)), vec3(0.0, 1.0, 0.0), vec3(sin(b), 0.0, cos(b)))
-				* mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(a), sin(a)), vec3(0.0, -sin(a), cos(a)));
-			VERTEX = k > 7.0 ? vec3(pv.x, -60.0, pv.z) : pv.xyz + m * (VERTEX - pv.xyz)
-				+ vec3((r2 - 0.5) * 10.0 * s, 1.1 * smoothstep(0.0, 0.6, k) - 19.0 * smoothstep(1.2, 7.0, k), 26.0 * (1.0 - exp(-k * 0.45)));
-			NORMAL = m * NORMAL;
-		}
-	}
-	vec3 p = VERTEX;
-#else
 	float k = UV.y < 12.5 ? UV.x : 0.0;
 	vec3 p = VERTEX;
 	if (k > 0.0) {
@@ -68,7 +44,6 @@ void vertex() {
 			VERTEX.y -= k * k * 0.05 * g * gust;
 		}
 	}
-#endif
 	v_col = COLOR.rgb;
 	v_w = p;
 }
@@ -83,8 +58,8 @@ void fragment() {
 		// qui se retire (comme ground_cote.gdshader, dont ce sable prolonge la plage).
 		float d = length(v_w - CAMERA_POSITION_WORLD);
 		c *= 0.93 + 0.14 * vn2(v_w.xz * 0.23) + (vn2(v_w.xz * 7.0) - 0.5) * 0.12 * (1.0 - smoothstep(20.0, 70.0, d));
-		float damp = 1.0 - smoothstep(0.03, 0.34, v_w.y);
-		float film = 1.0 - smoothstep(0.0, 0.085, v_w.y - sea_level(v_w.x, TIME));
+		float damp = 1.0 - smoothstep(0.04, 0.5, v_w.y);
+		float film = 1.0 - smoothstep(0.0, 0.085, v_w.y - sea_level(v_w.x, shore_z(v_w.x) - v_w.z));
 		c *= mix(vec3(1.0), vec3(0.80, 0.78, 0.75), damp) * mix(vec3(1.0), vec3(0.86, 0.89, 0.91), film);
 		rough = mix(mix(1.0, 0.7, damp * 0.75), 0.45, film);
 		spec = mix(0.08, 0.2, max(damp * 0.6, film));
@@ -121,13 +96,9 @@ void fragment() {
 		// couleur par maison, portes ; v_u va de 0 à 1 le long du mur.
 		vec3 wx = dFdx(v_w), wy = dFdy(v_w);
 		float px = max(length(wx), length(wy)), y = (v_w.y - 12.6) / 2.9, e = 1.0 - smoothstep(0.25, 0.9, px);
-#ifdef COTE_ARRACHE
-		float L = 3.1, a = dot(v_w.xz, normalize(cross(wx, wy)).zx * vec2(1.0, -1.0) + 0.0001) / 3.1;
-#else
 		float L = length(vec2(length(wx.xz), length(wy.xz))) / max(length(vec2(dFdx(v_u), dFdy(v_u))), 0.00001);
 		float n = max(1.0, floor(L / 3.1)), a = v_u * n;
 		L /= n;
-#endif
 		vec2 id = vec2(floor(a), floor(y)), f = vec2((fract(a) - 0.5) * L, fract(y) * 2.9);
 		float r = hs2(id + floor(v_w.xz * 0.02) * 7.0), h = hs2(floor(v_w.xz / 23.0) + 3.0), dr = step(r, 0.16) * step(y, 1.0);
 		float w = dr > 0.5 ? 0.5 : 0.55, y0 = dr > 0.5 ? 0.0 : 0.95;

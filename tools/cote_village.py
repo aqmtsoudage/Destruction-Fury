@@ -6,7 +6,7 @@ Usage : appelé par tools/gen_cote_decor.py (build) ; rien à lancer ici.
 Modélisé d'après une vidéo et six photos du propriétaire (références, hors dépôt). Tout est procédural. Les bâtiments de l'aire
 sont des obstacles pleins (BLOCKS de tools/cote_plan.py, qui donne aussi leur place) ; les tables, chaises, parasols, fauteuils,
 pots, panneaux de verre, pergola et bar sont des accessoires renversables (terrace, même fichier), pas du décor.
-La vague du tsunami arrache tout, sauf les sols (pièces : part de gen_cote_decor.py). Aucun nom, aucune enseigne, aucune marque.
+Aucun nom, aucune enseigne, aucune marque.
     hôtel       : béton blanc, trois niveaux, toit plat, balcons en caisson, baies à cadre saillant, rotonde vitrée à corniche
                   ajourée, aile basse et jardinières ; terrasse en planches et parvis blanc au ras du sol ;
     jumelles    : deux maisons de pierre blonde à grand toit et pignon à lambrequins, reliées par une aile basse à loggia ;
@@ -123,8 +123,6 @@ def build(D):
     def villa(m, hi, x, z, yaw, y, wing=True):
         a = At(m, x, z, yaw, y)
         eave = 7.4
-        place = lambda n, u, v, h=0.0: D.part(m, "villa%d_" % x + n, *a.p(u, 0, v)[[0, 2]], y + h)
-        place("corps", 3.5, 0)
         L, W = 15.0, 9.6                                # corps principal : x de -4 à 11, façade à z = 4.8
         x0, x1, zf = -4.0, 11.0, W / 2
         a.box((x0 + x1) / 2, eave / 2, 0, L, eave, W, stone, WALL)
@@ -133,17 +131,14 @@ def build(D):
         a.box((x0 + x1) / 2, eave - .1, 0, L + .3, .3, W + .3, trim)
         # Pavillon de façade, sous le grand pignon.
         px, pw, pz = 2.6, 5.4, zf + 1.5
-        place("pavillon", px, zf)
         a.box(px, (eave + .4) / 2, zf, pw, eave + .4, 3.0, stone, WALL)
         a.box(px, .35, zf, pw + .3, .9, 3.3, stone_d, WALL)
         a.box(px, 3.75, zf, pw + .22, .26, 3.22, stone_d * 1.06, WALL)
         # Aile basse (à gauche, vers le soleil) et loggia entre les deux.
         if wing:
-            place("aile", -9, -1.2)
             a.box(-10.4, 3.2, -1.2, 5.4, 6.4, 7.4, stone * .97, WALL)
             a.box(-10.4, .35, -1.2, 5.7, .9, 7.7, stone_d, WALL)
             a.box(-6.4, 3.2, -2.4, 5.2, 6.4, 5.0, stone * .93, WALL)
-        place("corps", 0, 0)
         # Chaînes d'angle.
         if hi:
             for cx, cz, h in ((x0, zf, eave), (x1, zf, eave), (x0, -zf, eave), (x1, -zf, eave), (px - pw / 2, pz, eave), (px + pw / 2, pz, eave),
@@ -152,7 +147,6 @@ def build(D):
                     s = .78 if i % 2 else .52
                     a.box(cx, .9 + i * .6, cz, s, .5, s, stone_d * (1.0 + .1 * math.sin(i * 2.7 + cx)), WALL)
         # Grand toit : faîte le long de x, croupes courtes.
-        place("toit", 3.5, 0, eave)
         o, r = .75, 5.1
         zz, ry = W / 2 + o, eave + r
         rl, rr = x0 - o, x1 + o
@@ -165,7 +159,6 @@ def build(D):
             gable(a, (xe, e, zz), (xe, e, -zz), ry - e, (sx * o * .9, 0, 0), hi, trim)
         a.beam((rl - .5, ry + .08, 0), (rr + .5, ry + .08, 0), .3, tile_d)
         # Pignon de façade : toit perpendiculaire qui entre dans le grand.
-        place("pignon", px, zf, eave)
         g, gr = pw / 2 + .8, 4.5
         gy0 = eave - .35
         for s in (-1, 1):
@@ -173,16 +166,13 @@ def build(D):
         tri(a, (px - pw / 2, eave, pz), (px + pw / 2, eave, pz), (px, gy0 + gr - .35, pz), stone)
         gable(a, (px - g, gy0, pz), (px + g, gy0, pz), gr, (0, 0, .85), hi, trim)
         a.beam((px, gy0 + gr + .06, pz + .8), (px, gy0 + gr + .06, 0), .28, tile_d)
-        place("pignon2", -3, 2.6, eave)
         # Pignon de gauche (haut et étroit), au-dessus de la loggia.
         for s in (-1, 1):
             slab(a, [(x0 - 1.6, 6.9, 2.6 + s * 2.8), (x0 - 1.6, 11.6, 2.6), (1.0, 11.6, 2.6), (1.0, 6.9, 2.6 + s * 2.8)][::-s], .16, tile * 1.03, TILE)
         gable(a, (x0 - .7, 6.9, -.2), (x0 - .7, 6.9, 5.4), 4.7, (-.9, 0, 0), hi, trim)
         tri(a, (x0 - .02, 7.0, .2), (x0 - .02, 7.0, 5.0), (x0 - .02, 11.0, 2.6), stone)
         if wing:                                        # toit de l'aile : quatre pentes
-            place("toit_aile", -9, -1.4, 6.3)
             hip(a, -9.2, -1.4, 8.6, 8.6, 6.3, 3.6, 2.6, tile_d)
-        place("toit", 0, 0)
         # Cheminées, lucarne de toit, tuiles manquantes (lattes claires).
         for cx, cz in ((8.6, -1.2), (.2, -1.6)):
             a.box(cx, ry - .1, cz, .9, 2.6, .7, stone_d, WALL)
@@ -193,11 +183,9 @@ def build(D):
             v = np.array([0, ry - e, -zz]) / math.hypot(ry - e, zz) * st / 2
             a.quad(c - v - [su / 2, 0, 0], c - v + [su / 2, 0, 0], c + v + [su / 2, 0, 0], c + v - [su / 2, 0, 0], dark * 1.3 if u < 7 else trim * .9)
         # Ouvertures.
-        place("pavillon", 0, 0)
         window(a, px, 1.75, pz, 1.35, 2.6, 0, hi)
         window(a, px, 5.6, pz, 1.25, 2.3, 0, hi, balcony=True, arch=True)
         window(a, px, 8.75, pz, 1.2, 1.2, 0, hi, shut=False, balcony=True, arch=True)
-        place("corps", 0, 0)
         window(a, -2.1, 5.5, zf, 1.25, 2.2, 0, hi, balcony=True)
         window(a, -2.1, 1.9, zf, 1.3, 2.0, 0, hi)
         window(a, 7.0, 5.6, zf, 1.15, 1.8, 0, hi, shut=False)
@@ -210,7 +198,6 @@ def build(D):
             window(a, xc, 5.5, -zf, 1.2, 2.0, 1, hi, shut=xc != 6)
             window(a, xc, 1.9, -zf, 1.2, 2.1, 1, hi)
         if wing:
-            place("aile", 0, 0)
             window(a, -11.6, 4.9, 2.5, .8, 1.9, 0, hi)
             window(a, -9.6, 4.9, 2.5, .8, 1.9, 0, hi)
             window(a, -11.6, 1.8, 2.5, .8, 1.9, 0, hi)
@@ -228,7 +215,6 @@ def build(D):
             for i in range(m2 + 1):
                 a.box(-7.65 + i * 3.6 / m2, 4.05, 2.8, .06, .85, .06, white)
         # Perron.
-        D.part(m)
         for i in range(4 if hi else 2):
             a.box(px, .1 - i * .3, pz + .7 + i * .38, 3.2, .3, 1.2, stone_d * .95, WALL)
 
@@ -251,7 +237,6 @@ def build(D):
         """Résidence de vacances : soubassement rouge, étages blancs, balcons de bois en façade."""
         y = min(D.gy(x + i, z + j) for i in (-lx / 2, lx / 2) for j in (-lz / 2, lz / 2))
         a = At(m, x, z, yaw, y - .2)
-        D.part(m, "res%d" % x, x, z, y)
         fh = 2.9
         H = floors * fh + .3
         a.box(0, H / 2, 0, lx, H, lz, plaster, WALL)
@@ -281,13 +266,11 @@ def build(D):
             for f in range(floors):
                 for zc in (-lz / 4, lz / 4):
                     a.box(sd * lx / 2, f * fh + 1.6, zc, .12, 1.4, .9, dark if (f + (zc > 0)) % 2 else blind)
-        D.part(m, "res%d_toit" % x, x, z, y + H)
         hip(a, 0, 0, lx, lz, H, 2.9 + lz * .06, max(lx - lz, 1.5), tile_r, 1.1)
         a.box(lx * .22, H + 2.6, lz * .12, .7, 1.9, .7, plaster, WALL)
 
     def house(m, x, z, yaw, lx, lz, h, col=None):
         a = At(m, x, z, yaw, D.gy(x, z) - .4)
-        D.part(m, "maison%d" % x, x, z)
         a.box(0, h / 2, 0, lx, h, lz, plaster if col is None else col, WALL)
         for e in (-.28, .05, .32):
             for sd in (-1, 1):
@@ -330,17 +313,13 @@ def build(D):
                     bx(side, u + e * (w / 2 + .12), y, .22, .16, h + .5, .44, snow, WALL, at)
                     bx(side, u, y + e * (h / 2 + .17), .22, w + .4, .16, .44, snow, WALL, at)
         # Volumes : corps à trois niveaux face à la mer, arrière à deux niveaux, aile basse à jardinières côté terrasse.
-        D.part(m, "hotel_bas", cx, cz, GY)
         a.box(cx, 1.8, cz, HX1 - HX0, 3.9, HZ1 - HZ0, snow, WALL)
-        D.part(m, "hotel_corps", cx, (HZ0 + STEP) / 2, GY + 3.7)
         a.box(cx, 7.1, (HZ0 + STEP) / 2, HX1 - HX0, 6.8, STEP - HZ0, snow, WALL)
         a.box(cx, 10.55, (HZ0 + STEP) / 2, HX1 - HX0 + .16, .5, STEP - HZ0 + .16, snow * .985, WALL)
         a.box(cx, 10.82, (HZ0 + STEP) / 2, HX1 - HX0 - .5, .06, STEP - HZ0 - .5, C(150, 148, 142), D.SAND)
         a.box(-115.5, 11.5, 24.5, 3.4, 1.5, 4.6, snow * .96, WALL)
-        D.part(m, "hotel_arriere", (LOW_X + HX1) / 2, (STEP + HZ1) / 2, GY + 3.7)
         a.box((LOW_X + HX1) / 2, 5.5, (STEP + HZ1) / 2, HX1 - LOW_X, 3.7, HZ1 - STEP, snow * .985, WALL)
         a.box((LOW_X + HX1) / 2, 7.45, (STEP + HZ1) / 2, HX1 - LOW_X + .14, .34, HZ1 - STEP + .14, snow, WALL)
-        D.part(m, "hotel_bas", cx, cz, GY)
         a.box((HX0 + LOW_X) / 2, 3.9, (STEP + HZ1) / 2, LOW_X - HX0 + .5, .34, HZ1 - STEP + .3, snow, WALL)
         for k in range(3):                              # jardinières en gradins
             a.box(-127.2 + k * 2.4, 4.3, 37.0, .7, .5, 11.0, snow, WALL)
@@ -360,7 +339,6 @@ def build(D):
         for e in (-2.5, 2.5):
             bx("o", 14.6 + e, 1.45, 1.7, .2, 2.9, .2, snow, WALL)
         # Façade sur la mer : deux étages, balcons en caisson une baie sur deux.
-        D.part(m, "hotel_corps", cx, (HZ0 + STEP) / 2, GY + 3.7)
         for f, y in enumerate((5.35, 8.45)):
             for q, u in enumerate((-125.6, -121.6, -117.4, -113.4)):
                 bay("s", u, y, .95 if q else 1.3, 1.6, "b" if (q + f) % 2 else "")
@@ -372,20 +350,17 @@ def build(D):
         for f, y in enumerate((5.6, 8.5)):
             for q, u in enumerate((13.6, 17.0, 20.6, 24.4, 28.4)):
                 bay("e", u, y, 1.7 if q == 0 else 1.0, 1.9 if q == 0 else 1.5, "c" if q and f else "b" if q == 2 else "")
-        D.part(m, "hotel_arriere", (LOW_X + HX1) / 2, (STEP + HZ1) / 2, GY + 3.7)
         for u in (33.4, 37.0, 40.6):
             bay("e", u, 5.6, 1.0, 1.5, "c" if u < 36 else "b")
             bay("o", u, 5.5, 1.2, 2.0, at=LOW_X)
         for u in (-119.0, -115.8, -112.8):
             bay("n", u, 5.5, 1.0, 1.4)
-        D.part(m, "hotel_bas", cx, cz, GY)
         for u in (-126, -122.5, -119, -115, -112.6):
             bay("n", u, 1.6, 1.1, 1.5)
         for u in (13.2, 16.4, 19.6, 22.8, 40.8):
             bay("e", u, 1.5, 1.7, 2.3)
         # Rotonde : baies entre des trumeaux, corniche épaisse ajourée d'un rang de trous, toit-terrasse.
         rx, rz, rr = P.ROT
-        D.part(m, "hotel_rotonde", rx, rz, GY)
         n = 27 if hi else 12
         ang = [math.pi * i / n for i in range(n + 1)]
         pt = lambda t, r: (rx + math.sin(t) * r, rz - math.cos(t) * r)
@@ -416,11 +391,9 @@ def build(D):
             for i in range(9):
                 px, pz = pt(math.pi * (i + .5) / 9, rr - .9)
                 D.bush(m, a.p(px, 4.3, pz), .55, .5 + .2 * math.sin(i * 2.1), 1600 + i, C(92, 108, 60))
-        D.part(m)
 
     def shed(m, x, z, yaw, w, d, h, roof, y):
         a = At(m, x, z, yaw, y)
-        D.part(m, "cabanon%d" % x, x, z, y)
         a.box(0, h / 2, 0, w, h, d, C(142, 86, 68), BOARD)
         zz, r = d / 2 + .3, .8
         for s in (-1, 1):
@@ -434,7 +407,6 @@ def build(D):
     def car(m, x, z, yaw, col, hi):
         """Voiture garée, forme générique."""
         a = At(m, x, z, yaw)
-        D.part(m, "voiture%d" % (x * 10 + z), x, z)
         prof = [(-2.1, .35), (-2.15, .8), (-1.9, 1.0), (-1.45, 1.46), (.35, 1.5), (1.15, 1.0), (2.05, .82), (2.15, .4)]
         w = .88
         for (z0, y0), (z1, y1) in zip(prof[:-1], prof[1:]):
@@ -450,7 +422,6 @@ def build(D):
 
     def lamp(m, x, z, h=3.6):
         a = At(m, x, z)
-        D.part(m, "lampe%d" % (x + z), x, z)
         a.cyl((0, -.2, 0), (0, h, 0), .07, .05, 6, iron)
         a.cyl((0, h, 0), (0, h + .28, 0), .24, .24, 8, white)
         a.cyl((0, h + .28, 0), (0, h + .42, 0), .34, .1, 8, iron)
@@ -469,16 +440,14 @@ def build(D):
 
     out = []
     for hi in (False, True):
-        # Hôtel, terrasse et maisons jumelles : sur un refuge, le tsunami ne les emporte pas.
+        # Hôtel, terrasse et maisons jumelles.
         m = D.Mesh(shift=6, qmin=2 if hi else 0, qmax=3 if hi else 1)
         floor(m, P.DECKS[0], C(206, 146, 96), BOARD, 1.0 if hi else 3.0)
         floor(m, P.DECKS[1], C(222, 220, 212), WALL, 1.0 if hi else 3.0)
         hotel(m, hi)
         villa(m, hi, P.TWINS[0], P.TWINS[2], math.pi, GY - .05)
         villa(m, hi, P.TWINS[1], P.TWINS[2], math.pi, GY - .05, wing=False)
-        D.part(m)
-        m.part = 0
-        fixe, m = m, D.Mesh(shift=6, flags=4, qmin=2 if hi else 0, qmax=3 if hi else 1)
+        fixe, m = m, D.Mesh(shift=6, qmin=2 if hi else 0, qmax=3 if hi else 1)
         # Derrière les barrières : voitures garées, lampadaires, résidences et maisons.
         for i, col in enumerate([C(60, 66, 76), C(226, 226, 224), C(44, 50, 62), C(150, 156, 162), C(150, 52, 40), C(38, 40, 46), C(210, 206, 196), C(70, 76, 84)]):
             car(m, -158 + i * 3.1 + (i > 4) * 3, 81.5 + (i % 2) * .5, .06 * math.sin(i * 3), col, hi)
@@ -490,7 +459,6 @@ def build(D):
             house(m, x, z, yaw, lx, lz, h)
         for x, z in [(-172, 78), (-142, 78), (-122, 78), (-208, 48)]:
             lamp(m, x, z)
-        D.part(m)
         # Grue de chantier, au loin.
         c = At(m, -338.0, 12.0, .5)
         cr = C(214, 196, 150)

@@ -5,7 +5,7 @@ Usage : appelé par tools/gen_cote_decor.py (build, write_sol) ; rien à lancer 
 
 D'après une photo aérienne du propriétaire (référence d'ambiance, hors dépôt) ; tout est procédural, sans nom ni enseigne ni
 bâtiment reconnaissable. Aucune collision : tout est hors de l'aire. Un seul plan (layout) pour le sol peint et les volumes :
-    front de mer : immeubles blancs de 3 à 5 niveaux, place ronde pavée, pelouse, parkings ; la vague du tsunami les arrache ;
+    front de mer : immeubles blancs de 3 à 5 niveaux, place ronde pavée, pelouse, parkings ;
     quartiers    : maisons basses à tuiles orange le long des rues, en modèles répétés (fenêtres calculées au pixel) ;
     au-delà      : sable nu et buissons, puis la pinède, une nappe de cimes précédée de pins répétés.
 Le terrain y est plat (TOWN_Y) : le sol est une dalle texturée par une seule image (SOL), docs/maps/cote_ville.webp.
@@ -259,10 +259,9 @@ def house(D, a, t, fine=True):
 
 
 def front(D, m, fine, i, x, z, lx, lz, fl, tiles):
-    """Immeuble du front de mer, balcons filants vers l'océan ; une pièce que la vague arrache."""
+    """Immeuble du front de mer, balcons filants vers l'océan."""
     C = D.C
     a = D.At(m, x, z, 0, TOWN_Y)
-    D.part(m, "front%d" % i, x, z, TOWN_Y)
     H, w = fl * 2.9 + .4, np.array(WHITE, float) * (1.0 if i % 2 else .985)
     glass, blind = C(52, 62, 70), C(222, 218, 208)
     a.box(0, H / 2 - .3, 0, lx, H + .6, lz, w, WALL)
@@ -295,7 +294,6 @@ def front(D, m, fine, i, x, z, lx, lz, fl, tiles):
         a.box(0, H + .1, 0, lx + .3, .5, lz + .3, w)
         a.box(lx * .2, H + 1.2, 1, 5, 2.2, 4, w * .97)
         a.box(-lx * .22, H + .9, 1.5, 2.4, 1.4, 2.4, C(150, 152, 152))
-    D.part(m)
 
 
 def pine(D, m):
@@ -350,12 +348,12 @@ def build(D):
     for p, q in (((x0, z0), (x1, z0)), ((x0, z0), (x0, z1)), ((x1, z0), (x1, z1))):
         s.quad((p[0], TOWN_Y + .05, p[1]), (q[0], TOWN_Y + .05, q[1]), (q[0], TOWN_Y - 2, q[1]), (p[0], TOWN_Y - 2, p[1]), D.SAND_DRY, D.SAND)
     out += [s, canopy(D)]
-    # Low : un seul bloc, maisons sans détail (la moitié au fond), immeubles arrachables compris.
-    lo = D.Mesh(shift=5, flags=4, qmax=0)
+    # Low : un seul bloc, maisons sans détail (la moitié au fond), immeubles compris.
+    lo = D.Mesh(shift=5, qmax=0)
     for i, (x, z, yaw, t, sc, _c) in enumerate(lay["houses"]):
         if z < 300 or i % 2:
             house(D, D.At(lo, x, z, yaw, TOWN_Y), t, False)
-    hi = D.Mesh(shift=6, flags=4, qmin=1)
+    hi = D.Mesh(shift=6, qmin=1)
     for i, f in enumerate(FRONT):
         front(D, lo, False, i, *f)
         front(D, hi, True, i, *f)

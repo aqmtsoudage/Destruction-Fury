@@ -8,16 +8,11 @@ extends SceneTree
 ## poursuite), une clé de CAMS (caméra libre), « accrochage » (choc de face sur la plage puis retour dans la course),
 ## « parcours » (le véhicule suit PARCOURS au pilote automatique : hauteur au-dessus du sol, temps en l'air,
 ## assiette), « saut » (la Grande Dune à cinq vitesses, dans les deux sens : temps en l'air, réception), « sable »
-## (accélération et vitesse sur le rivage compact, le plateau et le sable sec ; profondeur de la trace laissée, creux
+## (accélération et vitesse sur le rivage compact, le plateau, le sable sec et dans l'eau de l'anse ; profondeur de la trace laissée, creux
 ## sous les roues, hauteur de la caisse), « traces » (le véhicule roule 2,5 s puis s'arrête sur le rivage, dans le
 ## sable sec et dans la dune : captures <préfixe>_traces_<sol>.png de l'arrière et <préfixe>_roue_<sol>.png d'une
 ## roue, profondeurs), « partie » (40 s de jeu des IA :
 ## véhicules bloqués, sorties, retournements, zones fréquentées, trajectoires dans <préfixe>_partie.csv).
-## « tsunami » : la vague de l'arène (Tsunami, CoteData.TSU), à lancer seule. Six véhicules posés (sur le
-## sable à 5 m du rivage, sur le plateau entre les buttes, au fond, sur la crête de la Grande Dune ; au sec : deux places
-## sur le plateau de l'hôtel) et deux IA lâchées au bord de l'eau et au coin nord-ouest ; l'horloge de la vague est avancée à
-## 2 s de l'alerte. Contrôle les deux cartes de l'inondation en vingt et un points, l'alerte et la ligne du HUD, la fuite des IA, le sort d'une épave endormie laissée à 10 m du rivage, les véhicules pris et épargnés, l'extinction des noyés, le retour de la mer au calme.
-## Captures <préfixe>_tsu_<moment>.png ; images_mesurées > 0 : temps d'image mer calme, puis vague sur le sable.
 ## « parcours », « saut » et « partie » abîment le véhicule : à lancer à part des poses.
 ## FIGE=1 : temps d'image avec les véhicules à l'arrêt (scène identique avant et après un changement).
 ## TRACES=1 : avec le temps d'image, seize traces de 6 cm creusées devant la caméra (de 6 m derrière le véhicule à
@@ -135,16 +130,6 @@ func run() -> void:
 	if OS.get_environment("MER") == "0":
 		# Sans l'océan : pour voir le relief sous l'eau (raccords du rivage).
 		(m.find_child("Ocean", true, false) as Node3D).visible = false
-	var ts = load("res://scripts/arena/tsunami.gd").inst
-	if ts != null and not ("tsunami" in views or "partie" in views):
-		ts.t = -1e6                     # pas de vague pendant les autres épreuves : elle noierait le véhicule après 45 s
-	if "tsunami" in views:
-		await _tsunami(m, prefix, n_time)
-		unload_current_scene()
-		await process_frame
-		await process_frame
-		quit()
-		return
 	if "partie" in views:
 		await _partie(m, prefix)
 	if "parcours" in views:
@@ -554,7 +539,7 @@ func _sable(m: Node, car_id: String) -> void:
 			c.hold = true
 			c.freeze = true
 			c.global_position.y = -40.0
-	for s: Array in [["rivage compact", 52.0, -53.0], ["plateau", 40.0, 4.0], ["sable sec", 12.0, 46.0]]:
+	for s: Array in [["rivage compact", 52.0, -53.0], ["plateau", 40.0, 4.0], ["sable sec", 12.0, 46.0], ["eau de l'anse", -130.0, -42.0]]:
 		_put(m, p, s[1], s[2], -PI * 0.5, 0.0)
 		p.last_hit_t = p.sim_t
 		if OS.get_environment("ABIME") == "1":
@@ -659,22 +644,6 @@ func _traces(m: Node, prefix: String, car_id: String) -> void:
 		c.freeze = false
 
 
-## Capture en gardant le HUD (annonce et compte à rebours du tsunami).
-func _hud_shot(m: Node, path: String) -> void:
-	paused = true
-	for node in m.get_children():
-		if node is CanvasLayer:
-			node.visible = true          # _shoot les cache
-	m.cam.make_current()
-	RenderingServer.render_loop_enabled = true
-	for i in 3:                          # peu d'images : le grand texte ne dure qu'une seconde
-		await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(path)
-	print("CAPTURE ", path)
-	RenderingServer.render_loop_enabled = false
-	paused = false
-
-
 ## Temps d'image, jeu en pause (même image d'un tirage à l'autre) : médiane de n images.
 func _frame_ms(cam: Camera3D, n: int) -> float:
 	paused = true
@@ -693,185 +662,3 @@ func _frame_ms(cam: Camera3D, n: int) -> float:
 	paused = false
 	dts.sort()
 	return dts[n / 2]
-
-
-## La vague de Pacific Fury : voir l'en-tête.
-func _tsunami(m: Node, prefix: String, n_time: int) -> void:
-	var T: Array = CoteData.TSU
-	# Classes du jeu chargées ici : nommées en tête de script, elles se compileraient avant les autoloads.
-	var tsu_class = load("res://scripts/arena/tsunami.gd")
-	var ts = tsu_class.inst
-	if ts == null:
-		print("TSUNAMI ECHEC : pas de vague dans cette arène")
-		return
-	var t1: float = float(T[0]) + float(T[1])
-	var others: Array = []
-	for c in m.cars:
-		if c != m.player:
-			others.append(c)
-	# [véhicule, x, z, cap, noyé attendu, nom]
-	var sh := func(x: float, d: float) -> float: return CoteData.shore_z(x) + d
-	var set_up := [[m.player, -20.0, sh.call(-20.0, 5.0), PI * 0.5, true, "sable à 5 m"], [others[0], -30.0, 30.0, PI * 0.5, true, "plateau, entre les buttes"],
-		[others[1], -172.0, 40.0, 0.0, false, "plateau de l'hôtel, derrière les maisons"], [others[2], -45.0, 65.0, PI * 0.5, true, "fond du plateau"],
-		[others[3], 40.0, 40.0, 0.17, true, "crête de la Grande Dune"], [others[4], -172.0, 60.0, 0.0, false, "plateau de l'hôtel, au fond"],
-		[others[5], 22.0, sh.call(22.0, 3.0), PI, false, "IA au bord de l'eau"], [others[6], -104.0, 50.0, PI, false, "IA au coin nord-ouest"]]
-	# Lecture des deux cartes : [x, z, inondé attendu] ; mêmes points dans cote_web.js, mêmes valeurs attendues à l'écran.
-	var spots := [[-30.0, -20.0, true], [40.0, -34.0, true], [40.0, -8.0, true], [40.0, 34.0, true], [40.0, 50.0, true], [-28.0, 17.0, true], [-22.0, 54.0, true], [-107.0, 0.0, true], [-68.0, 50.0, true], [-90.0, 20.0, true], [-120.0, 50.0, false],
-		[-45.0, 66.0, true], [-4.0, 70.0, true], [128.0, 43.0, false], [108.0, 43.0, false], [-172.0, 61.0, false], [-150.0, -9.0, true], [60.0, 60.0, true], [78.0, -56.0, true], [92.0, -44.0, true], [92.0, -10.0, true]]
-	m.cam.mode = 0
-	m.cam._ready_once = false
-	for q: Array in set_up:
-		_put(m, q[0], q[1], q[2], q[3], 0.0)
-		q[0].hold = true
-		q[0].last_hit_t = q[0].sim_t
-	var fails := 0
-	var txt := PackedStringArray()
-	for q: Array in spots:
-		txt.append("%.0f;%.0f %.2f %.1f" % [q[0], q[1], tsu_class.edge(q[0], q[1]), tsu_class.path(q[0], q[1])])
-		if tsu_class.floods(q[0], q[1]) != q[2]:
-			fails += 1
-			print("TSUNAMI ECHEC : carte de l'inondation en (%.0f ; %.0f)" % [q[0], q[1]])
-	print("TSUNAMI cartes (x;z bord chemin) : ", " | ".join(txt))
-	var caught := {}
-	var step := func(sec: float) -> void:
-		for i in roundi(sec * 60.0):
-			await physics_frame
-			for q: Array in set_up:
-				q[0].last_hit_t = q[0].sim_t          # pas de disqualification pendant l'essai
-				if q[0].alive and q[0].hold:
-					q[0].hp = 100.0                   # les IA lâchées chargent les véhicules posés : ils ne doivent périr que noyés
-				if q[0].drowned and not caught.has(q[0]):
-					caught[q[0]] = ts.t - t1
-	var free := Camera3D.new()
-	m.add_child(free)
-	free.fov = 62.0
-	free.far = 1600.0
-	var views := {"plage": [Vector3(-46.0, 4.2, -46.0), Vector3(-8.0, 0.4, -57.0)], "large": [Vector3(-22.0, 24.0, -6.0), Vector3(-12.0, 2.0, -64.0)], "roche": [Vector3(70.0, 17.0, 4.0), Vector3(80.0, 6.0, -44.0)], "creux": [Vector3(-2.0, 16.0, 24.0), Vector3(-34.0, 10.0, 0.0)], "ouest": [Vector3(-96.0, 18.0, 20.0), Vector3(-150.0, 12.0, 16.0)], "fond": [Vector3(-8.0, 18.0, 50.0), Vector3(-52.0, 10.0, 69.0)]}
-	var snap := func(v: String, tag: String) -> void:
-		free.global_position = views[v][0]
-		free.look_at(views[v][1], Vector3.UP)
-		await _shoot(m, free, "%s_tsu_%s_%s.png" % [prefix, tag, v])
-	var calm := 0.0
-	if n_time > 0:
-		free.global_position = views["plage"][0]
-		free.look_at(views["plage"][1], Vector3.UP)
-		calm = await _frame_ms(free, n_time)
-	await step.call(0.5)
-	if ts.phase != 0 or ts.hud_line(m.player)[0] != "":
-		fails += 1
-		print("TSUNAMI ECHEC : alerte avant l'heure (phase %d)" % ts.phase)
-	await snap.call("plage", "0_calme")
-	# ---- alerte
-	ts.t = float(T[0]) - 0.4
-	for i in 60:
-		await step.call(1.0 / 60.0)
-		if ts.phase == 1:
-			break
-	var line: Array = ts.hud_line(m.player)
-	print("TSUNAMI alerte : phase %d, t %.2f s, HUD « %s » (joueur en danger : %s)" % [ts.phase, ts.t, line[0], line[1]])
-	if ts.phase != 1 or not line[1] or not String(line[0]).contains("PRENDS DE LA HAUTEUR"):
-		fails += 1
-		print("TSUNAMI ECHEC : alerte ou ligne du HUD")
-	var safe: Array = ts.hud_line(others[4])
-	if safe[1] or not String(safe[0]).contains("abri"):
-		fails += 1
-		print("TSUNAMI ECHEC : la dune est annoncée en danger (« %s »)" % safe[0])
-	await _hud_shot(m, "%s_tsu_1_eau.png" % prefix)
-	await step.call(1.3)
-	await _hud_shot(m, "%s_tsu_1_alerte.png" % prefix)
-	others[5].hold = false
-	others[6].hold = false
-	# ---- la mer se retire, la vague approche
-	await step.call(float(T[0]) + 10.0 - ts.t)
-	await snap.call("large", "2_retrait")
-	await snap.call("plage", "2_retrait")
-	await step.call(t1 - 3.5 - ts.t)
-	# Le véhicule de la dune devient une épave éteinte et endormie, laissée à 10 m du rivage.
-	var wreck = others[4]
-	wreck.hold = false
-	_put(m, wreck, -60.0, sh.call(-60.0, 10.0), 0.4, 0.0)
-	wreck.die()
-	for q: Array in set_up:
-		if q[0] == wreck:
-			q[1] = -60.0
-			q[2] = sh.call(-60.0, 10.0)
-			q[4] = true
-			q[5] = "épave endormie à 10 m"
-	await step.call(1.0)
-	wreck.cool()
-	wreck._sleep(true)
-	await step.call(t1 - 2.0 - ts.t)
-	for q: Array in set_up:
-		if q[0].hold:                   # une IA qui fuit a pu pousser un véhicule posé : remis à sa place avant la vague
-			_put(m, q[0], q[1], q[2], q[3], 0.0)
-	print("TSUNAMI épave endormie avant la vague : %s" % wreck.asleep)
-	await step.call(t1 - 1.5 - ts.t)
-	await snap.call("large", "3_approche")
-	await snap.call("plage", "3_approche")
-	var wall := 0.0
-	if n_time > 0:                      # la grande vague occupe le haut de l'image
-		free.global_position = views["plage"][0]
-		free.look_at(views["plage"][1], Vector3.UP)
-		wall = await _frame_ms(free, n_time)
-	await step.call(t1 - 0.35 - ts.t)
-	await snap.call("plage", "4_deferle")
-	await snap.call("roche", "4_deferle")
-	# ---- la vague court sur le sable
-	await step.call(t1 + 0.6 - ts.t)
-	await snap.call("plage", "5_front")
-	if not m.arena.decor.cote.vague.visible or tsu_class.state(ts.t)[9] < 0.99:
-		fails += 1
-		print("TSUNAMI ECHEC : la grande vague n'est pas dessinée")
-	await step.call(t1 + 1.9 - ts.t)
-	await snap.call("plage", "6_inonde")
-	await snap.call("large", "6_inonde")
-	await snap.call("roche", "6_inonde")
-	if n_time > 0:
-		free.global_position = views["plage"][0]
-		free.look_at(views["plage"][1], Vector3.UP)
-		var wet: float = await _frame_ms(free, n_time)
-		print("TSUNAMI TEMPS_IMAGE_MS mer calme %.1f, grande vague %.1f, plage inondée %.1f (médiane de %d images, vue « plage », jeu en pause)" % [calm, wall, wet, n_time])
-	await step.call(t1 + 2.9 - ts.t)
-	await snap.call("creux", "6_inonde")
-	await step.call(t1 + 5.0 - ts.t)
-	await snap.call("ouest", "6_inonde")
-	# Le front n'est pas encore aux buttes : les IA doivent avoir gagné une butte.
-	await step.call(t1 + 6.8 - ts.t)
-	for k in [5, 6]:
-		var c = others[k]
-		var p: Vector3 = c.global_position
-		print("TSUNAMI IA %d en (%.0f ; %.0f) à l'arrivée de la vague, à %.1f m du bord de l'eau (sol inondable : %s)" % [k, p.x, p.z, -tsu_class.edge(p.x, p.z), tsu_class.floods(p.x, p.z)])
-		if tsu_class.floods(p.x, p.z):
-			fails += 1
-			print("TSUNAMI ECHEC : une IA est restée dans la bande inondable")
-		c.hold = true                   # la suite se joue véhicules à l'arrêt : même bilan d'un tirage à l'autre
-	await step.call(t1 + 11.0 - ts.t)
-	await snap.call("fond", "6_inonde")
-	await step.call(t1 + float(T[5]) + 6.0 - ts.t)
-	await snap.call("creux", "7_reflux")
-	await snap.call("plage", "7_reflux")
-	await step.call(t1 + float(T[5]) + float(T[6]) + 2.5 - ts.t)
-	await snap.call("plage", "8_apres")
-	await snap.call("large", "8_apres")
-	# ---- bilan
-	for q: Array in set_up:
-		var c = q[0]
-		var p: Vector3 = c.global_position
-		var off: bool = not c.visible and c.asleep and c.freeze
-		var ok: bool = c.drowned == q[4] and c.alive != q[4] and (off if q[4] else c.visible)
-		print("TSUNAMI %s : %s%s, pv %.0f, sol %.2f m, position (%.1f ; %.1f ; %.1f)%s" % [q[5], "noyé" if c.drowned else "épargné",
-			(" %.2f s après le rivage, caché et éteint : %s" % [caught.get(c, -99.0), off]) if c.drowned else "", c.hp,
-			m.arena.height_at(q[1], q[2]), p.x, p.y, p.z, "" if ok else "   <-- ECHEC"])
-		if not ok:
-			fails += 1
-	var u: Vector4 = m.arena.ground_mat.get_shader_parameter("tsu")
-	var alive := 0
-	for c in m.cars:
-		if c.alive:
-			alive += 1
-	print("TSUNAMI fin : phase %d, mer (%.2f ; %.2f ; %.0f ; %.2f), %d véhicules en course, état du match %d" % [ts.phase, u.x, u.y, u.z, u.w, alive, m.state])
-	if ts.phase != 4 or u.z < 9000.0 or absf(u.x) + absf(u.y) + absf(u.w) > 0.0 or alive != 3 or m.arena.decor.cote.vague.visible:
-		fails += 1
-		print("TSUNAMI ECHEC : fin de vague")
-	print("TSUNAMI conforme" if fails == 0 else "TSUNAMI ECHECS %d" % fails)
-	free.queue_free()

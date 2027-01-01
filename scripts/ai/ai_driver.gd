@@ -83,6 +83,8 @@ var _wp_on := false       # vrai si le but est caché par un îlot
 var dare := 0.8           # Alaska : goût du risque près du ravin et de la glace fragile
 var hz := Vector4.ZERO    # Alaska : danger proche de la cible (_hazard), w = 0 s'il n'y en a pas
 var hz_a := 0.0           # alignement moi, cible, danger (1 : elle est juste entre les deux)
+var outing := false       # Pacific Fury : en train de s'éloigner de la zone militaire ou du pied du ravin
+var sea_t := 0.0          # Pacific Fury : temps passé dans l'eau
 var push := false         # cible proche et bien placée : on pousse jusqu'au bout
 var ice_out := 0.0        # mètres qu'il ose faire derrière la rubalise
 var pit_t := randf_range(0.8, 3.4)      # volcan : retard du pilote (s) à comprendre que le sol se fissure
@@ -207,6 +209,8 @@ func _pick(cars: Array[Car], spd: float, any: bool) -> Car:
 			sc -= _lure(q, r / d)
 		elif CoteZone.inst and q.x > CoteZone.LINE:      # en zone militaire : plutôt une autre
 			sc += 40.0
+		if c.water > 0.25:                                 # dans la mer : plutôt une autre aussi
+			sc += 14.0
 		if sc < bs and (any or arena.blocks.is_empty() or arena.sight(p, q)):
 			bs = sc
 			best = c
@@ -321,7 +325,6 @@ func _look(cars: Array[Car], spd: float) -> void:
 	left = 1
 	wrecks.clear()
 	grip = minf(1.0 - 0.45 * car.ice, arena.grip_at(p.x + me.x, p.y + me.y))
-	var flee := Tsunami.inst != null and Tsunami.inst.threat(p, me)
 	var th: Car = null
 	var tt := 1.25
 	var qx := 0.0
@@ -335,8 +338,6 @@ func _look(cars: Array[Car], spd: float) -> void:
 		if gap < near_d:
 			near_d = gap
 			near_car = c
-		if flee and c.alive and d < 12.0 + spd * 1.5 and _vel(c).length_squared() < 9.0:
-			wrecks.append(c)           # en fuite devant la vague : une voiture arrêtée se contourne
 		if not c.alive:
 			if d < 12.0 + spd * 1.5:
 				wrecks.append(c)
@@ -510,7 +511,11 @@ func think(cars: Array[Car], dt: float) -> void:
 	# Pacific Fury : poussée au-delà des barrières, elle ressort au plus court ; sur le talus sous l'hôtel, elle descend à la plage.
 	# En marche arrière si le nez pointe de l'autre côté.
 	if CoteZone.inst:
-		var o := CoteZone.inst.way_out(car)
+		sea_t = sea_t + dt if car.water > 0.1 else 0.0 if car.water < 0.03 else sea_t
+		var o := CoteZone.inst.way_out(car, outing)
+		outing = o != INF
+		if o == INF and sea_t > 5.0:
+			o = clampf(_wrap(h), 0.0 if x < -150.0 else -0.9, 0.9)      # dans la mer depuis 5 s : retour au sable sec, en biais du côté où elle pointe déjà
 		if o != INF:
 			var e := _wrap(o - h)
 			var rv := absf(e) > 1.7
@@ -526,27 +531,6 @@ func think(cars: Array[Car], dt: float) -> void:
 				un_rev = not rv
 				un_st = -1.0 if randf() < 0.5 else 1.0
 			return
-
-	# Pacific Fury, alerte au tsunami : cap sur le sec le plus proche, et on n'en sort pas avant le reflux.
-	if Tsunami.inst and Tsunami.inst.threat(Vector2(x, z), _vel(car)):
-		var dr := Tsunami.away(x, z)
-		var a := _way(atan2(dr.x, dr.y), spd, 10.0 + spd * 1.4)
-		var st := clampf(-_wrap(a - h) * gain, -1.0, 1.0)
-		if Tsunami.edge(x, z) <= 0.0 and sin(h) * dr.x + cos(h) * dr.y < 0.1:
-			# Au sec, le nez vers l'eau : on freine, puis on recule en se retournant.
-			var va := _vel(car)
-			_cmd(st if va.x * sin(h) + va.y * cos(h) > 1.5 else -st, 0.0, 1.0, false)
-			stuck = 0.0
-			return
-		_cmd(st, 0.0 if way_brk else 1.0, 0.7 if way_brk else 0.0, false)
-		if spd < 1.1:
-			stuck += dt
-		else:
-			stuck = maxf(0.0, stuck - dt * 2.0)
-		if stuck > 1.2:
-			stuck = 0.0
-			_unstick(1.0 if randf() < 0.5 else -1.0)
-		return
 
 	var tx := tgt.global_position.x
 	var tz := tgt.global_position.z
@@ -604,8 +588,8 @@ func think(cars: Array[Car], dt: float) -> void:
 	# Charge : vise là où sera la cible, plein gaz. Au large : un point du circuit, plus loin.
 	var ld := clampf(d / maxf(spd, 6.0), 0.0, 1.4) * lead * lead_ok
 	var goal := ring_p if wide else Vector2(tx + tgt.linear_velocity.x * ld, tz + tgt.linear_velocity.z * ld)
-	if Tsunami.inst:
-		goal = Tsunami.inst.dry(goal)        # la cible est dans l'eau : on l'attend au bord
+	if arena.kind == Arena.COTE:
+		goal.x = minf(goal.x, float(CoteData.ZONE[0]) - 5.0)        # cible en zone militaire : on l'attend à la ligne
 	elif hz.w > 0.0 and not wide and not push and d > 7.0:
 		# Alaska : passe du côté d'où le choc l'enverra dans le ravin ou au large.
 		goal -= Vector2(hz.y, hz.z) * minf(d * 0.45, 12.0) * (1.0 - maxf(0.0, hz_a))

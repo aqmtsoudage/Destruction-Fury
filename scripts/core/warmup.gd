@@ -54,11 +54,6 @@ static func run(main: Node, cam: Camera3D, ld: LoadingScreen, p0: float, p1: flo
 	spot.position = omni.position + Vector3(0.0, 8.0, 0.0)
 	spot.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
 
-	# Pacific Fury : la grande vague du tsunami, cachée jusqu'à l'alerte.
-	var wave: Node3D = arena.decor.cote.vague if arena.decor and arena.decor.cote else null
-	if wave:
-		wave.visible = true
-
 	# Échantillons de matériaux, devant la caméra (minuscules, cachés par l'écran de chargement).
 	var samples := Node3D.new()
 	cam.add_child(samples)
@@ -147,8 +142,6 @@ static func run(main: Node, cam: Camera3D, ld: LoadingScreen, p0: float, p1: flo
 			car.cockpit.mirrors.warm(false)
 		car.set_interior_visible(cam is CarCamera and (cam as CarCamera).mode == 3)
 
-	if wave:
-		wave.visible = false
 	_last_setup = setup
 	root.queue_free()
 	samples.queue_free()

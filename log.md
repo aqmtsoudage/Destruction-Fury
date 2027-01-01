@@ -2,6 +2,23 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Pacific Fury : plus de tsunami, un océan agité qui freine les voitures
+
+Claude Code · `claude/kind-bell-jmdyqs` · départ `9a6b6ba3` · Web et Godot
+
+- **Demandes du propriétaire.** « Ok supprime le tsunami », « un océan agité comme sur la vidéo », des vagues qui cassent « presque au pied de l'hôtel et les maisons jumelles », « des vagues un peu plus grosses, des fois moins, donc l'eau va plus loin sur la plage », « rouler dans l'eau ralentit les véhicules et l'adhérence ». Remplace les entrées précédentes sur le tsunami, gardées comme historique.
+- **Avant.** Un tsunami par match (alerte à 30 s, vague à 45 s, 81 % de l'aire inondée) ; mer de rouleaux peinte sur une nappe presque plate, rivage à 30 m et plus de l'hôtel ; l'eau n'avait aucun effet sur les voitures.
+- **Retiré.** `scripts/arena/{tsunami,cote_vague}.gd`, `shaders/cote_{vague,embrun,decor_arrache,decor_arrache_ds}.gdshader`, `shaders/inc/cote_vague.gdshaderinc`, `tools/cote_vague.py`, son `wave` ; `TSU`, `REFUGES`, cartes d'inondation, pièces arrachées, fuite des IA, annonces, HUD et noyade associés, dans les deux jeux et dans les bancs.
+- **`tools/cote_plan.py`.** `COVE`, `cove()`, `shore_b()` : anse devant l'hôtel, rivage reculé de 40 m, fond à 33 cm, sable ferme ; le relief des dunes garde l'ancien rivage. Données, sol, décor, aperçu du menu refaits.
+- **`docs/index.html`.** `ctSh`, `ctSb`, `ctCv`, `ctRk`, `ctHo`, `ctLvl`, `ctWa` : vagues par séries de tailles inégales, houle dressée par le maillage jusqu'à 420 m, peinte au-delà ; fronts qui s'écroulent, traînes, eau laiteuse. `Car.step` : profondeur par essieu (`wat`), jusqu'à 40 % d'adhérence en moins, résistance en 0,12 × profondeur, freinage en v² (0,058 × profondeur × masse), effet entier à 4 m/s. Gerbes selon la profondeur.
+- **Godot.** `scripts/arena/cote_eau.gd` (nouveau, `CoteEau`) : même horloge et même niveau que les shaders ; `cote_decor.gd` (`_sheet`, `_build_sea`, `_sea_params`, `_process`) ; `car.gd` (`water`, même physique) ; `car_fx.gd` ; shaders `cote_mer`, `inc/cote_mer`, `inc/cote_decor`, `ground_cote`, `cote_sable`.
+- **IA (deux jeux).** Une cible dans la mer coûte 14 points ; après 5 s dans l'eau, retour au sable en biais (`seaT`, `sea_t`). Une sortie engagée continue 4 m après la ligne militaire, 6 m après l'enrochement (`lnOn`, `ftOn` ; `outing`).
+- **Trouvés par les bancs et corrigés.** Voiture privée d'une roue incapable de repartir dans l'eau (résistance trop forte à l'arrêt) ; IA collées à la ligne des bouées ; IA hésitant devant la ligne militaire ; compteur web nommé comme un minuteur existant (`wt`), qui envoyait des IA dans le mur ; nappe Godot dessinée à l'envers.
+- **Aussi corrigé (Web).** Cuvette au bord de la ville : les voitures longues y restaient posées sur le ventre, déjà avant ce travail ; le ventre y glisse à basse vitesse, comme au pied du ravin.
+- **Essais, rendu logiciel.** Même départ arrêté sur 5 s (`ji`) : 24,8 et 24,0 m/s sur le rivage (Web, Godot), 14,7 dans l'eau de l'anse (Web ; 14,6 sous Godot avant le dernier réglage de la résistance, non remesuré). Zone militaire : 22 contrôles sur 22 dans les deux jeux, 64 IA sur 64 ressortent, 105 sur 105 quittent le pied du ravin. Parties d'IA avec le code final : 9 web et 4 Godot, aucun blocage, aucune entrée sans choc, aucune sortie de carte ; 12 à 19 s de suite dans l'eau au plus. Pendant la mise au point, une voiture de Nawak est restée appuyée contre le mur côté mer sous Godot, non revue depuis. Web en six profils, Godot en Low, Standard, High et xHigh : aucune erreur, 11 textures au plus.
+- **Temps d'image.** Web, ordinateur High, rendu logiciel : d'abord +51 % au ras du rivage (vagues cachées dessinées pour rien, bruits par pixel), ramené à +24 %, +20 % dans l'anse, +12 % de haut ; allègement en cours, suite dans l'entrée suivante.
+- **Non vérifié.** iPhone, Mac M1 et carte graphique réelle ; temps d'image sous Godot ; partie en ligne (chaque ordinateur a sa propre mer, les vagues n'y sont pas synchronisées).
+
 ## 1er janvier 2027 — Pacific Fury : barrières, zone militaire, oyats en mottes, et toute la plage landaise sous Godot
 
 Claude Code · `claude/kind-bell-jmdyqs` · départ `89350a36` · Web et Godot

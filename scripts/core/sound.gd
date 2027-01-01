@@ -313,13 +313,12 @@ func horn() -> void:
 	play_flat("horn")
 
 
-## Pacific Fury : sirène d'alerte au tsunami, puis grondement de la vague qui déferle.
+## Pacific Fury : sirène de la zone militaire.
 func siren() -> void:
 	play_flat("siren")
 
 
-func wave() -> void:
-	play_flat("wave")
+
 
 
 func thunder() -> void:

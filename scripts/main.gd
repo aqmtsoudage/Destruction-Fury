@@ -457,7 +457,6 @@ func _start_match() -> void:
 	if game_mode == "nawak":
 		_add_nawak(false)
 	if arena.kind == Arena.COTE:
-		arena.add_child(Tsunami.new(self, arena))        # une vague par match, après 30 s de jeu
 		arena.add_child(CoteZone.new(self, arena))       # barrières, puis la zone militaire et son missile
 
 	cam = CarCamera.new()
@@ -807,13 +806,6 @@ func _big(text: String, _dur := 1.0, _fs := 110) -> void:
 		hud.big(text)
 
 
-## Événement de l'arène (tsunami de Pacific Fury) : grand texte, puis une ligne du fil ("" pour aucune).
-func announce(big: String, line: String) -> void:
-	_big(big)
-	if line != "":
-		_feed(line, true)
-
-
 ## Ligne de message en haut (éliminations, pneus...). hot = concerne le joueur (pilule orange).
 func _feed(text: String, hot := false) -> void:
 	if hud:
@@ -824,9 +816,6 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 	# Alaska : détruite au-dessus du gouffre (choc contre la paroi d'en face, atterrissage), c'est une chute.
 	if arena.kind == Arena.ALASKA and AlaskaData.gorge_d(c.global_position.x, c.global_position.z) < -0.8:
 		c.fell = true
-	# Pacific Fury : éliminée dans la vague (voiture d'un autre ordinateur, ou détruite au moment où l'eau la prend).
-	if Tsunami.inst and not c.drowned and Tsunami.inst.reached(c):
-		Tsunami.inst.sweep(c)
 	# Pacific Fury : abattue dans la zone militaire sur son propre ordinateur, le missile finit ici sa course.
 	if CoteZone.inst:
 		CoteZone.inst.out_there(c)
@@ -847,15 +836,6 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 			msg = "%s a poussé %s dans la zone militaire" % [by.driver_name, c.driver_name]
 		else:
 			msg = "Abattu dans la zone militaire !" if c.is_player else "%s est abattu dans la zone militaire" % c.driver_name
-	elif c.swept:
-		if by and c.is_player:
-			msg = "Poussé dans la vague par %s" % by.driver_name
-		elif by and by.is_player:
-			msg = "Tu as poussé %s dans la vague !" % c.driver_name
-		elif by:
-			msg = "%s a poussé %s dans la vague" % [by.driver_name, c.driver_name]
-		else:
-			msg = "Emporté par le tsunami !" if c.is_player else "%s est emporté par le tsunami" % c.driver_name
 	elif c.drowned:
 		if by and c.is_player:
 			msg = "Envoyé sous la glace par %s" % by.driver_name
@@ -897,7 +877,7 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 		player.place = _alive_count() + 1
 		_out_t = match_t
 		state = State.DEAD
-		_big("NOYÉ !" if c.swept else "HS !")
+		_big("HS !")
 		get_tree().create_timer(3.2 if c.drowned else 1.8, false).timeout.connect(_dead_results)      # le temps de couler
 
 
