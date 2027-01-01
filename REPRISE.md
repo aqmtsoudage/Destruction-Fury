@@ -1,3 +1,13 @@
+# La Précieuse (o3) : coque étanche, moteur et habitacle · claude/happy-cori-bwhp90
+
+## État livré · `o3` seule, Web et Godot
+
+29 décembre 2026, revalidé le 1er janvier 2027. Coque étanche, six à plat refroidi par air, coffre, intérieur de 1967 et vue cockpit propres au modèle. Aucun code commun ni équilibre modifié. Mesures et limites : [guides/o3.md](guides/o3.md) et log.md.
+
+- Ouvert : essai sur iPhone, Mac et carte graphique réels ; éventail noir au dos des pare-chocs tombés (`O3Bump`), d'avant ce travail ; recul horizontal de la tôle sous panneau `FLUSH` dans `car_damage.gd` (`_panel`), correction proposée dans log.md.
+- Git : fusion dans `main` demandée par le propriétaire le 1er janvier 2027.
+- Prochaine action : essai du propriétaire.
+
 # La Flèche (o2) : coque étanche, moteur, intérieur et vue cockpit · claude/brave-johnson-cswp1b
 
 ## État livré · `o2` seul, Web et Godot
@@ -5,8 +15,8 @@
 1er janvier 2027. Coque étanche, moteur 1600 S, intérieur de 1970 et vue cockpit propres au modèle. Aucun équilibre ni code commun changés. Mesures et limites : [guides/o2.md](guides/o2.md) et log.md.
 
 - Ouvert : bassin du pilote commun sous la caisse, seule cause d'échec d'`etancheite_web.js` (correction proposée dans le guide) ; ombre quadrillée en Standard web ; essais sur iPhone et carte graphique réels.
-- Git : pull request en brouillon, ne pas fusionner sans demande du propriétaire.
-- Prochaine action : relecture du propriétaire.
+- Git : fusion dans `main` demandée par le propriétaire le 1er janvier 2027.
+- Prochaine action : essai du propriétaire.
 
 # Eau et sable réalistes d'après wobble-fx, pneus enfoncés de 10 cm · claude/affectionate-sagan-iraedg
 
@@ -165,7 +175,6 @@
 - Neige d'Alaska, sable du Dôme et de Pacific Fury, roche du Volcan repris le même jour au même niveau : `tools/gen_sols_scans.py`, `SABX` et `SABLES`. Lectures allégées après mesure (`TX2`, `deux_lectures.gdshaderinc`) : en High, l'Alaska coûtait 79 % de plus qu'avant et n'en coûte plus que 23 % ; téléphones à coût égal ; chiffres dans log.md.
 - Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels.
 - Prochaine action : aucune sur les sols.
-
 
 # g1 · refonte/golf-gti-g1 (PR 264)
 
