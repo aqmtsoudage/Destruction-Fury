@@ -10412,3 +10412,11 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 3
   - Règles : web 37/39, Godot 36/38 ; les deux échecs (nombre de véhicules admis) existent aussi sur `2c031d57`.
 - **Limites** : temps d'image ancien/nouveau en cours de mesure. Bois et Champ de maïs : première comparaison sans valeur, le témoin ancien/ancien différait autant (scène non figée) ; à refaire. Rien n'est testé sur iPhone ni Mac M1.
 - **Suite** : finir ces deux contrôles, puis pull request après accord du propriétaire.
+
+## 1er janvier 2027 — Pacific Fury, web : décor hors champ ignoré, falaise allégée au téléphone
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `8949422c`, entrée précédente. **Portée** : web seulement.
+- **Avant** : caméra au ras du rivage, +6,4 % de temps d'image par rapport à `2c031d57` (ordinateur, High) et +10,9 % (profil téléphone, xHigh), témoin ancien/ancien à 0,3 et 1,2 % ; la limite fixée est +3 %. Le décor fixe pesait 45 ms sur 252, dessiné en entier même hors du champ.
+- **`docs/index.html`** : `coteDecor` donne à chaque bloc, et à chaque modèle répété toutes instances comprises, une sphère englobante et laisse three.js sauter ceux qui sont hors du champ ; `TSUN.tr`, `TSUN.cull` (`tsuStep`, `tsuReset`) : pièces arrachées toujours dessinées dès l'arrivée de la vague. Photo de la falaise au téléphone en xHigh : une couche au lieu de deux.
+- **Essais réellement faits** : aucun encore après ce changement ; mesure du temps d'image et captures en cours. Rendu logiciel seulement, rien sur iPhone ni Mac M1.
+- **Suite** : consigner la mesure, comparer le Bois et le Champ de maïs.
