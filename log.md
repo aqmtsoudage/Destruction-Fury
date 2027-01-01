@@ -10862,3 +10862,16 @@ Claude Code · `claude/optimistic-tesla-eal2m3` · `0b2cb237` + `8dc434e4` · We
 - Conflit dans `log.md` seul, entrées des deux branches gardées. Aucun autre changement de code.
 - **Vérifié** : `vehicles_meta.gd`, seul `p9` diffère de `main` ; `p9` reconstruit, mêmes triangles, WHEELCLASH 0 ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `vitres_portes.js` et `pilote.gd` (p9, o3) : conformes ; import Godot sans erreur de script.
 - **Non relancé** : les autres bancs, déjà conformes sur ces mêmes paquets.
+
+## 1er janvier 2027 — La Frondeuse (s5) · Coque étanche, moteur, habitacle, dessous et vue cockpit (Web et Godot)
+
+- **Agent** : Claude Code. **Branche** : `claude/awesome-brown-nv7vyy`. **Départ** : `8df25d2f` (`main`), suite des entrées du 22 décembre 2026. **Portée** : `s5` seul, Web et Godot.
+- **Demande du propriétaire** : aucun trou entre l'habitacle et l'extérieur, le vrai moteur à sa place, l'intérieur propre au modèle, xHigh jusqu'à 200 000 triangles.
+- **Avant** : pas de coque (`etancheite_web.js` : « coque non modelée »), habitacle sommaire (1 132 triangles en Standard), moteur pris dans la caisse, hayon fixe, poste de conduite commun, châssis commun avec carter et arbre à l'avant.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : bloc `T2I-BLOCK-BEGIN` / `T2I-BLOCK-END` (`t2i_coque`, `t2i_haut`, `t2i_joints`, `t2i_demibloc`, `t2i_malle`, `t2i_capot`, `t2i_volet`, `t2i_garnitures`, `t2i_sieges`, `t2i_planche`, `t2i_cadran`, `t2i_volant`, `t2i_console`, `t2i_dessous`, `t2i_divers`, `t2i_pilote`, `t2i_moteur`, `t2i_alleger`, `t2i_habitacle`, `T2I_SPEC`, `T2I_FUS`) ; `t2_moteur` et la cabine sommaire de `t2_x` retirés ; `t2_body` : garniture des passages de roue arrière en « trim.coque ».
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `s5`. **[docs/index.html](docs/index.html)** : `hab:1` et `UBOWN.s5`. **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : `hab`. **[car_extras.gd](scripts/vehicle/car_extras.gd)** : `OWN_UNDER`.
+- **Régénérés** : paquets Standard et xHigh, deux .glb, bloc `s5` de `vehicles_meta.gd`, `hab_s5.glb` et `hab_s5.glb.gz`.
+- **Défauts trouvés et corrigés en route** : jour de 6 mm entre les panneaux du couvercle moteur (feuillures) ; doublure de capot qui perçait la tôle bossée ; gants dans les branches du volant et la planche ; bas du pilote commun visible sous le creux du dessous (cuvettes de plancher) ; rangée de `mur` au-dessus de l'auvent comptée comme habitacle par le banc d'étanchéité.
+- **Triangles** : 28 816 → 39 681 en Standard, 115 060 → 154 975 en xHigh ; 55 objets, 24 matières ; `WHEELCLASH` 0 dans les deux. Vue cockpit 12 258.
+- **Mesuré** : silhouettes avant et après identiques hors dessous de caisse (IoU 0,9977 au moins, xHigh) ; garde du moteur et du compartiment avant sous les couvercles fermés : 5,7 mm au moins ; surfaces confondues : seulement celles de la caisse d'origine. `veh_mur.py --check` : OK. Étanchéité, tirage 4242 en Standard, `avant`, `tonneau` et `hayon` : OK.
+- **En cours, non encore vérifié sur ce paquet** : les six tirages complets d'étanchéité, la suite des bancs (passée sur une version précédente), temps d'image à huit exemplaires, chocs en images, comparaison aux photos, relecture indépendante, fiches du menu.

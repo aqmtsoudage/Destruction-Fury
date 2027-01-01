@@ -486,6 +486,15 @@ Venues de La Tornade (`ec`), caisse existante fermée sans la redessiner :
 - **Creux dans une grande tôle plate** : la couper d'abord au bord du creux (`bisect_plane`), puis extruder ; sinon le bord suit la triangulation, en dents de scie.
 - **Contrôles sans image** : silhouettes avant et après comparées en projection (IoU), surfaces confondues, garde du moteur sous le capot fermé, faces vues de dos par rayons. Ils évitent des rendus intermédiaires.
 
+Venues de La Frondeuse (`s5`), moteur central sous le hayon :
+
+- **Couvercles du moteur portés par le hayon** (`t2i_volet`) : deux panneaux moquettés au niveau de la plage, qui partent avec le hayon. Feuillure noire sous leurs bords et entre eux (`t2i_coque`) : un jour de 6 mm se voyait de l'habitacle.
+- **Rangée de `mur` au-dessus de l'auvent à 0** (`t2i_habitacle`) : au pied du pare-brise, la case garde la hauteur de son point le plus bas, et la demi-largeur est annulée entre 0,80 et 0,90 m. Sinon `etancheite_web.js` prend des points posés au-dessus du capot pour l'habitacle et compte des « dehors vide » (0,11 ‰ sur une voiture neuve sans trou).
+- **Doublure de capot sur une tôle bossée** (`t2i_capot`) : chaque point passe sous le point le plus bas de la tôle dans sa maille, pas seulement sous la tôle à sa verticale.
+- **Garniture de passage de roue sous le contour du hayon** : matière « trim.coque », pour qu'elle reste à la caisse au lieu de partir avec le hayon.
+- **Dessous d'un moteur central** (`t2i_dessous`) : le châssis commun met un carter et un arbre à l'avant. Creux de 3,5 cm dans la tôle plate, pièces logées dedans, `UBOWN` et `OWN_UNDER`.
+- **Branches de volant en vue cockpit** : sur un volant de 18 cm de rayon, 3° au-dessus de l'horizontale et 21 mm d'épaisseur au plus près de la jante, sans fourreau au droit des mains (`t2i_volant`).
+
 Venues de La Bavaroise (`e3`), coupé à deux portes :
 
 - **Joint de vitre à deux faces** (`e3i_joints`) : une bande continue sous chaque joint, dessinée des deux côtés à 1 mm. Avec une seule face, le joint intérieur disparaît vu du dehors par la vitre d'en face.

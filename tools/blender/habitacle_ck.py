@@ -92,6 +92,10 @@ FICHES = {
     'ji': dict(volant=((.185, .335, 1.095), 64., .180), bras='x4', levier=((.205, 0., .628), (.128, 0., .905)), miroir=((.375, 0., 1.520), .13), noir=2.2, ciel=(1.45, 3.),
                mat={'dashm': 'ck_vinyl', 'dark': 'ck_plastic', 'seatm': 'ck_fabric', 'tissuji': 'ck_fabric', 'ji_ciel': 'ck_fabric', 'ji_bronze': 'ck_plastic', 'ji_ecran': 'ck_plastic', 'ji_vert': 'ck_mark', 'ji_orange': 'ck_mark', 'ji_cadran': 'ck_plastic', 'chrome': 'ck_chrome',
                     'plate': 'ck_mark', 'suit': 'ck_red'}),
+    # La Frondeuse : volant à trois branches percées, combiné noir à deux cadrans orange creusé dans une planche gris anthracite, levier à soufflet sur le petit tunnel
+    's5': dict(volant=((.225, .329, .775), 67., .180), bras='x4', levier=((.200, 0., .305), (.174, 0., .535)), miroir=((.195, 0., 1.195), .13), noir=2.2, ciel=(1.13, 3.),
+               mat={'t2plas': 'ck_vinyl', 't2cuir': 'ck_leather', 't2moq': 'ck_fabric', 't2ciel': 'ck_fabric', 't2alu': 'ck_alu', 't2cadre': 'ck_plastic', 't2oran': 'ck_mark', 't2vert': 'ck_plastic',
+                    'trim': 'ck_rubber', 'dark': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'suit': 'ck_red', 'helmet': 'ck_plastic'}),
     # La Tornade : cadrans blancs à aiguilles, volant à trois branches, trois manomètres sur la planche
     'ec': dict(volant=((.315, .360, .874), 66., .1775), bras='x4', levier=((.392, 0., .454), (.384, 0., .618)), miroir=((.232, 0., 1.215), .13), noir=2.4, ciel=(1.25, 3.),
                mat={'ec_plas': 'ck_vinyl', 'ec_cuir': 'ck_leather', 'ec_velours': 'ck_fabric', 'ec_tissu': 'ck_fabric', 'ec_motif': 'ck_fabric', 'ec_moq': 'ck_fabric', 'ec_ciel': 'ck_fabric',
