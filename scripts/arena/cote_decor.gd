@@ -52,7 +52,6 @@ func _ready() -> void:
 	_mat_ar_ds.shader = preload("res://shaders/cote_decor_arrache_ds.gdshader")
 	for m: ShaderMaterial in [_mat, _mat_ds, _mat_ar, _mat_ar_ds]:
 		m.set_shader_parameter("pub", pub)
-		m.set_shader_parameter("hq", Quality.level() >= 1)
 		m.set_shader_parameter("ville", ville)
 	_build_meshes()
 	_build_sea()

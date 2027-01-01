@@ -1046,7 +1046,7 @@ def oyats(lr):
             x, z = X[j, i] + lr.uniform(-.5, .5), Z[j, i] + lr.uniform(-.5, .5)
             if not ins and in_base(x, z):
                 continue
-            q = (0, 1, 1, 2, 1, 2, 3, 2)[n % 8] if ins else (1, 2, 2, 3)[n % 4]
+            q = (0, 1, 1, 2, 0, 2, 3, 2)[n % 8] if ins else (1, 2, 2, 3)[n % 4]
             k, n = lr.uniform(.8, 1.25), n + 1
             a0 = lr.uniform(0, 2 * np.pi)
             for e in range(1 + (2 + n % 2 if ins else n % 2)):

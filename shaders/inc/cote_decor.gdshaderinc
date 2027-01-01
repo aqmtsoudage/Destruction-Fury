@@ -11,7 +11,6 @@ uniform sampler2D pub : source_color, filter_linear_mipmap, repeat_disable;     
 uniform vec2 wind = vec2(0.45, 0.893);       // vent du large
 uniform float gust = 1.0;                    // force du vent (météo)
 uniform vec3 gain = vec3(0.70, 0.67, 0.62);  // albédo (comme tint de ground_cote.gdshader) : les couleurs sont celles du plein jour
-uniform bool hq = false;                     // Standard et au-delà : oyats éclairés d'en haut
 uniform sampler2D ville : source_color, filter_linear_mipmap_anisotropic, repeat_disable;     // sol peint de la ville (cote_ville.webp)
 
 #ifdef COTE_ARRACHE
@@ -93,10 +92,8 @@ void fragment() {
 		rough = 0.92;
 		spec = 0.07;
 #ifdef COTE_DS
-		if (hq) {
-			// Oyats : éclairés d'en haut et par le soleil bas sur leurs deux faces (un brin vu de dos virait au noir).
-			NORMAL = normalize((VIEW_MATRIX * vec4(-0.528, 0.813, -0.246, 0.0)).xyz);
-		}
+		// Oyats : éclairés d'en haut et par le soleil bas sur leurs deux faces (un brin vu de dos virait au noir).
+		NORMAL = normalize((VIEW_MATRIX * vec4(-0.528, 0.813, -0.246, 0.0)).xyz);
 #endif
 	} else if (v_kind < 4.5) {
 		rough = 0.75;
