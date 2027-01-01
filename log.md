@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque de bâtiments : deux modèles d'essai (maison1, ville3)
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · départ `77221abc` · Web seulement · demandé par le propriétaire, en attente de son accord avant les dix-sept autres
+
+- **Avant.** La famille « Bâtiments » de l'éditeur : volumes à couleurs unies, rien à poser dans une arène.
+- **`tools/blender/blend_batiments.py` (nouveau).** `maison1` et `ville3` en quatre niveaux et une version de loin : murs percés, menuiseries en retrait, tuiles, gouttières, pied à −50 cm ; ombre des creux calculée par Cycles, ombre aux sommets des menuiseries.
+- **`tools/blender/post_batiments.py` (nouveau).** Matières répétables tirées de scans Poly Haven (CC0), atlas commun des menuiseries, masque d'usure par bâtiment, `.glb`, boîte de collision entre 0,6 et 2,5 m, `batiments.json`.
+- **`docs/index.html`, `batiments(id,P,o)` (nouveau).** Pose par copies : cap, échelle, teintes, usure, neige ou sable, fenêtres allumées. Aucune arène ne l'appelle.
+- **`tools/regression/batiments_web.js` (nouveau).** Planche de vues, avec l'ancienne version de la banque (`vieux`).
+- **Corrigé pendant l'essai.** Standard : l'ombre portée venait d'un mur non percé et noircissait les fenêtres. Ombre aux sommets mesurée au coin même, collé au mur : portes noires à l'ombre. Contour clair autour de la peinture écaillée.
+- **Testé, rendu logiciel.** Triangles 150 / 566 / 2 329 / 5 648 et 250 / 1 184 / 4 011 / 7 956 ; de loin 30 et 48 ; `.glb` 405 et 598 Ko ; dimensions à moins de 5 % ; brique 23,4 cm joint compris, assise 7 cm, 36 cm visibles par tuile. Banc en Low, Standard, High et xHigh, jour, nuit, neige et sable : aucune erreur.
+- **Limites.** Données générées (`docs/batiments/`, `assets/batiments/`) pas encore versionnées : elles le seront une fois le rendu accepté. Dépôt Patina inaccessible depuis cette machine : usure écrite d'après les recettes déjà décrites dans le dépôt. Pas essayé dans une arène, ni sous Godot, ni en profil téléphone ; temps d'image et fermeture des faces non mesurés.
+
 ## 1er janvier 2027 — Banque d'herbes : pelouse plus fournie
 
 Claude Code · `claude/relaxed-thompson-02yc4e` · départ : tête de la PR 362 · Web et Godot · demandé par le propriétaire, suite de « les dix autres plantes »
