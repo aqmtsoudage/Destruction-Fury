@@ -1,6 +1,6 @@
 class_name Roches
 extends RefCounted
-## Banque de roches : douze modèles réutilisables (assets/roches/, tools/blender/blend_roches.py, catalogue
+## Banque de roches : dix modèles réutilisables (assets/roches/, tools/blender/blend_roches.py, catalogue
 ## guides/roches.md) ; même règle que roches() dans docs/index.html. Rien n'est lu avant le premier appel.
 ## Exemple : add_child(Roches.poser(1, [Transform3D(Basis(Vector3.UP, 0.6), Vector3(4, 0, 2))], {"dq": 0.4, "pied": 0.9}))
 

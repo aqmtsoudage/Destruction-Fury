@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque de roches : dix modèles, matière allégée, catalogue
+
+Claude Code · `claude/brave-bell-tp7jgx` · départ `762f6835` · Web et Godot
+
+- **Suite de** « Banque de roches : deux modèles pilotes ». Accord du propriétaire pour huit modèles de plus au lieu de dix, teinte réglée par carte. Non faits : 3 (pilier, sans objet depuis le retrait de la falaise) et 8 (amas soudé, trop proche de l'éboulis) ; leur case d'atlas reste libre.
+- **`tools/blender/blend_roches.py`.** `Gres2` (dalle en gradins), `Gres4` (alvéoles), `Clair6` (erratique poli), `Clair7` (lame en feuillets), `Commune9` (éboulis), `Commune10` (affleurement), `Lot` puis `Commune11` et `Commune12` ; communs : `pans_de`, `tourne`, `pierre`, `depose`, `budget`. Dépliage par pierre (`deplier`), plusieurs morceaux gardés (`seul_morceau`), triangles sous terre sacrifiés en premier (`niveaux`, `enfoui`, modèles 9 à 12).
+- **`tools/blender/post_roches.py`.** `commune` (gris neutre, clarté propre à chaque pierre) ; répétitions du grain rangées dans l'alpha du sommet ; `litage`, `contraste`, `rug` par modèle.
+- **`docs/index.html`, `shaders/roche.gdshader`.** Premier temps d'image mesuré : +14 à +22 % pour 40 rochers de la banque contre 40 de l'Alaska. Causes et corrections : trois lectures du grain par pixel (une seule désormais, dans le dépliage), anisotropie 8 (1, et 2 en xHigh), filtrage des normales d'un seul niveau en High ; ombre portée du niveau inférieur, rangée dans le même tampon d'indices (`customDepthMaterial` lu juste avant l'ombre) ; `renderOrder` -0,5, pour que la roche masque le sol au lieu d'être dessinée après lui. Essai annulé : grain lu sous condition de distance, plus lent.
+- **Mesure finale.** Alaska, High ordinateur, 640 × 360, rendu logiciel, images alternées, médianes : rochers et ombres seuls, 115 ms contre 102, soit +2 % de l'image de 703 ms. Image complète : 533 ms contre 703, grâce à l'ordre de dessin, que les rochers actuels n'ont pas.
+- **Contrôles.** `roches_check.py` : 0 faute ; silhouettes de deux modèles comparées (0,91 au plus, modèles 1 et 4). Pour les lots, la silhouette se juge en centimètres (2,4 au plus en Low) : la part commune tombait à 0,83 pour des galets de 20 cm. `roches_web.js` : quatre niveaux sur sable, neige et herbe, ordinateur et profil téléphone, 0 erreur. `roches.gd` : mêmes douze cas en rendu Mobile, Standard et High sur neige en Compatibilité, aucune erreur de script ni de shader.
+- **`guides/roches.md` (nouveau).** Catalogue, pose, teinte et dépôt par ambiance ; liens dans `AGENTS.md`, `architecture.md`, `tools/blender/README.md`.
+- **Limites.** Temps d'image non mesuré sous Godot. Aucune arène n'utilise encore la banque. Tout est en rendu logiciel : ni iPhone ni Mac M1.
+
 ## 1er janvier 2027 — Banque de roches : deux modèles pilotes (1 grès en bancs, 5 roche claire éclatée)
 
 Claude Code · `claude/brave-bell-tp7jgx` · base `8df25d2f` · Web et Godot · étape intermédiaire, accord du propriétaire attendu avant les dix autres

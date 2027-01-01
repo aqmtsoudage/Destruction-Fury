@@ -6,7 +6,7 @@ puis relief fin lu dans un scan CC0. Départ : un scan de rocher CC0 recoupé, o
 vient du dense ; High, Standard et Low en gardent une partie des sommets (effondrement d'arêtes qui respecte les
 coutures) : un seul dépliage, une seule image et la même silhouette pour les quatre niveaux.
 
-Usage : SCANS=<dossier> DF_OUT=<dossier hors dépôt> python3 tools/blender/blend_roches.py -- <numéros, 1 à 12>
+Usage : SCANS=<dossier> DF_OUT=<dossier hors dépôt> python3 tools/blender/blend_roches.py -- <numéros : 1, 2, 4 à 7, 9 à 12>
 SCANS contient (Poly Haven, CC0, jamais versés au dépôt) :
   modeles/<id>/<id>.gltf et ses images ; tex/<id>_d.jpg (couleur) et tex/<id>_h.jpg (hauteur), 2K.
 Sorties dans DF_OUT : roche_<n>.npz (maillages, données de sommet, cuissons), lu par post_roches.py.
@@ -308,6 +308,11 @@ class Gres1:
         c.d = d
         c.redistance()
         c.use(.10, .8, 31)
+        self.feuillete(c)
+        return c
+
+    def feuillete(self, c, fort=1.0):
+        """Feuillets dans chaque banc, grain du scan, ondulation."""
         nb = self.nb
 
         def relief(q, n):
@@ -320,9 +325,8 @@ class Gres1:
                 y = x - np.floor(x)
                 f[m] = (.016 if dur else .024) * (h3(np.floor(x).astype(np.int64), np.full(len(x), 3), np.full(len(x), int(k * 99)), 5) - .5) * ss(0, .12, y) * ss(1, .88, y)
             cote = 1 - np.abs(n @ nb.astype(np.float32))
-            return f * cote + .038 * trois_plans("cliff_side_h", t, n, 2.6) * (.35 + .65 * cote) + .03 * fbm(q, 1.6, 3, 43)
+            return fort * f * cote + .038 * fort * trois_plans("cliff_side_h", t, n, 2.6) * (.35 + .65 * cote) + .03 * fbm(q, 1.6, 3, 43)
         c.relief(relief)
-        return c
 
 
 class Clair5:
@@ -372,6 +376,380 @@ class Clair5:
         return c
 
 
+# ---- blocs communs aux modèles sculptés
+
+def pans_de(g, n):
+    """n directions bien réparties, secouées : pans d'une pierre."""
+    k = np.arange(n) + .5
+    y, a = 1 - 2 * k / n, k * math.pi * (3 - math.sqrt(5)) + g.uniform(0, 6.28)
+    r = np.sqrt(1 - y * y)
+    v = np.stack([r * np.cos(a), y, r * np.sin(a)], 1) + g.normal(0, .22, (n, 3))
+    return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+
+def tourne(g, penche=.35):
+    """Rotation tirée au sort : cap libre, faible bascule."""
+    a, b, c = g.uniform(0, 2 * math.pi), g.normal(0, penche), g.normal(0, penche)
+    ry = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
+    rx = np.array([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]])
+    rz = np.array([[math.cos(c), -math.sin(c), 0], [math.sin(c), math.cos(c), 0], [0, 0, 1]])
+    return rx @ rz @ ry
+
+
+def pierre(q, dim, g, pans=13, creux=(.70, 1.0), k=.05):
+    """Distance à une pierre à pans : q dans le repère de la pierre, dim ses demi-axes, k l'arrondi des arêtes (m)."""
+    d = None
+    for n in pans_de(g, pans):
+        m = n / dim
+        l = np.linalg.norm(m)
+        f = (q @ (m / l).astype(np.float32)) - np.float32(g.uniform(*creux) / l)
+        d = f if d is None else smax(d, f, k)
+    return d
+
+
+def depose(c, centre, rayon, f):
+    """Ajoute (union) une forme locale à la grille ; f(points relatifs au centre). Rend la boîte touchée."""
+    a = np.maximum(((centre - rayon - c.o) / c.pas).astype(int), 0)
+    b = np.minimum(((centre + rayon - c.o) / c.pas).astype(int) + 2, c.n)
+    if (b <= a).any():
+        return None
+    g = np.stack(np.meshgrid(*[np.arange(x, y, dtype=np.float32) for x, y in zip(a, b)], indexing="ij"), -1) * np.float32(c.pas) + (c.o - centre).astype(np.float32)
+    s = tuple(slice(x, y) for x, y in zip(a, b))
+    c.d[s] = np.minimum(c.d[s], f(g))
+    return s
+
+
+class Gres2(Gres1):
+    """Dalle basse et large : bancs presque plats, en retrait les uns sur les autres, marches franches d'un côté."""
+    nom, famille, r, h, pas = "Dalle en gradins", "gres", 3.7, 1.6, .026
+    graine, fente_max = 23, .07
+
+    def __init__(self):
+        g = np.random.default_rng(self.graine)
+        self.nb = unit([.075, 1, -.05])
+        s, self.bancs = -1.5, []
+        for e, dur in ((.55, 1), (.12, 0), (.66, 1), (.10, 0), (.40, 1), (.09, 0), (.34, 1), (.11, 0), (.36, 1)):
+            self.bancs.append((s, s + e, bool(dur), g.uniform(-1, 1)))
+            s += e
+        self.az = np.array([.5, 1.45, 2.5, 3.55, 4.6, 5.6])
+        self.di = np.array([1.02, .74, .88, .92, .70, .96]) * self.r * .90
+
+    def champ(self):
+        c = Champ(self.r, self.h, self.pas)
+        p = c.points()
+        s = c.lent(self.rang)
+        g, d = np.random.default_rng(self.graine + 1), np.full(c.n, 9.0, np.float32)
+        ond = c.lent(lambda x: .07 * bruit(x, .7, 7) + .03 * bruit(x, 2.1, 8))
+        recul = np.zeros(6)
+        part = np.array([.62, .50, .16, .05, .20, .62])                                # les marches s'ouvrent du côté 0, 1 et 5
+        for a, b, dur, k in self.bancs:
+            m = np.nonzero((s > a - .2) & (s < b + .2))
+            q, sm, e = p[m], s[m], None
+            if dur and a > -.3:
+                recul += part * g.uniform(.75, 1.5, 6)
+            creux = 0 if dur else g.uniform(.10, .2)
+            for i in range(6):
+                a2 = self.az[i] + g.normal(0, .09)
+                f = q[:, 0] * math.cos(a2) + q[:, 2] * math.sin(a2) - (self.di[i] - creux - recul[i] + g.normal(0, .06)) + ond[m]
+                e = f if e is None else smax(e, f, .05 if dur else .12)
+            for _ in range(2 if dur and a > -.3 else 0):                               # quartiers partis le long des joints
+                a2 = g.choice([.33, 1.95]) + g.choice([0, math.pi])
+                u, w = q[:, 0] * math.cos(a2) + q[:, 2] * math.sin(a2), -q[:, 0] * math.sin(a2) + q[:, 2] * math.cos(a2)
+                e = np.maximum(e, np.minimum(u - g.uniform(.45, .62) * self.r + recul.max() * .55, g.choice([-1, 1]) * w - g.uniform(-.1, .35)))
+            e = smax(e, np.abs(sm - (a + b) / 2) - (b - a) / 2 - .01, .04 if dur else .02)
+            d[m] = np.minimum(d[m], e)
+        rg = np.zeros_like(s)
+        for a, b, _dur, k in self.bancs:
+            rg = np.where((s >= a) & (s < b), k, rg)
+        o1 = c.lent(lambda x: .06 * bruit(x, 1.1, 21))
+        for a2, o, l in ((.33, .75, .02), (1.95, -.55, .026), (.33, -1.15, .02), (1.95, 1.0, .018)):
+            f = np.abs(p[..., 0] * math.cos(a2) + p[..., 2] * math.sin(a2) - o - .22 * rg + o1) - l
+            d = np.maximum(d, np.minimum(-f, d + .16))
+        c.d = d
+        c.redistance()
+        c.use(.08, .8, 31)
+        self.feuillete(c)
+        return c
+
+
+class Gres4(Gres1):
+    """Bloc arrondi creusé d'alvéoles : masse polie par le vent, litage à peine visible, cavités groupées sur une face."""
+    nom, famille, r, h, pas = "Bloc à alvéoles", "gres", 2.5, 3.5, .024
+    graine, fente_max, litage = 41, .08, .35
+
+    def __init__(self):
+        g = np.random.default_rng(self.graine)
+        self.nb = unit([-.16, 1, .10])
+        s, self.bancs, dur = -2.5, [], True
+        while s < 4:
+            e = g.uniform(.3, .6) if dur else g.uniform(.10, .2)
+            self.bancs.append((s, s + e, dur, g.uniform(-1, 1)))
+            s += e
+            dur = not dur
+
+    def champ(self):
+        c = Champ(self.r, self.h, self.pas)
+        p = c.points()
+        g = np.random.default_rng(self.graine + 1)
+        dim = np.array([2.10, 2.55, 1.75], np.float32)
+        q = p - np.array([0, .95, 0], np.float32)
+        l = np.linalg.norm(q / dim, axis=-1)
+        d = (l - 1) * l / np.maximum(np.linalg.norm(q / (dim * dim), axis=-1), 1e-4)
+        for n, o in (((.86, .12, .50), 1.62), ((-.95, .22, .2), 1.86), ((.1, .25, -.96), 1.42), ((-.35, .92, .1), 2.25), ((.62, .74, -.2), 2.02), ((-.3, -.1, .95), 1.5)):
+            d = smax(d, q @ unit(n).astype(np.float32) - o, .55)
+        d = d + c.lent(lambda x: .16 * fbm(x, .55, 2, 60))
+        s = c.lent(self.rang)
+        for a, b, dur, k in self.bancs:                                                # lits tendres : gorges douces
+            if not dur:
+                d = d + .10 * np.exp(-((s - (a + b) / 2) / (.55 * (b - a) + .03)) ** 2) * ss(.3, -.6, np.abs(d))
+        c.d = d.astype(np.float32)
+        c.redistance()
+        self.plein = c.d.copy()                                                        # avant les alvéoles
+        ix = c.bande(c.pas * .6)
+        x, n = c.points(ix), c.normales(ix)
+        zone = ((n @ unit([.80, -.05, .60]).astype(np.float32)) > -.12) & (x[:, 1] > .15) & (x[:, 1] < 2.75)
+        zone &= bruit(x, .75, 62) > -.12
+        x, n, pris = x[zone], n[zone], []
+        for r0, essais in ((.27, 40), (.20, 500), (.14, 2200), (.09, 4500)):
+            for i in g.integers(0, len(x), essais):
+                r = r0 * g.uniform(.8, 1.25)
+                if r0 < .15 and x[i][1] > 1.1 + .9 * bruit(x[i:i + 1], .8, 65)[0]:          # les petites, serrées vers le bas
+                    continue
+                if all(np.linalg.norm(x[i] - y) > (r + z) * .80 for y, z in pris):
+                    pris.append((x[i], r))
+                    a = np.maximum(((x[i] - 1.8 * r - c.o) / c.pas).astype(int), 0)
+                    b = np.minimum(((x[i] + 1.8 * r - c.o) / c.pas).astype(int) + 2, c.n)
+                    k = tuple(slice(u, v) for u, v in zip(a, b))
+                    w = p[k] - (x[i] - n[i] * r * .30)
+                    w = w + .30 * r * np.stack([bruit(p[k], .8 / r, 66 + j) for j in range(3)], -1)
+                    w = w + self.nb.astype(np.float32) * ((w @ self.nb.astype(np.float32)) * g.uniform(.25, .75))[..., None]     # alvéoles couchées dans le litage
+                    c.d[k] = smax(c.d[k], r - np.linalg.norm(w, axis=-1), .22 * r)
+        c.redistance()
+        c.use(.06, .5, 31)
+        self.feuillete(c, .7)
+        return c
+
+
+class Clair6:
+    """Bloc erratique : dos poli et strié par la glace, bout arraché en marches, longues fissures."""
+    nom, famille, r, h, pas = "Bloc erratique poli", "claire", 2.6, 2.3, .023
+    graine, frais, rug, contraste = 61, .15, .76, .5
+
+    def champ(self):
+        c = Champ(self.r, self.h, self.pas)
+        p = c.points()
+        dim = np.array([2.55, 1.55, 1.75], np.float32)
+        q = (p - np.array([0, .62, 0], np.float32))
+        a = .16
+        q = np.stack([q[..., 0] * math.cos(a) + q[..., 1] * math.sin(a), -q[..., 0] * math.sin(a) + q[..., 1] * math.cos(a), q[..., 2]], -1)
+        l = np.linalg.norm(q / dim, axis=-1)
+        d = (l - 1) * l / np.maximum(np.linalg.norm(q / (dim * dim), axis=-1), 1e-4)
+        for n, o in (((-.25, .96, .12), 1.38), ((-.3, .35, .9), 1.42), ((.1, .45, -.9), 1.40), ((-.9, .4, -.1), 2.1)):        # facettes de rabotage, à peine cassées
+            d = smax(d, q @ unit(n).astype(np.float32) - o, .30)
+        d = d + c.lent(lambda x: .07 * fbm(x, .6, 2, 63))
+        w = [c.lent(lambda y: y @ unit(z).astype(np.float32) + .04 * bruit(y, .9, 64 + j) + .015 * bruit(y, 2.7, 67 + j)) for j, z in enumerate(((.95, .10, .28), (-.25, .12, .96), (-.12, .98, .05)))]
+        for x, y, z in (((1, 1.50), None, (1, .30)), ((1, 1.05), (1, -.15), (1, .92)), ((1, 1.28), (-1, .35), (1, .68)), ((1, 1.95), None, None)):   # bout aval arraché
+            e = np.full(c.n, 9.0, np.float32)
+            for k, j in zip(w, (x, y, z)):
+                if j:
+                    e = np.minimum(e, j[0] * k - j[1])
+            d = np.maximum(d, e)
+        for k, o, l, pr in ((w[1], .32, .018, .5), (w[0], -.75, .014, .35), (w[2], .55, .012, .22)):
+            d = np.maximum(d, np.minimum(l * (1.1 + .8 * c.lent(lambda y: bruit(y, .9, 70))) - np.abs(k - o), d + pr))
+        c.d = d.astype(np.float32)
+        c.redistance()
+        c.use(.045, .6, 71)
+        poli = lambda q, n: ss(1.25, .75, q[:, 0] + .2 * bruit(q, 1.2, 72)) * ss(-.2, .25, n[:, 1])
+        c.relief(lambda q, n: (.018 - .013 * poli(q, n)) * trois_plans("marble_cliff_05_h", q, n, 2.8) + .006 * fbm(q, 2.3, 3, 73)
+                 + .007 * poli(q, n) * bruit(q * [.5, 9, 9], 1.6, 74))
+        return c
+
+
+class Clair7:
+    """Lame dressée : pile de feuillets presque verticaux, chacun cassé à sa hauteur, écartés par le gel."""
+    nom, famille, r, h, pas = "Lame en feuillets", "claire", 1.9, 4.3, .022
+    graine, frais, fente_max = 72, .55, .05
+    iles = ((.86, .2, .35), (-.86, .2, -.35), (-.3, .2, 1), (.3, .2, -1))
+
+    def champ(self):
+        c = Champ(self.r, self.h, self.pas)
+        p = c.points()
+        g = np.random.default_rng(self.graine)
+        nb = unit([.92, -.20, .33])
+        tr = unit(np.cross(nb, [0, 1, 0]))                                             # dans le plan du feuillet, à plat
+        s = c.lent(lambda x: x @ nb.astype(np.float32) + .05 * bruit(x, .55, 81) + .012 * bruit(x, 2.2, 82))
+        t = c.lent(lambda x: x @ tr.astype(np.float32) + .05 * bruit(x, .8, 83))
+        y = p[..., 1] + c.lent(lambda x: .05 * bruit(x, 1.1, 84))
+        d = np.full(c.n, 9.0, np.float32)
+        #        épaisseur, sommet, bord gauche, bord droit, fruit gauche, fruit droit, pente du sommet
+        for k, (e, H, tg, td, fg, fd, ps) in enumerate(((.20, .95, -.75, 1.0, .18, .30, -.45), (.17, 2.05, -1.05, 1.15, .10, .26, -.8), (.30, 3.35, -1.25, 1.2, .14, .24, -.75), (.34, 4.25, -1.3, 1.15, .20, .15, .95),
+                                                        (.16, 3.0, -1.2, 1.25, .12, .2, .6), (.26, 2.45, -1.15, .95, .16, .12, -.5), (.18, 1.2, -.6, 1.1, .2, .2, .7))):
+            a = -.85 + sum((.20, .17, .30, .34, .16, .26, .18)[:k]) + .02 * k
+            jo = .012 + .030 * ss(.4, 3.0, y)                                           # joints ouverts vers le haut
+            f = np.maximum(a + jo - s, s - (a + e))
+            f = smax(f, tg + fg * y - t, .03)
+            f = smax(f, t - td + fd * y, .03)
+            f = smax(f, (y - H + ps * (t - g.uniform(-.25, .25))) / math.hypot(1, ps), .03)
+            f = smax(f, (y - H - .12 - g.uniform(.5, 1.1) * -np.sign(ps) * (t + .3 * np.sign(ps))) / 1.35, .03)
+            for _ in range(2):                                                          # éclats partis du bord
+                sg, hh = g.choice([-1, 1]), g.uniform(.25, .75) * H
+                f = np.maximum(f, np.minimum(sg * t - g.uniform(.55, .85), (y - hh) * .9))
+            d = np.minimum(d, f)
+        d = np.minimum(d, np.maximum(np.maximum(np.abs(s + .03) - .80, np.abs(t) - 1.0), y - .30))     # pied commun
+        c.d = d.astype(np.float32)
+        c.redistance()
+        c.use(.035, .5, 85)
+        nbf = nb.astype(np.float32)
+
+        def relief(q, n):
+            x = (q @ nbf) * 26 + .6 * bruit(q, 1.3, 86)
+            tranche = 1 - np.abs(n @ nbf)
+            return .016 * (h3(np.floor(x).astype(np.int64), np.full(len(x), 3), np.full(len(x), 1), 5) - .5) * tranche + .012 * trois_plans("marble_cliff_05_h", q, n, 2.8) + .008 * fbm(q, 2.6, 2, 87)
+        c.relief(relief)
+        return c
+
+
+RELIEF_COMMUN = lambda q, n: .014 * trois_plans("rock_boulder_dry_h", q, n, 1.5) + .010 * fbm(q, 2.4, 3, 91)
+
+
+class Commune9:
+    """Éboulis : blocs tombés en tas, les plus gros au pied, cailloux et gravier dans les vides."""
+    nom, famille, r, h, pas = "Tas d'éboulis", "commune", 3.1, 1.7, .022
+    graine, fente_max = 93, .12
+
+    def champ(self):
+        c = Champ(self.r, self.h, self.pas)
+        g = np.random.default_rng(self.graine)
+        p = c.points()
+        x, z = p[:, 0, :, 0], p[:, 0, :, 2]
+        som = np.array([-.55, .25])
+        t = np.arctan2(z - som[1], x - som[0])
+        R = 2.35 + .35 * np.sin(2 * t + .6) + .22 * np.sin(3 * t + 2)
+        P = (1.75 * np.maximum(1 - np.hypot(x - som[0], z - som[1]) / (R * 1.12), -.5)).astype(np.float32)       # talus visé
+        H = P * .62 - .10
+        c.d = (p[..., 1] - H[:, None, :]) * .85
+        self.centres = []
+        ys = c.o[1] + np.arange(c.n[1]) * c.pas
+
+        def chute(cx, cz, dim, pans, k, enfonce):
+            """Pierre posée sur ce qui est déjà tombé ; le relief du tas suit."""
+            i, j = int((cx - c.o[0]) / c.pas), int((cz - c.o[2]) / c.pas)
+            w = max(1, int(dim.min() * .6 / c.pas))
+            b = H[max(i - w, 0):i + w + 1, max(j - w, 0):j + w + 1]
+            if not b.size:
+                return
+            y = max(float(np.median(b)), -.1)
+            if y > P[i, j] + .06 or b.max() - b.min() > 1.6 * dim.max():                        # déjà comblé, ou à cheval sur un vide
+                return
+            ce = np.array([cx, y + dim[1] * enfonce, cz])
+            m = tourne(g, .32).astype(np.float32)
+            s = depose(c, ce, dim.max() * 1.25, lambda q: pierre(q @ m.T, dim, g, pans, (.66, .98), k))
+            if s:
+                f = c.d[s] < 0
+                haut = np.where(f.any(1), ys[s[1].start] + (f.shape[1] - 1 - f[:, ::-1].argmax(1)) * c.pas, -9)
+                H[s[0], s[2]] = np.maximum(H[s[0], s[2]], haut)
+                self.centres.append((*ce, dim.mean()))
+        for n, lo, hi, ra, rb in ((8, .60, .86, .56, .74), (7, .46, .66, .0, .42), (70, .22, .40, .05, .95), (260, .11, .2, .0, 1.02), (900, .05, .09, .0, 1.08)):
+            for i in range(n):
+                a = i * 2.39996 + g.uniform(0, 1.1) if n > 9 else i * 2 * math.pi / n + g.uniform(-.25, .25)
+                rr = 2.75 * math.sqrt(g.uniform(ra ** 2, rb ** 2))
+                dim = g.uniform(lo, hi) * g.uniform((.8, .5, .7), (1.15, .8, 1.0))
+                chute(som[0] * .5 + rr * math.cos(a), som[1] * .5 + rr * math.sin(a), dim, 12 if n < 90 else 9, .02 if n < 90 else .01, .40 if n < 90 else .25)
+        c.redistance()
+        c.use(.03, .5, 94)
+        c.relief(lambda q, n: .6 * RELIEF_COMMUN(q, n), .08)
+        return c
+
+
+class Commune10:
+    """Affleurement : dos de roche litée qui perce le sol, têtes de bancs durs alignées, le reste sous terre."""
+    nom, famille, r, h, pas = "Affleurement bas", "commune", 3.3, 1.15, .024
+    graine, fente_max = 103, .12
+
+    def champ(self):
+        c = Champ(self.r, self.h, self.pas)
+        g = np.random.default_rng(self.graine)
+        p = c.points()
+        nb = unit([.80, .58, .12])                                                     # bancs plongeant à 54 degrés
+        tr = unit(np.cross(nb, [0, 1, 0]))
+        s = c.lent(lambda x: x @ nb.astype(np.float32) + .07 * bruit(x, .5, 104) + .02 * bruit(x, 1.9, 105))
+        t = p @ tr.astype(np.float32)
+        d = (p[..., 1] - .12 + .05 * (p[..., 0] ** 2 + p[..., 2] ** 2)) * .8                  # socle : comble les lits tendres, plonge sous le sol au bord
+        x, dur = -3.1, True
+        while x < 3.3:
+            e = g.uniform(.34, .72) if dur else g.uniform(.10, .26)
+            m = x + e / 2
+            if dur:
+                H = 1.15 * max(0, 1 - (abs(m - .1) / 2.7) ** 2) * g.uniform(.66, 1.0)
+                L0, L1 = (g.uniform(.72, 1.0) * 2.7 * math.sqrt(max(.05, 1 - (m / 3.1) ** 2)) for _ in range(2))
+                f = np.abs(s - m) - e / 2
+                f = smax(f, (p[..., 1] - H + g.uniform(-.06, .06) * t) * .95, .05)
+                f = smax(f, t - L0 + .55 * p[..., 1], .07)
+                f = smax(f, -t - L1 + .55 * p[..., 1], .07)
+                for _ in range(3):                                                      # crans : blocs partis entre deux joints
+                    o, l = g.uniform(-L1, L0), g.uniform(.22, .55)
+                    f = np.maximum(f, np.minimum(l - np.abs(t + .25 * p[..., 1] - o), p[..., 1] - H * g.uniform(.35, .75)))
+                for _ in range(3):
+                    f = np.maximum(f, np.minimum(.016 - np.abs(t + .2 * p[..., 1] - g.uniform(-L1, L0)), f + .2))
+                d = np.minimum(d, f)
+            x += e
+            dur = not dur
+        c.d = d.astype(np.float32)
+        c.redistance()
+        c.use(.07, .9, 106)
+        nbf = nb.astype(np.float32)
+
+        def relief(q, n):
+            y = (q @ nbf) * 17 + .5 * bruit(q, 1.2, 107)
+            return .018 * (h3(np.floor(y).astype(np.int64), np.full(len(y), 3), np.full(len(y), 1), 6) - .5) * (1 - np.abs(n @ nbf)) + RELIEF_COMMUN(q, n)
+        c.relief(relief)
+        return c
+
+
+class Lot:
+    """Lot de pierres séparées. Sculpté en grand (ech fois la taille réelle) : mêmes réglages de grain et d'usure."""
+    famille, sol = "commune", .04
+    iles = ((0, 1, 0),)
+
+    def champ(self):
+        c = Champ(self.r, self.h, self.pas)
+        c.d = np.full(c.n, 3.0, np.float32)
+        g = np.random.default_rng(self.graine)
+        self.centres = []
+        for x, z, a, b, e, pans, k in self.pierres:
+            dim = np.array([a, b, e], np.float64)
+            m = tourne(g, self.penche).astype(np.float32)
+            ce = np.array([x, b * .42, z])
+
+            def f(q, ce=ce, dim=dim, m=m, pans=pans, k=k):
+                q = q.copy()
+                q[..., 1] = np.maximum(q[..., 1] + ce[1], -self.sol * dim[1]) - ce[1]      # sous le sol, la pierre se prolonge
+                return pierre(q @ m.T, dim, g, pans, self.creux, k * float(dim.min()))
+            depose(c, ce, np.array([dim.max() * 1.25, self.h * .6 + b * 1.3, dim.max() * 1.25]), f)
+            self.centres.append((*ce, dim.mean()))
+        c.redistance()
+        c.use(self.usure, .9, self.graine + 1)
+        c.relief(RELIEF_COMMUN, .08)
+        return c
+
+
+class Commune11(Lot):
+    """Cinq pierres moyennes, anguleuses, arêtes adoucies, posées comme tombées là."""
+    nom, r, h, pas, ech = "Lot de 5 pierres", 3.0, 1.35, .021, 1.6
+    graine, fente_max, penche, creux, usure = 112, .04, .22, (.70, .98), .06
+    #           x, z, demi-axes, pans, arrondi
+    pierres = ((-1.15, .55, 1.05, .92, .85, 14, .10), (.95, 1.0, .78, .55, .62, 12, .12), (1.35, -.75, .88, .78, .62, 13, .08), (-.35, -1.35, .62, .42, .50, 11, .14), (-2.3, -.85, .46, .36, .40, 11, .14))
+
+
+class Commune12(Lot):
+    """Huit galets et cailloux roulés par l'eau, de 25 à 60 cm."""
+    seuil = 6.0                                                    # un seul îlot par galet : aucune couture
+    nom, r, h, pas, ech = "Lot de 8 galets", 3.0, 1.1, .020, 3.2
+    graine, fente_max, penche, creux, usure = 121, .04, .14, (.88, 1.02), .10
+    pierres = ((-.9, .65, .98, .66, .74, 22, .9), (.8, .95, .72, .46, .56, 22, .9), (1.45, -.55, .84, .50, .60, 20, .8), (.15, -.95, .55, .38, .48, 18, .7), (-1.45, -1.0, .62, .44, .46, 22, .9),
+               (2.2, .65, .42, .30, .34, 16, .6), (-2.35, .3, .44, .32, .36, 20, .9), (.95, -1.95, .46, .32, .36, 18, .7))
+
+
 def charge_scan(nom):
     """Sommets, triangles et UV par coin d'un scan glTF (sommets non soudés : mêmes rangs pour les UV)."""
     import json
@@ -389,7 +767,7 @@ def charge_scan(nom):
     return acc(p["attributes"]["POSITION"]).astype(np.float64), acc(p["indices"]).reshape(-1, 3).astype(np.int64), acc(p["attributes"]["TEXCOORD_0"]).astype(np.float64)
 
 
-MODELES = {1: Gres1, 5: Clair5}
+MODELES = {1: Gres1, 2: Gres2, 4: Gres4, 5: Clair5, 6: Clair6, 7: Clair7, 9: Commune9, 10: Commune10, 11: Commune11, 12: Commune12}
 
 
 # ---------------------------------------------------------------- maillage de jeu (Blender)
@@ -432,8 +810,8 @@ def tableaux(o):
     return v.reshape(-1, 3).astype(np.float64), t.reshape(-1, 3), l
 
 
-def seul_morceau(b):
-    """Ne garde que le plus gros morceau d'un seul tenant."""
+def seul_morceau(b, garde=1):
+    """Ne garde que les plus gros morceaux d'un seul tenant."""
     import bmesh
     b.verts.index_update()
     vu, gros = set(), []
@@ -452,11 +830,11 @@ def seul_morceau(b):
                     pile.append(y)
         gros.append(gr)
     gros.sort(key=len)
-    bmesh.ops.delete(b, geom=[x for g in gros[:-1] for x in g], context="VERTS")
+    bmesh.ops.delete(b, geom=[x for g in gros[:-garde] for x in g], context="VERTS")
 
 
-def reduire(dense, n, h):
-    """Maillage xHigh : plus gros morceau du dense, coupé au pied (base ouverte sous le sol), réduit à n triangles."""
+def reduire(dense, n, h, garde=1):
+    """Maillage xHigh : les plus gros morceaux du dense (garde), coupé au pied (base ouverte sous le sol), réduit à n triangles."""
     import bpy
     import bmesh
     o = dense.copy()
@@ -466,7 +844,7 @@ def reduire(dense, n, h):
     b.from_mesh(o.data)
     bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=(0, -h / 3, 0), plane_no=(0, -1, 0), clear_outer=True)
     b.verts.index_update()
-    seul_morceau(b)
+    seul_morceau(b, garde)
     b.to_mesh(o.data)
     b.free()
     seul(o)
@@ -485,7 +863,7 @@ def reduire(dense, n, h):
             break
         bmesh.ops.delete(b, geom=list(set(f)), context="FACES")
     bmesh.ops.delete(b, geom=[x for x in b.verts if not x.link_faces], context="VERTS")
-    seul_morceau(b)
+    seul_morceau(b, garde)
     l = [e for e in b.edges if e.is_boundary and (e.verts[0].co.y + e.verts[1].co.y) / 2 > -h / 3 + .02]
     if l:
         bmesh.ops.holes_fill(b, edges=l, sides=12)
@@ -496,7 +874,7 @@ def reduire(dense, n, h):
     return o
 
 
-def deplier(o, faces_dir):
+def deplier(o, faces_dir, seuil=2.5):
     """Un îlot par direction (dessus et côtés), coutures entre eux, dépliage à étirement minimal."""
     import bpy
     import bmesh
@@ -512,7 +890,17 @@ def deplier(o, faces_dir):
     for _ in range(14):
         x = np.array([x[i] * ar[i] + sum(x[j] * ar[j] for j in vo[i]) for i in range(n)])
         x /= np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-9)
-    c = cf - [0, cf[:, 1].mean(), 0]
+    pi, k = -np.ones(n, int), 0                                    # pierre de chaque triangle (lots : plusieurs morceaux)
+    for i in range(n):
+        if pi[i] < 0:
+            pile, pi[i] = [i], k
+            while pile:
+                for j in vo[pile.pop()]:
+                    if pi[j] < 0:
+                        pi[j] = k
+                        pile.append(j)
+            k += 1
+    c = cf - np.array([cf[pi == i].mean(0) * ([0, 1, 0] if k == 1 else [1, 1, 1]) for i in range(k)])[pi]
     c /= np.linalg.norm(c, axis=1, keepdims=True)
     sc = (x * .7 + c * .6) @ np.asarray(faces_dir).T
     lab = sc.argmax(1)
@@ -522,6 +910,7 @@ def deplier(o, faces_dir):
             for j in vo[i]:
                 s[lab[j]] += .45
             lab[i] = s.argmax()
+    lab = lab + pi * len(faces_dir)
     while True:                                                    # morceaux isolés rendus à leur voisin
         comp, k = -np.ones(n, int), 0
         for i in range(n):
@@ -559,7 +948,7 @@ def deplier(o, faces_dir):
         return etirement(v[l], t, u.reshape(-1, 2).astype(np.float64))
     for _ in range(3):                                             # îlot trop étiré ou replié : coupé en deux dans sa longueur
         e, s = deroule()
-        mal = [l for l in np.unique(lab) if (ar * ((e > 2.5) | (s < 0)))[lab == l].sum() > .03 * ar[lab == l].sum()]
+        mal = [l for l in np.unique(lab) if (ar * ((e > seuil) | (s < 0)))[lab == l].sum() > .03 * ar[lab == l].sum()]
         if not mal:
             break
         for l in mal:
@@ -611,10 +1000,10 @@ def etirement(v, t, uv):
 
 # ---------------------------------------------------------------- niveaux de détail
 
-def niveaux(v, t, uv, ids, cibles):
+def niveaux(v, t, uv, ids, cibles, enfoui=1.0):
     """Réduit par demi-effondrements : chaque niveau garde des sommets du précédent, avec leurs UV. Un sommet de couture
     ne glisse que le long de la couture, un sommet du bord que le long du bord, un coin d'îlots ne bouge pas.
-    v : sommets dépliés (un par UV), ids : sommet soudé de chacun. Rend {cible : triangles}."""
+    v : sommets dépliés (un par UV), ids : sommet soudé de chacun, enfoui : poids de ce qui est sous terre. Rend {cible : triangles}."""
     P = np.zeros((ids.max() + 1, 3))
     P[ids] = v
     F = {i: list(map(int, f)) for i, f in enumerate(t)}            # coins : sommets dépliés
@@ -652,7 +1041,7 @@ def niveaux(v, t, uv, ids, cibles):
         if l > 0:
             n = (n[0] / l, n[1] / l, n[2] / l)
             for k in f:
-                plan(W[k], n, a, l)
+                plan(W[k], n, a, l * (enfoui if max(a[1], b[1], c[1]) < -.02 else 1))
             for j in range(3):
                 ar.setdefault(tuple(sorted((W[f[j]], W[f[(j + 1) % 3]]))), []).append(n)
     bord = set()
@@ -663,7 +1052,7 @@ def niveaux(v, t, uv, ids, cibles):
             n = croix(e, l[0])
             m = max(math.sqrt(pt(n, n)), 1e-12)
             for k in (a, b):
-                plan(k, (n[0] / m, n[1] / m, n[2] / m), P[a], 3 * pt(e, e))
+                plan(k, (n[0] / m, n[1] / m, n[2] / m), P[a], 3 * pt(e, e) * enfoui)
 
     def coins(k):
         return {c for i in de[k] for c in F[i] if W[c] == k}
@@ -867,6 +1256,11 @@ def bord_hors_sol(V, T, ids, h):
     return int(((n != 2) & (y[e].mean(1) > -h / 3 + .02)).sum())
 
 
+def budget(num):
+    """Triangles par niveau ; la moitié pour un lot de pierres, lot entier."""
+    return [x // 2 for x in NIVEAUX] if num > 10 else list(NIVEAUX)
+
+
 def faire(num):
     import bpy
     import time
@@ -875,6 +1269,8 @@ def faire(num):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     ch = M.champ()
     v, q = ch.maillage()
+    if hasattr(M, "plein"):                                         # alvéoles du maillage de jeu : 20 cm au plus, le reste est cuit
+        ch.d = np.minimum(ch.d, M.plein + np.float32(.20))
     vj, qj = ch.ferme(getattr(M, 'fente_max', .045)).maillage()
     del ch
     c, r, h = emprise(v)
@@ -883,10 +1279,11 @@ def faire(num):
     dense = objet("dense", v, q)
     print("dense", len(q) * 2, "triangles, rayon", r, "hauteur", h, "%.0f s" % (time.time() - t0), flush=True)
     src = objet('ferme', vj - dec, qj)
-    jeu = reduire(src, NIVEAUX[-1], h)
+    nv = budget(num)
+    jeu = reduire(src, nv[-1], h, len(getattr(M, 'pierres', (0,))))
     bpy.data.objects.remove(src)
     jeu.data.uv_layers.new(name="uv")
-    iles = deplier(jeu, [unit(x) for x in M.__dict__.get("iles", getattr(M, "iles", ILES))])
+    iles = deplier(jeu, [unit(x) for x in M.__dict__.get("iles", getattr(M, "iles", ILES))], getattr(M, "seuil", 2.5))
     P, tb, lo = tableaux(jeu)
     uv = np.empty(len(lo) * 2, np.float32)
     jeu.data.uv_layers[0].data.foreach_get("uv", uv)
@@ -899,7 +1296,7 @@ def faire(num):
     V, T = P[ids], inv[tb]
     e, s = etirement(V, T, U)
     print("dépliage", len(set(iles)), "îlots,", len(ids) - len(P), "sommets de couture, étirement médian %.2f, 99e centile %.2f, retournés %d, remplissage %.2f" % (np.median(e), np.percentile(e, 99), min((s < 0).sum(), (s > 0).sum()), np.abs(s).sum() / 2), "%.0f s" % (time.time() - t0), flush=True)
-    N = niveaux(V, T, U, ids, NIVEAUX if num < 11 else [x // 2 for x in NIVEAUX])
+    N = niveaux(V, T, U, ids, nv, .03 if num > 8 else 1.0)
     a = np.sort(np.concatenate([ids[T[:, [0, 1]]], ids[T[:, [1, 2]]], ids[T[:, [2, 0]]]]), 1)
     print("anses", (2 - (len(P) - len(np.unique(a, axis=0)) + len(T)) - 1) // 2, "bord hors du sol", bord_hors_sol(V, T, ids, h), flush=True)
     print("niveaux", [len(x) for x in N.values()], "%.0f s" % (time.time() - t0), flush=True)
@@ -911,7 +1308,7 @@ def faire(num):
         src.append(objet_scan(M.scan, a - dec, b, u))
     R = cuire(jeu, src, sol)
     OUT.mkdir(parents=True, exist_ok=True)
-    np.savez(OUT / ("roche_%02d.npz" % num), V=V, U=U, ids=ids, dec=dec, r=r, h=h, **{"T%d" % i: x for i, x in enumerate(sorted(N.values(), key=len))}, **{k: x.astype(np.float32) for k, x in R.items()})
+    np.savez(OUT / ("roche_%02d.npz" % num), V=V, U=U, ids=ids, dec=dec, r=r, h=h, centres=np.array(getattr(M, "centres", np.zeros((0, 4)))), **{"T%d" % i: x for i, x in enumerate(sorted(N.values(), key=len))}, **{k: x.astype(np.float32) for k, x in R.items()})
     print("fini", num, "%.0f s" % (time.time() - t0), flush=True)
 
 
@@ -920,7 +1317,7 @@ def refaire_niveaux(num):
     f = OUT / ("roche_%02d.npz" % num)
     Z = dict(np.load(f))
     T = Z["T3"]
-    N = niveaux(Z["V"], T, Z["U"], Z["ids"], NIVEAUX if num < 11 else [x // 2 for x in NIVEAUX])
+    N = niveaux(Z["V"], T, Z["U"], Z["ids"], budget(num), .03 if num > 8 else 1.0)
     Z.update({"T%d" % i: x for i, x in enumerate(sorted(N.values(), key=len))})
     np.savez(f, **Z)
     print("niveaux", num, [len(x) for x in N.values()], flush=True)

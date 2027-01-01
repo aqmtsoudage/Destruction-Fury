@@ -15,6 +15,12 @@ const SOLS := {
 }
 
 
+## Places (x, z), celles du banc web : les hauts derrière, les bas devant.
+const PLACES := {1: Vector2(-13, -4), 7: Vector2(-6.5, -4), 6: Vector2(-0.5, -4.5), 4: Vector2(5.5, -4.5), 5: Vector2(11.5, -4), 2: Vector2(-10.5, 4), 9: Vector2(-2.5, 4), 10: Vector2(6, 4), 11: Vector2(9.2, 8), 12: Vector2(2, 9.5)}
+
+var _cat: Dictionary = {}
+
+
 func _initialize() -> void:
 	_banc()
 
@@ -28,7 +34,8 @@ func _banc() -> void:
 	var larg := int(OS.get_environment("LARG")) if OS.has_environment("LARG") else 960
 	var sols := (OS.get_environment("SOLS") if OS.has_environment("SOLS") else "sable,neige,herbe").split(",")
 	var roches: GDScript = load("res://scripts/arena/roches.gd")
-	var nums: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://assets/roches/roches.json")) as Dictionary).keys()
+	_cat = JSON.parse_string(FileAccess.get_file_as_string("res://assets/roches/roches.json"))
+	var nums: Array = PLACES.keys()
 	root.size = Vector2i(larg, larg * 9 / 16)
 	root.msaa_3d = Viewport.MSAA_4X
 	for qt in qs:
@@ -43,6 +50,7 @@ func _banc() -> void:
 			env.ambient_light_color = Color(0.72, 0.77, 0.84)
 			env.ambient_light_energy = 0.5
 			env.tonemap_mode = Environment.TONE_MAPPER_ACES
+			env.tonemap_white = 14.2611                                # celui du jeu (Weather.TONEMAP_WHITE)
 			env.tonemap_exposure = 1.0
 			var we := WorldEnvironment.new()
 			we.environment = env
@@ -63,9 +71,8 @@ func _banc() -> void:
 			g.mesh = pl
 			g.material_override = gm
 			monde.add_child(g)
-			for t: String in nums:
-				var i := int(t) - 1
-				monde.add_child(roches.poser(i + 1, [Transform3D(Basis(Vector3.UP, 0.4), _place(i + 1))], s, int(qt)))
+			for n: int in nums:
+				monde.add_child(roches.poser(n, [Transform3D(Basis(Vector3.UP, 0.4), _place(n))], s, int(qt)))
 			for v in vues:
 				if v.begins_with("tour"):
 					var p: Array = []
@@ -77,11 +84,14 @@ func _banc() -> void:
 			monde.add_child(cam)
 			cam.current = true
 			for v in vues:
-				var c := _place(int(v)) if v.to_int() > 0 else Vector3.ZERO
+				var c := _place(v.to_int()) if v.to_int() > 0 else Vector3.ZERO
 				if v == "banque":
-					cam.look_at_from_position(Vector3(-7, 13, 31), Vector3(0, 0.5, 0))
+					cam.look_at_from_position(Vector3(0, 6.5, 24), Vector3(0, 0.3, 1.5))
 				elif v.begins_with("pres"):
-					cam.look_at_from_position(c + Vector3(-3.4, 1.7, 5.6), c + Vector3(0, 1.5, 0))
+					var m: Dictionary = _cat[str(v.to_int())]
+					var h: float = m["h"]
+					var d := 1.5 + 1.75 * maxf(m["r"], 0.8 * h)
+					cam.look_at_from_position(c + Vector3(-0.52 * d, 0.35 + 0.5 * h, 0.855 * d), c + Vector3(0, 0.42 * h, 0))
 				elif v.begins_with("loin"):
 					cam.look_at_from_position(c + Vector3(-6, 2.2, 13.7), c + Vector3(0, 1.6, 0))
 				else:
@@ -97,6 +107,6 @@ func _banc() -> void:
 	quit()
 
 
-## Même grille que le banc web : quatre modèles par rang.
 func _place(n: int) -> Vector3:
-	return Vector3(((n - 1) % 4 - 1.5) * 8.5, 0.0, (floorf((n - 1) / 4.0) - 1.0) * 9.0)
+	var p: Vector2 = PLACES[n]
+	return Vector3(p.x, 0.0, p.y)

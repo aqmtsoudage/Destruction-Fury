@@ -5,7 +5,7 @@ Usage : SCANS=<dossier> DF_OUT=<dossier de blend_roches.py> python3 tools/blende
         (numéros : modèles dont la matière est refaite ; les autres sont relus dans DF_OUT/matiere_<n>.npz)
 Sorties, identiques dans docs/roches/ (web) et assets/roches/ (Godot) :
   roche_<n>.glb : maillages n0 à n3 (Low, Standard, High, xHigh), sommets partagés. Couleur du sommet, des données :
-    rouge occlusion, vert dépôt sur les replats, bleu humidité et terre au pied.
+    rouge occlusion, vert dépôt sur les replats, bleu humidité et terre au pied, alpha répétitions du grain / 32.
   <famille>_c{1k,2k}.webp : couleur sans ombre ni lumière (sRGB) ; alpha : rugosité.
   <famille>_n{1k,2k}.webp : normale dans le repère du modèle (x, y, z de 0 à 1) ; alpha : occlusion fine.
   grain.webp : grain répété lu de près (rouge et vert pentes, bleu clarté).
@@ -89,6 +89,8 @@ def gres(M, D):
     for a, b, d, x in M.bancs:
         m = (s >= a) & (s < b)
         k[m], dur[m] = x, d
+    li = getattr(M, "litage", 1)                                   # contraste d'un banc à l'autre
+    k, dur = k * li, dur if li == 1 else np.ones_like(dur)
     t = p.copy()
     t[:, 1] = s
     sc, mc = trois_plans("cliff_side_d", t, n, 2.6), trois_plans("marble_cliff_03_d", t, n, 3.4, g=.37)
@@ -110,8 +112,8 @@ def claire(M, D):
     """Roche claire gelée : gris à peine violacé, faces de départ patinées (scan), cassures fraîches plus claires."""
     p, n = D["p"], D["n"]
     mc = trois_plans("marble_cliff_05_d", p, n, 2.8)
-    frais = np.ones(len(p), np.float32)
-    r = rel(mc) ** .9
+    frais = np.full(len(p), getattr(M, "frais", 1), np.float32)
+    r = rel(mc) ** (.9 * getattr(M, "contraste", 1))
     te = np.ones_like(mc)
     if "scan" in D:
         a = D["scan_m"]
@@ -125,7 +127,30 @@ def claire(M, D):
     c = c * (1 - v[:, None] * .5) + C(196, 192, 190) * v[:, None] * .5
     ro = ss(.25, .6, fbm(p * [1, .5, 1], 1.3, 3, 115)) * (.3 + .7 * frais)                                 # fer qui suinte des joints
     c = c * (1 - ro[:, None] * .5 * (1 - C(214, 176, 142)))
-    return c, lambda q: .016 * trois_plans("marble_cliff_05_h", q, n, 2.8) + .003 * bruit(q, 26, 116), .88
+    return c, lambda q: .016 * getattr(M, "contraste", 1) * trois_plans("marble_cliff_05_h", q, n, 2.8) + .003 * bruit(q, 26, 116), getattr(M, "rug", .88)
+
+
+def commune(M, D):
+    """Roche neutre, presque sans couleur : la teinte de l'arène la colore (teinte de roches(), de Roches.poser)."""
+    p, n = D["p"], D["n"]
+    a, b = trois_plans("rock_boulder_dry_d", p, n, 1.5), trois_plans("marble_cliff_03_d", p, n, 2.6, g=.21)
+    c = C(146, 142, 136) * (.35 + .65 * rel(a) ** .9)[:, None] * (.5 + .5 * rel(b) ** .8)[:, None]
+    te = a / np.maximum(a.mean(1, keepdims=True), 1e-3)
+    c = c * (1 + .35 * (te / te.mean(0) - 1)) * (1 + .10 * fbm(p, 1.1, 3, 131))[:, None]
+    if len(D["centres"]):                                          # chaque pierre a sa clarté et sa pointe de couleur
+        k, d = np.zeros(len(p), np.int64), np.full(len(p), 9e9, np.float32)
+        for i, (x, y, z, t) in enumerate(D["centres"]):
+            e = ((p - np.array([x, y, z], np.float32)) ** 2).sum(1) / np.float32(t * t)
+            m = e < d
+            k[m], d[m] = i, e[m]
+        g = np.random.default_rng(132)
+        t = g.uniform(.80, 1.18, len(D["centres"]))[:, None] * (1 + g.normal(0, 1, (len(D["centres"]), 1)) * [[.035, .004, -.04]])
+        c = c * t[k].astype(np.float32)
+    else:                                                          # lits plus sombres et plus clairs, en travers de la roche
+        c = c * (1 + .13 * bruit(p @ np.array([[.80, .58, .12]], np.float32).T * [1, 0, 0] + .1 * fbm(p, 1.2, 2, 133)[:, None], 3.1, 134))[:, None]
+    v = ss(.94, .99, 1 - np.abs(fbm(p, .9, 3, 135)) * 1.7) * ss(0, .3, bruit(p, .6, 136))
+    c = c * (1 - v[:, None] * .4) + C(192, 189, 184) * v[:, None] * .4
+    return c, lambda q: .014 * trois_plans("rock_boulder_dry_h", q, n, 1.5) + .003 * bruit(q, 26, 137), getattr(M, "rug", .91)
 
 
 def matiere(num):
@@ -145,6 +170,7 @@ def matiere(num):
     # Bosses et creux : écart entre la surface et sa moyenne, en deux largeurs.
     fin, large = (((flou(pos, mf, r) - pos) * nor).sum(-1) * mf for r in (5, 22))
     D = dict(p=(pos + Z["dec"])[m].astype(np.float32), n=nor[m].astype(np.float32), y=pos[m][:, 1])
+    D["centres"] = Z["centres"] if "centres" in Z.files else ()
     D["haut"] = ss(.1, .7, D["y"] / h)
     if "scan_c" in Z.files:
         a = (Z["scan_c"][..., 3] > .5).astype(np.float32)
@@ -197,7 +223,8 @@ def matiere(num):
     col = np.clip(S[z, x], 0, 1)
     for i in np.unique(Z["ids"][np.nonzero(np.bincount(Z["ids"])[Z["ids"]] > 1)[0]]):        # même donnée de part et d'autre d'une couture
         col[Z["ids"] == i] = col[Z["ids"] == i].mean(0)
-    np.savez(OUT / ("matiere_%02d.npz" % num), A=A.astype(np.float32), col=col, U=U, V=Z["V"], ids=Z["ids"], r=Z["r"], h=Z["h"], **{k: Z[k] for k in ("T0", "T1", "T2", "T3")})
+    e = getattr(M, "ech", 1)                                      # les petites pierres sont sculptées en grand
+    np.savez(OUT / ("matiere_%02d.npz" % num), A=A.astype(np.float32), col=col, U=U, V=Z["V"] / e, ids=Z["ids"], r=math.ceil(Z["r"] / e * 100 - 1e-6) / 100, h=math.ceil(max(h, Z["V"][:, 1].max()) / e * 100 - 1e-6) / 100, **{k: Z[k] for k in ("T0", "T1", "T2", "T3")})
     print("matière", num, "couverture %.2f" % mf.mean(), "couleur moyenne", (c.mean(0) * 255).round(), flush=True)
 
 
@@ -223,7 +250,11 @@ def ecrire_glb(num, famille, Z, chemins):
         np.add.at(N, ids[t3[:, k]], f)
     N = N[ids] / np.maximum(np.linalg.norm(N[ids], axis=1, keepdims=True), 1e-9)
     U = np.stack([(i % 2 + Z["U"][:, 0]) / 2, (i // 2 + 1 - Z["U"][:, 1]) / 2], 1)
-    col = np.column_stack([Z["col"] * 255 + .5, np.full(len(V), 255)]).astype(np.uint8)
+    # Répétitions du grain (1,3 m) sur la largeur de l'atlas : une seule lecture par pixel, dans le dépliage.
+    u = Z["U"] / 2
+    a, b = u[t3[:, 1]] - u[t3[:, 0]], u[t3[:, 2]] - u[t3[:, 0]]
+    rep = math.sqrt(np.linalg.norm(f, axis=1).sum() / np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum()) / 1.3
+    col = np.column_stack([Z["col"] * 255 + .5, np.full(len(V), min(255, round(rep * 8)))]).astype(np.uint8)
     blocs = [V[ordre].astype("<f4"), N[ordre].astype("<f4"), U[ordre].astype("<f4"), col[ordre]] + [rang[t].astype("<u2").ravel() for t in T]
     bv, acc, data = [], [], b""
     for k, b in enumerate(blocs):
@@ -299,4 +330,5 @@ def main():
         print("%-22s %7d octets" % (f.name, f.stat().st_size))
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -56,6 +56,13 @@ def iou(a, b):
     return (a & b).sum() / max((a | b).sum(), 1)
 
 
+def contour(a, b, px):
+    """Écart moyen entre deux silhouettes, en mètres : surface qui diffère, rapportée au contour."""
+    n = np.pad(b, 1)
+    tour = (n[1:-1, 1:-1] & ~(n[:-2, 1:-1] & n[2:, 1:-1] & n[1:-1, :-2] & n[1:-1, 2:])).sum()
+    return (a ^ b).sum() / max(tour, 1) * px
+
+
 def main():
     cat = json.loads((W / "roches.json").read_text())
     for f in sorted(W.iterdir()):
@@ -126,9 +133,11 @@ def main():
                         m0, m1 = (k[1] / max(np.linalg.norm(k[1]), 1e-6) for k in L)
                         dn.append(np.degrees(np.arccos(np.clip(m0 @ m1, -1, 1))))
             si = [iou(ombre(v, t, b, e), xh[k]) for k, b in enumerate(np.arange(12) * np.pi / 6)]
-            if min(si) < (.93 if q == 0 else .95):
+            # Lots de petites pierres : la part commune punit la taille, l'écart se juge en centimètres (2,5 au plus).
+            ec = max(contour(ombre(v, t, b, e), xh[k], 2 * e / 160) for k, b in enumerate(np.arange(12) * np.pi / 6))
+            if ec > .025 if n > 10 else min(si) < (.93 if q == 0 else .95):
                 faux(n, q, "silhouette", round(min(si), 3))
-            lig.append("%d tri, r %.3f, couture %.0f/255 et %.0f deg, silhouette %.3f" % (len(t), ray, np.median(dc) if dc else 0, np.median(dn) if dn else 0, min(si)))
+            lig.append("%d tri, r %.3f, couture %.0f/255 et %.0f deg, silhouette %.3f, contour à %.1f cm" % (len(t), ray, np.median(dc) if dc else 0, np.median(dn) if dn else 0, min(si), ec * 100))
             if dc and q > 1 and np.median(dc) > 14:
                 faux(n, q, "couture", np.median(dc))
         tours = max(iou(xh[k], xh[(k + z) % 12]) for k in range(12) for z in (4, 8))
@@ -138,6 +147,16 @@ def main():
             print("     q%d %s" % (q, x))
         if tours > .97:
             faux(n, "se ressemble trop une fois tourné", round(tours, 3))
+    # Ombres chinoises : deux modèles ramenés à la même largeur ne se confondent sous aucun angle.
+    pire = (0, 0, 0)
+    for a in ref:
+        for b in ref:
+            if a < b:
+                k = max(iou(x, y) for x in ref[a] for y in ref[b])
+                pire = max(pire, (k, a, b))
+                if k > .93:
+                    faux("modèles", a, b, "même silhouette", round(k, 3))
+    print("silhouettes les plus proches : modèles %d et %d, %.2f" % (pire[1], pire[2], pire[0]))
     print("FAUTES", len(fautes))
     for f in fautes:
         print("  ", f)
