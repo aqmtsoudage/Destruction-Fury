@@ -2,6 +2,42 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Éditeur de plan : filtre des hauteurs, sol à monter ou à baisser
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `d04c1e79` · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Éditeur de plan : tracés libres ». Demande du propriétaire : voir le relief avec un filtre, et pouvoir le monter ou le baisser. Avant : ombrage, courbes et pente seulement, relief figé.
+- **`docs/editeur/index.html`.** Couche « filtre des hauteurs » à force réglable, sur le plan et en volume (`teinteH`, `legendeH`, `filtreH`). Tracé de type `relief` : forme entourée, hauteur `dh`, talus `fondu` (`poids`, `relief`) ; le relevé du jeu reste intact dans `V0`. Nouvelles alertes : pente forte sur un trajet des IA, sol sous le niveau de la mer, zone sans relief connu. Export et import complétés.
+- **`tools/regression/editeur_web.js`, `guides/editeur.md`.** Contrôles et format du relief.
+- **Essais, Chromium sans écran, rendu logiciel.** `editeur_web.js` : tout est bon. Relief modifiable dans les douze arènes, rendu à l'identique une fois le tracé retiré, environ 0,1 s par pas de réglage.
+- **Limites.** Le fichier exporté ne change pas le jeu. Hors de l'aire, relief inconnu pour les arènes 0 à 7. **Pas vérifié.** Aucun vrai iPhone.
+
+## 1er janvier 2027 — Éditeur de plan : tracés libres, banques d'objets, alertes, volume, toutes les arènes
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `88933fcb`, `main` `4c789181` fusionné · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Éditeur de plan, étape 1 ». Accord du propriétaire, qui demande en plus : contours d'arène en forme libre, zones d'herbe, d'eau et de sable modifiables, décor hors de l'aire choisi parmi les objets existants, banques reliées au fur et à mesure.
+- **`docs/editeur/index.html`.** Tracés (`courbe`, `applique`, `zoneDe`, `reprend`, `hasard`, `finMain`) : contour et zones à points, à main levée ou repris du sol d'origine ; sols et limites affichés suivent. Alertes (`SEUILS`, `alertes`, `badges`). Volume three.js r128 chargé à l'ouverture seulement (`isoOuvre`, `isoSol`, `isoTrace`). Collision rectangulaire des bâtiments (`boite`, `dObj`), voiture repère non exportée, partie enterrée en pointillé. Lecture de `.glb` entiers, quantifiés ou à un nœud, et de banques groupées (`mailles`) ; vignettes dessinées par la page. Fichier en version 2 dès qu'il a un tracé ; la version 1 reste lue.
+- **`tools/gen_banque_editeur.py` (nouveau), `docs/editeur/banque/`.** 117 objets construits par les générateurs des décors et la table `FURN` du jeu : bâtiments, arbres, industrie, camp et service, mobilier (240 Kio). `tools/plan_editeur_releve.js` : option « mobilier ».
+- **`tools/gen_plan_editeur.py`.** `relief_loin` : hauteur hors de l'aire (arènes 8 à 12). Plans des douze arènes en service.
+- **Guides.** `guides/editeur.md` (nouveau), liens dans `AGENTS.md` et `architecture.md`.
+- **Essais, Chromium sans écran, rendu logiciel.** `tools/regression/editeur_web.js` : tout est bon (lectures contre `cote_plan.py`, cap, aller-retour, chaque alerte sur un cas dédié et aucune sur plan vide, toutes les banques et arènes, 200 roches, souris, toucher simulé, cibles de 44 px).
+- **Limites.** L'éditeur ne change pas le jeu : son fichier est appliqué par une mission à part, qui choisit aussi le relief d'un contour ou d'un plan d'eau modifié. Relief hors de l'aire absent des arènes 0 à 7. La famille « Arbres » attend la banque de végétation en préparation. Arbres de lisière et sapins enneigés : volumes approchés. **Pas vérifié.** Aucun vrai iPhone, aucune carte graphique réelle.
+- **Prochaine action.** Essai du propriétaire, puis fusion à sa demande. Inscrire la banque de végétation dans `docs/editeur/catalogue.json` quand elle arrive.
+
+## 1er janvier 2027 — Éditeur de plan, étape 1 : données, plan, pose, fiche, export et import (en attente d'accord)
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `61a0e31f` · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Banque de roches : banque complète à douze ». Demande du propriétaire : placer lui-même les roches sur une arène, à la souris ou au doigt, puis exporter un fichier de positions qu'une autre mission posera dans les deux jeux.
+- **`docs/editeur/index.html` (nouveau).** Plan vu de dessus jamais en miroir (`BASE`, `ecran`, `monde`), couches, lecture de la hauteur comme `hgt`, palette, pose, cap, échelle, obstacle ou décor, historique, sauvegarde par arène, export et import (`texte`, `analyse`). Contour d'une roche tiré de son maillage Low, coupé au sol (`forme`).
+- **`docs/editeur/catalogue.json` (nouveau).** Familles d'objets ; les roches renvoient à `docs/roches/roches.json`.
+- **`tools/gen_plan_editeur.py`, `tools/plan_editeur_releve.js` (nouveaux).** Données d'arène depuis `ArenaDef`, `cote_plan.py` et le jeu chargé sans match : circuits des IA, départs permis (`startOk`, `startDir`), obstacles, objets, vue de dessus. Sorties dans `docs/editeur/plans/` : Pacific Fury et Alaska.
+- **Essais, Chromium sans écran.** Repères de Pacific Fury : écart nul entre une caméra du jeu et l'éditeur ; image du jeu au même endroit sur 219 points. Cap de 30° : même orientation que three.js. 200 points contre `cote_plan.py` : hauteur à 7 mm près, type de sol 200 sur 200 au centre des cases (0,5 m), 198 au point exact. Bâtiments, objets et obstacles identiques au plan. Souris et toucher simulés, aller-retour du fichier, texte invalide refusé sans rien perdre : 0 erreur de page. Défaut trouvé et corrigé : image de fond mal placée.
+- **Constat.** Sur sol plat, seul le pilier (3) déborde nettement de son cercle (1,57 m pour 1,16). L'amas (8) fait 7,3 m avec ses pierres enterrées, 5,2 × 4,8 m hors du sol.
+- **Pas fait.** Alertes, vue iso, `tools/regression/editeur_web.js`, `guides/editeur.md` et ses liens : après accord du propriétaire. **Pas vérifié.** Aucun vrai iPhone.
+- **Prochaine action.** Avis du propriétaire sur les deux captures, puis étapes 5 à 7 de sa demande et ouverture de la PR.
+
 ## 1er janvier 2027 — Banque de roches : pilier érodé (3) et amas de trois blocs (8), banque complète à douze
 
 Claude Code · `claude/brave-bell-tp7jgx` · départ `9beeb877` · Web et Godot
