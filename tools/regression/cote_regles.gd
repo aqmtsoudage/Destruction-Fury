@@ -111,7 +111,7 @@ func run() -> void:
 				want.append(id)
 			if c[0] == "x4":
 				x4_ok = x4_ok and shop.allowed(10, id)
-	_check("catalogue : les 4x4 et toutes les transmissions intégrales, rien d'autre", ids == want and x4_ok and ids.size() == 20, "%d admis" % ids.size())
+	_check("catalogue : les 4x4 et toutes les transmissions intégrales, rien d'autre", ids == want and x4_ok and ids.size() == 21, "%d admis" % ids.size())
 	_check("admis : 4x4 (rm), SUV intégraux (dt, x3), Voitures intégrales (gt, ht), Classic intégrale (ec)", shop.allowed(10, "rm") and shop.allowed(10, "dt")
 		and shop.allowed(10, "x3") and shop.allowed(10, "gt") and shop.allowed(10, "ht") and shop.allowed(10, "ec"))
 	_check("refusés : traction (cp, tg, g1), propulsion (sp, tw), 6x4 (dp), utilitaires (u4, u5)", not shop.allowed(10, "cp") and not shop.allowed(10, "tg")
@@ -150,7 +150,7 @@ func run() -> void:
 		if not shop.cat_allowed(10, c[0]):
 			refused.append(c[1])
 	_check("onglets fermés : seulement les catégories sans véhicule admis (Old School, Utilitaires, Camions)", closed == refused and refused == ["Old School", "Utilitaires", "Camions"], str(closed))
-	_check("onglet Voitures ouvert : liste affichée, cinq véhicules refusés estompés", _card(menu, types["cp"]["name"]) != null and _dim_cards(menu) == 5, "%d estompés" % _dim_cards(menu))
+	_check("onglet Voitures ouvert : liste affichée, sept véhicules refusés estompés", _card(menu, types["cp"]["name"]) != null and _dim_cards(menu) == 7, "%d estompés" % _dim_cards(menu))
 	if args.size() > 0:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(args[0])

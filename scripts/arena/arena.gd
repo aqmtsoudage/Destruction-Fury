@@ -75,7 +75,7 @@ var after_rain := false
 ## Obstacles fixes que l'IA contourne (Casse auto, Parking, City) : Vector3(x, z, rayon).
 var obstacles: Array[Vector3] = []
 ## City : îlots bâtis (polygones) à l'intérieur de l'enceinte, et leurs boîtes englobantes. Réveil du volcan : le
-## rocher qui sépare le tunnel de la caldeira.
+## rocher qui sépare le tunnel de la caldeira. Pacific Fury : l'hôtel de plage et les maisons jumelles.
 ## Vide ailleurs : psdf() vaut alors sdf().
 var blocks: Array = []
 var _block_box: Array[Rect2] = []
@@ -131,6 +131,13 @@ func setup(p_kind: int) -> void:
 		_nav.append(VolcanData.pts(VolcanData.NAV))
 		_nodes = VolcanData.pts(VolcanData.NODES)
 		_links = VolcanData.LINKS
+	if kind == COTE:        # hôtel de plage et maisons jumelles
+		for p: Array in CoteData.BLOCKS:
+			blocks.append(_paires(p))
+		for p: Array in CoteData.NV:
+			_nav.append(_paires(p))
+		_nodes = _paires(CoteData.ND)
+		_links = CoteData.LK
 	_block_box.clear()
 	for p: PackedVector2Array in blocks:
 		var bb := Rect2(p[0], Vector2.ZERO)
@@ -349,17 +356,27 @@ func psdf_normal(x: float, z: float) -> Vector2:
 
 
 ## Zone où l'IA conduit et où tombent les caisses bonus : psdf, moins la glace fragile du lac d'Alaska (derrière la
-## rubalise, rien ne retient les voitures ni la caméra, mais on n'y reste pas).
+## rubalise, rien ne retient les voitures ni la caméra, mais on n'y reste pas) et moins la zone militaire de Pacific Fury.
 func asdf(x: float, z: float) -> float:
+	if kind == COTE:
+		return maxf(psdf(x, z), x - float(CoteData.ZONE[0]))
 	return maxf(psdf(x, z), AlaskaData.thin_d(x, z)) if kind == ALASKA else psdf(x, z)
 
 
 func asdf_normal(x: float, z: float) -> Vector2:
-	if kind != ALASKA:
+	if kind != ALASKA and kind != COTE:
 		return psdf_normal(x, z)
 	var e := 0.05
 	var n := Vector2(asdf(x + e, z) - asdf(x - e, z), asdf(x, z + e) - asdf(x, z - e))
 	return n.normalized() if n.length() > 0.0 else Vector2.ZERO
+
+
+## Points [[x, z], …] d'un plan, en vecteurs.
+static func _paires(a: Array) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for q: Array in a:
+		p.append(Vector2(q[0], q[1]))
+	return p
 
 
 ## Distance signée à un polygone (négative dedans).
@@ -444,7 +461,8 @@ func _build_rings() -> void:
 		var u := Vector2(cos(a) * data.half_x, sin(a) * data.half_z)
 		var r := u.length() * 1.5
 		u = u.normalized()
-		while r > 9.0 and (sdf(u.x * r, u.y * r) > -4.0 or kind == ALASKA and AlaskaData.thin_d(u.x * r, u.y * r) > -4.0):
+		while r > 9.0 and (sdf(u.x * r, u.y * r) > -4.0 or kind == ALASKA and AlaskaData.thin_d(u.x * r, u.y * r) > -4.0
+				or kind == COTE and u.x * r > float(CoteData.ZONE[0]) - 4.0):
 			r -= 1.0
 		for j in M:
 			var p := u * (r - j)
@@ -719,6 +737,8 @@ func _build_ground() -> void:
 				if so > 1.0:
 					verts[k].y -= minf((so - 1.0) * 1.5, 8.0)
 				verts[k].y -= 0.5 * smoothstep(0.4, 1.6, AlaskaData.thin_d(x, z))      # glace fragile : dessinée par le décor
+			if kind == COTE:        # sable sous le dallage des terrasses
+				verts[k].y -= 0.09 * tar_at(x, z)
 			if kind == VOLCAN:      # hors du contour, le relief du décor prend le relais (VolcanDecor), jusqu'au fond de la gorge
 				off[k] = sdf(x, z)
 				verts[k].y -= clampf((off[k] - 1.0) * 2.0, 0.0, 20.0)
@@ -728,11 +748,24 @@ func _build_ground() -> void:
 			var hu := hgt[k + hw] if j < hh - 1 else hgt[k]
 			norms[k] = Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
 	var idx := PackedInt32Array()
+	# Pacific Fury : 400 m de dunes douces, une maille par mètre suffit (la physique garde son pas de 50 cm) ; les sommets sautés
+	# ne sont pas dessinés.
+	var pas := 2 if kind == COTE else 1
 	idx.resize((hw - 1) * (hh - 1) * 6)
 	var t := 0
-	for j in hh - 1:
-		for i in hw - 1:
+	for j in range(0, hh - 1, pas):
+		for i in range(0, hw - 1, pas):
 			var a := j * hw + i
+			if pas == 2:
+				var b := a + hw * 2
+				idx[t] = a
+				idx[t + 1] = a + 2
+				idx[t + 2] = b
+				idx[t + 3] = a + 2
+				idx[t + 4] = b + 2
+				idx[t + 5] = b
+				t += 6
+				continue
 			if kind == VOLCAN and minf(minf(off[a], off[a + 1]), minf(off[a + hw], off[a + hw + 1])) > 2.5:
 				continue
 			# Godot affiche les faces dont les sommets tournent dans le sens horaire.
@@ -807,6 +840,9 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("sh_steps", [0, 4, 6, 8][lv])
 		mat.set_shader_parameter("rut_gain", 1.8 if lv == 0 else 1.4)
 		mat.set_shader_parameter("key_dir", (DOME_KEY if dome else CoteData.SUN).normalized())
+		if cote and lv > 0:      # dune verte : le tapis d'herbe du Stade et de la Clairière
+			mat.set_shader_parameter("pel_on", true)
+			mat.set_shader_parameter("pel_tex", load("res://assets/arenas/ground/pelouse.webp"))
 	if marks.mire:
 		# Boue : mêmes ornières que Pacific Fury (carte, parallaxe, ombre propre), dans le sol commun. L'ombre du creux suit
 		# le soleil (Weather, key_dir) ; la Casse auto n'a que des lampes : pentes et fond sombre seulement.
@@ -963,6 +999,11 @@ func _build_ground() -> void:
 		hull_body.collision_layer = Car.LAYER_CAISSE
 		hull_body.collision_mask = 0
 		hull_body.position.y = -HULL_DROP
+		if kind == COTE:
+			# La caisse glisse sur le sable : à 0,55, un véhicule bas restait posé sur le ventre au pied du bord ou du ravin.
+			var pm := PhysicsMaterial.new()
+			pm.friction = 0.25
+			hull_body.physics_material_override = pm
 		var s2 := CollisionShape3D.new()
 		s2.shape = hm
 		s2.scale = shape.scale
@@ -1019,8 +1060,6 @@ func _build_wall() -> void:
 	var th := 0.7
 	var top := data.bank + WALL_H
 	var ctop := data.bank + WALL_COL_H
-	if kind == COTE:        # le plateau de la dune monte à 12,5 m au pied de l'enceinte, la Grande Dune à 15 m
-		ctop = 24.0
 	var u := 0.0
 	# Couleurs linéaires du jeu web (C3(0xb12a1d) et C3(0xd9d4c8)).
 	var red := Color.hex(0xb12a1dff).srgb_to_linear()
@@ -1088,8 +1127,9 @@ func _build_wall() -> void:
 		_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
 		_quad(st, Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y), u, seg)
 		_quad(st, Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y), u, seg)
-		if kind == ALASKA or kind == BOIS or kind == VOLCAN:      # relief : le mur invisible suit le sol (Alaska : plateau à 6 m, gouffre à -18 m)
-			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, y1 + 0.3 + WALL_COL_H, p1.y), Vector3(p0.x, y0 + 0.3 + WALL_COL_H, p0.y), u, seg)
+		if kind == ALASKA or kind == BOIS or kind == VOLCAN or kind == COTE:      # relief : le mur invisible suit le sol (Alaska : plateau à 6 m, gouffre à -18 m ; côte : de la mer à la dune verte, 22 m)
+			var hm := 14.0 if kind == COTE else WALL_COL_H      # Pacific Fury : un souffle sur une crête envoie un véhicule plus haut que 6 m
+			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, y1 + 0.3 + hm, p1.y), Vector3(p0.x, y0 + 0.3 + hm, p0.y), u, seg)
 		else:
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 		u += seg
@@ -1103,7 +1143,7 @@ func _build_wall() -> void:
 	mi.mesh = mesh
 	# City : les façades bordent la chaussée (CityDecor), le mur n'est qu'une collision ; Skatepark : la barrière
 	# bâchée qui suit le sol est dans SkateDecor ; Alaska : les talus de neige et la paroi sont dans AlaskaDecor.
-	# Pacific Fury : ganivelles, barrières de l'épreuve, pied de falaise et ligne de bouées (CoteDecor).
+	# Pacific Fury : ganivelles, maisons, clôture militaire et ligne de bouées (CoteDecor).
 	# Une promenade dans les bois : troncs couchés, rochers et clôture de rondins (BoisDecor) ; volcan : glissières
 	# ajourées et parois de roche (VolcanDecor).
 	mi.visible = kind != CITY and kind != SKATEPARK and kind != ALASKA and kind != COTE and kind != BOIS and kind != VOLCAN
@@ -1113,9 +1153,19 @@ func _build_wall() -> void:
 	body.name = "MurCollision"
 	var shape := CollisionShape3D.new()
 	var cshape := cst.commit().create_trimesh_shape()
-	cshape.backface_collision = true
+	cshape.backface_collision = kind != COTE
 	shape.shape = cshape
 	body.add_child(shape)
+	if kind == COTE:
+		# Quatre murs pleins derrière la feuille : sous un gros choc, un véhicule la traversait à moitié et y restait pris.
+		for q: Array in [[data.half_x + 4.0, 0.0, 8.0, data.half_z * 2.0], [-data.half_x - 4.0, 0.0, 8.0, data.half_z * 2.0],
+				[0.0, data.half_z + 4.0, data.half_x * 2.0, 8.0], [0.0, -data.half_z - 4.0, data.half_x * 2.0, 8.0]]:
+			var plein := BoxShape3D.new()
+			plein.size = Vector3(q[2], 60.0, q[3])
+			var cs := CollisionShape3D.new()
+			cs.shape = plein
+			cs.position = Vector3(q[0], 10.0, q[1])
+			body.add_child(cs)
 	add_child(body)
 
 
@@ -1270,20 +1320,23 @@ func _build_blocks() -> void:
 		obstacles.append(Vector3(o[0], o[1], o[2]))
 
 
-## Pacific Fury : rochers pleins et piles de l'arche (CoteData.ROCKS, PIERS), un cylindre chacun ; l'IA les contourne.
-## Les rochers eux-mêmes sont modelés par CoteDecor.
+## Pacific Fury : piles de l'arche (CoteData.PIERS, un cylindre chacune, que l'IA contourne), hôtel de plage et maisons jumelles
+## (CoteData.BLOCKS, prismes convexes plus hauts que tout saut). L'habillage est posé par CoteDecor.
 func _build_rocks() -> void:
 	var body := StaticBody3D.new()
-	body.name = "Rochers"
+	body.name = "Constructions"
 	add_child(body)
-	for r: Array in CoteData.ROCKS:
-		var shp := CylinderShape3D.new()
-		shp.radius = r[2]
-		shp.height = float(r[3]) + 1.0
-		var cs := CollisionShape3D.new()
-		cs.shape = shp
-		cs.position = Vector3(r[0], height_at(r[0], r[1]) + shp.height * 0.5 - 1.0, r[1])
-		body.add_child(cs)
+	for p: PackedVector2Array in blocks:
+		for part: PackedVector2Array in Geometry2D.decompose_polygon_in_convex(p):
+			var pts := PackedVector3Array()
+			for q in part:
+				pts.append(Vector3(q.x, 8.0, q.y))
+				pts.append(Vector3(q.x, 34.0, q.y))
+			var prism := ConvexPolygonShape3D.new()
+			prism.points = pts
+			var ps := CollisionShape3D.new()
+			ps.shape = prism
+			body.add_child(ps)
 	for p: Array in CoteData.PIERS:
 		var shp := CylinderShape3D.new()
 		shp.radius = CoteData.ARCH[4]

@@ -14,9 +14,9 @@ extends SceneTree
 ## roue, profondeurs), « partie » (40 s de jeu des IA :
 ## véhicules bloqués, sorties, retournements, zones fréquentées, trajectoires dans <préfixe>_partie.csv).
 ## « tsunami » : la vague de l'arène (Tsunami, CoteData.TSU), à lancer seule. Six véhicules posés (sur le
-## sable à 5 m du rivage, sur le plateau entre les buttes, à son bord ouest, au fond, sur la crête de la Grande Dune,
-## sur la butte de l'ouest) et deux IA lâchées au bord de l'eau et au coin nord-ouest ; l'horloge de la vague est avancée à
-## 2 s de l'alerte. Contrôle les deux cartes de l'inondation en quinze points, l'alerte et la ligne du HUD, la fuite des IA, le sort d'une épave endormie laissée à 10 m du rivage, les véhicules pris et épargnés, l'extinction des noyés, le retour de la mer au calme.
+## sable à 5 m du rivage, sur le plateau entre les buttes, au fond, sur la crête de la Grande Dune ; au sec : deux places
+## sur le plateau de l'hôtel) et deux IA lâchées au bord de l'eau et au coin nord-ouest ; l'horloge de la vague est avancée à
+## 2 s de l'alerte. Contrôle les deux cartes de l'inondation en vingt et un points, l'alerte et la ligne du HUD, la fuite des IA, le sort d'une épave endormie laissée à 10 m du rivage, les véhicules pris et épargnés, l'extinction des noyés, le retour de la mer au calme.
 ## Captures <préfixe>_tsu_<moment>.png ; images_mesurées > 0 : temps d'image mer calme, puis vague sur le sable.
 ## « parcours », « saut » et « partie » abîment le véhicule : à lancer à part des poses.
 ## FIGE=1 : temps d'image avec les véhicules à l'arrêt (scène identique avant et après un changement).
@@ -64,14 +64,22 @@ const CAMS := {
 	"oyats": [Vector3(-40.0, 14.5, 38.0), Vector3(-47.0, 12.8, 47.0)],
 	"recif": [Vector3(96.0, 20.0, -96.0), Vector3(88.0, 0.0, -70.0)],
 	"apercu": [Vector3(104.0, 28.0, -96.0), Vector3(-70.0, 10.0, -10.0)],
+	"haute": [Vector3(-236.0, 92.0, -60.0), Vector3(20.0, -10.0, 20.0)],
+	"verte": [Vector3(84.0, 21.0, 18.0), Vector3(118.0, 19.0, 44.0)],
+	"pelouse": [Vector3(112.0, 21.6, 36.0), Vector3(124.0, 20.4, 42.0)],
+	"ravin": [Vector3(-96.0, 7.0, -27.0), Vector3(-130.0, 7.0, -4.0)],
+	"cretes": [Vector3(22.0, 16.5, 20.0), Vector3(50.0, 14.0, 44.0)],
+	"panneau": [Vector3(143.0, 21.0, 20.0), Vector3(152.0, 20.0, 26.0)],
+	"zone": [Vector3(122.0, 26.0, 22.0), Vector3(190.0, 14.0, 34.0)],
 	"village": [Vector3(-60.0, 14.0, 30.0), Vector3(-130.0, 13.0, 20.0)],
 }
 ## Rivaux posés sur la plage pour les poses (x, z, cap).
 const RIVALS := [[-28.0, -8.0, 2.6], [-46.0, 2.0, 1.2], [-6.0, -14.0, -2.2], [-62.0, -18.0, 1.8], [4.0, 8.0, -1.2], [-36.0, -48.0, 3.0], [-74.0, 0.0, -1.6]]
 ## Tour d'essai : plage, rivage compact, arche, Saignée, couloir du nord, col, élan et saut de la Grande Dune,
 ## passage du rivage au sud des rochers, plateau rocheux, Goulet pris dans l'axe.
-const PARCOURS := [[-20.0, 12.0], [-22.0, -48.0], [-60.0, -52.0], [-90.0, -36.0], [-88.0, -6.0], [-72.8, 14.1], [-56.0, 22.0], [-47.0, 34.0], [-46.5, 50.0], [-46.0, 62.0], [-8.0, 58.0], [26.0, 66.0], [64.0, 64.0], [93.0, 58.0],
-	[80.0, 41.0], [64.0, 38.2], [40.0, 34.0], [-7.0, 25.7], [8.0, 0.0], [38.0, -54.0], [62.0, -56.0], [84.0, -57.0], [91.0, -47.0], [90.0, -31.0], [83.0, -23.0], [73.0, -23.0], [50.0, -23.0], [20.0, -10.0]]
+const PARCOURS := [[-20.0, 12.0], [-22.0, -48.0], [-60.0, -52.0], [-90.0, -36.0], [-88.0, -6.0], [-94.0, 6.0], [-98.0, 48.0], [-150.0, 47.0], [-190.0, 42.0], [-150.0, 54.0], [-102.0, 54.0], [-90.0, 24.0], [-72.8, 14.1], [-56.0, 22.0],
+	[-47.0, 34.0], [-46.5, 50.0], [-46.0, 62.0], [-8.0, 58.0], [26.0, 66.0], [64.0, 64.0], [100.0, 60.0], [128.0, 43.0], [96.0, 42.0], [64.0, 38.2], [40.0, 34.0], [-7.0, 25.7], [8.0, 0.0], [38.0, -54.0],
+	[62.0, -56.0], [84.0, -57.0], [91.0, -47.0], [90.0, -31.0], [83.0, -23.0], [73.0, -23.0], [50.0, -23.0], [20.0, -10.0]]
 ## Saut : élan depuis u = -34 m (est) ou +34 m (ouest) dans l'axe de la Grande Dune, aux vitesses d'entrée données (m/s).
 const SAUT_V := [14.0, 18.0, 22.0, 26.0, 30.0]
 
@@ -326,6 +334,9 @@ func _parcours(m: Node, car_id: String) -> void:
 	var backs := 0
 	var hp_seen: float = p.hp
 	while k < PARCOURS.size() and n < 6000:
+		# Seul à rouler : ni lui ni les rivaux ne tombent sous la règle des 60 s sans choc
+		for c in m.cars:
+			c.last_hit_t = c.sim_t
 		var pos: Vector3 = p.global_position
 		var t := Vector2(PARCOURS[k][0], PARCOURS[k][1])
 		var d := t - Vector2(pos.x, pos.z)
@@ -701,11 +712,12 @@ func _tsunami(m: Node, prefix: String, n_time: int) -> void:
 	# [véhicule, x, z, cap, noyé attendu, nom]
 	var sh := func(x: float, d: float) -> float: return CoteData.shore_z(x) + d
 	var set_up := [[m.player, -20.0, sh.call(-20.0, 5.0), PI * 0.5, true, "sable à 5 m"], [others[0], -30.0, 30.0, PI * 0.5, true, "plateau, entre les buttes"],
-		[others[1], -105.0, 20.0, 0.0, true, "bord ouest"], [others[2], -45.0, 65.0, PI * 0.5, true, "fond du plateau"],
-		[others[3], 40.0, 40.0, 0.17, false, "crête de la Grande Dune"], [others[4], -68.0, 50.0, 0.0, false, "butte de l'ouest"],
+		[others[1], -172.0, 40.0, 0.0, false, "plateau de l'hôtel, derrière les maisons"], [others[2], -45.0, 65.0, PI * 0.5, true, "fond du plateau"],
+		[others[3], 40.0, 40.0, 0.17, true, "crête de la Grande Dune"], [others[4], -172.0, 60.0, 0.0, false, "plateau de l'hôtel, au fond"],
 		[others[5], 22.0, sh.call(22.0, 3.0), PI, false, "IA au bord de l'eau"], [others[6], -104.0, 50.0, PI, false, "IA au coin nord-ouest"]]
 	# Lecture des deux cartes : [x, z, inondé attendu] ; mêmes points dans cote_web.js, mêmes valeurs attendues à l'écran.
-	var spots := [[-30.0, -20.0, true], [40.0, -34.0, true], [40.0, -8.0, true], [40.0, 34.0, false], [40.0, 50.0, false], [-28.0, 17.0, true], [-22.0, 54.0, false], [-107.0, 0.0, true], [-68.0, 50.0, false], [-90.0, 20.0, true], [-98.0, 50.0, true], [-45.0, 66.0, true], [-4.0, 70.0, true], [90.0, 44.0, false], [60.0, 60.0, true], [78.0, -56.0, true], [92.0, -44.0, true], [92.0, -10.0, true]]
+	var spots := [[-30.0, -20.0, true], [40.0, -34.0, true], [40.0, -8.0, true], [40.0, 34.0, true], [40.0, 50.0, true], [-28.0, 17.0, true], [-22.0, 54.0, true], [-107.0, 0.0, true], [-68.0, 50.0, true], [-90.0, 20.0, true], [-120.0, 50.0, false],
+		[-45.0, 66.0, true], [-4.0, 70.0, true], [128.0, 43.0, false], [108.0, 43.0, false], [-172.0, 61.0, false], [-150.0, -9.0, true], [60.0, 60.0, true], [78.0, -56.0, true], [92.0, -44.0, true], [92.0, -10.0, true]]
 	m.cam.mode = 0
 	m.cam._ready_once = false
 	for q: Array in set_up:

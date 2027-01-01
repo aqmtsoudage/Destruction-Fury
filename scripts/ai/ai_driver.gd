@@ -205,6 +205,8 @@ func _pick(cars: Array[Car], spd: float, any: bool) -> Car:
 			sc -= 12.0
 		if arena.kind == Arena.ALASKA:
 			sc -= _lure(q, r / d)
+		elif CoteZone.inst and q.x > CoteZone.LINE:      # en zone militaire : plutôt une autre
+			sc += 40.0
 		if sc < bs and (any or arena.blocks.is_empty() or arena.sight(p, q)):
 			bs = sc
 			best = c
@@ -498,10 +500,32 @@ func think(cars: Array[Car], dt: float) -> void:
 		_cmd(0.0, 0.0, 0.0, false)
 		return
 
+	if un_t > 0.0 and CoteZone.inst and CoteZone.inst.backs_in(car):      # jamais dans la zone militaire en se dégageant
+		un_t = 0.0
 	if un_t > 0.0:
 		un_t -= dt
 		_cmd(un_st, 0.0 if un_rev else 1.0, 1.0 if un_rev else 0.0, false)
 		return
+
+	# Pacific Fury : poussée au-delà des barrières, elle ressort au plus court ; sur le talus sous l'hôtel, elle descend à la plage.
+	# En marche arrière si le nez pointe de l'autre côté.
+	if CoteZone.inst:
+		var o := CoteZone.inst.way_out(car)
+		if o != INF:
+			var e := _wrap(o - h)
+			var rv := absf(e) > 1.7
+			_cmd(clampf((_wrap(e + PI) if rv else -e) * gain, -1.0, 1.0), 0.0 if rv else 1.0, 1.0 if rv else 0.0, false)
+			bo = 0.0
+			if spd < 1.1:
+				stuck += dt
+			else:
+				stuck = maxf(0.0, stuck - dt * 2.0)
+			if stuck > 1.0:
+				stuck = 0.0
+				un_t = 0.7
+				un_rev = not rv
+				un_st = -1.0 if randf() < 0.5 else 1.0
+			return
 
 	# Pacific Fury, alerte au tsunami : cap sur le sec le plus proche, et on n'en sort pas avant le reflux.
 	if Tsunami.inst and Tsunami.inst.threat(Vector2(x, z), _vel(car)):

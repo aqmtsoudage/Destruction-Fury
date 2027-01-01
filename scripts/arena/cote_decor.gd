@@ -1,9 +1,10 @@
 class_name CoteDecor
 extends Node3D
 ## Pacific Fury, « La côte sauvage » : tout ce qui entoure l'aire de jeu.
-## - Baie : relief jusqu'à 2 km (dunes, falaise de l'est, cap de l'ouest-sud-ouest), rochers, arche, camp, postes,
-##   mirador, cabanes, front de mer (villa, terrasse, résidences : tools/cote_village.py), barrières, bouées, oyats ; un seul fichier de maillages (assets/arenas/cote_decor_data.gd,
-##   tools/gen_cote_decor.py, format CTD1), blocs choisis selon le niveau graphique, modèles répétés en MultiMesh.
+## - Côte : relief jusqu'à 2 km (plage et dunes qui filent droit, aucune falaise), arche, hôtel de plage et maisons jumelles
+##   (tools/cote_village.py), ville et pinède (tools/cote_ville.py), base militaire (tools/cote_base.py), ganivelles, bouées,
+##   oyats ; un seul fichier de maillages (assets/arenas/cote_decor_data.gd, tools/gen_cote_decor.py, format CTD1), blocs choisis
+##   selon le niveau graphique, modèles répétés en MultiMesh.
 ## - Océan : une nappe (shaders/cote_mer.gdshader), sans simulation ni collision ; l'écume suit le vrai bord de l'eau
 ##   grâce à la carte des hauteurs de l'aire, que le sol lit aussi pour son sable mouillé.
 ## Mêmes données et mêmes réglages que coteDecor dans docs/index.html.
@@ -15,6 +16,9 @@ var _mat_ds: ShaderMaterial            # toiles et oyats : deux faces
 var _mat_ar: ShaderMaterial            # pièces arrachées par le tsunami : une face, deux faces
 var _mat_ar_ds: ShaderMaterial
 var _crew: MultiMeshInstance3D          # équipiers : ils partent à l'alerte
+var _oyats: Array[MultiMesh] = []       # oyats, par carrés de 24 m, et le centre de chaque carré
+var _oyats_c := PackedVector2Array()
+var barrieres: Array[MultiMesh] = []    # zone militaire : tronçons de barrière, puis leurs panneaux (CoteZone les déplace)
 var _land := PackedFloat32Array()       # nappe du tsunami hors de l'aire : sol et épaisseur d'eau (m), bloc 4
 var _land_g := Vector4()                # coin (x, z), pas, points par rangée
 var _sable: ShaderMaterial              # sable soufflé au ras du sol (High et au-delà)
@@ -39,6 +43,7 @@ func _init(p_decor: ArenaDecor) -> void:
 
 func _ready() -> void:
 	var pub: Texture2D = load("res://assets/arenas/cote_pub.webp")
+	var ville: Texture2D = load("res://assets/arenas/cote_ville.webp")
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/cote_decor.gdshader")
 	_mat_ds = ShaderMaterial.new()
@@ -49,11 +54,7 @@ func _ready() -> void:
 	_mat_ar_ds.shader = preload("res://shaders/cote_decor_arrache_ds.gdshader")
 	for m: ShaderMaterial in [_mat, _mat_ds, _mat_ar, _mat_ar_ds]:
 		m.set_shader_parameter("pub", pub)
-		m.set_shader_parameter("hq", Quality.level() >= 1)
-		m.set_shader_parameter("hq2", Quality.hq())
-		if Quality.level() >= 1 and (Quality.hq() or not Quality._phone()):      # téléphones : High et xHigh, roche calculée en dessous
-			m.set_shader_parameter("scan", true)
-			m.set_shader_parameter("roche", load("res://assets/textures/falaise1k.webp"))
+		m.set_shader_parameter("ville", ville)
 	_build_meshes()
 	_build_sea()
 	set_light(_sun_c, _light_c, _gust)
@@ -151,7 +152,7 @@ func _build_meshes() -> void:
 			var ts: Array = CoteData.TSU
 			var reach: float = float(ts[3]) + 4.0
 			var pieces := PackedVector4Array()
-			pieces.resize(100)
+			pieces.resize(120)
 			pieces.fill(Vector4(0.0, 0.0, 0.0, 1e9))
 			for i in nv:
 				var q := o + 20 + i * 16
@@ -230,6 +231,9 @@ func _build_meshes() -> void:
 			tint.append(b.decode_u8(q + 9) / 255.0)
 		if xf.is_empty():
 			continue
+		if b.decode_u8(vo + 13) == 3:
+			_add_oyats(ci, mesh, mat, xf, tint)
+			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -246,6 +250,53 @@ func _build_meshes() -> void:
 		add_child(mmi)
 		if flags & 8:
 			_crew = mmi
+		if flags & 16:
+			barrieres.append(mm)
+			mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			if ql > 0:
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## Oyats : carrés de 24 m sautés hors du champ, éclaircis au loin (_process). Ordre mélangé : les premières touffes d'un carré le
+## couvrent en entier. Même loi que le jeu web (coteDecor, tuftOrd).
+func _add_oyats(ci: int, mesh: ArrayMesh, mat: Material, xf: Array[Transform3D], tint: PackedFloat32Array) -> void:
+	var cells := {}
+	for i in xf.size():
+		var k := Vector2i(floori(xf[i].origin.x / 24.0), floori(xf[i].origin.z / 24.0))
+		if not cells.has(k):
+			cells[k] = []
+		cells[k].append(i)
+	for k: Vector2i in cells:
+		var ids: Array = cells[k]
+		ids.sort_custom(func(p: int, q: int) -> bool: return fposmod(p * 0.618034, 1.0) < fposmod(q * 0.618034, 1.0))
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = ids.size()
+		for i in ids.size():
+			var t := tint[ids[i]]
+			mm.set_instance_transform(i, xf[ids[i]])
+			mm.set_instance_color(i, Color(t, t, t))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Oyats%d_%d_%d" % [ci, k.x, k.y]
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+		_oyats.append(mm)
+		_oyats_c.append(Vector2(k.x * 24.0 + 12.0, k.y * 24.0 + 12.0))
+
+
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if not cam:
+		return
+	var p := Vector2(cam.global_position.x, cam.global_position.z)
+	for i in _oyats.size():
+		var n := ceili(_oyats[i].instance_count * (1.0 - 0.7 * smoothstep(40.0, 120.0, _oyats_c[i].distance_to(p) - 17.0)))
+		if n != _oyats[i].visible_instance_count:
+			_oyats[i].visible_instance_count = n
 
 
 # ---------------------------------------------------------------- océan
@@ -260,9 +311,7 @@ static func _sheet(xs: PackedFloat32Array, zs: PackedFloat32Array) -> ArrayMesh:
 	v.resize(nx * nz)
 	for j in nz:
 		for i in nx:
-			# À l'ouest, la baie s'incurve vers le cap : la nappe suit le rivage (shore_z de inc/cote_mer.gdshaderinc).
-			var sh := -0.00042 * pow(clampf(xs[i] + 150.0, -1000.0, 0.0), 2.0) * (1.0 - smoothstep(300.0, 2500.0, -zs[j]))
-			v[j * nx + i] = Vector3(xs[i], 0.0, zs[j] + sh)
+			v[j * nx + i] = Vector3(xs[i], 0.0, zs[j])
 	var idx := PackedInt32Array()
 	for j in nz - 1:
 		for i in nx - 1:
@@ -314,18 +363,17 @@ func _flood_sheet(xs: PackedFloat32Array, zs: PackedFloat32Array) -> ArrayMesh:
 			var x := xs[i]
 			var k := j * nx + i
 			fl[k].x = -0.5
-			var bw := 0.00042 * pow(clampf(x + 150.0, -1000.0, 0.0), 2.0)
-			pos[k] = Vector3(x, -2.0, z - bw * (1.0 - smoothstep(300.0, 2500.0, -z)))
-			# Front de mer et camp, hors de l'aire : bloc 4 du fichier.
-			if z - bw > -82.0 and arena.sdf(x, z - bw) > 0.0:
-				var l := _land_at(x, z - bw)
+			pos[k] = Vector3(x, -2.0, z)
+			# Hors de l'aire : bloc 4 du fichier.
+			if z > -82.0 and arena.sdf(x, z) > 0.0:
+				var l := _land_at(x, z)
 				if l.x > -1e8:
-					var ta := z - CoteData.shore_z(x)         # la baie recule d'autant
+					var ta := z - CoteData.shore_z(x)
 					hors[k] = 1
 					pos[k].y = l.x
 					fl[k] = Vector2(maxf(minf(l.y, float(CoteData.TSU[2]) - l.x + 0.3 * ta) if ta < 0.0 else l.y, -0.5), ta)
 					continue
-			if absf(x) > 124.0 or z < -80.0:
+			if absf(x) > 206.0 or z < -80.0:
 				continue
 			var e := Tsunami.edge(x, z)
 			var sd := arena.sdf(x, z)
@@ -367,12 +415,12 @@ func _flood_sheet(xs: PackedFloat32Array, zs: PackedFloat32Array) -> ArrayMesh:
 
 
 func _build_sea() -> void:
-	var xs := PackedFloat32Array([-4200.0, -2400.0, -1400.0, -900.0, -620.0, -440.0, -320.0, -240.0, -190.0, -150.0])
-	var x := -124.0
-	while x <= 124.01:
+	var xs := PackedFloat32Array([-4200.0, -2400.0, -1400.0, -900.0, -620.0, -440.0, -320.0, -260.0, -230.0, -214.0])
+	var x := -204.0
+	while x <= 204.01:
 		xs.append(x)
 		x += 4.0
-	for e: float in [150.0, 190.0, 240.0, 320.0, 440.0, 620.0, 900.0, 1400.0, 2400.0, 4200.0]:
+	for e: float in [214.0, 230.0, 260.0, 320.0, 440.0, 620.0, 900.0, 1400.0, 2400.0, 4200.0]:
 		xs.append(e)
 	# Mer calme : jusqu'à z = -46. Nappe du tsunami, dessinée le temps de la vague seulement : elle couvre la zone inondée
 	# (_flood_sheet) ; au large, mailles de 2 m puis de 4 m jusqu'à 180 m du rivage, où la crête se dessine pendant son
@@ -386,7 +434,7 @@ func _build_sea() -> void:
 	for e: float in [-118.0, -126.0, -138.0, -156.0, -184.0, -230.0, -300.0, -420.0, -620.0, -950.0, -1500.0, -2500.0, -4200.0]:
 		zs.append(e)
 	var zw := PackedFloat32Array()
-	z = 110.0
+	z = 178.0
 	while z > 78.0:
 		zw.append(z)
 		z -= 4.0
@@ -406,14 +454,18 @@ func _build_sea() -> void:
 	var xw := xs.slice(0, 6)
 	xw.append_array([-400.0, -360.0])
 	x = -344.0
-	while x < -125.0:
+	while x < -210.0:
 		xw.append(x)
 		x += 6.0
-	x = -124.0
-	while x <= 124.01:
+	x = -205.0
+	while x <= 205.01:
 		xw.append(x)
-		x += 2.0
-	xw.append_array(xs.slice(xs.size() - 10))
+		x += 2.5
+	x = 211.0
+	while x < 250.0:
+		xw.append(x)
+		x += 6.0
+	xw.append_array(xs.slice(xs.size() - 8))
 	_wave = _flood_sheet(xw, zw)
 	_sea = ShaderMaterial.new()
 	_sea.shader = preload("res://shaders/cote_mer.gdshader")
