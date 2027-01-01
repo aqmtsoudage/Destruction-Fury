@@ -252,6 +252,13 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `wg` | Surfaces confondues cherchées sur le modèle exporté : triangles projetés sur une grille de 4 mm, deux matières de même orientation à moins de 0,6 mm. Repères, glaces et cuvettes à 0,8 mm au moins de leur fond, 1 mm si possible ; flancs de siège plus larges que le coussin sur toute la hauteur | tout habitacle ou moteur modelé. Contrôle : ne reste que ce qui est caché |
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+| `o2` (La Flèche) | Moteur arrière et cellule complète : `o2_cellule` (cloison entre sièges et moteur, coques des quatre roues, cuves des deux coffres) avec `cell` et un `tient` minimal, qui fait buter les roues repoussées sans refaire la caisse | moteur arrière, ou cellule ajoutée à un véhicule livré |
+| `o2` | Paroi vue des deux côtés (`o2_deux`) : envers posé 1,2 mm derrière l'endroit. Deux faces dos à dos au même endroit se masquent l'une l'autre dans `etancheite_web.js` et comptent comme un trou | cellule à parois minces |
+| `o2` | Feuillure le long du vrai bord arrière de la porte et lame derrière chaque cadre de vitre, de la vitre au ciel, à la custode ou à la garniture : sans elles, 7,6 ‰ des rayons partis de l'habitacle sortaient par le dos de la tôle, qui n'a qu'une face | tôle d'un seul tenant, vitres posées dessus |
+| `o2` | Grille `mur` commencée sous le bas de caisse (`o2_mur`, première rangée à 15 cm, donc nulle) et flancs nuls derrière la cloison : commencée plus haut, elle fait passer le dessous de la voiture et la baie moteur pour de l'habitacle | voiture très basse, moteur arrière |
+| `o2` | Parois intérieures qui se recouvrent posées à des niveaux différents : ciel 5 mm sous la doublure des vitres, garniture 4 mm devant la tôle de porte. Au même niveau, ou à 0,5 mm, elles se traversent en dents de scie dans la vue cockpit | tout habitacle à doublures |
+| `o2` | Couvercle de moteur arrière (`lid`) arrêté avant la face arrière : le jeu prend toute la tôle du contour, panneau de plaque compris s'il est dedans. Porte sur son joint par `lat`, rendue convexe par `o2_enveloppe` | moteur arrière, poupe verticale |
+| `o2` | Branches du volant et base du levier réglées au banc `mains_web.js` : branches à 4° et 176° et tunnel abaissé de 18 mm pour que gants et manche ne les traversent plus | vue cockpit propre |
 | `x3` (Rapace) | Feux réunis par projecteur (`x3_feux`) : un groupe par côté au lieu d'un par lampe, sept groupes en tout | limite de 55 objets atteinte |
 | `x3` | Garnitures de portes en pièces fixes tenues par contact, faites avant que `tient` vers `door` sache choisir entre deux portes d'un même côté ; pour un nouveau véhicule, `tient` suffit | berline, SUV, tout véhicule à quatre portes |
 | `x3` | Caisson caché collé à la peau de porte, derrière la garniture : il suit la porte et entraîne tout ce qu'elle porte ; bords de garniture à 3 cm du bas de caisse et des montants | portes arrachées : poignées et joncs restaient en l'air sans que les bancs de dégâts le voient |
@@ -455,6 +462,22 @@ Venues de l'Éclaireur (`tg`), SUV à sept places :
 - **Dos de la garniture noire en Godot** (`tgi_envers_vus`) : Godot ne dessine de dos que la peinture et les vitres ; des rayons tirés des places désignent les faces à doubler. Écarter de l'arbre le sol et `body_ref`, non exportés, qui masquent ces faces.
 - **Puits du combiné** (`tgi_planche`) : planche et bandeau reculés derrière la dalle côté conducteur, sinon ils cachent les instruments en vue cockpit.
 - **Coût d'une coque en Standard** : `tient` et `intv` font passer peinture et garniture noire en double face (`docs/index.html`, code commun) ; à mesurer avant et après, machine au repos.
+
+Venues de La Bavaroise (`e3`), coupé à deux portes :
+
+- **Joint de vitre à deux faces** (`e3i_joints`) : une bande continue sous chaque joint, dessinée des deux côtés à 1 mm. Avec une seule face, le joint intérieur disparaît vu du dehors par la vitre d'en face.
+- **Pied de rétroviseur coupé au ras de la tôle** : il entrait de 4 cm dans l'habitacle.
+- **Bras de train avant** : il perçait le coin du plancher. Remonter la marche du passage de roue et écarter le pied du tunnel.
+- **Fond de passage de roue noir** (`e3i_baie`) : une joue de coque peinte donne un passage rouge au lieu de noir, sans qu'aucun banc d'étanchéité ne le voie.
+- **Comparaison du dehors, avant et après** : rayons parallèles depuis sept directions sur les deux `.glb`, silhouette, profondeur et matière touchée. Trois secondes, et c'est elle qui a trouvé le passage rouge.
+- **Motif de tissu sur un panneau** : 2,5 mm au moins entre le panneau, le tissu et le motif, sinon les surfaces se confondent en xHigh.
+- **Fond caché des rebords d'ouvrants** (`e3_fonds`) : réduit à ses points utiles en Standard.
+- **Combiné du jeu** (`cornGeo`, `car_corners.gd`) : il monte à 30 à 35 cm au-dessus du moyeu, 9 à 18,5 cm vers l'intérieur et 2 à 12 cm à côté de l'essieu (en arrière devant, en avant derrière), cotes du modèle. Creuser la tour à l'avant et en poser une dans le coffre, sinon le ressort perce la doublure. Il tourne avec la roue braquée : garder 4 cm de plus.
+- **Trou de simplification dans la caisse** : la clé `cache` peut ouvrir la tôle loin de la zone cachée (bas de caisse, sous la porte). Après l'export, tirer des rayons horizontaux et plongeants vers le bas de caisse : rien de `coque` ne doit sortir. Reboucher un côté dans `fin`, puis le copier en miroir.
+- **Pied de rétroviseur et levier** : `habitacle_ck.py` prend comme levier tout morceau de `dash` au-dessus du soufflet, même au plafond. Ranger le pied de rétroviseur central dans `seat`, sinon il suit le levier.
+- **Chiffre « 1 » seul** (`g1_txt`) : lui donner une largeur de 0,24 fois la hauteur, sinon il devient un carré plein.
+- **Dos du bouclier** : un bouclier modelé en coque fermée peut traverser le coffre ou la baie. Un coffre ouvert vu du dessus le montre ; aucun banc d'étanchéité ne le voit. L'ôter dans `fin`.
+- **Aileron sur une malle détachable** : il ne part avec elle que si 25 % de ses sommets la touchent. Trop d'anneaux sur la lame font passer sous le seuil, et l'aileron flotte (`VIDE` à 1).
 
 ## 10. Contrôles
 

@@ -1,3 +1,13 @@
+# La Flèche (o2) : coque étanche, moteur, intérieur et vue cockpit · claude/brave-johnson-cswp1b
+
+## État livré · `o2` seul, Web et Godot
+
+1er janvier 2027. Coque étanche, moteur 1600 S, intérieur de 1970 et vue cockpit propres au modèle. Aucun équilibre ni code commun changés. Mesures et limites : [guides/o2.md](guides/o2.md) et log.md.
+
+- Ouvert : bassin du pilote commun sous la caisse, seule cause d'échec d'`etancheite_web.js` (correction proposée dans le guide) ; ombre quadrillée en Standard web ; essais sur iPhone et carte graphique réels.
+- Git : pull request en brouillon, ne pas fusionner sans demande du propriétaire.
+- Prochaine action : relecture du propriétaire.
+
 # Eau et sable réalistes d'après wobble-fx, pneus enfoncés de 10 cm · claude/affectionate-sagan-iraedg
 
 ## État livré · Pacific Fury, Dôme, bois et maïs, Web et Godot
