@@ -10573,3 +10573,12 @@ Claude Code · `claude/optimistic-tesla-eal2m3` · base `2ed7bf52` · Web et God
 - **Bancs**, tous au code 0 : web `vitres_portes`, `miroirs`, `mains`, `enfoncement` (q0, q3), `pilote`, `lots`, `echappement` ; Godot les mêmes, plus `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`. `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : code 0.
 - **Images finales** : six chocs en Low et xHigh dans les deux jeux, VIDE 0 partout ; baie, coffre, portes, passages de roue et vue cockpit regardés un à un.
 - **Limites.** Traverse avant couleur caisse (gris clair en vrai ; 55 objets atteints), combiné creusé au lieu d'une platine plate, batterie basse. Coût d'affichage en cours de mesure, fiches du menu à refaire. Aucun essai sur matériel réel.
+
+## 1er janvier 2027 — Échappée belle (p9) · Coût mesuré et fiches du menu
+
+Claude Code · `claude/optimistic-tesla-eal2m3` · suite des deux entrées précédentes · Web et Godot
+
+- **Fiches** : `docs/fiches/p9.webp`, `p9_v.webp`, `assets/ui/fiches/p9.res`, `p9_v.res` refaites par `tools/blender/fiches.py` et `tools/gen_fiches.gd`. Aucun code modifié.
+- **Coût** (`realisme_web.js`, huit p9, Stade, 640 × 360, conteneur à quatre cœurs sans carte graphique, médianes de quarante images, avant et après alternés) : xHigh 2 639, 2 568, 2 609, 2 566 ms avant ; 2 660, 2 667, 2 392, 2 619 ms après, soit 0 %. Standard 793 et 800 ms avant ; 902 et 952 ms après, soit + 16 %. Sans `intv` : 926 et 934 ms. Chargement 47,9, 42,1, 49,1 s avant ; 45,8 et 45,5 s après. Mémoire xHigh 291 → 311 Mo.
+- **Non mesuré** : `CHARGE=1` (chargement avec rendu actif) s'interrompt sur cette machine, avant comme après.
+- **Code commun, non modifié.** En Low, porte arrachée : la tôle de la porte reste dessinée (`dropPanel` ne perce la caisse que si `seeIn`) et, quand la porte emporte son encadrement, la vitre où le pilote est peint part avec elle (`glassDrop`) : cabine vide. Constaté à l'identique sur `a6` et `my` ; `g1`, à porte sans encadrement, garde sa vitre. Correction possible : dessiner `int` en Low dès qu'une vitre tombe, ou laisser la vitre en place quand `LQ`.
