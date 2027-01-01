@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Le patron (p06) : visage repris, même relevé
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `dd08d70` · Web et Godot · suite de « Le patron (p06) : coiffure refaite »
+
+- **Avant.** Maillage juste au relevé, mais yeux ronds et grands ouverts, poches et rides marquées, peau brillante, bouche pincée, barbe en moustache et bouc séparés, front dégagé.
+- **Cause.** Les vues de contrôle étaient prises à 50 cm, la photo à 28 cm : la perspective faisait paraître la bouche et le visage trop larges. Nouvelle vue de contrôle avec l'appareil du relevé.
+- **`tools/blender/blend_pilotes.py`.** Fiche p06 : paupières moins ouvertes (`eye-height2-incr` .85 à .40, fermeture .13), poches réduites, rides et cernes adoucis, iris, blanc de l'œil, lèvres et teinte de peau revenus aux valeurs relevées, bosse des coins de bouche retirée, mèches du front. `bord_levres` : tracé relevé rétabli. `barbe_tracee` : joues pleines, trous sous la bouche presque fermés. `peau` : clés `mat` et `levre_relief`. `barbe` : poils plus courts et plus bruns. `construire_tete` : bord de l'œil trié par angle avant de poser les cils.
+- **Données.** Quatre `p06_*.glb` dans `docs/pilotes/` et `assets/pilotes/`, vignette, catalogue.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart dans `g1`, `pk`, `tr`, `o2`. p06 : casque +17,8 mm, épaules +12,1 mm, 2,97 Mo au plus. Images web et Godot (Mobile, rendu logiciel).
+- **Essai annulé.** `eye-height2-incr` à .15 : pli sombre sous l'œil droit.
+- **Restent.** Moustache plus sombre que sur la photo, sans poils gris ; nez plus étroit ; relevé non recalculé après le changement des paupières.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image non remesuré.
+
 ## 1er janvier 2027 — Le patron (p06) : coiffure refaite
 
 Claude Code · `claude/dreamy-brown-bb5c3e` · départ `9c9ce59` · Web et Godot · suite de « Le patron (p06) : 1,69 m, visage de face repris »

@@ -576,17 +576,17 @@ def champ_rides(P0,V0,F0,L,w):
 YC=(.7440,.7478,.7525,.7512,.7460)
 def bord_levres(ax,y):
     """Bord de la lèvre supérieure, bord de l'inférieure (relevés) et masque des lèvres."""
-    h=np.interp(ax,(0,.0073,.0112,.0178,.0245,.0272),(.6726,.6738,.6732,.6685,.6645,.6628));b=np.interp(ax,(0,.0088,.0165,.0228,.0272),(.6526,.6536,.6551,.6580,.6622))
-    return h,b,sm(b-.0008,b+.0010,y)*sm(h+.0008,h-.0010,y)*sm(.0274,.0256,ax)
+    h=np.interp(ax,(0,.0075,.012,.0198,.028,.031),(.6726,.6738,.6732,.668,.664,.6625));b=np.interp(ax,(0,.0096,.0185,.0258,.031),(.6529,.654,.6554,.658,.6620))
+    return h,b,sm(b-.0008,b+.0010,y)*sm(h+.0008,h-.0010,y)*sm(.031,.029,ax)
 def barbe_tracee(x,y,z):
     """Barbe fournie mais courte : joue claire, mâchoire moyenne, menton plein, moustache reliée, mouche, trous sous la bouche. Densité 0 à 1."""
     ax=np.abs(x);cou=sm(.612,.630,y-.2*(.08-z)*(z<.08));lob=sm(.060,.072,z)
     lh,lb,_=bord_levres(ax,y);mo=sm(.0030,.0,np.maximum(y-np.interp(ax,(0,.006,.015,.022,.0325,.038),(.6793,.6815,.6818,.6808,.6765,.670)),lh-y))*sm(.042,.037,ax)*(.80+.12*sm(.004,.012,ax))*(z>.1)
     bande=np.exp(-((ax-.032)/.0065)**4)*sm(.676,.670,y)*.80
-    haut=np.interp(ax,(.034,.0365,.0432,.0523,.0587,.0632,.085),(.648,.6515,.668,.689,.707,.728,.735));fv=sm(.050,.064,ax);hb=haut+.0035*bruit(np.stack([x,y,z],-1),.0045,207,2)*fv;jo=sm(hb+.009+.006*fv,hb-.008-.006*fv,y)*(.66+.14*sm(.660,.648,y)+.34*fv);jo=np.maximum(jo,.97*sm(.034,.026,ax)*sm(.646,.638,y))
-    trou=np.exp(-((ax-.0265)/.0065)**4-((y-.6500)/.0075)**4);jo=jo*(1-.38*trou);mouche=sm(.0215,.0150,ax)*sm(.6525,.6500,y)*.90
+    haut=np.interp(ax,(.034,.0365,.0432,.0523,.0587,.0632,.085),(.648,.6515,.668,.689,.707,.728,.735));fv=sm(.050,.064,ax);hb=haut+.0035*bruit(np.stack([x,y,z],-1),.0045,207,2)*fv;jo=sm(hb+.009+.006*fv,hb-.008-.006*fv,y)*(.90+.08*sm(.660,.648,y)+.10*fv);jo=np.maximum(jo,.97*sm(.034,.026,ax)*sm(.646,.638,y))
+    trou=np.exp(-((ax-.0265)/.0065)**4-((y-.6500)/.0075)**4);jo=jo*(1-.14*trou);mouche=sm(.0215,.0150,ax)*sm(.6525,.6500,y)*.90
     patte=sm(.062,.069,ax)*sm(.050,.060,z)*sm(.104,.094,z)*sm(.758,.742,y)*sm(.668,.680,y)*.95
-    bou=sm(lb-.0016,lb-.0002,y)*sm(lh+.0010,lh-.0006,y)*sm(.032,.030,ax)*(z>.1)
+    bou=sm(lb-.0016,lb-.0002,y)*sm(lh+.0010,lh-.0006,y)*sm(.0300,.0275,ax)*(z>.1)
     return np.maximum.reduce([mo,bande,jo*sm(.6690,.6660,y-.9*np.maximum(0,ax-.034)),mouche,patte])*cou*lob*(1-bou)
 def peau(P,P0,N,LV,f):
     """Peau d'une fiche f sur les texels. Renvoie couleur (linéaire), rugosité, relief fin (m)."""
@@ -635,10 +635,10 @@ def peau(P,P0,N,LV,f):
     H-=f.get('pores',1)*(.00011*p1*(.35+gros)+.000045*p2)
     an=norm(np.stack([b(.05,20),b(.05,21),b(.05,22)],-1));w1=np.abs(bruit(P0*(1,2.6,1),.0016,s+40));w2=np.abs(bruit(P0*(2.4,1,1),.0015,s+41));H+=.000030*(w1+w2)*(1-lev)*(1+.5*f.get('age',0))+.000022*b(.0007,23)
     H+=.00018*b(.012,24,2)*f.get('age',.2)*(1-lev)
-    st=np.sin((x+.0006*b(.004,25))*2*np.pi/.0021+1.3*b(.006,26));H+=lev*(.00010*st*(.6+.5*b(.004,27))-.00012*np.exp(-(b(.003,28)/.25)**2))*(1+.6*f.get('age',0))
+    st=np.sin((x+.0006*b(.004,25))*2*np.pi/.0021+1.3*b(.006,26));H+=f.get('levre_relief',1)*lev*(.00010*st*(.6+.5*b(.004,27))-.00012*np.exp(-(b(.003,28)/.25)**2))*(1+.6*f.get('age',0))
     col*=(1-.28*np.clip(p1,0,1)*(.3+gros)*f.get('pores',1)*.6)[...,None]
     # rugosité : nez, front et lèvres plus gras
-    R=.52+.035*b(.004,30,2)-.13*np.clip(nez*1.1+.55*front*np.exp(-(ax/.035)**2)+.35*ailes,0,1)-.06*joues-.10*lev-.04*paup+.06*barbe*f.get('chaume',0);R=R+.10*np.clip(p1,0,1)+(.34*barbe if tr else 0)
+    R=.52+.035*b(.004,30,2)-.13*np.clip(nez*1.1+.55*front*np.exp(-(ax/.035)**2)+.35*ailes,0,1)-.06*joues-.10*lev*f.get('levre_relief',1)-.04*paup+f.get('mat',0)+.06*barbe*f.get('chaume',0);R=R+.10*np.clip(p1,0,1)+(.34*barbe if tr else 0)
     if tr:col[...,2]*=1+.22*lev
     return col,np.clip(R,.28,.8),H,dict(barbe=barbe,lev=lev,front=front,nez=nez)
 
@@ -779,17 +779,17 @@ FICHES={
    look=dict(h=0x1d1d1f,m=0,s=0x1d1d1f,a=0x7b3fa0)),
  6:dict(id='p06',nom='Le patron',graine=71,col_q=50,corps=dict(sexe='h',age=33,race={'caucasian':1},muscle=.55,poids=.56,taille=-.135,plus={'head/head-oval':.25,'head/head-round':.25,'head/head-scale-vert-decr':.25,'head/head-fat-incr':.15,'cheek/*-cheek-bones-incr':.20,'cheek/*-cheek-volume-incr':.20,'forehead/forehead-trans-forward':.15,
    'nose/nose-width1-decr':.5,'nose/nose-width2-decr':.45,'nose/nose-width3-incr':.45,'nose/nose-point-width-incr':.60,'nose/nose-volume-incr':.25,'nose/nose-point-up':.75,'nose/nose-trans-up':.25,'nose/nose-base-up':.75,'nose/nose-scale-depth-decr':.15,'nose/nose-curve-concave':.20,
-   'eyes/*-eye-eyefold-down':.8,'eyes/*-eye-height2-incr':.85,'eyes/*-eye-scale-incr':.25,'eyes/*-eye-trans-up':.35,'eyebrows/eyebrows-trans-down':.80,'eyebrows/eyebrows-angle-up':.60,
-   'mouth/mouth-trans-up':.15,'mouth/mouth-angles-up':.50,'mouth/mouth-upperlip-middle-up':.3,'mouth/mouth-upperlip-ext-up':.3,'mouth/mouth-scale-horiz-decr':.65,'mouth/mouth-scale-vert-incr':.40,'mouth/mouth-upperlip-volume-incr':.20,'mouth/mouth-lowerlip-volume-incr':.25,'chin/chin-height-incr':.20,'chin/chin-prominent-decr':.25,
+   'eyes/*-eye-eyefold-down':.8,'expression/units/caucasian/eye-left-closure':.13,'expression/units/caucasian/eye-right-closure':.13,'eyes/*-eye-bag-decr':.5,'eyes/*-eye-height2-incr':.40,'eyes/*-eye-scale-incr':.25,'eyes/*-eye-trans-up':.35,'eyebrows/eyebrows-trans-down':.80,'eyebrows/eyebrows-angle-up':.60,
+   'mouth/mouth-trans-up':.15,'mouth/mouth-angles-up':.50,'mouth/mouth-upperlip-middle-up':.12,'mouth/mouth-upperlip-ext-up':.12,'mouth/mouth-scale-horiz-decr':.65,'mouth/mouth-scale-vert-incr':.40,'mouth/mouth-upperlip-volume-incr':.20,'mouth/mouth-lowerlip-volume-incr':.25,'chin/chin-height-incr':.20,'chin/chin-prominent-decr':.25,
    'ears/*-ear-scale-incr':.25,'ears/*-ear-lobe-incr':.70,'ears/*-ear-trans-up':.30,'ears/*-ear-trans-forward':.25,'ears/*-ear-wing-decr':1.,'neck/neck-scale-horiz-incr':.30,'neck/neck-scale-depth-incr':.20,
-   'asym/asym-nose-1-l':.1,'asym/asym-eye-1-r':.1,'asym/asym-jaw-1-l':.1,'asym/asym-mouth-1-r':.1,'asym/asym-brown-1-r':.15},scan=RELEVE6,bosses=(((.0305,.6625,.128),.0060,(-.0030,0,.0004)),((.030,.7395,.1415),.0055,(0,-.0024,.0014)),((.041,.739,.138),.0055,(0,-.0022,.0010)),((.020,.740,.1445),.0050,(0,-.0016,.0010)),((.008,.714,.152),.006,(-.0008,0,-.0012)),((.006,.692,.163),.006,(.0012,0,.0003)))),
-   epaules=.78,gorge=1,melanine=.76,sang=.55,rougeur=.40,levre=.80,cerne=.75,age=.15,grains=7,pores=1.1,chaume=.75,poil=(.030,.022,.017),
-   rides=dict(front=.2,glabelle=.25,patte=.2,poche=.35,sillon=.35,amer=.1,levre=.35,joue=.1),
-   iris=(.0060,.0030,.0017),iris2=(.0105,.0048,.0023),blanc=.38,cil=.0058,cil_y=.08,cil_l=.0016,
-   sourcil=dict(n=430,lon=.0056,teinte=(.026,.018,.013),ep=.0012,epais=1.18,fond=1.0,fin=.0535,deb=.0092,yc=(.7396,.7447,.7481,.7463,.7436)),
-   barbe=dict(n=1900,lon=.0110,teinte=(.020,.014,.010),ep=.0011,fond=2.1,trace=1),
+   'asym/asym-nose-1-l':.1,'asym/asym-eye-1-r':.1,'asym/asym-jaw-1-l':.1,'asym/asym-mouth-1-r':.1,'asym/asym-brown-1-r':.15},scan=RELEVE6,bosses=(((.030,.7395,.1415),.0055,(0,-.0024,.0014)),((.041,.739,.138),.0055,(0,-.0022,.0010)),((.020,.740,.1445),.0050,(0,-.0016,.0010)),((.008,.714,.152),.006,(-.0008,0,-.0012)),((.006,.692,.163),.006,(.0012,0,.0003)))),
+   epaules=.78,gorge=1,melanine=.68,sang=.50,rougeur=.36,levre=.58,cerne=.40,age=.05,grains=7,pores=.8,mat=.17,levre_relief=.3,chaume=.75,poil=(.030,.022,.017),
+   rides=dict(front=.1,glabelle=.12,patte=.1,poche=.10,sillon=.12,amer=.05,levre=.1,joue=.05),
+   iris=(.016,.008,.0045),iris2=(.030,.014,.0065),blanc=.52,cil=.0058,cil_y=.08,cil_l=.0016,
+   sourcil=dict(n=430,lon=.0056,teinte=(.026,.018,.013),ep=.0012,epais=1.30,fond=1.0,fin=.0535,deb=.0092,yc=(.7396,.7447,.7481,.7463,.7436)),
+   barbe=dict(n=1900,lon=.0110,teinte=(.030,.021,.015),ep=.0014,fond=2.1,trace=1),
    cheveux=dict(type='epis',teinte=(.020,.0145,.0105),n=1100,ligne=((0,12,25,37,46,50,54,63,72,80,100,112,130,180),(.797,.798,.797,.792,.780,.745,.738,.738,.738,.738,.735,.690,.665,.652)),
-     dessin=((((.004,.806),(.020,.793),(.035,.776),(.046,.752)),15,.0036,.028,.0045),(((-.060,.797),(-.056,.784),(-.048,.778),(-.038,.789)),7,.0038,.010,.0025),(((-.036,.798),(.0,.799),(.027,.793),(.052,.781)),64,.0050,.036,.011))),
+     dessin=((((.004,.808),(.022,.795),(.040,.776),(.052,.752)),46,.0055,.024,.0085),(((.040,.800),(.056,.786),(.064,.768),(.067,.748)),26,.0055,.012,.0050),(((-.044,.800),(-.058,.786),(-.065,.768),(-.068,.748)),26,.0055,.012,.0050),(((-.060,.797),(-.056,.784),(-.048,.778),(-.038,.789)),7,.0038,.010,.0025),(((-.036,.798),(.0,.799),(.027,.793),(.052,.781)),64,.0050,.036,.011))),
    casque=dict(type='jet',usure=.35,poussiere=.15,brillant=.14,lunettes=True,sangle=(.045,.040,.038),verre=(.05,.045,.035)),
    tenue=dict(ample=.013,aise=(1.06,1.045),usure=.05,poussiere=.06,froisse=1.,huile=.0,poches=(('torse',.090,None,.050,.056,0),),epaulettes=1,bande=.018,genoux=1,flancs=0),
    look=dict(h=0xff6a13,m=1,s=0xece6d8,a=0x2f6fa8)),
@@ -855,7 +855,7 @@ def construire_tete(V,JT,f,n_low=()):
         for m in (G,K): m['V']=(m['V']-ce)@a.T+ce;m['N']=m['N']@a.T
         pieces['globe'].append(G);pieces['cornee'].append(K)
         # ligne humide au ras de la paupière basse
-        mb=(B.min(0)+B.max(0))/2;an=np.arctan2((B[:,1]-mb[1])*1.6,B[:,0]-mb[0]);b=B[(an<-.25)&(an>-2.9)];
+        mb=(B.min(0)+B.max(0))/2;an=np.arctan2((B[:,1]-mb[1])*1.6,B[:,0]-mb[0]);o_=np.argsort(an);B,an=B[o_],an[o_];b=B[(an<-.25)&(an>-2.9)];
         if len(b)>3:
             dd=norm(b-ce);p0=ce+dd*(r+.0003);p1=b+np.array((0,.0001,.0004));p2=ce+norm(dd+np.array((0,.018,0)))*(r+.00025);VV=np.concatenate([p1,p0*.5+p1*.5+(0,.0002,.0002),p2]);n=len(b);ff=[(i,i+1,i+1+n,i+n) for i in range(n-1)]+[(i+n,i+1+n,i+1+2*n,i+2*n) for i in range(n-1)]
             pieces['mouille'].append(dict(V=VV,UV=np.full((3*n,2),(ZO[0]+80)/TA),F=np.array(ff),N=norm(np.tile(np.array((0,.55,.8)),(3*n,1)))))
@@ -883,7 +883,7 @@ def barbe(T,g):
     if mous:w=sm(.6775,.6805,y+.10*ax)*sm(.6950,.6910,y-.05*ax)*sm(.034,.026,ax)*(z>.1)
     if b.get('trace'):
         w=barbe_tracee(x,y,z)*(1-np.exp(-(ax/.0285)**6-((y-.6632)/.0118)**4)*(z>.1));p,n,p0=semis(H,w*(1+.6*(ax>.045)+2.2*(ax>.0575)),b['n'],g);s=np.sign(p0[:,0]);a=np.abs(p0[:,0]);yy=p0[:,1];mo=sm(.6690,.6710,yy)*(a<.040)*(p0[:,2]>.1);me=sm(.036,.024,a)*sm(.655,.645,yy)
-        d=np.stack([s*(.12+.62*mo),-1.+.30*mo,.10+.25*me],1)+.42*(1-.5*mo)[:,None]*np.stack([bruit(p0,.010,90+i,2) for i in range(3)],1);d=norm(d-n*(d*n).sum(1)[:,None]);co=sm(.055,.066,a);d=norm(d+n*(.20-.06*mo+.06*me+.34*co+.05*g.normal(size=len(p)))[:,None]);lo=g.uniform(.8,1.2,len(p))*(.0125*(1-me)+.0165*me)*(1-.32*mo)
+        d=np.stack([s*(.12+.62*mo),-1.+.30*mo,.10+.25*me],1)+.42*(1-.5*mo)[:,None]*np.stack([bruit(p0,.010,90+i,2) for i in range(3)],1);d=norm(d-n*(d*n).sum(1)[:,None]);co=sm(.055,.066,a);d=norm(d+n*(.20-.06*mo+.06*me+.34*co+.05*g.normal(size=len(p)))[:,None]);lo=g.uniform(.7,1.2,len(p))*(.0080*(1-me)+.0100*me)*(1-.25*mo)
         T['cartes'].append((cartes(p+n*.0001,n,d,lo,np.full(len(p),b['ep']),g.integers(2,4,len(p)),g,3,.30,.20),b['teinte']));return
     p,n,p0=semis(H,w,b['n'],g);s=np.sign(p0[:,0]);a=np.abs(p0[:,0]);mo=np.exp(-((p0[:,1]-.685)/.008)**2)*(a<.032)
     d=np.stack([s*(.10+1.1*mo),-1.+.25*mo,.05+.0*a+.35*(p0[:,1]<.655)],1);d=norm(d-n*(d*n).sum(1)[:,None]*.9);d=norm(d+.30*np.stack([bruit(p0,.009,90+i,2) for i in range(3)],1)*bool(b.get('fond')));d=norm(d+n*(.34 if mous else .26-(.19 if b.get('fond') else .10)*mo[:,None]))
