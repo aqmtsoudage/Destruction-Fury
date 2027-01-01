@@ -39,6 +39,8 @@ var _nohit: Label
 var _thin: VBoxContainer         # Alaska : alerte glace fragile (compte à rebours de la voiture du joueur)
 var _thin_bar: ColorRect
 var _thin_fill: ColorRect
+var _zm: VBoxContainer         # Pacific Fury : message et décompte de la zone militaire
+var _zm_n: Label
 var _tsu: Label                # Pacific Fury : compte à rebours du tsunami
 var _spd: Speedo
 var _itm: PanelContainer
@@ -105,6 +107,7 @@ func _ready() -> void:
 		tc.add_child(l)
 	add_child(tc)
 	_build_thin()
+	_build_zone()
 
 	# --- en haut à droite : #trb (Vue, II)
 	var trb := HBoxContainer.new()
@@ -280,6 +283,35 @@ func _build_thin() -> void:
 	_thin.add_child(_thin_bar)
 	_thin.visible = false
 	add_child(_thin)
+
+
+## Pacific Fury, zone militaire : grand message et décompte (#zm du jeu web). n : secondes restantes, 0 pour l'enlever.
+func _build_zone() -> void:
+	_zm = VBoxContainer.new()
+	_zm.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_zm.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_zm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zm.add_theme_constant_override("separation", -8)
+	var a := UiTheme.hud_label("ZONE MILITAIRE !\nDÉGAGE !", 60, UiTheme.anton_lh(60))
+	_zm_n = UiTheme.hud_label("6", 130, UiTheme.anton_lh(130), Color("ff3b1f"))
+	for l: Label in [a, _zm_n]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_zm.add_child(l)
+	a.add_theme_color_override("font_shadow_color", Color("b3211a"))
+	_zm.visible = false
+	add_child(_zm)
+
+
+func zone(n: int) -> void:
+	_zm.visible = n > 0
+	if n < 1:
+		return
+	_zm.offset_top = size.y * 0.2
+	_zm_n.text = str(n)
+	_zm_n.pivot_offset = _zm_n.size * 0.5
+	_zm_n.scale = Vector2.ONE * 1.5
+	create_tween().tween_property(_zm_n, "scale", Vector2.ONE, 0.25).set_ease(Tween.EASE_OUT)
 
 
 func _update_thin(p: Car) -> void:

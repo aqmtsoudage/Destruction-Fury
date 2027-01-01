@@ -1,9 +1,9 @@
-// Sol de Pacific Fury : sable et roche de la côte. Le shader commun (ground.gdshader) reste celui des autres
+// Sol de Pacific Fury : sable de la côte et pelouse de la dune verte. Le shader commun (ground.gdshader) reste celui des autres
 // arènes ; le jeu web porte les mêmes formules (docs/index.html, coteGround).
 // - macro : teintes de la peinture du sol (tools/gen_ground.py, paint_cote) : plage ferme, sable sec, laisses,
-//   traces, roche stratifiée ; les traces du match s'y ajoutent (GroundMarks) ;
+//   traces, gazon et chemins de la dune verte ; les traces du match s'y ajoutent (GroundMarks) ;
 // - méso : rides de vent là où le sable est meuble (canal B de ground_rt), fondues avant de passer sous le pixel ;
-// - micro : sable en relief (inc/sable.gdshaderinc) ; grain procédural sur la roche et en Low ; reflets de quartz en High et xHigh ;
+// - micro : sable en relief (inc/sable.gdshaderinc) ; tapis d'herbe du Stade et de la Clairière sur la dune verte ; grain procédural en Low ; reflets de quartz en High et xHigh ;
 // - dès Standard, dès High sur téléphone (grains) : inc/sable_grain.gdshaderinc remplace le scan ; bords d'ornière cassés, vieilles traces
 //   peintes en creux, ombre bleue du ciel dans les creux, éclats de quartz et voile de sable soufflé (High et xHigh) ;
 // - rivage : sable humide plus sombre et lisse (il reflète le soleil bas), nappe d'eau qui monte et redescend avec
@@ -26,7 +26,7 @@ stencil_mode write, 1;                        // l'ombre de contact des voitures
 
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_bump : filter_linear_mipmap, repeat_disable;
-uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;   // R rugosité, V roche, B sable meuble
+uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;   // R rugosité, V gazon, B sable meuble
 uniform sampler2D rut_tex : filter_linear, repeat_disable;            // profondeur d'ornière (1 = 255 mm)
 uniform sampler2D rut_lo : filter_nearest, repeat_disable;            // cases de 16 pixels : > 0 là où une trace existe ou passe à côté
 uniform int rut_steps = 0;                    // couches de parallaxe (0 : Low)
@@ -39,6 +39,8 @@ uniform bool hq = true;
 uniform bool leger = false;      // téléphone : une seule couche de mottes, relief des vieilles traces coupé plus près
 uniform bool xq = false;
 uniform bool pbr = false;                     // image de sable chargée (réglage Textures)
+uniform bool pel_on = false;                  // Standard et au-delà : tapis d'herbe de la dune verte
+uniform sampler2D pel_tex : source_color, filter_linear_mipmap, repeat_enable;       // pelouse.webp, comme au Stade et à la Clairière
 uniform vec3 pale = vec3(0.57, 0.68, 0.95);   // rendu Compatibilité seul : voir la fin de fragment (tools/gen_cenv.gd le remet à 1)
 uniform vec3 tint = vec3(0.70, 0.67, 0.62);   // albédo du sable (la peinture est celle du sable en plein jour)
 
@@ -152,7 +154,7 @@ void fragment() {
 	vec4 rt = textureGrad(ground_rt, uvg, gdx, gdy);
 	float rock = rt.g, loose = rt.b * (1.0 - rock);
 
-	// ---- sable en relief ; le grain calculé ne reste que sur la roche
+	// ---- sable en relief ; la pelouse a son propre grain
 	vec2 gn = vec2(0.0), gv = vec2(0.0);                              // pente du grain ; pente des mottes et des vieilles traces (grains)
 	float ks = 0.0, lw = 0.0, ombre = 0.0, vif = 0.0;                 // sable, vieille trace peinte, ombre des mottes, sable sec à grains
 	vec2 mx = vec2(0.0);
@@ -202,18 +204,35 @@ void fragment() {
 		}
 	}
 	// ---- grain : chaque octave fondue avant de passer sous le pixel
+	if (rock > 0.01) {
+		// Dune verte : brins lus à deux tailles, puis plaques sèches et grasses ; couchés sous une roue.
+		float gk = rock * (1.0 - 0.6 * pack), fa = 1.0 - smoothstep(0.12, 0.5, fp);
+		vec3 g3 = c;
+		if (pel_on) {
+			// Même tapis qu'au Stade et à la Clairière, l'un des deux carreaux tournés à chaque point.
+			const mat2 rp = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8));
+			bool kp = vn2(p * 0.6 + 5.0) > 0.5;
+			vec3 tp = textureGrad(pel_tex, kp ? rp * p / 2.5 + 0.37 : p / 1.7, kp ? rp * ddx / 2.5 : ddx / 1.7, kp ? rp * ddy / 2.5 : ddy / 1.7).rgb;
+			float dr = clamp((vn2(p * 0.09 + 31.0) - 0.42) * 2.6, 0.0, 1.0);
+			g3 = tp * vec3(1.2 + 0.6 * dr, 1.02 + 0.12 * dr, 0.86 - 0.16 * dr) * mix(1.02, 1.35, smoothstep(7.0, 34.0, dc)) * mix(1.0, clamp(dot(c, vec3(0.3, 0.6, 0.1)) * 6.0, 0.6, 1.5), 0.4);
+		} else {
+			g3 *= 1.0 + ((vn2(p * 5.0) - 0.5) * 0.3 + (vn2(p * 17.0) - 0.5) * 0.4 * (1.0 - smoothstep(0.04, 0.12, fp))) * fa;
+			g3 *= mix(vec3(1.0), mix(vec3(0.84, 0.94, 0.8), vec3(1.16, 1.06, 0.92), vn2(p * 0.31 + 3.0) * 0.6 + vn2(p * 0.08 + 1.0) * 0.4), 0.8);
+		}
+		c = mix(c, g3, gk);
+	}
 	if (ks < 0.99) {
 		float f1 = 1.0 - smoothstep(0.35, 0.9, fp * 38.0), f2 = 1.0 - smoothstep(0.35, 0.9, fp * 9.0);
 		float g = (vn2(p * 2.1 + 4.0) - 0.5) * 0.06;
 		if (f2 > 0.0) {
 			float g2 = vn2(p * 9.0);
 			g += (g2 - 0.5) * 0.07 * f2;
-			gn += vec2(g2 - vn2(p * 9.0 + vec2(0.3, 0.0)), g2 - vn2(p * 9.0 + vec2(0.0, 0.3))) * 0.3 * f2 * (1.0 - ks);
+			gn += vec2(g2 - vn2(p * 9.0 + vec2(0.3, 0.0)), g2 - vn2(p * 9.0 + vec2(0.0, 0.3))) * 0.3 * f2 * (1.0 - ks) * (1.0 - rock);
 			if (f1 > 0.0) {
 				g += (vn2(p * 38.0) - 0.5) * 0.18 * f1;
 			}
 		}
-		c *= 1.0 + g * mix(1.0, 1.6, rock) * (1.0 - ks);
+		c *= 1.0 + g * (1.0 - ks) * (1.0 - rock);
 	}
 
 	// ---- rides de vent sur le sable meuble
@@ -262,7 +281,7 @@ void fragment() {
 		c *= mix(vec3(1.0), vec3(0.46, 0.53, 0.62), smoothstep(-6.0, 0.0, q) * (1.0 - smoothstep(0.55 * tsu_h, 1.7 * tsu_h, q)) * (1.0 - smoothstep(40.0, 76.0, p0.x)));
 	}
 
-	c *= grains ? mix(tint, vec3(0.95, 0.93, 0.90), ks * (1.0 - damp)) : tint;
+	c *= grains ? mix(tint, vec3(0.95, 0.93, 0.90), max(ks, rock) * (1.0 - damp)) : tint;
 	float rf = mix(rt.r, 0.7, damp * 0.75);
 	rf = mix(rf, 0.72, pack * 0.5 * (1.0 - damp));
 	rf = mix(rf, 0.45, film);
