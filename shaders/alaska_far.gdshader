@@ -6,6 +6,7 @@
 // pour la roche, g : teinte de la neige, b : ombre du sous-bois) ; 2 glace du lac ; 3 glacier ; 4 sapin ;
 // 5 construction ; 6 fenêtre allumée (pour 2 à 6, COLOR.rgb est la couleur de la matière) ; 7 glace fragile du lac,
 // derrière la rubalise (COLOR.r : distance à la rubalise, 16 m ; g : 1 au large, 0 où elle rejoint le lac ; b : rive).
+// Matière 8, cascade : COLOR.rgb = épaisseur, givre, creux entre les veines.
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 #include "res://shaders/inc/rendu.gdshaderinc"
@@ -68,7 +69,7 @@ void fragment() {
 	float dcam = length(v_w - CAMERA_POSITION_WORLD);
 	vec3 c;
 	bool win = v_mat > 5.5 && v_mat < 6.5;
-	bool lake = v_mat > 1.5 && v_mat < 2.5 || v_mat > 6.5;
+	bool lake = v_mat > 1.5 && v_mat < 2.5 || v_mat > 6.5 && v_mat < 7.5;
 	if (win) {
 		// Fenêtre allumée : sa propre lumière, un peu vivante (feu de cheminée).
 		c = alb * (0.9 + 0.1 * sin(df_sky.y * 1.7 + v_w.x * 3.0 + v_w.z * 1.3));
@@ -77,6 +78,7 @@ void fragment() {
 		float n2 = vn2(v_w.xz * 0.21 + v_w.y * 0.11 + 3.0);
 		float n3 = vn2(v_w.xz * 0.83 + v_w.y * 0.37 + 7.0);
 		float lit_k = 1.0;
+		float fall_hoar = 0.0;
 		vec3 ice_detail = vec3(0.0);
 		if (v_mat < 1.5) {
 			// Neige : croûte striée par le vent, plus sombre sous les arbres. Roche : où la pente est forte, strates
@@ -149,6 +151,33 @@ void fragment() {
 			sn = max(sn, fresh * 0.8);
 			alb = mix(alb, vec3(0.84, 0.875, 0.93), sn);
 			lit_k = sn;                     // dessous : part de neige (le reflet ne vaut que pour la glace vive)
+		} else if (v_mat > 7.5) {
+			// Cascade opaque. Des joints à l'intérieur des veines et un peu de
+			// lumière au bord simulent l'épaisseur sans réfraction d'écran.
+			float u = dot(v_w.xz, vec2(-0.692, 0.722));
+			float lines = vn2(vec2(u * 5.2 + n1 * 1.7, v_w.y * 0.36));
+			float groove = u * 1.62 + (n1 - 0.5) * 0.26 + (n2 - 0.5) * 0.13;
+			float breakline = abs(fract(groove) - (0.25 + 0.45 * hs2(vec2(floor(groove), 8.3))));
+			float crack = (1.0 - smoothstep(0.012, 0.083, breakline)) * smoothstep(0.31, 0.71, n2);
+			float hoar = smoothstep(0.26, 0.77, alb.g + (lines - 0.5) * 0.29 + fresh * max(n.y, 0.0) * 0.24);
+			fall_hoar = hoar * (0.50 + 0.50 * lines) * (1.0 - 0.55 * crack);
+			float fissure = max(alb.b * 0.71, crack * 0.72) * (1.0 - hoar * 0.63);
+			vec3 glaze = mix(vec3(0.55, 0.83, 0.93), vec3(0.12, 0.35, 0.60),
+				clamp(alb.r * 0.40 + fissure * 0.88, 0.0, 1.0));
+			vec3 view = normalize(CAMERA_POSITION_WORLD - v_w);
+			float rim = 1.0 - max(dot(n, view), 0.0);
+			alb = mix(glaze * (0.77 + 0.31 * lines), vec3(0.91, 0.95, 0.98), hoar);
+			alb += vec3(0.12, 0.19, 0.22) * rim * rim * (1.0 - hoar) * (0.45 + 0.55 * lines);
+			if (scan_rock && dcam < 66.0) {
+				float detail = 1.0 - smoothstep(20.0, 66.0, dcam);
+				vec3 trapped = texture(ice_tex, vec2(u * 0.39, v_w.y * 0.17)).rgb;
+				float dust = smoothstep(0.31, 0.79, trapped.b * 0.66 + n3 * 0.34);
+				alb *= mix(vec3(1.0), mix(vec3(0.63, 0.78, 0.94), vec3(1.09, 1.14, 1.16), dust),
+					detail * (1.0 - 0.67 * hoar));
+				// Double trait bref autour des cassures et bulles compactées au fond.
+				alb += vec3(0.31, 0.45, 0.57) * detail * (1.0 - hoar * 0.70)
+					* (trapped.g * 0.24 + trapped.r * crack * 0.38);
+			}
 		} else if (v_mat > 6.5) {
 			// Glace fragile : mince, on voit l'eau noire dessous ; grandes fissures blanches, bulles prises dans la glace.
 			// Un filet de neige marque sa limite, au pied de la rubalise. La neige fraîche n'y tient que par plaques.
@@ -174,6 +203,11 @@ void fragment() {
 		L += moon_c * max(dot(n, md), 0.0) * v_vm * (v_mat > 2.5 && v_mat < 3.5 ? lit_k : 1.0);
 		L += twi_c * (v_mat > 0.5 && v_mat < 1.5 ? 0.0 : v_tw);
 		L += aur_c * (0.4 + 0.6 * max(n.z, 0.0)) * hem;
+		// Le givre reçoit une lumière plus diffuse que la glace compacte.
+		if (v_mat > 7.5) {
+			float sky_luma = dot(amb_sky, vec3(0.25, 0.55, 0.20));
+			L = mix(L, mix(amb_sky, vec3(sky_luma), 0.68), 0.88 * fall_hoar);
+		}
 		c = alb * L;
 		if (lake) {
 			// Glace du lac : reflet du ciel selon l'angle, chemin de Lune, reflet de l'aurore.
