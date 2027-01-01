@@ -9604,6 +9604,29 @@ Branche `feat/alaska-paddock-personnages`, départ `2c031d57`. Suite du décor f
 
 Les mesures Web et Godot proviennent de rendus logiciels synchronisés. Aucun résultat de FPS sur iPhone physique.
 
+## 1 janvier 2027 — Alaska · Le village d’altitude et la base polaire (Codex)
+
+Branche `feat/alaska-paddock-personnages`, après la refonte du poste du paddock. Départ `c735026c`.
+
+- `tools/alaska_build.py`, `station`. L’hôtel, les chalets et la chapelle occupent le replat d’origine. Toits de hauteurs et pentes variées, soubassements, rives enneigées, galerie d’arrivée, clocher lié à la nef et abside. Teintes et orientations différenciées. Fenêtres allumées par groupes irréguliers. Les lampadaires et la neige des rues réutilisent les lots précalculés.
+- `quonset` et `old_base`. Pignons de la base repris, arcs de tôle nervurés et patinés, chaperons enneigés, entrée et vitrages. Pylône triangulé et haubané, cuves cerclées, abri météo à persiennes. L’antenne et les contreforts du pylône sont lisibles sur la rive sans empiéter sur le glacier. Les haubans et détails fins restent dans la couche Standard.
+- Le paysage conserve ses lots AKD1 et ses matières lointaines. Les fenêtres du village et du poste n’ajoutent aucun éclairage dynamique. Le terrain, la physique, les véhicules et le glacier arrivent des mêmes appels qu’au départ. Binaire compressé embarqué dans Godot et binaire Web régénérés ensemble. Les bandes de réflexion jour et nuit sont recalculées dans les deux moteurs avec `tools/gen_cenv.gd` et `tools/gen_cenv_web.js`.
+- Comparatif en poursuite vers la station puis vers la base, de jour et de nuit. Bancs de parité du décor, glace, sapins, falaises et départs de l’arène 9. Le rapport et le CSV sont livrés hors du dépôt.
+
+| Profil | Triangles dessinés | Appels de dessin | Temps d’image médian |
+|---|---:|---:|---:|
+| Web Low | 396 211 → 400 800 | 47 → 47 | 603,9 → 645,6 ms |
+| Web xHigh | 1 102 126 → 1 107 403 | 55 → 55 | 3906,0 → 3788,6 ms |
+| Godot Low | 554 048 → 559 931 | 44 → 44 | 252,5 → 257,6 ms |
+| Godot xHigh | 1 385 425 → 1 392 684 | 57 → 57 | 1601,4 → 1562,8 ms |
+
+
+Rendu logiciel sur les deux moteurs. Les mesures dépendent de la charge du serveur et ne valident pas les FPS sur iPhone.
+
+Les mesures du panorama alternent ancien et nouveau dans la même scène. Les séries séparées du premier lancement contenaient des rendus simultanés. Elles servent aux captures, tandis que le tableau privilégie les paires dans la même session. Le premier banc Godot alterné a été annulé après une erreur de lecture de la variante 4 dans le chargeur de comparaison. Le banc a ensuite été recalé sur le chargeur de l’arène. Les fichiers du jeu n’ont pas été concernés.
+
+Les deux rapports livrés hors dépôt donnent les séries alternées, dont le contrôle complémentaire du paddock. Après quantification, les modifications restent à au moins 4,27 m du contour pour les commissaires et à 33,52 m pour le panorama. Les compteurs et mesures concernent le rendu logiciel de la scène, sans extrapolation sur iPhone.
+
 ## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
 
 Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR
