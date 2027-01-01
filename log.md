@@ -2,6 +2,22 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — La Flèche (o2) · ouvrants sur leurs joints, vue cockpit et défauts de la relecture
+
+- Claude Code. Branche `claude/brave-johnson-cswp1b`, [PR 283](https://github.com/aqmtsoudage/Destruction-Fury/pull/283), départ `bd45d61e`. `o2` seul, web et Godot. Suite de « coque étanche, intérieur de la 1600 S et vue cockpit » (31 décembre).
+- **Avant.** Capot moteur parti, la face arrière partait avec lui. Porte en rectangle déduit, dont le cadre de vitre restait en place. Gants dans les branches du volant, manche dans le tunnel. Dans la vue cockpit : jour dans le montant gauche, ciel et garniture de porte en dents de scie.
+- **`tools/blender/blend_cars.py`**, bloc `O2` et fiche `o2` :
+  - `O2_LAT` et `o2_enveloppe` (clé `lat`) : porte découpée sur son joint ; ses deux points du haut dépassent le bas de vitre, sinon un filet de tôle reste en travers. `lid` arrêté avant le panneau de plaque.
+  - `o2_x` : cadre de vitre de porte et montant du déflecteur dans l'objet `cporte`, qui part avec la porte ; `hullfix_o2` : paroi de ce trou en tôle.
+  - `tient` : `dash`, `seat`, `stw`, `stcol` tenus à la caisse. Sans cela, le contour remonté emportait la planche et le volant avec la porte.
+  - `o2_cellule` : lames du montant jusqu'à son milieu réel, ciel 5 mm sous elles et plus clair, pied avant, feuillure et seuil couleur caisse.
+  - `o2_portes` : tôle à 4 mm des garnitures, montant du déflecteur doublé au dedans. `o2_console`, `o2_volant` : tunnel abaissé de 18 mm, branches affinées, pare-soleil dégagés du ciel. Boules de chauffage brunes, bouchon d'huile rouge, carter de boîte en métal brut.
+  - `fusmat` : deux petits groupes de garniture joints à leurs voisins, pour rester à 55 objets.
+- **`tools/blender/habitacle_ck.py`** : base du levier et matière `o2_bois` de la fiche `o2`.
+- **Consigne** : trois lignes dans `vehicule-de-reference.md`.
+- **Chiffres.** Standard 48 967 triangles, xHigh 154 945, 55 objets, WHEELCLASH 0, VIDE 0.
+- **Essais.** Série complète à venir, rien de validé à ce commit hormis les mains (`mains_web.js`, q3) et les images de contrôle.
+
 ## 31 décembre 2026 — La Flèche (o2) · coque étanche, intérieur de la 1600 S et vue cockpit
 
 - Agent : Claude Code. Branche `claude/brave-johnson-cswp1b`, [PR 283](https://github.com/aqmtsoudage/Destruction-Fury/pull/283), départ `d9055c40` (fusion de `main` jusqu'à `2c031d57`). `o2` seul, web et Godot. Suite de « La Flèche (o2) · résultats finaux de l'habitacle fermé » (28 décembre), dont ceci lève l'échec d'`etancheite_web.js`.
