@@ -44,6 +44,10 @@ FICHES = {
     'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', levier=((.245, 0., .338), (.250, .005, .606)), miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'g1_vinyle': 'ck_vinyl', 'g1_simili': 'ck_leather', 'g1_noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'g1_tissu': 'ck_fabric', 'g1_creme': 'ck_fabric', 'suit': 'ck_red'}),
+    # La Flèche : volant à trois branches ajourées, cinq cadrans sous une double casquette, levier long sur le tunnel
+    'o2': dict(volant=((.245, .265, .640), 68., .172), bras='car', levier=((.195, 0., .374), (.150, .004, .562)), miroir=((.262, 0., 1.005), .12), noir=2.2, ciel=(.95, 2.4),
+               mat={'seatm': 'ck_vinyl', 'dashm': 'ck_vinyl', 'dark': 'ck_plastic', 'moquette': 'ck_fabric', 'ciel': 'ck_fabric', 'chrome': 'ck_chrome', 'satin': 'ck_alu',
+                    'plate': 'ck_mark', 'o2_vert': 'ck_mark', 'o2_bois': 'ck_bakelite', 'ind': 'ck_mark', 'tlred': 'ck_red', 'suit': 'ck_red'}),
     'x3': dict(volant=((.345, .443, 1.000), 66., .1850), bras='car', levier=((.335, .045, .752), (.312, .050, .945)), miroir=((.560, 0., 1.472), .14), noir=2.2, ciel=(1.36, 3.),
                mat={'x3_vinyle': 'ck_vinyl', 'x3_jante': 'ck_leather', 'cuirx3': 'ck_leather', 'noirlaq': 'ck_plastic', 'x3_alu': 'ck_plastic', 'chrome': 'ck_chrome', 'chromex3': 'ck_chrome',
                     'plate': 'ck_mark', 'x3_ecran': 'ck_plastic', 'suit': 'ck_red'}, curseur=1),
