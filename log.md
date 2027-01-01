@@ -10420,3 +10420,17 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 3
 - **`docs/index.html`** : `coteDecor` donne à chaque bloc, et à chaque modèle répété toutes instances comprises, une sphère englobante et laisse three.js sauter ceux qui sont hors du champ ; `TSUN.tr`, `TSUN.cull` (`tsuStep`, `tsuReset`) : pièces arrachées toujours dessinées dès l'arrivée de la vague. Photo de la falaise au téléphone en xHigh : une couche au lieu de deux.
 - **Essais réellement faits** : aucun encore après ce changement ; mesure du temps d'image et captures en cours. Rendu logiciel seulement, rien sur iPhone ni Mac M1.
 - **Suite** : consigner la mesure, comparer le Bois et le Champ de maïs.
+
+## 1er janvier 2027 — Pacific Fury, web : sable moins coûteux au téléphone, mesures et arènes témoins
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `e407c2cc`, deux entrées précédentes. **Portée** : web, téléphone en High et xHigh ; ordinateur inchangé.
+- **Avant** : après l'entrée précédente, caméra au ras du rivage, ordinateur High +2,1 % par rapport à `2c031d57` ; téléphone xHigh encore +8 à +9 %. Sur la dune, le sable couvre plus d'écran que l'ancien ciel, et c'est lui qui coûte le plus par pixel.
+- **`docs/index.html`**
+  - `BSL`, `bSlp` (nouveaux), `coteGround`, `gUp` : pente du relief peint calculée une fois au chargement (deux octets par pixel), lue une fois par pixel au lieu de trois ; `bTex` n'est plus envoyé à la carte graphique dans ce cas.
+  - Éclats de grains calculés jusqu'à 14 m au lieu de 32 ; herbes à la densité de High.
+- **Essais annulés** : mêmes trois lectures limitées à 30 m, avec `textureGrad` (+32 %) ou `textureLod` (+10 %) : plus lentes que la lecture ordinaire partout.
+- **Essais réellement faits** (Chromium, rendu logiciel, 960 × 540, pages ouvertes ensemble, images alternées, véhicules masqués)
+  - Téléphone xHigh, ras du rivage : 227,4 ms (`2c031d57`), 247,9 ms avant, **231,6 ms après, soit +1,8 %**. Témoin ancien/ancien d'une mesure précédente : 0,7 %.
+  - Image du téléphone avant/après : écart moyen de 0,03 sur 255 au ras du rivage, 0,15 sur le plateau ; 0 erreur, 10 textures au plus par matériau.
+  - Bois et Champ de maïs, High : textes des shaders identiques à `2c031d57`, à l'alias `FGD` de la distance de brume près ; restent des variantes de livrée de véhicules, tirées au hasard.
+- **Limites** : banc du tsunami (web High) et comparaison des pixels du Bois et du Champ de maïs relancés, résultats dans l'entrée suivante. Aucun essai sur iPhone ni Mac M1.
