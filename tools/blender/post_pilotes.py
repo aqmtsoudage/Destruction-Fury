@@ -56,6 +56,9 @@ def peint_combi(M,f,fen=ZS):
         if rabat:
             q2,o2=boite(cx,cy+h-.018,w+.003,.020,cote,zone);H=H+.0013*o2;pq=np.maximum(pq,np.exp(-((q2+4)/1.1)**2)*zone)
     for p in t.get('poches',()):poche(*p[1:],{'torse':fr,'cuisse':ja&av,'dos':to&~av}[p[0]])
+    rap=np.zeros_like(x);rtn=np.ones_like(x)
+    for zone,cx,cy,w_,h_,ro_,te in t.get('pieces',()):       # pièces cousues : tissu d'une autre teinte, gros points
+        zo={'torse':fr,'cuisse':ja&av,'dos':to&~av,'bras':br&av,'brasd':br&~av}[zone];sg=np.sign(cx) if cx else 1;o_=np.array({'torse':(0,ny),'dos':(0,ny),'cuisse':(kn[0],kn[1]),'bras':(el[0],el[1]),'brasd':(el[0],el[1])}[zone]);u=x*sg-o_[0]-abs(cx);v=y-o_[1]-cy;c_,s_=np.cos(np.radians(ro_)),np.sin(np.radians(ro_));q=np.maximum(np.abs(u*c_+v*s_)-w_,np.abs(-u*s_+v*c_)-h_)*1000+.9*b(.012,int(abs(cy)*1000)%40+40);o=zo*(x*sg>0)*sm(.8,-.8,q);H+=.0013*o;rap=np.maximum(rap,o);rtn=rtn*(1-o)+te*o;pq=np.maximum(pq,np.exp(-((q+4)/1.5)**2)*zo*(x*sg>0)*1.3)
     # ceinture
     ce=sm(.0215,.0195,np.abs(y-wy))*to;H+=.0022*ce;pq=np.maximum(pq,np.exp(-((np.abs(y-wy)-.0165)/.0011)**2)*to)
     pat=sm(.002,-.002,np.maximum(np.abs(x+.030)-.045,np.abs(y-wy)-.0195))*fr;H+=.0012*pat
@@ -68,11 +71,14 @@ def peint_combi(M,f,fen=ZS):
     e=np.abs(np.gradient(A,axis=0))+np.abs(np.gradient(A,axis=1));bd=gaussian_filter(e,1.);pq=np.maximum(pq,np.clip(gaussian_filter(e,2.2)*6-bd*4,0,1)*.7)
     # genoux et coudes renforcés
     gen=ja&av;q=np.maximum(np.abs(ax-kn[0])-.058,np.abs(y-kn[1])-.085)*1000;H+=.0010*sm(1,-1,q)*gen*t.get('genoux',1);pq=np.maximum(pq,np.exp(-((q+4.5)/1.1)**2)*gen*t.get('genoux',1))
-    fil=pq*(.55+.45*np.sign(np.sin((x+y*1.3+z*.7)*2*np.pi/.0034)));H-=.00035*pq;H+=.00030*fil
+    co_=br*np.exp(-np.sum((np.stack([ax,y,z],-1)-el)**2,-1)/.055**2);fil=pq*(.55+.45*np.sign(np.sin((x+y*1.3+z*.7)*2*np.pi/.0034)));H-=.00035*pq;H+=.00030*fil
+    # faux plis : taille, aine, aisselle, saignée
+    pl_=lambda e,g,sx:np.exp(-(bruit(P*sx,e,f['graine']*3+g,2)/.42)**2);ais=np.exp(-np.sum((np.stack([ax,y,z*.5],-1)-(sh+(-.015,-.07,0))*(1,1,.5))**2,-1)/.065**2);z1=np.exp(-((y-wy-.045)/.035)**2)*to;z2=np.exp(-((y-hy+.01)/.05)**2)*(ja|to)
+    H+=t.get('plis',1.)*(.0016*z1*pl_(.030,31,(.45,1.5,.45))+.0017*z2*pl_(.032,32,(.6,1.3,.6))+.0016*ais*pl_(.030,33,(1.2,.7,.8))+.0012*co_*pl_(.022,34,(1,1,1)))
     # usure : teinte passée, poussière, taches
-    us=t.get('usure',.3);g=.66*(1+.05*b(.05,5,3)+.030*b(.004,6)+.030*b(.0016,7));g=g*(1+us*.07*b(.09,8,2));pass_=np.clip(b(.035,9,3)*.5+.2,0,1)*us;c=np.repeat((g*(1+.16*pass_))[...,None],3,-1);c=c*(1-pass_[...,None]*.10*np.array([0,.1,.3]));c*=(1-.18*np.exp(-(d/2.2)**2)*(1-us*.3))[...,None];c*=(1-.10*pq)[...,None];c*=(1+.20*fil)[...,None]
+    us=t.get('usure',.3);g=.66*(1+.05*b(.05,5,3)+.030*b(.004,6)+.030*b(.0016,7));g=g*(1+us*.07*b(.09,8,2));pass_=np.clip(b(.035,9,3)*.5+.2,0,1)*us;c=np.repeat((g*(1+.16*pass_))[...,None],3,-1);c=c*(1-pass_[...,None]*.10*np.array([0,.1,.3]));c*=(1-.18*np.exp(-(d/2.2)**2)*(1-us*.3))[...,None];c*=rtn[...,None]*(1+rap[...,None]*np.array([.06,0,-.10]));c*=(1-.10*pq)[...,None];c*=(1+.20*fil)[...,None]
     bas=sm(.16,0,y-JT['foot.L'][0][1]);ge=np.exp(-(((ax-kn[0])/.05)**2+((y-kn[1])/.07)**2))*gen;co=br*np.exp(-np.sum((np.stack([ax,y,z],-1)-el)**2,-1)/.055**2);cu=br*sm(.06,0,np.linalg.norm(np.stack([ax,y,z],-1)-JT['wrist.L'][0],axis=-1)-.02);as_=(to&~av)*np.exp(-((y-hy+.02)/.10)**2)
-    po=np.clip((.75*bas+.8*ge+.55*co+.5*cu+.4*as_+.10)*(.75+.5*b(.018,10,3)),0,1)*t.get('poussiere',.4);hu=np.zeros_like(x)
+    po=np.clip((.75*bas+.5*ge+.55*co+.5*cu+.4*as_+.10)*(.75+.5*b(.018,10,3)),0,1)*t.get('poussiere',.4);hu=np.zeros_like(x)
     g2=np.random.default_rng(f['graine']+9)
     if t.get('huile'):
         dev=np.argwhere((fr|gen|(cu>.3))&pl&(d>6));ce_=P[tuple(dev[g2.integers(0,len(dev),t.get('nhuile',16))].T)];ra=g2.uniform(.006,.030,len(ce_));dd,ii=cKDTree(ce_).query(P.reshape(-1,3),k=1);hu=sm(1.05,.55,(dd/ra[ii]).reshape(x.shape)+.30*b(.008,11,3))*t['huile']*np.clip(.65+.3*b(.02,12,2),0,1)
@@ -100,7 +106,7 @@ def peint_pieces(f,A):
         A['c'][y0:y1,x0:x1]=np.clip(c,0,1);A['o'][y0:y1,x0:x1]=np.stack([np.ones((h,w)),np.clip(r+.05*q,.04,1),np.full((h,w),m)],-1);A['m'][y0:y1,x0:x1]=mk;hx,hy=np.gradient(H,axis=1)/.001,np.gradient(H,axis=0)/.001;A['n'][y0:y1,x0:x1]=norm(np.stack([-hx,hy,np.ones_like(hx)],-1))
     C={k:(a-4,b-4,c+4,d+4) for k,(a,b,c,d) in CASES.items()}
     sang=lambda c,H,x,y,P:(c*(1+.20*np.sign(np.sin(y*1.05))*np.sin(x*.55))[...,None],H+.00022*np.sin(y*1.05))
-    zone(C['mousse'],(.030,.030,.033),.95,0,bump=.0003);zone(C['gomme'],(.016,.016,.017),.62,0,bump=.0001);zone(C['sangle'],f['casque'].get('sangle',(.05,.05,.055)),.80,0,motif=sang);zone(C['verre'],f['casque'].get('verre',(.02,.022,.025)),.05,0,gra=.0);zone(C['metal'],(.55,.53,.50),.32,1);zone(C['cuir'],(.10,.045,.022),.55,0,bump=.0003);zone(C['plastique'],(.020,.020,.022),.42,0)
+    zone(C['mousse'],(.030,.030,.033),.95,0,bump=.0003);zone(C['gomme'],(.016,.016,.017),.62,0,bump=.0001);zone(C['sangle'],f['casque'].get('sangle',(.05,.05,.055)),.80,0,motif=sang);zone(C['verre'],f['casque'].get('verre',(.02,.022,.025)),.05,0,gra=.0);zone(C['metal'],(.55,.53,.50),.32,1);zone(C['cuir'],(.032,.031,.033),.74,0,bump=.0003);x0,y0,x1,y1=C['cuir'];A['c'][y0+18:y0+62,x0:x1]=.60;A['m'][y0+18:y0+62,x0:x1]=(0,1,0);zone(C['plastique'],(.020,.020,.022),.42,0)
     ch=f.get('cheveux',{}).get('teinte',(.05,.04,.03));bro=lambda c,H,x,y,P:(c*(1+.45*bruit(P*(1,.03,1),.0011,gr+5,2))[...,None],H+.00016*bruit(P*(1,.03,1),.0011,gr+5,2));zone(C['tresse'],ch,.42,0,motif=bro)
     cot=lambda c,H,x,y,P:(c*(1+.22*np.sin(x*.84))[...,None],H+.00045*np.sin(x*.84));zone(C['maille'],(.62,.62,.62),.9,0,mk=(0,1,0),motif=cot)
     mai=lambda c,H,x,y,P:(c*(1+.10*np.sin(x*.9)*np.sin(y*.45+np.pi*(x*.9//(2*np.pi)%2)))[...,None],H+.00030*np.sin(x*1.25))
@@ -125,7 +131,7 @@ def harnais(C,F,W):
     def pose(P,w,ep=.0045,tour=None):
         P=np.array(P,float);Q=[];N=[]
         if tour is not None:                       # autour de l'épaule, puis devant
-            for a in np.radians(np.arange(-70,90,5)):d=np.array((0,np.cos(a),np.sin(a)));l,n,i,_=B.ray_cast(tour+d*.4,-d);Q.append(np.array(l));N.append(np.array(n))
+            for a in np.radians(np.arange(-70,90,5)):d=np.array((0,np.cos(a),np.sin(a)));l,n,i,_=B.ray_cast(tour+d*.4,-d);l is not None and (Q.append(np.array(l)),N.append(np.array(n)))
         P,u=echant(P,.012)
         for p in P:
             h=B.ray_cast((p[0],p[1],.6),(0,0,-1)) if p[2]>.14 else (None,);l,n,i,d=h if h[0] is not None else B.find_nearest(p);Q.append(np.array(l));N.append(np.array(n))
@@ -143,9 +149,23 @@ def harnais(C,F,W):
     V=np.array(V);f=np.array([(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(4) for j in range(n)]);k=piece(V,plan_uv(V-z,'plastique',(1,0,0),(0,1,0),.07,.07),f,z-(0,0,.03));R.append(k);o=joint(R);return o
 
 # ================================================================ fabrication
+import struct,json
 CACHE=os.environ.get('CACHE',os.path.join(tempfile.gettempdir(),'pilotes'));OUT=os.environ.get('OUT',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','docs','pilotes'))
 LOD={'assis':(15000,5000,1500),'pied':(40000,15000)}
 PO={'tete':.30,'combi':.33,'gants':.10,'bottes':.045,'coque':.10,'doublure':.035,'col':.02,'cagoule':.05,'harnais':.03,'monture':.03,'visiere':.02,'reste':.06,'bord':.03}
+def enveloppe():
+    """Plans de l'enveloppe convexe du buste et des bras de pilote.glb (lu, jamais modifié)."""
+    from scipy.spatial import ConvexHull
+    b=open(os.environ.get('PILOTE',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','assets','vehicles','cockpit','pilote.glb')),'rb').read();n=struct.unpack('<I',b[12:16])[0];J=json.loads(b[20:20+n]);P=[]
+    for d in J['nodes']:
+        if d.get('name') in('buste','bras'):
+            for p in J['meshes'][d['mesh']]['primitives']:a=J['accessors'][p['attributes']['POSITION']];v=J['bufferViews'][a['bufferView']];P.append(np.frombuffer(b,'f4',a['count']*3,28+n+v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,3))
+    return ConvexHull(np.concatenate(P)).equations
+def serre_env(Q,lim=.007,mou=.0075):
+    """Épaules et haut du dos : 2 cm au plus hors de l'ancien pilote, sans cassure."""
+    E=enveloppe();Q=np.array(Q,float);w=sm(-.42,-.35,Q[:,1])*sm(-.10,-.16,Q[:,1])*sm(.18,.13,Q[:,2])
+    for _ in range(4):x=Q@E[:,:3].T+E[:,3];i=x.argmax(1);x=x.max(1);c=np.maximum(0,x-lim);Q=Q-E[i,:3]*((c-mou*np.tanh(c/mou))*w)[:,None]
+    return Q
 def prepare(k,ver):
     """Corps, pose et tissu (gardés en cache)."""
     f=FICHES[k];V=mh.morph(**f['corps']);JT=joints(V);t=f['tenue'];pose=assis(JT) if ver=='assis' else debout(JT,POSES[k]);n='%s/%d_%s.npz'%(CACHE,k,ver);os.makedirs(CACHE,exist_ok=True)
@@ -153,9 +173,12 @@ def prepare(k,ver):
     if os.path.exists(n):z=np.load(n);Q,P,F,W=z['Q'],z['P'],z['F'],z['W']
     else:
         wy=JT['upperleg01.L'][0][1]+.15
-        g=etoffe(V,JT,t.get('ample',.015),maille=.0098);Q,F,W,_,_,P=simule(V,JT,pose,g,iters=int(os.environ.get('ITERS',800)),aise=t.get('aise',(1.06,1.045)),grav=3.2e-5,plier=.045,serre=lambda P:-.16*np.exp(-((P[:,1]-wy)/.020)**2)*(np.abs(P[:,0])<.24)*(1 if t.get('ceinture',1) else 0));np.savez(n,Q=Q,P=P,F=F,W=W)
+        am=t.get('ample',.015);g=etoffe(V,JT,lambda P,G,J:am*np.interp(J['neck01'][0][1]-P[:,1],(0,.05,.12,.24),(.22,.34,.62,1.))*(1-.12*(G['bras']+G['avant'])),maille=.0098);Q,F,W,_,_,P=simule(V,JT,pose,g,iters=int(os.environ.get('ITERS',800)),aise=t.get('aise',(1.06,1.045)),grav=3.2e-5,plier=.045,serre=lambda P:-.16*np.exp(-((P[:,1]-wy)/.020)**2)*(np.abs(P[:,0])<.24)*(1 if t.get('ceinture',1) else 0));np.savez(n,Q=Q,P=P,F=F,W=W)
     e=f.get('epaules') if ver=='assis' else None
     if e:a=np.abs(Q[:,0]);w=sm(-.46,-.32,Q[:,1])*sm(.16,.08,Q[:,2]);Q=Q.copy();Q[:,0]=np.sign(Q[:,0])*(a-np.maximum(0,a-.10)*(1-e)*w)   # carrure tenue dans l'enveloppe du siège
+    if ver=='assis':                               # dos plaqué au siège, à la place de l'ancien pilote
+        lim=-.158;k=(Q[:,2]<lim)&(Q[:,1]<-.12)&(Q[:,1]>-.75);Q=Q.copy();Q[k,2]=lim-.016*np.tanh((lim-Q[k,2])/.016)
+        Q=serre_env(Q)
     return f,V,JT,pose,Q,P,F,W
 def poids_paupieres(V,JT,h):
     """Part de chaque sommet dans la rotation de la paupière haute (34 degrés fermée), d'après la cible de fermeture du modèle."""
@@ -173,9 +196,10 @@ def cheveux(T,f,g,casque_):
     """Cheveux tirés vers la nuque (volume, mèches peintes, cartes au bord, chignon) ou coupés ras."""
     c=f.get('cheveux')
     if not c:return []
-    H=T['haut'];ras=c.get('type')=='ras';s,o,fi=cuir_chevelu(H['P0'],c);l=soude(H['V']);k=(1-o)*sm(0,.004 if ras else .024,s);N=H['N'];ep=(.0012 if ras else .0085)*(.3 if casque_ else 1)
+    H=T['haut'];ras=c.get('type')=='ras';fou=c.get('type')=='epis';s,o,fi=cuir_chevelu(H['P0'],c);l=soude(H['V']);k=(1-o)*sm(0,.004 if ras else .024,s);N=H['N'];ep=(.0012 if ras else .0150 if fou else .0085)*((.15 if fou else .3) if casque_ else 1)
     rel=lambda fi,P,e:bruit(np.stack([np.cos(fi)*.08,np.sin(fi)*.08,P[...,2]*.05],-1),e,f['graine']+61,2)
-    if not ras:k=k*(1+.10*rel(fi,H['P0'],.009))
+    if fou:k=k*(1+.34*bruit(H['P0'],.020,f['graine']+70,2)*(1-casque_*.8))*(.55+.45*sm(.69,.76,H['P0'][:,1]))
+    elif not ras:k=k*(1+.10*rel(fi,H['P0'],.009))
     d=(k*ep);_,pr=np.unique(l,return_index=True);H['V']=H['V']+N*d[pr][l][:,None];H['N']=nrm(H['V'],H['F'],l)
     Q0=T['Q0'];s,o,fi=cuir_chevelu(Q0,c);m=(1-o)*T['plein'];t=np.array(c['teinte'])
     if ras:n=np.abs(bruit(Q0*(1,.35,1),.0007,f['graine']+62));m=m*sm(-.002,.010,s)*np.clip(.42+.45*n,0,.92);br=.6+.5*n;h=.00012*n
@@ -183,30 +207,30 @@ def cheveux(T,f,g,casque_):
         n=rel(fi,Q0,.0008);n2=rel(fi,Q0,.0032);m=m*np.clip(sm(-.0015,.0065,s+.0022*n),0,1);br=np.clip(1+.38*n+.28*n2,.3,2.2);h=.00013*n+.00035*n2
     T['col']=T['col']*(1-m[...,None])+t*(br*m)[...,None];T['rug']=T['rug']*(1-m)+(.62 if ras else .40)*m;T['relief']=T['relief']*(1-m)+h*m;T['poil_']=m
     if ras or casque_:return []
+    if fou:                                        # mèches longues en désordre, depuis l'épi du sommet
+        s,o,_=cuir_chevelu(H['P0'],c);w=sm(-.001,.004,s)*(1-o)*(1+1.2*np.exp(-((s-.010)/.010)**2));p,n,p0=semis(H,w,c.get('n',1100),g);e=p0-np.array((.012,.845,.0));e[:,1]=0;e=norm(e+1e-6);av=sm(.05,.10,p0[:,2]);d=e*(.9+.3*av)[:,None]+np.array((0,-1.,0))*(.25+1.1*sm(.835,.775,p0[:,1])*(1-.45*av))[:,None]+np.array((1.,0,0))*(av*.75*c.get('cote',1))[:,None]
+        q=np.stack([bruit(p0,.022,f['graine']+80+i,2) for i in range(3)],1);d=norm(d)+.55*q;d=norm(d-n*(d*n).sum(1)[:,None]);hz=sm(.79,.84,p0[:,1]);d=norm(d+n*(.20+.38*hz+.15*g.normal(size=len(p)))[:,None]);lo=g.uniform(.034,.062,len(p))*(1+.30*hz+.15*av)*(.55+.45*sm(.69,.76,p0[:,1]))
+        T['cartes'].append((cartes(p-n*.0025,n,d,lo,g.uniform(.0045,.0095,len(p)),g.integers(5,8,len(p)),g,5,.50,.16),c['teinte']));return []
     s,o,_=cuir_chevelu(H['P0'],c);w=np.exp(-((s-.0025)/.0028)**2)*(1-o);p,n,p0=semis(H,w*sm(.25,.6,H['N'][:,2]),c.get('n',260),g);q=norm((p0-(0,.745,0))*(1,1,0));a=np.clip(n[:,2:],0,1);d=q*a+np.array((0,0,-1.))*(1-a*.8);d=norm(d-n*(d*n).sum(1)[:,None]);T['cartes'].append((cartes(p+n*.0002,n,d,g.uniform(.009,.017,len(p)),g.uniform(.0035,.006,len(p)),g.integers(5,8,len(p)),g,3,.13,.10),c['teinte']))
     r=c.get('chignon')
     if not r:return []
     i=np.argmin(np.linalg.norm(H['P0']-(0,c.get('haut_chignon',.748),-.05),axis=1));A=H['V'][i];n=norm(np.array((0,.15,-1.)));x=np.array((1.,0,0));y=np.cross(n,x);nt,nf=22,72;th=np.linspace(.0,np.pi*.80,nt);ph=np.linspace(0,2*np.pi,nf+1);Th,Ph=np.meshgrid(th,ph,indexing='ij');sw=Ph+1.9*Th;R_=r*(1+.085*np.cos(3*sw)+.03*np.cos(7*sw+1))*(1-.16*np.exp(-(Th/.35)**2));V=A+n*r*.42+(np.sin(Th)*np.cos(Ph)*R_)[...,None]*x*1.05+(np.sin(Th)*np.sin(Ph)*R_)[...,None]*y+(np.cos(Th)*R_*.78)[...,None]*n
     x0,y0,x1,y1=CASES['tresse'];u=np.abs((sw/(2*np.pi)*8)%2-1);U=np.stack([x0+(x1-x0)*u,y0+(y1-y0)*(.03+.94*Th/th[-1])],-1)/TA;m_=nf+1;F=np.array([(a*m_+b,a*m_+b+1,(a+1)*m_+b+1,(a+1)*m_+b) for a in range(nt-1) for b in range(nf)]);return [piece(V.reshape(-1,3),U.reshape(-1,2),F,A+n*r*.42)]
-def manchette(c,u,S,sel,corps,ep=.0050,n=28):
-    """Bord-côte : serre la manche S (sommets sel) sur le membre et cache son bord. Renvoie l'anneau."""
-    u=norm(u);a=norm(np.cross(u,(0,1,0.) if abs(u[1])<.8 else (0,0,1.)));b=np.cross(u,a);loc=lambda P:(lambda q:(q@u,np.arctan2(q@b,q@a),np.linalg.norm(q-np.outer(q@u,u),axis=1)))(P-c)
-    t,f,r=loc(S[sel]);te=np.percentile(t,98);tc,fc,rc=loc(corps);g=2*np.pi*np.arange(n)/n
-    def tour(t0,l=.011):
-        k=(np.abs(tc-t0)<l)&(rc<(.075 if ep<.005 else .046))&(tc<.030);return np.array([rc[k][np.abs((fc[k]-x+np.pi)%(2*np.pi)-np.pi)<.22].max() if (np.abs((fc[k]-x+np.pi)%(2*np.pi)-np.pi)<.22).any() else np.nan for x in g])
-    def plein(q):
-        k=np.isfinite(q)
-        if not k.any():return None
-        q=np.interp(g,g[k],q[k],period=2*np.pi)
-        for _ in range(3):q=.5*q+.25*(np.roll(q,1)+np.roll(q,-1))
-        return q
-    h=[-.080,-.055,-.030,-.026,-.012,.000,.010];rr=[plein(tour(te+x)) for x in h];ref=next(q for q in rr if q is not None);rr=[q if q is not None else ref for q in rr];rr=rr[:2]+[(x+y)/2 for x,y in zip(rr[2:],rr[1:-1])]
-    rt=np.stack(rr)+ep;ri=np.array([np.interp(x,g,np.array([np.interp(v,h,rt[:,j]) for j in range(n)]),period=2*np.pi) for v,x in zip(t-te,f)]) if len(t)<1 else None
-    from scipy.interpolate import RegularGridInterpolator as RG
-    I=RG((np.array(h),np.r_[g,2*np.pi]),np.c_[rt,rt[:,0]]);ri=I(np.c_[np.clip(t-te,h[0],h[-1]),f%(2*np.pi)]);mx=ri-.0018+np.maximum(0,h[3]-(t-te))*.75;mn=ri-ep+.0022;r_=np.clip(r,mn,np.maximum(mx,mn));k=(t-te>-.080);q=S[sel]-c;ax=np.outer(t,u);ra=q-ax;S=S.copy();N=S[sel];N[k]=c+ax[k]+ra[k]*(r_[k]/r[k])[:,None];S[sel]=N
-    rt=rt[2:];h=h[2:];hs=[h[0]-.001]+h[1:]+[h[-1]-.001];e=[-.0035,0,.0006,.0006,-.0006,-.0045];k_=[0,1,2,3,4,4];V=[];U=[];x0,y0,x1,y1=CASES['maille'];G=np.r_[g,2*np.pi]
-    for i,(hh,ee,j) in enumerate(zip(hs,e,k_)):R_=np.r_[rt[j],rt[j][0]]+ee;V.append(c+u*(te+hh)+(np.cos(G)*R_)[:,None]*a+(np.sin(G)*R_)[:,None]*b);U.append(np.stack([x0+(x1-x0)*np.abs((G/(2*np.pi)*4)%2-1),np.full(n+1,y0+(y1-y0)*i/5)],1))
-    m=n+1;F=np.array([(i*m+j,i*m+j+1,(i+1)*m+j+1,(i+1)*m+j) for i in range(5) for j in range(n)]);return S,piece(np.concatenate(V),np.concatenate(U)/TA,F,c+u*te)
+def manchette(V,c,u,sel,rangs,case,n=32):
+    """Manchette modelée au repos sur le membre : section du corps à chaque hauteur t, puis écart. Poids du corps : elle suit le pli."""
+    u=norm(u);a=norm(np.cross(u,(0,0,1.) if abs(u[2])<.8 else (0,1.,0)));b=np.cross(u,a);q=V[:NB][sel]-c;t=q@u;g=2*np.pi*np.arange(n)/n;R_=[];C=[]
+    for h,e in rangs:
+        k=np.abs(t-h)<max(.012,np.sort(np.abs(t-h))[16]+1e-6);p=np.stack([q[k]@a,q[k]@b],1);m=(p.max(0)+p.min(0))/2;f=np.arctan2(p[:,1]-m[1],p[:,0]-m[0]);r=np.hypot(*(p-m).T);o=np.argsort(f);z=np.interp(g,f[o],r[o],period=2*np.pi)
+        for _ in range(3):z=.5*z+.25*(np.roll(z,1)+np.roll(z,-1))
+        R_.append(z);C.append(m)
+    W_=[1,2,1]
+    for _ in range(2):R_=[R_[0]]+[(R_[i-1]+2*R_[i]+R_[i+1])/4 for i in range(1,len(R_)-1)]+[R_[-1]];C=[C[0]]+[(C[i-1]+2*C[i]+C[i+1])/4 for i in range(1,len(C)-1)]+[C[-1]]
+    G=np.r_[g,2*np.pi];x0,y0,x1,y1=CASES[case];P=[];U=[]
+    for i,((h,e),r,m) in enumerate(zip(rangs,R_,C)):r=np.r_[r,r[0]]+e;P.append(c+u*h+(m[0]+np.cos(G)*r)[:,None]*a+(m[1]+np.sin(G)*r)[:,None]*b);U.append(np.stack([x0+(x1-x0)*np.abs((G/(2*np.pi)*4)%2-1),np.full(n+1,y0+(y1-y0)*i/(len(rangs)-1))],1))
+    m=n+1;F=np.array([(i*m+j,i*m+j+1,(i+1)*m+j+1,(i+1)*m+j) for i in range(len(rangs)-1) for j in range(n)]);k=piece(np.concatenate(P),np.concatenate(U)/TA,F,c);k['W']=proche(V,k['V'],12);return k
+def serre_manche(X,t,k,Cs,Ns,bas,haut,deb,Xr,pente=.6):
+    """Plaque le bas de la manche (cote au repos t) contre le membre posé, sous la manchette."""
+    i=np.nonzero(k&(t>deb-.09))[0];X=X.copy();w=sm(deb-.075,deb-.005,t[i])[:,None];X[i]=X[i]*(1-w)+Xr[i]*w;d,ix=cKDTree(Cs).query(X[i],k=4);w=1/(d+1e-4)**2;w/=w.sum(1,keepdims=True);n=norm(np.einsum('nk,nkj->nj',w,Ns[ix]));q=np.einsum('nk,nkj->nj',w,Cs[ix]);h=((X[i]-q)*n).sum(1);X=X.copy();X[i]=q+(X[i]-q)-n*h[:,None]+n*np.clip(h,bas,haut+np.maximum(0,deb-t[i])*pente)[:,None];return X
 def fabrique(k,ver,nm_only=False):
     t0=time.time();f,V,JT,pose,Q,P,F,W=prepare(k,ver);g=np.random.default_rng(f['graine']);B=fk(JT,pose);bpy.ops.wm.read_factory_settings(use_empty=True);M0=reduit();surtete=ver=='assis' or not POSES[k].get('casque')
     T=construire_tete(V,JT,f);barbe(T,g);chig=cheveux(T,f,g,surtete);pc=T['pieces'];oT=lambda n:os_seul(n,'head');L={}          # L : nom -> (morceau au repos avec poids, matière, noeud, catégorie)
@@ -227,6 +251,7 @@ def fabrique(k,ver,nm_only=False):
     # casque
     R,MC,c=casque(f['casque']['type'],f)
     if f['casque'].get('lunettes'):l=lunettes(c['k']);R['monture']=l['monture'];R['lverre']=l['verre'];R['lsangle']=l['sangle']
+    if f['casque'].get('casquette'):R['casquette']=casquette(c['k'])
     if 'visiere' in f['casque']:a,b=visiere(c,c['k'],f['casque']['visiere']);R['visiere']=a;R['pivot']=b
     if surtete:
         D=R['doublure'];hp=h['V']-ce;dd,ii=cKDTree(hp).query(D['V']);x_,y_=np.abs(D['V'][:,0]),D['V'][:,1];bo=cKDTree(R['joint']['V']).query(D['V'])[0];w=sm(.045,.075,x_)*sm(.045,.0,y_)*sm(.001,.016,bo);D['V']=D['V']+(hp[ii]-D['V'])/np.maximum(dd,1e-6)[:,None]*(np.clip(dd-.003,0,.034)*w)[:,None];l=soude(D['V']);n_=nrm(D['V'],D['F'],l);D['N']=n_*np.sign((n_*D['N']).sum())   # mousses de joue
@@ -236,6 +261,8 @@ def fabrique(k,ver,nm_only=False):
         q=POSES[k]['casque'];sh=at(B,JT['upperarm01.L'][0],'upperarm01.L');
         for n,m in R.items():
             m=dict(m);m['V']=m['V']@q['rot'].T+sh+np.array(q['pos']);m['N']=m['N']@q['rot'].T;m['W']=os_seul(len(m['V']),'spine04');met('c_'+n,m,'verre' if n in('visiere','lverre') else 'casque','buste',{'coque':'coque','doublure':'doublure','monture':'monture','visiere':'visiere'}.get(n,'reste'),True)
+    if f.get('masque'):                            # cagoule portée : seuls les yeux restent découverts
+        q=T['Q0'];a=np.abs(q[...,0]);e=sm(1.1,.9,np.sqrt((a/.060)**4+((q[...,1]-.737)/.021)**4))*(q[...,2]>.05);m=(1-e)*T['plein'];T['col']=T['col']*(1-m[...,None])+np.array(f['masque'])*(1+.10*np.sin(q[...,0]*6000))[...,None]*m[...,None];T['rug']=T['rug']*(1-m)+.92*m
     # combinaison
     R_=patrons(P,F,W,[Q],JT);e=deplie(R_);bpy.ops.wm.read_factory_settings(use_empty=True);code={'bras':1,'jambe':2,'torse':3};ns=normales(Q,F);KQ=cKDTree(Q)
     for m in R_:m['nm']=np.full((len(m['V']),1),float(code[m['nom'][0]]*m['nom'][1]));m['V']=m['Q0']
@@ -245,24 +272,30 @@ def fabrique(k,ver,nm_only=False):
     CP=lbs(V[:NB],B,skel()[3][:NB]);G=gants(V);G[0]['JT']=JT;Bo=bottes(V,JT);Bo[0]['JT']=JT
     for m in G:met('gant%d'%m['s'],{q:m[q] for q in (*NET,'W')},'peau','bras','gants')
     for m in Bo:met('botte%d'%m['s'],{q:m[q] for q in (*NET,'W')},'peau','jambes','bottes')
-    o_=skel()[0]
-    for c,sg in (('L',1),('R',-1)):
-        for a_,b_,gr,no,x_,nm_ in (('lowerarm01','wrist',1.,'bras','gant','poignet'),('lowerleg01','foot',2.,'jambes','botte','cheville')):
-            if gr==2 and not f['tenue'].get('chevilles',1):continue
-            pa,pb=at(B,JT[a_+'.'+c][0],a_+'.'+c),at(B,JT[b_+'.'+c][0],b_+'.'+c);wi=S['W'][:,[i for i,b in enumerate(o_) if b.endswith('.'+c)]].sum(1);se=np.nonzero((S['gr'][:,0]==gr)&(wi>.5)&(((S['V']-pb)@norm(pb-pa))>-.14))[0];S['V'],an=manchette(pb,pb-pa,S['V'],se,np.r_[CP[np.linalg.norm(CP-pb,axis=1)<.16],L[x_+str(sg)][0]['V']],.0050 if gr==1 else .0045);an['W']=os_seul(len(an['V']),('lowerarm02.' if gr==1 else 'lowerleg02.')+c);met(nm_+c,an,'peau',no,'bord',True)
-    l=soude(S['P'],1e-6);so_=(S['gr'][:,0]>0)*0.;
-    for n in ('poignet','cheville'):
-        for c in 'LR':
-            if n+c in L:so_=np.maximum(so_,sm(.030,.012,cKDTree(L[n+c][0]['V']).query(S['V'])[0]))
+    FC,_=faces_corps();Cs,Fs,_=subdiv(CP,FC);Ns=normales(Cs,Fs);o_=skel()[0];gr_=S['gr'][:,0];PM=S['P']*(1,1,1);PM=np.c_[np.abs(PM[:,0]),PM[:,1:]];gg=groupes();so_=np.zeros(len(gr_));Xr=lbs(S['P'],B,S['W'])
+    for a_,b_,g_,no,nm_ in (('lowerarm01','wrist',1.,'bras','poignet'),('lowerleg01','foot',2.,'jambes','cheville')):
+        if g_==2 and not f['tenue'].get('chevilles',1):continue
+        A0,B0=JT[a_+'.L'][0],JT[b_+'.L'][0];u=norm(B0-A0);t=(PM-B0)@u
+        for c,sg in (('L',1),('R',-1)):            # la manche ne glisse pas au-delà du poignet
+            ua=norm(at(B,JT[b_+'.'+c][0],b_+'.'+c)-at(B,JT[a_+'.'+c][0],a_+'.'+c));k_=(gr_==g_)&(np.sign(S['P'][:,0])==sg);S['V'][k_]+=np.outer(((Xr-S['V'])[k_]@ua)*sm(-.26,-.09,t[k_]),ua)
+        S['V']=serre_manche(S['V'],t,gr_==g_,Cs,Ns,*((.0012,.0030,-.050) if g_==1 else (.0066,.0078,-.085)),Xr);so_=np.maximum(so_,(gr_==g_)*sm(-.10,-.07,t)*.8)
+        for c,sg in (('L',1),('R',-1)):
+            c0=JT[b_+'.'+c][0];u_=norm(c0-JT[a_+'.'+c][0]);se=np.nonzero(((gg['avant']+gg['main'] if g_==1 else gg['tibia']+gg['pied'])>.5)&(np.sign(V[:NB,0])==sg)&(np.linalg.norm(V[:NB]-c0,axis=1)<.15))[0]
+            rg=[(-.0575,.0040),(-.060,.0078),(-.057,.0088),(-.038,.0066),(-.016,.0048),(.004,.0040),(.016,.0036),(.019,.0020)] if g_==1 else [(-.092,.007),(-.094,.0098),(-.090,.0108),(-.072,.0104),(-.054,.0100),(-.040,.0094),(-.038,.006)]
+            met(nm_+c,manchette(V,c0,u_,se,rg,'cuir' if g_==1 else 'maille'),'peau',no,'bord')
+    l=soude(S['P'],1e-6)
     S['V']=S['V']*(1-so_[:,None])+lisse_l(S['V'],np.c_[tri(S['F']),tri(S['F'])[:,2]],l,3)*so_[:,None];l=soude(S['V'],1e-6);S['N']=nrm(S['V'],S['F'],l);SM=dict(S);SM['mm']=1000/e;SM['JT']=JT;met('combi',{q:S[q] for q in ('V','N','UV','F','W','gr')},'peau','combi','combi',True)
-    co,cc,rr,D,a=col(V,JT,f);met('col',co,'peau','buste','col')
+    co,cc,rr,D,a=col(V,JT,f);met('col',co,'peau','buste','col');X=L['col'][0]['V'];nr=len(X)//7;d,ix=cKDTree(S['V']).query(X[:nr],k=6);p=S['V'][ix].mean(1)+S['N'][ix].mean(1)*.0016;X[nr:2*nr]+=(p-X[:nr])*.35;X[:nr]=p
+    for _ in range(3):                             # le col reste au-dessus du tissu, sans trou
+        Y=X[nr:4*nr];d,ix=cKDTree(S['V']).query(Y,k=6);n_=norm(S['N'][ix].mean(1));e=np.clip(.0022-((Y-S['V'][ix].mean(1))*n_).sum(1),0,.012)*(d[:,0]<.02);e=e.reshape(3,nr);e=np.maximum(e,.5*(np.roll(e,1,1)+np.roll(e,-1,1)));Y+=n_*e.reshape(-1,1)
+    L['col'][0]['N']=nrm(X,L['col'][0]['F'],soude(X,1e-5))
     if f['tenue'].get('cagoule'):met('cagoule',cagoule(V,JT,cc,rr,D,a,f),'peau','buste','cagoule')
     if ver=='assis':
-        x=harnais(Q,F,W);x['W']=os_seul(len(x['V']),'spine02');met('harnais',x,'peau','buste','harnais',True)
+        x=harnais(Q,F,W);x['V']=serre_env(x['V'],.014,.003);x['W']=os_seul(len(x['V']),'spine02');met('harnais',x,'peau','buste','harnais',True)
     # le tissu passe sous la ceinture du col ; manchettes des gants et tiges des bottes sous la combinaison
     print('formes %.0fs'%(time.time()-t0),{n:len(v[0]['F']) for n,v in L.items()},flush=True)
     if ver=='pied':
-        y0=min(v[0]['V'][:,1].min() for v in L.values());dz=np.array((0,-y0,0));z=at(B,JT['root'][0],'root');dz[0],dz[2]=-z[0],-z[2]
+        y0=min(L[n]['V'][:,1].min() if 0 else L[n][0]['V'][:,1].min() for n in ('botte1','botte-1'));X=L['combi'][0]['V'];X[:,1]=np.maximum(X[:,1],y0+.004);dz=np.array((0,-y0,0));z=at(B,JT['root'][0],'root');dz[0],dz[2]=-z[0],-z[2]
         for v in L.values():v[0]['V']=v[0]['V']+dz
     else:dz=np.zeros(3)
     return f,V,JT,B,T,L,SM,G,Bo,dz,ce,t0
@@ -292,7 +325,7 @@ def morceaux(k,ver):
         for n,(m,mat,no,ca) in tout.items():
             if n=='mouille' and bud<12000 or n.startswith('cornee') and bud<4000 or n in('c_pivot','c_joint','c_jugulaire','c_lsangle','mouille') and bud<4000 or ca=='bord' and bud<4000:continue
             if ca=='cartes':
-                nc=len(m['F'])//4;q={40000:1.,15000:.34 if ver=='pied' else .28,5000:.10,1500:0}[bud]
+                nc=len(m['F'])//4;q={40000:.48 if f.get("cheveux",{}).get("type")=="epis" else 1.,15000:(.34 if nc<2400 else .2) if ver=='pied' else .28,5000:.10,1500:0}[bud]
                 if n=='cils':q=min(1,q*2.2) if bud>=12000 else 0
                 if q==0:continue
                 pas=np.arange(nc);s=np.random.default_rng(3).permutation(nc)[:int(nc*q)];F_=m['F'];nq=len(F_)//2;tr=np.concatenate([F_[2*s],F_[2*s+1],F_[2*s+nq*1],F_[2*s+1+nq*1]]) ;m=compacte({**m,'F':tr})
@@ -309,7 +342,7 @@ def morceaux(k,ver):
             li=~tr;cib[li]+=ex*pd[li]/pd[li].sum()
         for tour_ in range(4):
             for n,ci in zip(red,cib):
-                m=L[n][0];ca=L[n][3];m=soude_poles(m,ca=='doublure') if bud<=5000 and ca in('coque','doublure') else m;x=simplifie(m,int(ci)*.995,wn={'tete':.02,'combi':.03,'gants':.01}.get(ca,.02),wuv={'combi':.02}.get(ca,.05) if bud>5000 else .004,opt=0 if bud>5000 else 32)
+                m=L[n][0];ca=L[n][3];m=soude_poles(m,ca=='doublure') if bud<=5000 and ca in('coque','doublure') else soude_poles(m,True) if ca=='visiere' else m;x=simplifie(m,int(ci)*.995,wn={'tete':.02,'combi':.03,'gants':.01}.get(ca,.02),wuv={'combi':.02}.get(ca,.05) if bud>5000 else .004,opt=0 if bud>5000 else 32)
                 x['N']=nrm(x['V'],x['F'],soude(x['V'],1e-6));r[n]=x
             ob_=np.array([len(r[n]['F']) for n in red]);dep=sum(len(m['F']) for m in r.values())-bud
             if dep<=0:break
@@ -371,7 +404,7 @@ def ecrit(k,ver,f,JT,B,dz,A,res,L,t0):
         for s,c in (('G','L'),('D','R')):
             for a,b in (('bras','upperarm01'),('avant','lowerarm01'),('main','wrist'),('cuisse','upperleg01'),('tibia','lowerleg01'),('pied','foot')):SRC[a+'_'+s]=b+'.'+c
         os_=[[n_,p]+[round(float(v),5) for v in at(B,tete_(SRC[n_]),SRC[n_])+dz] for n_,p in zip(OS,PERE)]
-        ex=dict(id=f['id'],nom=f['nom'],version=ver,os=os_,tenue=f['look']);fn='%s/%s_%s%s.glb'%(OUT,f['id'],ver,'_tel' if tel else '');glb(fn,nd,im,ex);print(os.path.basename(fn),os.path.getsize(fn)//1024,'Kio',{a:len(b)//1024 for a,b in im.items()},{a:sum(len(x['F']) for _,x in b) for a,b in nd},'%.0fs'%(time.time()-t0),flush=True)
+        ex=dict(id=f['id'],nom=f['nom'],version=ver,os=os_,tenue=f['look'],**({'fume':f['casque']['fume']} if 'fume' in f['casque'] else {}));fn='%s/%s_%s%s.glb'%(OUT,f['id'],ver,'_tel' if tel else '');glb(fn,nd,im,ex);print(os.path.basename(fn),os.path.getsize(fn)//1024,'Kio',{a:len(b)//1024 for a,b in im.items()},{a:sum(len(x['F']) for _,x in b) for a,b in nd},'%.0fs'%(time.time()-t0),flush=True)
 def paupieres(x,i,w,f,JT,V=None):
     if 'paup' not in x:return i,w
     p=x['paup'];r=OS.index('tete');R=np.zeros((len(p),len(OS)));np.put_along_axis(R,i,w/255.,1);

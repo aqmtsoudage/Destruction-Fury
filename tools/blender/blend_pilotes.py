@@ -98,16 +98,17 @@ def ik(JT,R,noms,cible,pole):
     d0=B[a1][0]@(JT[b1][0]-JT[a1][0]);R[a1]=align(d0,E-A0)@R.get(a1,np.eye(3))
     B=fk(JT,R);d1=B[b1][0]@(JT[fin][0]-JT[b1][0]);R[b1]=align(d1,A0+u*L-E)@R.get(b1,np.eye(3))
     return R
-def doigts(R,B0,c,JT,s,f=(62,70,40),pouce=(20,25,30),ecart=0):
-    """Flexion des doigts autour de l'axe de la main."""
-    sg=1 if c=='L' else -1
-    B=fk(JT,R)
-    k=[at(B,JT['finger%d-1.%s'%(i,c)][0],'finger%d-1.%s'%(i,c)) for i in (2,5)]
-    for i in (2,3,4,5):
+def doigts(R,B0,c,JT,s,f=(62,70,40),prise=False):
+    """Pose des doigts : flexion croissante de l'index à l'auriculaire, doigts serrés, pouce opposé (au repos ou refermé sur une jante)."""
+    M=repere_main(JT,fk(JT,R),c);x,y=M[:,0],M[:,1];pa=-M[:,2]*(1 if c=='L' else -1);u=lambda v:v/np.linalg.norm(v)
+    def os_(b,d):
+        B=fk(JT,R);R[b]=align(B[b][0]@(JT[b][1]-JT[b][0]),u(d))@R.get(b,np.eye(3))
+    R=dict(R)
+    for i,ec,q in ((2,4.,.86),(3,.5,1.),(4,-3.,1.10),(5,-7.,1.18)):
+        t=0;ec=math.radians(ec*(.5 if prise else 1));y_=y*math.cos(ec)+x*math.sin(ec)
         for j in (1,2,3):
-            b='finger%d-%d.%s'%(i,j,c)
-            ax=(k[1]-k[0]) # index vers auriculaire
-            R[b]=rot(ax,s*f[j-1]*(1+.06*(i-2)))@R.get(b,np.eye(3))
+            t+=f[j-1]*(1+(q-1)*(.35 if prise else 1));a=math.radians(t);os_('finger%d-%d.%s'%(i,j,c),y_*math.cos(a)+pa*math.sin(a))
+    for j,d in enumerate(((.62,.55,.62),(.50,.66,.58),(.22,.80,.58)) if prise else ((.50,.78,.40),(.28,.92,.32),(.10,.95,.36))):os_('finger1-%d.%s'%(j+1,c),d[0]*x+d[1]*y+d[2]*pa)
     return R
 def assis(JT,jambe=.92):
     """Pose au volant : repère du jeu, origine au centre du casque."""
@@ -139,7 +140,7 @@ def oriente(JT,R,c,y,x):
     return R
 def main_volant(JT,R,c,s):
     R=oriente(JT,R,c,(-s*.22,.10,1),(s*.05,1,-.30))
-    return doigts(R,None,c,JT,1 if s>0 else 1,(58,78,44))
+    return doigts(R,None,c,JT,1,(58,80,42),True)
 def debout(JT,var):
     R={}
     R['root']=rot((0,1,0),0)
@@ -147,12 +148,14 @@ def debout(JT,var):
     B=fk(JT,R)
     for c,s in (('L',1),('R',-1)):
         v=var['bras'][c];sh=at(B,JT['upperarm01.'+c][0],'upperarm01.'+c)
-        R['clavicle.'+c]=rot((0,0,1),-s*5)
+        R['clavicle.'+c]=rot((0,0,1),s*var.get('epaule',2))
+        if 'tendu' in v:lb=sum(np.linalg.norm(JT[b+'.'+c][0]-JT[a+'.'+c][0]) for a,b in (('upperarm01','lowerarm01'),('lowerarm01','wrist')));m_=np.array(v['main'],float);v=dict(v,main=m_/np.linalg.norm(m_)*lb*v['tendu'])
         R=ik(JT,R,('upperarm01.'+c,'upperarm02.'+c,'lowerarm01.'+c,'lowerarm02.'+c,'wrist.'+c),sh+np.array(v['main'])*(s,1,1),sh+np.array(v['coude'])*(s,1,1))
         R=oriente(JT,R,c,np.array(v['y'])*(s,1,1),np.array(v['x'])*(s,1,1))
         R=doigts(R,None,c,JT,1,v.get('doigts',(18,24,14)))
         p=var['pied'][c];h=at(B,JT['upperleg01.'+c][0],'upperleg01.'+c)
-        R=ik(JT,R,('upperleg01.'+c,'upperleg02.'+c,'lowerleg01.'+c,'lowerleg02.'+c,'foot.'+c),h+np.array(p['cheville'])*(s,1,1),h+np.array((s*.25,-.3,3.)))
+        lj=sum(np.linalg.norm(JT[b+'.'+c][0]-JT[a+'.'+c][0]) for a,b in (('upperleg01','lowerleg01'),('lowerleg01','foot')));cv=np.array(p['cheville'],float);cv[1]=-math.sqrt((lj*.990)**2-cv[0]**2-cv[2]**2)+(p['cheville'][1]+.85)*.3   # jambes presque tendues, quelle que soit la taille
+        R=ik(JT,R,('upperleg01.'+c,'upperleg02.'+c,'lowerleg01.'+c,'lowerleg02.'+c,'foot.'+c),h+cv*(s,1,1),h+np.array((s*.25,-.3,3.)))
         B2=fk(JT,R);d=B2['foot.'+c][0]@(JT['foot.'+c][1]-JT['foot.'+c][0]);t=math.radians(p['angle'])
         R['foot.'+c]=align(d,np.array((s*math.sin(t),d[1]/max(1e-6,math.hypot(d[0],d[2])),math.cos(t))))
     return R
@@ -424,7 +427,7 @@ def glb(f,noeuds,images,extras=None):
         return m
     J={'asset':{'version':'2.0','generator':'blend_pilotes.py'},'scene':0,'scenes':[{'nodes':list(range(len(nd)))}],'nodes':nd,'meshes':ms,'materials':[mat(n) for n in mats],'accessors':acc,'bufferViews':bv,'buffers':[{'byteLength':0}]}
     if im:J['images']=im;J['textures']=[{**t,'sampler':0} for t in tx];J['samplers']=[{'magFilter':9729,'minFilter':9987,'wrapS':33071,'wrapT':33071}]
-    if extras:J['asset']['extras']=extras
+    if extras:J['asset']['extras']=extras;nd[0]['extras']=extras                # Godot ne garde que ceux du nœud
     while len(B)%4:B.append(0)
     J['buffers'][0]['byteLength']=len(B);j=json.dumps(J,separators=(',',':'),ensure_ascii=False).encode()
     while len(j)%4:j+=b' '
@@ -528,7 +531,7 @@ def peau(P,P0,N,LV,f):
     if f.get('capillaires',0):
         r=np.abs(b(.0045,11,2));san+=f['capillaires']*np.exp(-(r/.10)**2)*(joues*.9+ailes+.5*nez)*.8
     # barbe naissante
-    mou=sm(.6775,.6805,y+.10*ax)*sm(.6945,.6905,y-.05*ax)*np.exp(-(ax/.030)**6)*(z>.1);mach=sm(.700,.682,y+.16*(ax-.03)*(ax>.03)-.018*sm(.05,.085,ax)*1.5)*sm(.612,.632,y-.2*(.08-z)*(z<.08))*(1-sm(.088,.10,ax))*sm(.0,.03,z)
+    mou=sm(.6775,.6805,y+.10*ax)*sm(.6945,.6905,y-.05*ax)*np.exp(-(ax/.030)**6)*(z>.1);yb=(f.get('barbe') or {}).get('bas',0.)*sm(.088,.066,ax);mach=sm(.700,.682,y+yb+.16*(ax-.03)*(ax>.03)-.018*sm(.05,.085,ax)*1.5)*sm(.612,.632,y-.2*(.08-z)*(z<.08))*(1-sm(.088,.10,ax))*sm(.0,.03,z)
     barbe=np.clip(np.maximum(mach*(1-np.exp(-(((ax)/.021)**4+((y-.694)/.018)**4))),mou*1.0)*(1-sm(.1,.6,LV)),0,1);barbe*=1-.55*np.exp(-((ax-.014)/.008)**2-((y-.663)/.006)**2)
     ab=np.array([.50,.92,1.50]);ah=np.array([.16,1.10,.95]);base=np.array([.72,.535,.425])
     col=base*np.exp(-mel[...,None]*ab-san[...,None]*ah*.55)
@@ -536,8 +539,9 @@ def peau(P,P0,N,LV,f):
     if f.get('chaume',0):
         t=points(16000,barbe+1e-5,.00022,.00034)*sm(.08,.5,barbe);col=col*(1-(f['chaume']*(.32*barbe*(1+.2*b(.008,12)))+.5*f['chaume']*t)[...,None]*(1-np.array(f['poil'])*.8))
     so=f['sourcil'];yc=np.interp(ax,(.010,.020,.036,.046,.056),(.7440,.7478,.7525,.7512,.7460));ep=np.interp(ax,(.008,.013,.030,.048,.057),(.0017,.0036,.0031,.0018,.0005))*so.get('epais',1);q=np.exp(-((y-yc)/ep)**2)*(ax>.0085)*(ax<.058)*(z>.06);col=col*(1-so.get('fond',.45)*(q*(1+.25*b(.0011,33)))[...,None]*(1-np.array(f['poil'])*.6))
+    if f.get('moustache'):k=sm(.6775,.6805,y+.10*ax)*sm(.6950,.6910,y-.05*ax)*sm(.036,.027,ax)*(z>.1)*(1-lev)*np.clip(.62+.30*bruit(P0*(1,.16,1),.00055,s+50),.2,.92);col=col*(1-k[...,None])+k[...,None]*np.array(f['moustache']['teinte'])*.8
     if f.get('barbe'):
-        br=np.abs(bruit(P0*(1,.16,1),.00055,s+50));k=np.clip(barbe*1.15,0,1)*(.28+.30*np.clip(br,0,1.4));k*=np.clip(1+.30*b(.006,51,2),.5,1.15);col=col*(1-k[...,None])+k[...,None]*np.array(f['barbe']['teinte'])*(.55+.45*br)[...,None]
+        br=np.abs(bruit(P0*(1,.16,1),.00055,s+50));k=f['barbe'].get('fond',1.)*np.clip(barbe*1.15,0,1)*(.28+.30*np.clip(br,0,1.4));k*=np.clip(1+.30*b(.006,51,2),.5,1.15);k=np.minimum(k,.95);col=col*(1-k[...,None])+k[...,None]*np.array(f['barbe']['teinte'])*(.55+.45*br)[...,None]
     # relief fin : pores, quadrillage, lèvres
     gros=np.clip(.9*nez+.9*ailes+.75*joues+.35*front+.5*menton,0,1)
     p1=points(9000,(gros+.02)*av*(1-lev),.00026,.00050);p2=points(30000,(.35+.6*gros)*(1-lev)*(z>.0),.00020,.00032)
@@ -586,7 +590,7 @@ def tex_meches(f):
     x0,y0,x1,y1=ZM;w,h=x1-x0,y1-y0;cw=w//8;S=3;A=np.zeros((h*S,w*S),'f');T=np.zeros_like(A);g=np.random.default_rng(f['graine']+77)
     yy=np.arange(h*S)/(h*S-1)
     for c in range(8):
-        n=(7,9,8,6,5,34,38,30)[c]
+        n=(7,9,8,6,5,*((15,19,12) if f.get('cheveux',{}).get('type')=='epis' else (34,38,30)))[c]
         for k in range(n):
             bx=g.uniform(.12,.88) if c!=4 else .14+.18*k;tx=np.clip(bx+g.normal()*(.20 if c<4 else .12),.06,.94);cb=g.normal()*.10*(c!=4);L=g.uniform(.72,.99) if c<4 else .97 if c==4 else g.uniform(.80,1.0);tt=g.uniform(.55,1.15);lw=(2.3 if c<4 else 3.2 if c==4 else 1.6)*S*.5
             X=(c+bx+(tx-bx)*yy+cb*np.sin(yy*3.1))*cw*S
@@ -653,17 +657,76 @@ FICHES={
    tenue=dict(ample=.011,aise=(1.05,1.03),usure=.15,poussiere=.10,froisse=.6,poches=(),epaulettes=1,bande=.020,genoux=0,flancs=1,dos_haut=1,cagoule=(.60,.585,.56)),
    cheveux=dict(teinte=(.020,.013,.010),chignon=.034,bas=.021),
    look=dict(h=0x2f6fa8,m=2,s=0x2f6fa8,a=0xece6d8)),
+ 3:dict(id='p03',nom='Le ferrailleur',graine=33,col_q=48,corps=dict(sexe='h',age=46,race={'caucasian':.8,'african':.2},muscle=.88,poids=.80,taille=.25,plus={
+   'nose/nose-curve-convex':.5,'nose/nose-width1-incr':.6,'nose/nose-width2-incr':.5,'nose/nose-compression-compress':.45,'nose/nose-flaring-incr':.35,'asym/asym-nose-1-l':1.3,'asym/asym-nose-3-r':1.3,'asym/asym-nose-4-l':.9,
+   'head/head-square':.6,'chin/chin-width-incr':.55,'chin/chin-cleft-incr':.5,'chin/chin-jaw-drop-incr':.2,'cheek/*-cheek-volume-incr':.3,'neck/neck-scale-horiz-incr':.5,'ears/*-ear-wing-incr':.5,'eyes/*-eye-scale-decr':.25,'eyebrows/eyebrows-trans-down':.35,
+   'mouth/mouth-scale-horiz-incr':.3,'asym/asym-eye-1-r':.35,'asym/asym-jaw-3-r':.35,'asym/asym-mouth-2-r':.3,'asym/asym-ear-1-l':.5}),
+   epaules=.62,melanine=.48,sang=.44,rougeur=.50,levre=.32,cerne=.6,age=.5,tache_age=.2,capillaires=.5,grains=8,pores=1.25,chaume=.95,poil=(.05,.037,.028),
+   rides=dict(front=.7,glabelle=1.,patte=.6,poche=.6,sillon=.75,amer=.5,levre=.3,joue=.4),
+   iris=(.06,.075,.04),iris2=(.15,.10,.035),teinte_cils=(.02,.015,.012),
+   sourcil=dict(n=330,lon=.0082,teinte=(.060,.042,.030),ep=.0018,epais=1.4),
+   casque=dict(type='jet',usure=1.,poussiere=.6,brillant=.34,sangle=(.05,.045,.04)),
+   cheveux=dict(type='ras',teinte=(.055,.040,.030),recul=.008),
+   tenue=dict(ample=.017,aise=(1.08,1.06),usure=.9,poussiere=.5,froisse=1.3,huile=1.,nhuile=34,poches=(('torse',.095,None,.055,.060,0),('cuisse',.13,.60,.0,.0,0)),epaulettes=0,bande=.0,genoux=1,plis=1.2,
+     pieces=(('torse',.085,-.33,.050,.040,8,.42),('torse',-.10,-.40,.038,.050,-11,1.55),('cuisse',.01,.17,.052,.060,-7,.40),('cuisse',-.015,-.13,.045,.055,9,1.50),('bras',-.01,.02,.045,.050,40,.45),('dos',.07,-.22,.07,.055,5,1.5))),
+   look=dict(h=0xe0b12b,m=0,s=0x3f7a3a,a=0x1d1d1f)),
+ 4:dict(id='p04',nom='Le routier',graine=47,corps=dict(sexe='h',age=53,race={'caucasian':.75,'asian':.25},muscle=.42,poids=.93,taille=-.15,plus={
+   'stomach/stomach-pregnant-incr':.55,'stomach/stomach-tone-decr':.6,'head/head-round':.6,'neck/neck-double-incr':.75,'cheek/*-cheek-volume-incr':.6,'nose/nose-volume-incr':.6,'nose/nose-width3-incr':.5,'nose/nose-point-up':.3,'nose/nose-point-width-incr':.4,
+   'eyes/*-eye-bag-incr':.5,'eyes/*-eye-eyefold-down':.25,'ears/*-ear-lobe-incr':.4,'mouth/mouth-angles-up':.25,'asym/asym-nose-1-r':.3,'asym/asym-eye-2-r':.3,'asym/asym-jaw-1-l':.3,'asym/asym-mouth-1-l':.35,'asym/asym-brown-2-l':.35,'asym/asym-ear-3-r':.4}),
+   epaules=.66,melanine=.36,sang=.48,rougeur=.85,levre=.38,cerne=.6,age=.65,tache_age=.5,capillaires=.9,grains=7,pores=1.2,chaume=.40,poil=(.16,.12,.085),
+   rides=dict(front=.8,glabelle=.45,patte=.95,poche=.8,sillon=.9,amer=.35,levre=.3,joue=.5),
+   iris=(.060,.032,.014),iris2=(.13,.075,.03),teinte_cils=(.05,.035,.025),cil=.0065,
+   sourcil=dict(n=270,lon=.0085,teinte=(.17,.125,.085),ep=.0020,epais=1.2),moustache=dict(n=520,lon=.0150,teinte=(.185,.130,.080),ep=.0032),
+   casque=dict(type='jet',usure=.7,poussiere=.45,brillant=.24,casquette=True,sangle=(.16,.14,.11)),
+   cheveux=dict(type='ras',teinte=(.17,.125,.085),recul=.010),
+   tenue=dict(ample=.018,aise=(1.085,1.075),usure=.95,poussiere=.35,froisse=1.4,huile=.35,nhuile=7,poches=(('torse',.095,None,.052,.056,0),),epaulettes=0,bande=.022,genoux=0,flancs=0,plis=1.3,chevilles=0,bottes=(.060,.036,.021)),
+   look=dict(h=0xece6d8,m=4,s=0xff6a13,a=0xece6d8)),
+ 5:dict(id='p05',nom="L'anonyme",graine=58,masque=(.018,.018,.020),corps=dict(sexe='h',age=32,race={'african':.5,'asian':.3,'caucasian':.2},muscle=.95,poids=.40,taille=.55,plus={'torso/torso-vshape-incr':.7,'nose/nose-scale-depth-decr':1.,'nose/nose-point-width-decr':.3,'head/head-oval':.4,'asym/asym-nose-1-l':.3,'asym/asym-eye-2-l':.3,'asym/asym-jaw-2-r':.3}),
+   epaules=.70,melanine=1.0,sang=.35,rougeur=.15,levre=.40,cerne=.5,age=.15,grains=4,pores=.9,chaume=.5,poil=(.015,.012,.010),
+   rides=dict(front=.2,glabelle=.5,patte=.15,poche=.2,sillon=.3,amer=.1,levre=.2,joue=.1),
+   iris=(.045,.022,.010),iris2=(.10,.05,.02),sourcil=dict(n=280,lon=.0070,teinte=(.018,.013,.011),ep=.0016,epais=1.1),
+   casque=dict(type='integral',usure=.12,poussiere=.05,brillant=.30,visiere=0,verre=(.006,.0065,.008),fume=.93),
+   cheveux=dict(type='ras',teinte=(.014,.011,.010)),
+   tenue=dict(ample=.008,aise=(1.04,1.025),usure=.12,poussiere=.06,froisse=.5,poches=(),epaulettes=1,bande=.010,genoux=1,flancs=0,dos_haut=0,plis=.8,cagoule=(.022,.022,.024),bottes=(.016,.016,.018)),
+   look=dict(h=0x1d1d1f,m=0,s=0x1d1d1f,a=0x7b3fa0)),
+ 6:dict(id='p06',nom='Le patron',graine=71,col_q=50,corps=dict(sexe='h',age=33,race={'caucasian':1},muscle=.55,poids=.56,taille=.15,plus={
+   'head/head-oval':.25,'head/head-fat-incr':.15,'cheek/*-cheek-volume-incr':.15,'nose/nose-width2-incr':.35,'nose/nose-width3-incr':.35,'nose/nose-point-width-incr':.45,'nose/nose-point-up':.25,'nose/nose-volume-incr':.25,'nose/nose-scale-depth-incr':.25,
+   'eyes/*-eye-height2-incr':.55,'eyes/*-eye-scale-incr':.6,'eyebrows/eyebrows-trans-down':.6,'eyebrows/eyebrows-angle-down':.2,'mouth/mouth-angles-up':.35,'mouth/mouth-scale-horiz-decr':.15,'ears/*-ear-lobe-incr':.55,'ears/*-ear-scale-incr':.15,'mouth/mouth-lowerlip-volume-incr':.25,'chin/chin-height-incr':.15,'neck/neck-scale-horiz-incr':.15,
+   'asym/asym-nose-1-l':.2,'asym/asym-eye-1-r':.2,'asym/asym-jaw-1-l':.2,'asym/asym-mouth-1-r':.2,'asym/asym-brown-1-r':.25}),
+   epaules=.78,melanine=.38,sang=.44,rougeur=.62,levre=.42,cerne=.75,age=.15,grains=7,pores=1.1,chaume=.9,poil=(.030,.022,.017),
+   rides=dict(front=.2,glabelle=.25,patte=.2,poche=.35,sillon=.35,amer=.1,levre=.35,joue=.1),
+   iris=(.030,.014,.006),iris2=(.065,.030,.012),cil=.0085,
+   sourcil=dict(n=520,lon=.0090,teinte=(.034,.024,.018),ep=.0015,epais=1.35),
+   barbe=dict(n=1750,lon=.0185,teinte=(.034,.024,.018),ep=.0030,fond=1.5,bas=.010),
+   cheveux=dict(type='epis',teinte=(.030,.022,.017),bas=.006,n=1250),
+   casque=dict(type='jet',usure=.35,poussiere=.15,brillant=.14,lunettes=True,sangle=(.045,.040,.038),verre=(.05,.045,.035)),
+   tenue=dict(ample=.013,aise=(1.06,1.045),usure=.05,poussiere=.06,froisse=1.,huile=.0,poches=(('torse',.090,None,.050,.056,0),),epaulettes=1,bande=.018,genoux=1,flancs=0),
+   look=dict(h=0xff6a13,m=1,s=0xece6d8,a=0x2f6fa8)),
 }
 
 # debout : mains, coudes et chevilles depuis l'épaule et la hanche ; y : direction des doigts, x : côté de l'index
 POSES={
  1:dict(dos={'spine04':rot((1,0,0),3),'spine02':rot((1,0,0),4),'neck01':rot((1,0,0),6),'head':rot((1,0,0),-9)@rot((0,1,0),5),'spine03':rot((0,1,0),-3)},
-   bras={'L':dict(main=(.13,-.49,.07),coude=(.45,-.3,-.35),y=(-.05,-1,.22),x=(-.15,.25,1),doigts=(28,38,20)),'R':dict(main=(.12,-.50,.05),coude=(.5,-.3,-.35),y=(-.04,-1,.16),x=(-.1,.2,1),doigts=(24,34,18))},
+   bras={'L':dict(main=(.13,-.49,.07),coude=(.45,-.3,-.35),y=(-.05,-1,.22),x=(-.15,.25,1),doigts=(20,26,13)),'R':dict(main=(.12,-.50,.05),coude=(.5,-.3,-.35),y=(-.04,-1,.16),x=(-.1,.2,1),doigts=(17,23,12))},
    pied={'L':dict(cheville=(.075,-.855,.03),angle=20),'R':dict(cheville=(.055,-.862,-.02),angle=14)}),
- 2:dict(dos={'root':rot((0,0,1),-1.5),'spine04':rot((0,0,1),3),'spine02':rot((0,1,0),-5),'neck02':rot((0,1,0),6),'head':rot((0,1,0),4)@rot((1,0,0),1)},
-   bras={'L':dict(main=(.27,-.27,.16),coude=(.6,-.1,-.6),y=(-.25,-.75,.6),x=(.1,.6,.8),doigts=(24,26,14)),'R':dict(main=(.10,-.47,.06),coude=(.5,-.3,-.35),y=(-.05,-1,.18),x=(-.1,.2,1),doigts=(22,32,18))},
+ 2:dict(dos={'root':rot((0,0,1),-1.5),'spine04':rot((0,0,1),3),'spine02':rot((0,1,0),-5),'neck01':rot((1,0,0),-5),'neck02':rot((0,1,0),6),'head':rot((0,1,0),4)@rot((1,0,0),6)},
+   bras={'L':dict(main=(.27,-.27,.16),coude=(.6,-.1,-.6),y=(-.25,-.75,.6),x=(.1,.6,.8),doigts=(20,24,14)),'R':dict(main=(.10,-.47,.06),coude=(.5,-.3,-.35),y=(-.05,-1,.18),x=(-.1,.2,1),doigts=(16,22,11))},
    pied={'L':dict(cheville=(.07,-.84,.05),angle=24),'R':dict(cheville=(.03,-.845,-.015),angle=8)},
    casque=dict(main=True,pos=(.118,-.335,.065),rot=rot((0,1,0),38)@rot((1,0,0),8)@rot((0,0,1),-12))),
+ 3:dict(dos={'root':rot((0,0,1),1.5),'spine03':rot((0,1,0),4),'neck01':rot((1,0,0),2),'head':rot((0,1,0),-7)@rot((1,0,0),2)},epaule=-1,
+   bras={'L':dict(main=(.335,-.255,.14),coude=(.7,-.1,-.6),y=(-.25,-.75,.6),x=(.1,.6,.8),doigts=(20,24,14)),'R':dict(main=(.17,-.47,.05),tendu=.965,coude=(.7,-.2,-.35),y=(-.02,-1,.14),x=(-.15,.2,1),doigts=(34,44,26))},
+   pied={'L':dict(cheville=(.12,-.85,.02),angle=26),'R':dict(cheville=(.11,-.855,.03),angle=22)},
+   casque=dict(main=True,pos=(.165,-.335,.055),rot=rot((0,1,0),30)@rot((1,0,0),10)@rot((0,0,1),-10))),
+ 4:dict(dos={'spine04':rot((1,0,0),-4),'spine02':rot((1,0,0),2),'neck01':rot((1,0,0),3),'head':rot((0,1,0),6)},
+   bras={c:dict(main=(.105,-.415,.045),coude=(1.,-.15,-.45),y=(-.42,-.40,.80),x=(.1,.9,.40),doigts=(20,30,18)) for c in 'LR'},
+   pied={'L':dict(cheville=(.07,-.84,.03),angle=28),'R':dict(cheville=(.06,-.845,.0),angle=24)}),
+ 5:dict(dos={'spine02':rot((1,0,0),-3),'neck01':rot((1,0,0),-3),'head':rot((1,0,0),4)},epaule=3,
+   bras={c:dict(main=(.150,-.475,.05),tendu=.955,coude=(.8,-.2,-.5),y=(.02,-1,.16),x=(-.35,.1,1),doigts=(56,74,40)) for c in 'LR'},
+   pied={'L':dict(cheville=(.13,-.845,.02),angle=16),'R':dict(cheville=(.13,-.845,.0),angle=16)}),
+ 6:dict(dos={'root':rot((0,0,1),-1),'spine03':rot((0,1,0),-4),'neck01':rot((1,0,0),-2),'head':rot((0,1,0),5)@rot((1,0,0),3)},
+   bras={'L':dict(main=(.275,-.265,.155),coude=(.6,-.1,-.6),y=(-.25,-.75,.6),x=(.1,.6,.8),doigts=(20,24,14)),'R':dict(main=(.12,-.47,.05),tendu=.97,coude=(.5,-.3,-.35),y=(-.05,-1,.18),x=(-.1,.2,1),doigts=(18,24,12))},
+   pied={'L':dict(cheville=(.085,-.84,.04),angle=24),'R':dict(cheville=(.055,-.845,-.01),angle=12)},
+   casque=dict(main=True,pos=(.128,-.335,.065),rot=rot((0,1,0),34)@rot((1,0,0),8)@rot((0,0,1),-12))),
 }
 
 # ================================================================ assemblage de la tête
@@ -718,20 +781,24 @@ def construire_tete(V,JT,f,n_low=()):
     ch.append((cartes(p+n*.0001,n,d,g.uniform(.7,1.1,len(p))*so['lon'],np.full(len(p),so['ep']),g.integers(0,2,len(p)),g,3,.12),so['teinte']))
     return dict(haut=haut,basses=basses,col=col,rug=rug,nm=nm,plein=plein,zones=z,pieces=pieces,relief=hf+.5*Hr,cartes=ch,Q0=Q0,f=f,W=Wt)
 def barbe(T,g):
-    f=T['f'];b=f.get('barbe')
+    """Barbe ou moustache en cartes."""
+    f=T['f'];b=f.get('barbe') or f.get('moustache');mous='moustache' in f
     if not b: return
     H=T['haut'];x,y,z=H['P0'].T;ax=np.abs(x)
     yy,xx=np.clip((H['UV'][:,1]*TA-ZT[1]).astype(int),0,ZT[3]-1),np.clip((H['UV'][:,0]*TA-ZT[0]).astype(int),0,ZT[2]-1);w=T['zones']['barbe'][yy,xx].astype(float);w=sm(.15,.55,w)*(1-.8*sm(.655,.630,y))
     w*=(z>.022)*sm(.080,.074,ax)*(1-(ax>.066)*(y>.700)*.6)
+    if b.get('fond'):w=np.maximum(w*(z>.030)*sm(-.002,.010,z-.03),sm(.014,.009,ax)*sm(.640,.646,y)*sm(.664,.660,y)*(z>.1))
+    if b.get('fond'):w=w*(1-sm(-.25,-.55,H['N'][:,1])*sm(.680,.686,y)*(z>.1))*(1-.9*sm(.6935,.696,y)*(ax<.02))
+    if mous:w=sm(.6775,.6805,y+.10*ax)*sm(.6950,.6910,y-.05*ax)*sm(.034,.026,ax)*(z>.1)
     p,n,p0=semis(H,w,b['n'],g);s=np.sign(p0[:,0]);a=np.abs(p0[:,0]);mo=np.exp(-((p0[:,1]-.685)/.008)**2)*(a<.032)
-    d=np.stack([s*(.10+1.1*mo),-1.+.25*mo,.05+.0*a+.35*(p0[:,1]<.655)],1);d=norm(d-n*(d*n).sum(1)[:,None]*.9);d=norm(d+n*(.26-.10*mo)[:,None])
-    y_=p0[:,1];lo=b['lon']*g.uniform(.65,1.1,len(p))*(.55+.45*sm(.07,.03,a))*(1-.15*mo)*(1-.35*sm(.668,.69,y_)*(1-mo))
+    d=np.stack([s*(.10+1.1*mo),-1.+.25*mo,.05+.0*a+.35*(p0[:,1]<.655)],1);d=norm(d-n*(d*n).sum(1)[:,None]*.9);d=norm(d+.30*np.stack([bruit(p0,.009,90+i,2) for i in range(3)],1)*bool(b.get('fond')));d=norm(d+n*(.34 if mous else .26-(.19 if b.get('fond') else .10)*mo[:,None]))
+    y_=p0[:,1];lo=b['lon']*g.uniform(.65,1.1,len(p))*(.55+.45*sm(.07,.03,a))*(1-.15*mo*(not mous))*(1-.35*sm(.668,.69,y_)*(1-mo))
     T['cartes'].append((cartes(p+n*.0001,n,d,lo,np.full(len(p),b['ep']),g.integers(2,4,len(p)),g,3,.16,.22),b['teinte']))
 def atlas_visage(T,A):
     """Peint tête, oeil et mèches dans les couches A (c, n, o, m)."""
     f=T['f'];x0,y0,x1,y1=ZT;A['c'][y0:y1,x0:x1]=T['col'];A['n'][y0:y1,x0:x1]=T['nm'];A['o'][y0:y1,x0:x1]=np.stack([np.ones_like(T['rug']),T['rug'],np.ones_like(T['rug'])],-1)
     c,r,ao=tex_oeil(f);x0,y0,x1,y1=ZO;A['c'][y0:y1,x0:x1]=c;A['o'][y0:y1,x0:x1]=np.stack([ao,r,0*r],-1)
-    a,t=tex_meches(f);x0,y0,x1,y1=ZM;TE=np.array([f['sourcil']['teinte']]*2+[f.get('barbe',f['sourcil'])['teinte']]*2+[f.get('teinte_cils',(.010,.008,.007))]+[f.get('cheveux',f['sourcil'])['teinte']]*3)[np.minimum(7,(np.arange(x1-x0)*8)//(x1-x0))];A['c'][y0:y1,x0:x1]=t[...,None]*TE[None];A['o'][y0:y1,x0:x1]=np.stack([.5+.5*a,np.full_like(a,.46),a],-1)
+    a,t=tex_meches(f);x0,y0,x1,y1=ZM;TE=np.array([f['sourcil']['teinte']]*2+[(f.get('barbe') or f.get('moustache') or f['sourcil'])['teinte']]*2+[f.get('teinte_cils',(.010,.008,.007))]+[f.get('cheveux',f['sourcil'])['teinte']]*3)[np.minimum(7,(np.arange(x1-x0)*8)//(x1-x0))];A['c'][y0:y1,x0:x1]=t[...,None]*TE[None];A['o'][y0:y1,x0:x1]=np.stack([.5+.5*a,np.full_like(a,.46)+.20*(np.arange(x1-x0)*8//(x1-x0)>4)[None],a],-1)
 def couleur(m,c,ao=1.): n=len(m['V']);return {**m,'C':np.c_[np.ones(n)*ao,np.full((n,1),0.),np.zeros((n,2))]}
 
 # ================================================================ casques
@@ -875,6 +942,14 @@ def visiere(c,k,leve=0.,teinte=.3,marge=(4.,.006)):
             for j in range(n):t=2*np.pi*j/n;q.append((s*(A_-.0032+h),piv[1]+r*np.cos(t),piv[2]+r*np.sin(t)))
         q=np.array(q);F=np.array([(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(3) for j in range(n)]);V.append(piece(q,plan_uv(q,'plastique',(0,1,0),(0,0,1),.05,.05),F,np.zeros(3)))
     return dict(V=o[0]['V'],UV=o[0]['UV'],F=o[0]['F'],N=o[0]['N']),joint([o[1]]+V)
+def casquette(k,L=.022):
+    """Visière courte du casque jet : bord de cuir bouilli, trois pressions."""
+    a=np.radians(np.linspace(-60,60,37));e=math.radians(25);b=rayon(np.stack([np.sin(a)*math.cos(e),np.full_like(a,math.sin(e)),np.cos(a)*math.cos(e)],1),k);n=normc(b,k);d=norm(np.stack([np.sin(a)*.55,np.full_like(a,-.10),np.cos(a)],1));l=L*np.clip(np.cos(a*90/63),0,1)**.55;V=[];U=[];x0,y0,x1,y1=CASES['plastique'];S=[(-.0,.0016),(.06,.0030),(.35,.0026),(.7,.0022),(1.,.0012),(1.,-.0006),(.6,-.0004),(.0,.0004)]
+    for i,(t,h) in enumerate(S):p=b+n*.0008+d*(l*t)[:,None]+np.array((0,1.,0))*(h-.004*t*t);V.append(p);U.append(np.stack([np.linspace(x0,x1,len(a)),np.full(len(a),y0+(y1-y0)*i/(len(S)-1))],1))
+    m=len(a);F=np.array([(i*m+j,i*m+j+1,(i+1)*m+j+1,(i+1)*m+j) for i in range(len(S)-1) for j in range(m-1)]);P=[piece(np.concatenate(V),np.concatenate(U)/TA,F,np.zeros(3))]
+    for g in (-38,0,38):
+        g=math.radians(g);c=rayon(np.array([[math.sin(g)*math.cos(e+.07),math.sin(e+.07),math.cos(g)*math.cos(e+.07)]]),k)[0];N=normc(c[None],k)[0];x=norm(np.cross(N,(0,1,0.)));y=np.cross(N,x);q=np.array([c+N*h+x*r*math.cos(t)+y*r*math.sin(t) for r,h in ((.0001,.0032),(.0045,.0028),(.0060,.0008)) for t in 2*np.pi*np.arange(12)/12]);f=np.array([(i*12+j,i*12+(j+1)%12,(i+1)*12+(j+1)%12,(i+1)*12+j) for i in range(2) for j in range(12)]);P.append(piece(q,plan_uv(q-c,'metal',x,y,.03,.03),f,np.zeros(3)))
+    return joint(P)
 def azs(V):return np.degrees(np.arctan2(V[:,0],V[:,2]))
 def jugulaire(H,z=.030):
     """Sangle sous le menton, posée sur la peau. H : sommets de la tête dans le repère du casque."""
@@ -911,7 +986,7 @@ def patrons(P,F,W,Q,JT):
     """Découpe la combinaison (repos P, poses Q) le long des coutures, à plat. Renvoie les pièces avec UV en mètres."""
     o=skel()[0];I=lambda *k:[i for i,b in enumerate(o) if b.startswith(k)];wb=W[:,I('upperarm','lowerarm','wrist')].sum(1);wj=W[:,I('upperleg','lowerleg','foot')].sum(1);hp=JT['upperleg01.L'][0]
     sh=JT['upperarm01.L'][0];wr=JT['wrist.L'][0];x=np.abs(P[:,0]);B=np.c_[x,P[:,1],P[:,2]]
-    u=norm(wr-sh);tb=(B-sh)@u+.02*0;fb=tb-.035-.25*np.maximum(0,sh[1]-.02-P[:,1])*0;fb=np.where(x<.09,-1,fb);fb=np.where(wb<.25,np.minimum(fb,-.02),fb);fb=lisse_s(fb,F,4)
+    u=norm(wr-sh);tb=(B-sh)@u+.02*0;fb=tb-.012-.25*np.maximum(0,sh[1]-.02-P[:,1])*0;fb=np.where(x<.09,-1,fb);fb=np.where(wb<.25,np.minimum(fb,-.02),fb);fb=lisse_s(fb,F,4)
     fj=(hp[1]-.055+.55*np.maximum(0,x-.03)-P[:,1]);fj=np.where(wb>.3,-1,fj);fj=lisse_s(fj,F,2)
     # avant / arrière : plan de chaque membre
     def axe(a,b,c):
@@ -953,7 +1028,7 @@ def deplie(R,zone=ZS,marge=7):
     for i,m in enumerate(R):m['UVm']=m['UV'];m['UV']=(m['UV']*e+marge+np.array(pos[i])+(x0,y0))/TA
     print('patrons : %.2f mm par texel'%(1000/e));return e
 # ---------------------------------------------------------------- mains et pieds
-def gants(V,ep=.0013):
+def gants(V,ep=.0021):
     """Gants : mains du corps, gonflées ; les deux se partagent le même dessin."""
     F,FT=faces_corps();T=mh.base()[1];t=T[FT].mean(1);R=[]
     for s,(a,b) in ((1,(.565,.768)),(-1,(.358,.557))):
@@ -993,9 +1068,9 @@ def anneau(V,JT,h,ep,case,n=40,nh=5,incl=.42,pli=None,seuil=1):
     return R,c,a
 def col(V,JT,f):
     """Col officier de la combinaison, fermé devant par un rabat."""
-    ny=JT['neck01'][0];c=np.array((0,ny[1]+.012,ny[2]+.004));g=groupes();P=V[:NB][(g['cou']>.4)];n=48;a=2*np.pi*np.arange(n+1)/n;D=np.stack([np.sin(a),0*a,np.cos(a)],1);q=P-c;r=np.hypot(q[:,0],q[:,2]);rr=np.array([np.percentile(r[(q[:,0]*d[0]+q[:,2]*d[2])/np.maximum(r,1e-6)>.96],75) for d in D[:-1]])
+    ny=JT['neck01'][0];c=np.array((0,ny[1]+.012,ny[2]+.004));g=groupes();P=V[:NB][(g['cou']>.4)];n=48;a=2*np.pi*np.arange(n+1)/n;D=np.stack([np.sin(a),0*a,np.cos(a)],1);q=P-c;r=np.hypot(q[:,0],q[:,2]);rr=np.array([np.percentile(r[(q[:,0]*d[0]+q[:,2]*d[2])/np.maximum(r,1e-6)>.96],f.get('col_q',62)) for d in D[:-1]])
     for _ in range(4):rr=.5*rr+.25*(np.roll(rr,1)+np.roll(rr,-1))
-    rr=np.r_[rr,rr[0]];H=f.get('col',.034);rows=[(-.022,.016),(-.006,.0125),(.010,.0105),(H-.006,.0100),(H,.0085),(H-.002,.0060),(H*.4,.0055)];x0,y0,x1,y1=ZX;pl=-.30;V_=[];U=[]
+    rr=np.r_[rr,rr[0]];H=f.get("col",.028);rows=[(-.026,.018),(-.010,.0110),(.008,.0078),(H-.006,.0072),(H,.0060),(H-.002,.0040),(H*.4,.0035)];x0,y0,x1,y1=ZX;pl=-.30;V_=[];U=[]
     for i,(h,e) in enumerate(rows):
         p=D*(rr+e+.0015*np.sin(a*3+1)*(i<4))[:,None];p[:,1]=h+pl*p[:,2];V_.append(p+c);U.append(np.stack([x0+4+(x1-x0-8)*(a/(2*np.pi)),np.full(n+1,y0+4+150*i/(len(rows)-1))],1))
     m=n+1;F=np.array([(i*m+j,i*m+j+1,(i+1)*m+j+1,(i+1)*m+j) for i in range(len(rows)-1) for j in range(n)]);Q=np.concatenate(V_);k=piece(Q,np.concatenate(U)/TA,F);
@@ -1006,7 +1081,7 @@ def cagoule(V,JT,c,rr,D,a,f,graine=3):
     """Cagoule de protection baissée autour du cou : trois bourrelets de maille."""
     g=np.random.default_rng(graine);n=len(a);s=np.linspace(0,1,26);ph=g.uniform(0,6,4);R=[];U=[];x0,y0,x1,y1=ZX
     for q in s:
-        h=.012+.046*q;e=.0045+.0105*np.abs(np.sin(q*np.pi*2.6+.5*np.sin(a*2+ph[0])))*(1-.35*q)+.0015*np.sin(a*5+ph[1]+q*6);p=D*(rr*(1-.03*q)+e)[:,None];p[:,1]=h-.30*p[:,2]+.0035*np.sin(a*3+ph[2])*q;R.append(p+c);U.append(np.stack([x0+4+(x1-x0-8)*a/(2*np.pi),np.full(n,y0+166+200*q)],1))
+        h=.012+.040*min(q,.88)-.02*max(0,q-.88);e=-.0045*sm(.84,1.,q)+.0035+.0090*np.abs(np.sin(q*np.pi*2.6+.5*np.sin(a*2+ph[0])))*(1-.35*q)+.0015*np.sin(a*5+ph[1]+q*6);p=D*(rr*(1-.03*q)+e)[:,None];p[:,1]=h-(.30-.12*q)*p[:,2]+.0035*np.sin(a*3+ph[2])*q;R.append(p+c);U.append(np.stack([x0+4+(x1-x0-8)*a/(2*np.pi),np.full(n,y0+166+200*q)],1))
     F=np.array([(i*n+j,i*n+j+1,(i+1)*n+j+1,(i+1)*n+j) for i in range(len(s)-1) for j in range(n-1)]);k=piece(np.concatenate(R),np.concatenate(U)/TA,F)
     if (k['N']*np.tile(D,(len(s),1))).sum()<0:k['F']=k['F'][:,::-1];k['N']=-k['N']
     k['W']=proche(V,k['V'],12);return k

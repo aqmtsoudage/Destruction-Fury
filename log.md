@@ -10873,3 +10873,14 @@ Claude Code · `claude/optimistic-tesla-eal2m3` · `0b2cb237` + `8dc434e4` · We
 - **Contrôlé** : assis 14 923 / 4 958 / 1 473 triangles (p01) et 14 943 / 4 991 / 1 496 (p02) ; en pied 40 000 et 15 000 au plus ; fichiers de 0,6 à 2,9 Mo ; normales unitaires ; dépassement de l'ancien pilote : casque 17,8 mm (p01) et 12,2 mm (p02), épaules 18,4 mm et 17,0 mm, pour 20 permis ; vus dans `g1` avec `pilFit`, en rendu logiciel ; `pilote_web.js` sur `g1`, `u7`, `ht` : 0 écart.
 - **À savoir** : le casque est dessiné avant les vitres (`renderOrder` -1), sinon le pare-brise le cache. Le tissu de p02 a été simulé avant les dernières retouches du visage et du cou : une reconstruction sans cache donne un maillage très proche, pas identique.
 - **Reste** : trois pilotes, Godot (chargeur, `assets/pilotes/`), catalogue `guides/pilotes.md` et liens, bancs, 4x4, camion et toit bas, mesures de temps d'image. Chaussures à affiner.
+
+## 1er janvier 2027 — Banque de pilotes : mains, cou et buste repris, quatre pilotes de plus
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · suite de « deux pilotes d'essai (web) »
+
+- **Demande.** Deux pilotes d'essai et choix des trois autres validés, avec une réserve sur les mains, le cou et le buste ; puis un sixième pilote, « Le patron », sculpté à l'œil (aucune photo dans les textures ni dans le dépôt).
+- **`tools/blender/blend_pilotes.py`.** `doigts` : flexion par phalange, doigts serrés, pouce opposé, prise de volant. `debout` : bras et jambes réglés sur la longueur du membre (`tendu`), clavicules. `etoffe`, `col` : tissu serré au cou et aux épaules, col au-dessus du tissu. Nouvelles pièces : `casquette` (visière courte du casque jet), moustache et barbe fournie dans `barbe`, mèches en désordre (`epis`), pièces cousues (`pieces`), cagoule portée (`masque`). Fiches et poses 3 à 6.
+- **`tools/blender/post_pilotes.py`.** `manchette`, `serre_manche` : poignets. `enveloppe`, `serre_env` : épaules et harnais ramenés à moins de 2 cm de `pilote.glb`, qui reste en lecture seule. Visière et calottes soudées avant réduction.
+- **`docs/pilotes/pilotes.js`.** Opacité de la visière propre à chaque pilote (`fume`), pour l'anonyme.
+- **Fichiers.** 24 `.glb`, 40,5 Mo, aucun au-dessus de 3 Mo ; les mêmes dans `assets/pilotes/`.
+- **Contrôles faits.** Assis : 14 906 à 14 946, 4 949 à 4 959 et 1 470 à 1 479 triangles ; casque +9,4 à +19,9 mm, épaules +10,6 à +15,7 mm hors de l'ancien pilote. Vus dans `g1` en rendu logiciel.

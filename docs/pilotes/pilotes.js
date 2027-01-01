@@ -17,7 +17,7 @@ const oublie=(id,version,tel)=>{const k=id+'_'+version+(tel?'_tel':''),p=C[k];de
 const coul=h=>new T.Color(h).convertSRGBToLinear();
 /* fenêtres de l'atlas (blend_pilotes.py) : coque, verre, oeil, mèches */
 const TETE=`
-uniform sampler2D dfM;uniform vec3 dfS,dfA,dfH;uniform float dfMo;vec3 dfN;float dfP=0.;vec4 dfO;
+uniform sampler2D dfM;uniform vec3 dfS,dfA,dfH;uniform float dfMo,dfF;vec3 dfN;float dfP=0.;vec4 dfO;
 bool dfIn(vec4 r){return vUv.x>r.x&&vUv.y>r.y&&vUv.x<r.z&&vUv.y<r.w;}
 float dfMotif(){if(!dfIn(vec4(.5410,0.,1.,.2930)))return 0.;float x=sin((.5-(vUv.y*2048.-6.)/588.)*3.14159),t=-98.+360.*(vUv.x*2048.-1114.)/928.,e=max(fwidth(x),.002),g=max(fwidth(t),.2),a=abs(x);
  #define B(v,l,w) smoothstep(l-w,l+w,v)
@@ -25,10 +25,10 @@ float dfMotif(){if(!dfIn(vec4(.5410,0.,1.,.2930)))return 0.;float x=sin((.5-(vUv
  if(dfMo<3.5)return a>.64?0.:step(.5,fract((floor(x/.256+.5)+floor(t/14.))*.5));if(dfMo<4.5)return 1.-B(t,-17.,g)*(1.-B(t,173.,g));return step(.5,fract(floor((t-20.)/25.6)*.5));}
 vec3 dfTeinte(vec3 c){vec3 m=texture2D(dfM,vUv).rgb;return c*(1.-min(1.,m.r+m.g+m.b)+m.r*dfS+m.g*dfA+m.b*mix(dfH,dfA,dfMotif()));}`;
 function matiere(n,P,t,o={}){const ca=n==='casque',X=P.X,m=new T.MeshStandardMaterial({map:X.c,normalMap:X.n,roughnessMap:X.o,metalness:1,skinning:!!o.os,side:T.FrontSide,transparent:ca,premultipliedAlpha:ca,alphaToCoverage:!ca&&!!o.aa});m.normalScale.set(1,-1);if(o.env!==undefined)m.envMap=o.env;m.envMapIntensity=o.ei||1;
- const U=m.userData.u={dfM:{value:X.m},dfS:{value:new T.Color()},dfA:{value:new T.Color()},dfH:{value:new T.Color()},dfMo:{value:0}};habille(m,t);if(!ca)m.side=T.DoubleSide;
+ const U=m.userData.u={dfM:{value:X.m},dfS:{value:new T.Color()},dfA:{value:new T.Color()},dfH:{value:new T.Color()},dfMo:{value:0},dfF:{value:P.inf.fume||.42}};habille(m,t);if(!ca)m.side=T.DoubleSide;
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);let f=s.fragmentShader;const R=(a,b)=>{if(!f.includes(a))console.warn('pilotes : '+a);f=f.replace(a,b)};
   R('#include <common>','#include <common>\nvarying vec2 vUv;\n'+TETE);R('#include <uv_pars_fragment>','');
-  R('#include <map_fragment>',`dfO=texture2D(roughnessMap,vUv);diffuseColor.rgb=dfTeinte(mapTexelToLinear(texture2D(map,vUv)).rgb);`+(ca?`float dfV=1.;if(dfIn(vec4(.7131,.2969,.7695,.4375)))dfV=.42;else if(dfIn(vec4(.5410,.4414,.6191,.5195)))dfV=0.;`:
+  R('#include <map_fragment>',`dfO=texture2D(roughnessMap,vUv);diffuseColor.rgb=dfTeinte(mapTexelToLinear(texture2D(map,vUv)).rgb);`+(ca?`float dfV=1.;if(dfIn(vec4(.7131,.2969,.7695,.4375)))dfV=dfF;else if(dfIn(vec4(.5410,.4414,.6191,.5195)))dfV=0.;`:
    `if(dfIn(vec4(.6230,.4414,.8106,.5323))){float a=clamp((dfO.b-.38)/max(fwidth(dfO.b),.0001)+.5,0.,1.);if(a<${o.aa?'.02':'.5'})discard;diffuseColor.a=a;}else dfP=dfO.b;`));
   R('#include <metalnessmap_fragment>',ca?'float metalnessFactor=dfV<.9?0.:dfO.b;':'float metalnessFactor=0.;');if(ca)R('#include <roughnessmap_fragment>','float roughnessFactor=dfV<.9?.045:dfO.g;');
   R('#include <normal_fragment_maps>',ca?'if(dfV>.9){\n#include <normal_fragment_maps>\n}':'dfN=normal;\nif(!dfIn(vec4(.6230,.4414,.8106,.5323))){\n#include <normal_fragment_maps>\n}\ndfN=normalize(mix(normal,dfN,.55));');
