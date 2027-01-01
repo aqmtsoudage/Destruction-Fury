@@ -44,6 +44,10 @@ FICHES = {
     'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', levier=((.245, 0., .338), (.250, .005, .606)), miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'g1_vinyle': 'ck_vinyl', 'g1_simili': 'ck_leather', 'g1_noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'g1_tissu': 'ck_fabric', 'g1_creme': 'ck_fabric', 'suit': 'ck_red'}),
+    # La Flèche : volant à trois branches ajourées, cinq cadrans sous une double casquette, levier long sur le tunnel
+    'o2': dict(volant=((.245, .265, .640), 68., .172), bras='car', levier=((.195, 0., .374), (.150, .004, .562)), miroir=((.262, 0., 1.005), .12), noir=2.2, ciel=(.95, 2.4),
+               mat={'seatm': 'ck_vinyl', 'dashm': 'ck_vinyl', 'dark': 'ck_plastic', 'moquette': 'ck_fabric', 'ciel': 'ck_fabric', 'chrome': 'ck_chrome', 'satin': 'ck_alu',
+                    'plate': 'ck_mark', 'o2_vert': 'ck_mark', 'o2_bois': 'ck_bakelite', 'ind': 'ck_mark', 'tlred': 'ck_red', 'suit': 'ck_red'}),
     'x3': dict(volant=((.345, .443, 1.000), 66., .1850), bras='car', levier=((.335, .045, .752), (.312, .050, .945)), miroir=((.560, 0., 1.472), .14), noir=2.2, ciel=(1.36, 3.),
                mat={'x3_vinyle': 'ck_vinyl', 'x3_jante': 'ck_leather', 'cuirx3': 'ck_leather', 'noirlaq': 'ck_plastic', 'x3_alu': 'ck_plastic', 'chrome': 'ck_chrome', 'chromex3': 'ck_chrome',
                     'plate': 'ck_mark', 'x3_ecran': 'ck_plastic', 'suit': 'ck_red'}, curseur=1),
@@ -92,6 +96,10 @@ FICHES = {
     'ht': dict(volant=((.330, .360, .900), 66., .1725), bras='x4', levier=((.385, 0., .448), (.372, 0., .608)), miroir=((.262, 0., 1.262), .13), noir=2.4, ciel=(1.275, 3.),
                mat={'ht_plas': 'ck_vinyl', 'ht_cuir': 'ck_leather', 'ht_moq': 'ck_fabric', 'ht_alu': 'ck_alu', 'ht_ecran': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
+    # Bavaroise : combiné à quatre cadrans, façade centrale tournée vers le conducteur ; volant à trois branches à la jante du kit
+    'e3': dict(volant=((.365, .365, .850), 66., .1780), bras='x4', levier=((.335, 0., .425), (.315, 0., .588)), miroir=((.215, 0., 1.205), .13), noir=1.4, ciel=(1.275, 3.),
+               mat={'e3_plas': 'ck_vinyl', 'e3_cuir': 'ck_leather', 'e3_moq': 'ck_fabric', 'e3_drap': 'ck_fabric', 'e3_karo': 'ck_fabric', 'e3_trait': 'ck_fabric', 'e3_ciel': 'ck_fabric',
+                    'e3_ecran': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
     'rd': dict(volant=((.455, .400, 1.275), 64., .186), bras='x4', levier=((.490, .088, 1.066), (.479, .088, 1.172)), miroir=((.560, 0., 1.688), .16), noir=2.2, ciel=(1.60, 3.),
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'alu': 'ck_plastic', 'chrome': 'ck_chrome', 'ecran': 'ck_mark', 'ciel': 'ck_fabric', 'suit': 'ck_red'}),
     # Titan : sélecteur à poignée de la console, volant à trois branches à la jante du kit
