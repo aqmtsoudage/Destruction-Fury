@@ -10297,6 +10297,100 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `fc149d6` (`main`, PR 33
 - **Bancs** : `web_test.js` et `damage_test.tscn` `vide` sur les cinq véhicules, q1 et q3 : 0 morceau ; `etancheite_web.js` `a6` q1 et q3 (neuf, portes, nu, côté, épave) : 0 écart ; `lots` `a6` web et Godot q1 : 0 écart.
 - **Limites** : un cadre d'un seul tenant autour de plusieurs vitres (vu sur `x3`, `ra`) reste sur la caisse. Godot Standard non relevé triangle par triangle. Coût au chargement non chronométré. Appareils réels non vérifiés.
 
+
+
+## 30 décembre 2026 — Murmure (mu) et Sillage (my) · Coque étanche, motorisation électrique, intérieur et vue cockpit
+
+Claude · `claude/gifted-carson-vzze24` · base `2300acdf` · Web et Godot, de Low à PC. Suite des entrées `mu` et `my`.
+
+- **Avant.** Pas de coque : depuis l'habitacle, environ 980 ‰ des rayons sortaient de la voiture (13 états, Standard). Pas de moteur modelé, habitacle réduit à cinq pièces communes, vue cockpit commune. Standard / xHigh : mu 42 078 / 93 768 triangles, 40 objets, 20 matières ; my 40 429 / 92 445, 36 objets, 21 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — bloc `TS` neuf (commun aux deux voitures, cotes dans le dictionnaire `TS`) : `ts_coque`, `ts_demibloc`, `ts_capot_d`, `ts_volet`, `ts_portes`, `ts_mur`, `ts_moteur`, `ts_arriere`, `ts_sieges`, `ts_planche`, `ts_volant`, `ts_console`, `ts_divers`, `ts_fiche`. Fiches `mu` et `my` de `SPEC0` : `**ts_fiche(…)` et `extras` avec `ts_x`. `hullfix_mu`, `hullfix_my` : caisse Standard allégée (`x3_allege`, 26 500 triangles) pour payer la coque. Pied de rétroviseur raccourci côté habitacle (il entrait de 7 cm dans la cabine).
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** — fiches `mu` (volant en manche, sélecteur sur la console) et `my` (volant rond, levier à la colonne) ; `hab_mu.glb`, `hab_my.glb` et `docs/veh/hab_{mu,my}.glb.gz` neufs.
+- **Vue cockpit, défaut trouvé sur l'image finale** (aucun banc ne le mesurait) : sur `mu`, l'œil (1,25 m) arrivait presque à la traverse haute du pare-brise, réduit à une fente sombre. Volant 6 cm et console 4 cm plus bas (`blend_cars.py`, et `volant` de sa fiche dans `habitacle_ck.py`), œil à 1,19 m. Essais abandonnés : descendre l'œil seul (les mains traversent le volant), descendre volant et siège sans la console (avant-bras dedans, `mains_web.js`), retirer du poste le ciel avancé (le dessous de la carrosserie apparaît en noir plat).
+- **Relecture des images par un agent qui n'a pas fait le travail.** Corrigé : pilote 5 cm plus haut et assise avant 6 cm plus basse (les cuisses du pilote commun s'enfonçaient de 15 à 17 cm dans l'assise, 9 à 11 cm maintenant, comme sur `g1` et `sp` : 8 à 12 cm) ; rétroviseur intérieur de `my` rattaché au pavillon. Vérifié sans défaut : triangle clair dans un passage de roue de `my` (sol vu sous la caisse, plus bas que le plancher), grandes pièces noires après choc (doublures des pièces arrachées), lames au-dessus du toit sous Godot (morceaux du cadre de porte en vol), bloc sous le bas de caisse (déjà là au départ). Non corrigé : voir Limites.
+- **[docs/index.html](docs/index.html)**, **[scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd)** — clé `hab` sur `mu` et `my`. Aucune donnée de jeu modifiée.
+- **[tools/regression/mains_web.js](tools/regression/mains_web.js)** — ne plante plus sur un combiné sans aiguilles : la zone contrôlée est celle des chiffres.
+- **Paquets** `mu` et `my` seuls (`docs/veh`, `assets/vehicles`, leurs entrées de `vehicles_meta.gd`). La position de la fumée et du feu (`eng`) suit maintenant le groupe avant modelé.
+- **Guides** : `guides/mu.md`, `guides/my.md`, lignes `mu`/`my` de [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md).
+- **Écarts trouvés puis fermés** : deux tirages (mu 1111 puis my 7777, Standard, choc en coin) donnaient 0,11 ‰ dehors pour 0,1 de maximum. Les rayons passaient par un jour de 8 mm devant le pied de montant puis à travers le dos de la garniture de porte, et par deux faces vues de dos au sommet du montant : face avancée à 3 mm, deux faces ajoutées (`ts_coque`), chant avant des portes avant fermé (`ts_portes`). Sur le même état : 0,00 ‰ (my) et 0,01 ‰ (mu).
+- **Après.** Standard / xHigh : mu 50 647 / 118 223 triangles, my 48 962 / 116 985 ; 55 et 51 objets, 25 matières ; `WHEELCLASH 0`. Standard `mu` dépasse 50 000 de 647 (dans la tolérance de 2 000) : passages de roue, planche et moteur, tous visibles.
+- **Poids** (avant → après, octets) : DFV mu 411 217 → 485 043 et 859 955 → 1 082 753 ; my 387 191 → 469 328 et 848 874 → 1 073 637 ; habitacle de vue cockpit 122 065 et 123 354 en plus pour le joueur.
+- **Tests réellement effectués** (Godot 4.7, rendu Compatibility ; web en Chromium, rendu logiciel SwiftShader, 4 cœurs Xeon), détail ci-dessous.
+- **Sur les modèles de ce commit** : `WHEELCLASH 0` sur les quatre exports ; `mains_web.js`, `miroirs_web.js`, `pilote_web.js`, `enfoncement_web.js` : OK ; `VIDE` 0 morceau en Low ; géométrie des paquets (script hors dépôt) : aucune surface confondue, aucun sommet du moteur ou de l'habitacle sans tôle au-dessus, 2 arêtes à sens contraire sur la coque de `my` (deux facettes de même matière, environ 12 cm²).
+- **Relance en cours au moment du commit, non vérifié sur ces modèles** : `etancheite_web.js` (12 lancements), `VIDE` xHigh, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, tous les bancs Godot.
+- **Sur l'export précédent** (avant les retouches de la relecture) :
+  - `etancheite_web.js` mu et my, q=1 et q=3, graines 4242, 1111 et 7777, 13 états : 12 lancements à 0 écart (départ : environ 980 ‰ depuis l'habitacle).
+  - `enfoncement_web.js` et `enfoncement.tscn` : OK ; bloc à 100 %, recul 1 cm au plus, tôle à 39 / 32 cm (web) et 42 / 31 cm (Godot), mu / my.
+  - `mains_web.js`, `mains.gd`, `miroirs_web.js`, `miroirs.gd`, `pilote_web.js`, `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd` : OK.
+  - `roof_crush.gd`, `echappement.gd`, `lots.tscn` (mu, my, q=3), `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK.
+  - `crush_box.gd` mu, my : **échec** au départ par défaut (mu, mur) ; réussi avec des départs à 8, 10 et 12 m. Banc non modifié.
+  - Coût à huit exemplaires (`realisme_web.js`, `HUIT`, arène 0, xHigh, 1280×720, 40 images, rendu logiciel, en alternance avec la version de départ) : médiane mu 6 274 → 6 087 ms (une mesure), my 5 946 → 5 998 ms (médiane de trois). Chargement du menu : mu 51,3 → 51,1 s ; my 46,0 → 49,1 s (médianes de trois, mesures dispersées de 45,6 à 52,6 s). Mémoire JavaScript trop variable (200 à 300 Mo) pour conclure. Mesuré avant les derniers ajouts au pied de montant (44 triangles par voiture) et avant les retouches de la relecture (mêmes nombres de triangles).
+- **Non vérifié** : rendu Mobile de Godot, vrai téléphone, exports Windows, macOS et Linux, multijoueur.
+- **Limites.** Porte arrachée : le cadre de vitre, des restes de verre et la barre de ceinture restent sur la caisse, comme sur `g1` (code commun : `docs/index.html`, découpe des ouvrants, portes coupées sous la ceinture). Coffre ouvert : les pointes intérieures des feux arrière dépassent sur l'ouverture (les corriger demande de redessiner le joint du hayon ou le feu). `cyl: 4` sur deux voitures électriques, non modifié.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Coque rentrée sous la carrosserie fermée
+
+Claude · `claude/gifted-carson-vzze24` · base `72d84fd0` · Web et Godot, de Low à PC. Corrige l'entrée du 30 décembre.
+
+- **Avant.** La coque dépassait de la carrosserie fermée : cloisons et voûtes de roue posées dans l'ouverture (jusqu'à 24 cm devant la paroi), montant arrière peint mordant dans le passage de roue et passant devant la vitre de custode (`my`), traverses au-dessus du toit, jupe de la doublure de hayon à côté des feux (`my`). Aucun banc ne le voyait, et la comparaison « 1 mm » de l'entrée précédente ne portait que sur les groupes présents au départ. Vu sur les fiches du menu.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `ts_coque` : voûtes et cloisons de roue finies 12 mm derrière les bords de l'ouverture, montant arrière ramené hors de l'ouverture, coupé pile à la ceinture et à pas plus fins. `ts_volet` : panneau bas de `my` sous le feu. `ts_demibloc` : coins bas de la façade avant rentrés. `ts_rentrer` (neuf, appelé par `ts_caches` à l'export et par `fichefix`) : sommets de coque, capot, hayon et portes ramenés sous la peau.
+- **Paquets** `mu` et `my`, habitacles de vue cockpit, `vehicles_meta.gd`.
+- **Guides** : `guides/mu.md`, `guides/my.md`, consigne de référence.
+- **Après.** Standard / xHigh : mu 50 847 / 118 423 triangles, my 49 146 / 117 057 ; objets et matières inchangés ; `WHEELCLASH 0`. DFV mu 486 935 / 1 084 276 octets, my 471 108 / 1 075 011.
+- **Tests effectués** : lancer de rayons du dehors (24 à 26 directions, pas de 11 mm), départ contre neuf, toutes pièces comprises (script hors dépôt) : de plusieurs milliers de rayons en saillie à quelques dizaines par voiture ; `WHEELCLASH 0` sur les quatre exports ; géométrie des paquets : aucune surface confondue, mêmes 2 arêtes à sens contraire sur `my`.
+- **Reste** : la coque affleure de 1 à 3 cm en quelques points vus de biais (voir les guides).
+- **En cours au moment du commit, non vérifié sur ces modèles** : `etancheite_web.js` (12 lancements), tous les bancs web et Godot, images « après » et fiches du menu.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Fiches du menu
+
+Claude · `claude/gifted-carson-vzze24` · base `7e8af6bf` · Web et Godot. Suite de l'entrée précédente.
+
+- **Avant.** Fiches d'avant le chantier, sans le nouvel habitacle ; la préparation de la fiche n'exécutait pas les retouches d'export et montrait des pièces qui dépassent.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `ts_rentrer(S, fiche)` et `fichefix` : mêmes rentrées qu'à l'export ; pour la seule fiche, qui dessine les faces de dos, rayon central à l'arrière et, sur `my`, deux faces reculées sous la pointe des feux. L'export est inchangé.
+- **[docs/fiches](docs/fiches)**, **[assets/ui/fiches](assets/ui/fiches)** — planches et vignettes de `mu` et `my` refaites.
+- **Tests effectués** : planches regardées à côté de celles de départ. Sur les modèles de `7e8af6bf`, bancs web (`mains_web.js`, `miroirs_web.js`, `pilote_web.js`, `enfoncement_web.js`, `VIDE` en Low et xHigh, `test_dfv_packages.py`, `test_web_vehicle_packages.js`) et Godot (`mains`, `miroirs`, `pilote`, `cockpit_fit`, `cockpit_match`, `enfoncement`, `roof_crush`, `echappement`, `lots`) : OK ; `crush_box.gd` : échec au départ par défaut (mu, mur), réussi à 8, 10 et 12 m.
+- **En cours** : `etancheite_web.js` sur ces modèles, non vérifié à ce commit.
+
+## 31 décembre 2026 — Sillage (my) · Fente au pied du pare-brise, capot arraché
+
+Claude · `claude/gifted-carson-vzze24` · base `09069ed3` · Web et Godot. Corrige un écart du banc lancé sur les modèles de `7e8af6bf`.
+
+- **Avant.** `etancheite_web.js`, `mu` : 6 passes sur 6 OK. `my` q1 graine 4242, capot arraché : 0,06 ‰ pour 0,05 de maximum (écart). Des rayons plongeants partis de l'habitacle passaient entre la paroi du bac d'auvent, arrêtée 6 mm sous la tôle, et l'auvent peint.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `ts_coque`, `my` seul : lèvre de 9 cm au plus sous la tôle peinte, face vers le haut, et face arrière à la paroi du bac. Un premier essai (lèvre tournée vers le bas) était sans effet : le jeu ignore les dos.
+- **[docs/veh/std/my.dfv.gz](docs/veh/std/my.dfv.gz)**, **[docs/veh/xq/my.dfv.gz](docs/veh/xq/my.dfv.gz)**, **[assets/vehicles/my.glb](assets/vehicles/my.glb)**, **[assets/vehicles/xq/my.glb](assets/vehicles/xq/my.glb)** — réexportés : 49 186 et 117 097 triangles. **[guides/my.md](guides/my.md)** — chiffres.
+- **Effets attendus.** Plus de jour au pied du pare-brise, capot arraché ; rien de visible de l'extérieur ; `mu` inchangé.
+- **Tests effectués** : export (`WHEELCLASH` 0) ; contrôle des faces (2 arêtes à sens contraire, déjà connues ; aucune surface confondue).
+- **En cours** : bancs d'étanchéité, web et Godot sur ces paquets, non vérifiés à ce commit. Les images finales datent d'avant cette lèvre, cachée sous la tôle.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Bancs sur la lèvre et fusion de main
+
+Claude · `claude/gifted-carson-vzze24` · base `34b2e19a`, fusion de `origin/main` (`1b9234fd`) · Web et Godot. Résultats des deux entrées précédentes.
+
+- **Fusion.** Conflits sur `docs/index.html`, `scripts/data/vehicle_types.gd` (fiches `mu`, `my` de la branche, `ra` de main), `vehicule-de-reference.md` et `log.md` : les deux côtés gardés. Aucun fichier de véhicule touché par la fusion.
+- **Tests effectués sur les paquets de `34b2e19a`** : `etancheite_web.js` sur `my`, q1 et q3, graines 4242, 1111, 7777 : 6 sur 6 OK (capot arraché : 0,04 ‰ au plus, 0,05 permis) ; `mu` inchangé, 6 sur 6 OK. Web : mains, miroirs (rejoué seul après un dépassement de délai sous charge), pilote, enfoncement, `VIDE` 0, paquets : OK. Godot : mains, miroirs, pilote, `cockpit_fit`, `cockpit_match`, enfoncement, toit, échappement, lots : OK ; `crush_box.gd` : échec au départ par défaut (`mu`, mur), réussi à 8, 10 et 12 m.
+- **Après la fusion** : `mains_web.js`, `miroirs_web.js`, `pilote_web.js` OK. L'export de `my` avec le code fusionné garde 40 510 sommets et 49 186 triangles ; l'export n'est pas identique à l'octet d'un passage à l'autre, avec ou sans fusion.
+- **En cours** : `etancheite_web.js` sur le code fusionné ; bancs Godot après fusion, non vérifiés.
+
+## 31 décembre 2026 — Murmure (mu) · Coin de l'auvent, aile et porte ôtées
+
+Claude · `claude/gifted-carson-vzze24` · base `ba98c16c` · Web et Godot. Écart trouvé par le banc annoncé « en cours » à l'entrée précédente.
+
+- **Avant.** Sur le code fusionné, `etancheite_web.js` : `my` 6 sur 6 OK ; `mu` q1 graine 7777, capot, coffre, portes et ailes ôtés : 0,06 ‰ pour 0,05 (0,04 avant la fusion). Des rayons de l'habitacle passaient au-dessus de la paroi du pied de montant, arrêtée 12 mm sous la tôle, et qui n'avait pas de face vers l'habitacle.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `ts_coque`, `mu` seul : face arrière à cette paroi, portée à 5 mm sous la tôle, et lèvre de 7 cm presque à plat, face vers le haut. Un premier essai (lèvre plus pentue que les rayons) laissait 0,04 ‰.
+- **[docs/veh/std/mu.dfv.gz](docs/veh/std/mu.dfv.gz)**, **[docs/veh/xq/mu.dfv.gz](docs/veh/xq/mu.dfv.gz)**, **[assets/vehicles/mu.glb](assets/vehicles/mu.glb)**, **[assets/vehicles/xq/mu.glb](assets/vehicles/xq/mu.glb)** — réexportés : 50 871 et 118 447 triangles. **[guides/mu.md](guides/mu.md)** — chiffres ; le Standard dépasse 50 000 de 871 (voûtes de roue, planche et moteur, visibles).
+- **Effets attendus.** Plus de jour au coin de l'auvent ; rien de visible de l'extérieur.
+- **Tests effectués** : `etancheite_web.js` `mu`, q1 et q3, trois graines, code fusionné : 6 sur 6 OK (0,01 ‰ au plus sur cet état). `WHEELCLASH` 0 ; aucune face à sens contraire ni surface confondue ; lancer de rayons du dehors identique au paquet précédent.
+- **En cours** : bancs web et Godot sur ces paquets, non vérifiés à ce commit. Les images finales datent d'avant les lèvres, cachées sous la tôle.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Bancs finaux et fusion de main
+
+Claude · `claude/gifted-carson-vzze24` · base `4f811326`, fusion de `origin/main` (`0eba1b26`) · Web et Godot. Clôt les entrées précédentes.
+
+- **Fusion.** Conflit sur `log.md` seul : les deux côtés gardés.
+- **Tests effectués sur les paquets finaux** (code fusionné avec `1b9234fd`) : `etancheite_web.js` 12 sur 12 OK ; web : mains, miroirs, pilote, enfoncement, `VIDE` 0, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK ; Godot : mains, miroirs, pilote, `cockpit_fit`, `cockpit_match`, enfoncement, `roof_crush`, échappement, lots : OK ; `crush_box.gd` : échec au départ par défaut (`mu`, mur), réussi à 8, 10 et 12 m.
+- **Après la fusion de `0eba1b26`** : `mains_web.js`, `pilote_web.js` et un état d'étanchéité (`mu`, q1, graine 7777) : OK.
+- **Non vérifié** : le reste des bancs après cette dernière fusion, Godot en rendu Mobile, téléphone réel, exports de bureau, multijoueur.
+
 ## 31 décembre 2026 — Bandes de reflets `cenv_*` refaites (les deux jeux)
 
 Claude Code · `claude/wizardly-edison-neepws`, départ `2ff3163` (`main`, PR 341 fusionnée) · web et Godot, images seulement
@@ -10315,6 +10409,53 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `644334d` + fusion de `m
 - **Changement.** `cenv_{1,6,11}_{0,1}` refaites dans les deux jeux, `cenv_0_{0,1}` sous Godot (celles du web étaient à jour, identiques à la régénération précédente). `casse.webp` refait (`tools/gen_map_previews.gd -- casse`), copié dans `docs/maps/`. Guide : relire les bandes.
 - **Tests faits.** Bandes relues contre les anciennes. La première `cenv_11_0` de Godot avait un sol noir absent du jeu (capture normale vérifiée) : relancée, correcte. Jeu web, Casse auto en reflets « Simples » : `cenv_5_0.jpg` chargée, voitures correctes, faite avant cette fusion.
 - **Pas vérifié.** iPhone, Mac M1, rendu Mobile ; aperçus des autres arènes non refaits.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · La porte arrachée part avec sa vitre et son joint
+
+Claude · `claude/gifted-carson-vzze24`, départ `0ef980ec` · web et Godot (paquets et fiche seulement ; code du jeu inchangé). Corrige la limite notée dans les entrées précédentes.
+
+- **Avant.** Porte arrachée : une barre noire à hauteur de ceinture et des restes de vitre et de cadre restaient dans l'ouverture (la découpe `lat` de la porte avant s'arrêtait avant le bord de la vitre ; bordure basse et joint de ceinture restaient sur la caisse).
+- **Changement.** `tools/blender/blend_cars.py` : fiche `TS` de `mu` et `my`, joint haut entre portes avancé dans `lat` (X -0,345 et -0,335) ; `ts_coque`, bas de la bordure de vitre en objet `porte` ; `ts_joints` (nouveau, appelé par `ts_caches`), joint noir de ceinture de la caisse en matière `btrim.porte`. Paquets std/xq, GLB et métadonnées de `mu` et `my` réexportés.
+- **Effets.** Les quatre portes emportent leur vitre et leur joint ; montants et pavillon restent. Triangles inchangés, 56 et 52 groupes au lieu de 55 et 51.
+- **Tests effectués à ce commit.** Export : `WHEELCLASH` 0, vitres ouvertes 0 ; capture web en xHigh, portes arrachées, `mu` et `my` : ouvertures dégagées. Les bancs sont consignés dans l'entrée suivante.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Face intérieure des joints de ceinture
+
+Claude · `claude/gifted-carson-vzze24`, départ `b01c2c69` · web et Godot (paquets). Corrige l'entrée précédente.
+
+- **Avant.** Passés en pièce de porte, les joints de ceinture n'étaient plus dessinés que de face : `etancheite_web.js` en échec (environ 0,6 ‰ « dedans vide », 12 passages sur 12) tant que les portes étaient en place.
+- **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : face intérieure 3 mm derrière chaque face passée à la porte. Paquets std/xq, GLB et métadonnées de `mu` et `my` réexportés.
+- **Effets.** Triangles : `mu` 51 481 / 120 173, `my` 49 584 / 118 651 (limites 50 000 et 200 000, tolérance 2 000 en Standard).
+- **Tests effectués à ce commit.** `etancheite_web.js` `mu` q1, six états : 0 écart ; `WHEELCLASH` 0, vitres ouvertes 0 ; capture web en xHigh, portes arrachées : ouvertures dégagées.
+- **En cours.** Étanchéité sur les 12 passages et bancs web et Godot : non vérifiés à ce commit.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Face intérieure des joints le long de la normale
+
+Claude · `claude/gifted-carson-vzze24`, départ `8a66c1b7` · web et Godot (paquets). Corrige l'entrée précédente.
+
+- **Avant.** Face intérieure décalée de 3 mm en travers : `mu` 6 sur 6, mais `my` en échec sur 6 passages sur 6 (0,06 à 0,13 ‰ pour 0,05), rayons passant par la lisière découverte.
+- **Essai écarté.** Face confondue avec l'originale : 0,3 ‰ dedans et 0,8 ‰ dehors (le contrôle ne départage pas deux faces au même endroit).
+- **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : face intérieure 1 mm derrière, le long de la normale. Paquets, GLB et métadonnées de `mu` et `my` réexportés.
+- **Tests effectués à ce commit.** `etancheite_web.js` `my`, graine 4242, q1 et q3, `neuf` et `capot` : 0 écart ; `WHEELCLASH` 0, vitres ouvertes 0.
+- **En cours.** Les 12 passages complets et les bancs web et Godot : non vérifiés à ce commit.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Bord de la face intérieure des joints
+
+Claude · `claude/gifted-carson-vzze24`, départ `74bd8b66` · web et Godot (paquets). Corrige l'entrée précédente.
+
+- **Avant.** `my` restait à 0,06 à 0,09 ‰ sur deux des 12 passages (xHigh, `neuf` et `ailes`) : fente d'environ 1 mm au raccord entre la face intérieure reculée et la tôle de caisse. Même commande relancée six fois : 0,09 une fois, 0,00 ou 0,01 sinon (paquet d'avant la correction : 0,00 six fois).
+- **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : le bord libre de la face intérieure déborde de 2 mm sous la tôle voisine. Paquets, GLB et métadonnées de `mu` et `my` réexportés.
+- **Tests effectués à ce commit.** `etancheite_web.js` `my` xHigh, `neuf` et `ailes`, neuf passages (graines 7777 et 4242) : 0,05 ‰ au plus, 0 écart. `WHEELCLASH` 0, vitres ouvertes 0.
+- **En cours.** Les 12 passages complets et les bancs web et Godot : non vérifiés à ce commit.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Joint rangé dans le groupe des garnitures de porte
+
+Claude · `claude/gifted-carson-vzze24`, départ `ac1d1ee8` · web et Godot (paquets). Corrige l'entrée précédente.
+
+- **Avant.** Le joint en `btrim.porte` formait un groupe de plus : `mu` 56 objets pour une limite de 55 (`my` 52). Sur le paquet précédent : `etancheite_web.js` 12 sur 12, bancs web et Godot réussis (`crush_box.gd` en échec au départ par défaut comme avant, réussi à 8, 10 et 12 m).
+- **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : matière `dashm.porte` (0,022 contre 0,018 pour le noir de caisse affiché). Paquets, GLB et métadonnées réexportés. Guides `mu`, `my` et référence mis à jour.
+- **Tests effectués à ce commit.** Export : `mu` 55 objets, `my` 51, triangles inchangés (51 481 / 120 173 et 49 584 / 118 651), `WHEELCLASH` 0, vitres ouvertes 0.
+- **En cours.** Étanchéité et bancs web et Godot sur ce paquet : non vérifiés à ce commit.
 
 ## 31 décembre 2026 — Paysage d'été au Stade : essai (en attente d'accord)
 
@@ -10438,3 +10579,19 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 3
 - Pas mesuré : temps d'image Godot, bandes `cenv_2_*` après cet ajout. Pas vérifié : iPhone, Mac M1, carte graphique, export Godot, rendu Mobile de Godot. City inchangée.
 - Capture : `guides/audit-corrections/skatepark-murs-lateraux.jpg`.
 - Fusion de `main` (`a2c63ff0`, PR 347, sol en béton) : notice Patina, guide et journal gardent les deux côtés. Revu après fusion : web Low (ordinateur et téléphone) contre `main`, 0 pixel (un relevé de `main` sur deux s'écarte de 332 pixels de l'autre, bruit du banc) ; High ordinateur et téléphone, Godot Low et High, sans erreur de script.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Le cache du montant milieu part avec les portes
+
+Claude · `claude/gifted-carson-vzze24`, départ `fc7f7990` · web et Godot (paquets). Complète les entrées précédentes.
+
+- **Avant.** Portes arrachées, le cache noir du montant milieu (`btrim` de caisse) restait, découpé en dents de scie par les portes (visible sur `my`). Sur le paquet précédent : `etancheite_web.js` 12 sur 12 et bancs web et Godot réussis ; après fusion de `main`, étanchéité `neuf`, `portes`, `nu`, mains, pilote : OK.
+- **Changement.** `tools/blender/blend_cars.py`, `ts_joints` : ce cache, de la ceinture au pavillon, passe aussi aux portes. Paquets, GLB et métadonnées réexportés ; guides à jour.
+- **Tests effectués à ce commit.** Export : `mu` 51 533 / 120 317 triangles, 55 objets ; `my` 49 606 / 118 735, 51 ; `WHEELCLASH` 0, vitres ouvertes 0 ; capture web en xHigh, portes arrachées : montants nets.
+- **En cours.** Étanchéité et bancs web et Godot sur ce paquet : non vérifiés à ce commit.
+
+## 31 décembre 2026 — Murmure (mu) et Sillage (my) · Vérification finale de la porte arrachée
+
+Claude · `claude/gifted-carson-vzze24`, départ `15d9dffa` · web et Godot. Clôt les entrées précédentes ; aucun code modifié.
+
+- **Tests effectués sur les paquets finaux** (`main` fusionné) : `etancheite_web.js` 12 sur 12 OK ; web : mains, miroirs, pilote, enfoncement, `VIDE` 0, paquets : OK ; Godot : mains, miroirs, pilote, `cockpit_fit`, `cockpit_match`, enfoncement, `crush_box.gd` à 8, 10 et 12 m, échappement, lots : OK (`crush_box.gd` au départ par défaut : échec « mur » de `mu` connu, noté plus haut).
+- **Non vérifié** : Godot en rendu Mobile, téléphone réel, exports de bureau, multijoueur.
