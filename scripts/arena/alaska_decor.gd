@@ -83,12 +83,19 @@ func _ready() -> void:
 	panel_mat.emission_enabled = true
 	panel_mat.emission_texture = panel_mat.albedo_texture
 	panel_mat.emission_energy_multiplier = 0.12
+	var world_mat: Material = near_mat
+	var bark_scan: Texture2D
 	var wall: Material = near_mat
 	var fleet: Material = near_mat
 	var lodge: Material = near_mat
 	var bridge: Material = near_mat
 	var detailed := ql >= 2 and not Quality._phone() and not Phone.app()
 	if detailed:
+		bark_scan = _detail_map("fir_diff")
+		var wood_bark := ShaderMaterial.new()
+		wood_bark.shader = preload("res://shaders/alaska_ouvrage.gdshader")
+		wood_bark.set_shader_parameter("fir_bark", bark_scan)
+		world_mat = wood_bark
 		_ice_depth = _detail_map("depth")
 		decor.arena.ground_mat.set_shader_parameter("ice_depth_map", _ice_depth)
 		decor.arena.ground_mat.set_shader_parameter("depth_enabled", true)
@@ -148,10 +155,11 @@ func _ready() -> void:
 			inst[kind] = [raw, op, on, oc, oe, nv, sc]
 			continue
 		var layered := kind == K_NEAR and variant in [2, 3, 4]
-		if layered:
+		var decor_detail := kind == K_NEAR and variant == 0 and lod == 1
+		if layered or (decor_detail and not detailed):
 			# e = 8 × niveau minimal + matière. Le premier indice de chaque
 			# couche pointe vers son premier sommet. Conserver un seul dessin.
-			var limit := 8 * (1 + (ql if detailed else mini(ql, 1)))
+			var limit := 8 if decor_detail else 8 * (1 + (ql if detailed else mini(ql, 1)))
 			for j in range(0, ni, 3):
 				var first := raw.decode_u16(oi + j * 2)
 				if raw[oe + first] >= limit:
@@ -193,7 +201,7 @@ func _ready() -> void:
 				var c := Color(raw.decode_u8(oc + i * 4) / 255.0, raw.decode_u8(oc + i * 4 + 1) / 255.0, raw.decode_u8(oc + i * 4 + 2) / 255.0, raw.decode_u8(oc + i * 4 + 3) / 255.0)
 				col[i] = c.srgb_to_linear() if lin else c
 			arr[Mesh.ARRAY_COLOR] = col
-			if layered and detailed:
+			if kind == K_NEAR and detailed and (layered or variant == 0):
 				var parts := PackedVector2Array()
 				parts.resize(nv)
 				for i in nv:
@@ -226,7 +234,7 @@ func _ready() -> void:
 			K_FAR:
 				mi.material_override = far_mat
 			K_NEAR:
-				mi.material_override = [near_mat, wall, fleet, lodge, bridge][variant]
+				mi.material_override = [world_mat, wall, fleet, lodge, bridge][variant]
 			K_ROCK:
 				mi.material_override = rock_mat if variant == 1 else near_mat
 			K_LIT:
@@ -240,7 +248,7 @@ func _ready() -> void:
 		if trees[8] != null:
 			tree_mat.shader = preload("res://shaders/alaska_fir.gdshader")
 			tree_mat.set_shader_parameter("fir_twigs", _detail_map("fir_twigs"))
-			tree_mat.set_shader_parameter("fir_bark", _detail_map("fir_diff"))
+			tree_mat.set_shader_parameter("fir_bark", bark_scan)
 			tree_mat.set_shader_parameter("fir_grain", _detail_map("fir_nor_gl"))
 		_trees(inst[K_INST], trees, trees_far, tree_mat, tree_far_mat, ql)
 	if inst.has(K_SPRITE):

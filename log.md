@@ -9782,6 +9782,27 @@ Les mesures du panorama alternent ancien et nouveau dans la même scène. Les s�
 
 Les deux rapports livrés hors dépôt donnent les séries alternées, dont le contrôle complémentaire du paddock. Après quantification, les modifications restent à au moins 4,27 m du contour pour les commissaires et à 33,52 m pour le panorama. Les compteurs et mesures concernent le rendu logiciel de la scène, sans extrapolation sur iPhone.
 
+## 1er janvier 2027 — Alaska · Portail des Aurores et toiles périphériques (Codex)
+
+Branche `feat/alaska-arche-panneaux`, démarrée sur `9a6b6ba3`. Reprise du décor commun Web et Godot après les remaniements du refuge, des engins, des sapins, de la glace et du panorama. Les piles en boîtes formaient des colonnes sombres. Les grandes toiles étaient planes et tenaient visuellement à deux piquets. Les nouvelles congères de la PR #354 étaient encore en revue.
+
+- `tools/alaska_build.py`, `arch`, `timber_rings`, `snow_strip`, `fastener` et `cloth`. Piles à deux fûts légèrement courbes, sabots ancrés, poutres à bouts sciés, assemblages avec brides et écrous. Les jambes de force reprennent la traverse basse en laissant l’enseigne visible des deux côtés. Lisses rayées à leur cote d’origine, lanternes en cage, pavillons à deux faces, couronnement enneigé et stalactites en groupes.
+- Même fichier, `banners`, `atlas` et `build`. Les huit centres, dimensions 6,4 × 1,05 m et azimuts d’origine guident les toiles à faible flèche, avec barres de tension, coutures, givre, fixations et poudreuse entassée au pied des supports. Les textes gardent les familles de la charte et les partenaires fictifs. L’enseigne reçoit le sous-titre Alaska. Quantification AKD1 à 1/64 m sur les lots proches et à 1/32 m sur les nappes. Le filtre supprime les triangles ajoutés qui s’aplatiraient à l’export.
+- `tools/gen_alaska.py` et chargeurs `akDecor`, `AlaskaDecor._ready`. Deux lots opaques de construction existants. La dernière couche du lot Standard, marquée `e = 8`, se charge en High et xHigh sur ordinateur. Les champs 4 et 5 du lot de base orientent l’écorce des poteaux et des traverses. `akFir`, `AK_TIMBER` et `shaders/alaska_ouvrage.gdshader`. Deux projections du scan CC0 [Fir Tree 01](https://polyhaven.com/a/fir_tree_01), partagé avec les sapins, sans lecture au-delà de 29 m. Low conserve les couleurs par sommet. Atlas et AKD1 régénérés, seuil de cache Web v15.
+- `docs/maps/alaska_atlas.webp`, `assets/arenas/alaska_atlas.webp`, `docs/maps/alaska_decor.bin` et `assets/arenas/alaska_decor_data.gd`. Identité Web/Godot. Vingt-trois lots hors chantier identiques à la référence octet pour octet, dont terrain lointain, falaise, glace, sapins, pont, refuge et paddock. Le plan, les collisions, l’IA et les positions de départ restent ceux de la référence. Les quatre bandes 1 536 × 256 `cenv_9_0.jpg` et `cenv_9_1.jpg` ont été régénérées dans `docs/tex` et `assets/textures/env`, relues et importées.
+- `tools/regression/alaska_paddock.js` vérifie maintenant aussi le préfixe Standard des constructions, l’atlas groupé et la fonction d’écorce commune. Contrôles `alaska_paddock.js`, `alaska_glace.js`, `alaska_falaise.js`, `alaska_sapins.js`, syntaxe de la page, import Godot et diff passés. La première compilation Compatibilité a exposé une déclaration de deux `varying` sur la même ligne. Déclarations séparées et shader repris dans les captures finales.
+- Chocs au portail et près de la toile sud-ouest avec `jp` à 12 m/s. La voiture reste à l’intérieur dans les deux moteurs. En axe à z = 12 m, x minimal −96,47 m dans Godot et −96,19 m sur Web. Près de la toile à z = −18,54 m, −93,47 m dans Godot et −93,20 m sur Web. Les chocs définitifs ont été isolés avec une voiture neuve par pose.
+- Captures au crépuscule et de nuit, Low et xHigh. Poursuite, cockpit, paddock, assemblage et toile documentés. Les réglages de chaque paire sont identiques. Une copie Web avec le terrain et les matériaux de la PR #354 a contrôlé la vue depuis le paddock, la piste et le pied d’un panneau, avec un cache distinct. La PR de l’arche porte seulement sur ce chantier. Pour intégrer les deux chantiers, conserver les deux traitements, renouveler le cache AKD1 puis refaire le décor et les bandes de reflets pour la scène intégrée.
+
+| Profil | Triangles dessinés | Appels de dessin | Temps médian | Écart |
+|---|---:|---:|---:|---:|
+| Web Low | 409 627 → 412 608 | 49 | 676,8 → 642,2 ms | -5,1 % |
+| Web xHigh | 1 128 731 → 1 136 115 | 57 | 4 397,6 → 4 236,1 ms | -3,7 % |
+| Godot Low | 575 615 → 580 965 | 54 | 376,8 → 373,1 ms | -1,0 % |
+| Godot xHigh | 1 437 058 → 1 451 214 | 69 | 2 108,7 → 1 999,2 ms | -5,2 % |
+
+Comparaison à pose fixe, `jp` à 8 m/s vers le portail depuis (−79,5, 11,3), cap −1,62 rad, 35 pas. Paires alternées avec lecture synchrone. Les compteurs diffèrent selon les passes propres aux deux moteurs. Web Three.js r128 sur Chromium SwiftShader, Low 384 × 216 en simulation téléphone et xHigh 1 440 × 810. Godot 4.7.2 Compatibilité, OpenGL llvmpipe à 960 × 540. Les médianes proviennent de neuf paires en Low et cinq en xHigh. Des rendus ont partagé la machine pendant les relevés. Les écarts de temps peuvent refléter cette charge. Pas de relevé sur iPhone physique ni sur Godot Mobile avec GPU matériel. Guides arènes, performances et validation mis à jour.
+
 ## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
 
 Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR
