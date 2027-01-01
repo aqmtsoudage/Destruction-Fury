@@ -10555,3 +10555,21 @@ Claude Code · `claude/optimistic-tesla-eal2m3` · base `89a7e186` · Web et God
 - **Coût.** Non mesuré à ce commit.
 - **Code commun, non modifié.** `cornGeo` (web) et `car_corners.gd` (Godot) posent le combiné arrière sans connaître la paroi du coffre ; correction possible : borner son axe à la tôle mesurée, comme `archTop` le fait en hauteur.
 - **Limites.** Fiches du menu, images finales et relecture indépendante à faire. Inclinaison du bloc, encombrement du moteur, fils de bougies et teinte du ciel estimés. Aucun essai sur matériel réel.
+
+## 1er janvier 2027 — Échappée belle (p9) · Retouches après relecture indépendante
+
+Claude Code · `claude/optimistic-tesla-eal2m3` · base `2ed7bf52` · Web et Godot
+
+- **Avant.** Paquet du commit `2ed7bf52` (entrée précédente). Relecture indépendante de ses images : aucun trou, cinq écarts avec les photos.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `P9C-BLOCK` :
+  - `p9c_moteur` : l'admission montrait quatre tubes et un cylindre ; c'est un large carter d'aluminium d'une pièce, conduits courts dessous. Câbles du tablier menés jusqu'à des passe-fils (deux finissaient en l'air). Béquille de capot, flottante, retirée.
+  - `p9c_planche` : filets de tablette et de boîte à gants découpés en travers, ils passaient sous la planche ; montre sous les molettes.
+  - `p9c_volant` : branches de la teinte du moyeu. `p9c_sieges` : liseré rouge central plus épais.
+  - `p9c_garnitures` : coffre garni de gris jusqu'au plancher (bande de moquette rouge), retour de bord contre le flanc (fente sombre), supports touchant la tablette : sans contact, elle partait avec le hayon.
+  - Feuillure de seuil prolongée aux deux bouts.
+- **Paquets** : `p9` et `hab_p9` seuls. Standard 49 730 triangles, 483 847 octets ; xHigh 151 724, 1 325 641 octets ; 55 objets, 25 matières, WHEELCLASH 0. Vue cockpit 15 063 triangles, 291 268 octets.
+- **Essai corrigé.** Premier retour de bord du coffre dans le pneu (WHEELCLASH 10) puis à travers la garniture (28 rayons) : ramené à 1,2 mm, 0 et 0.
+- **Étanchéité** (`etancheite_web.js`, treize états, q1 et q3, graines 4242, 1111, 7777, 80 000 rayons) : 78 cas sur 78 conformes.
+- **Bancs**, tous au code 0 : web `vitres_portes`, `miroirs`, `mains`, `enfoncement` (q0, q3), `pilote`, `lots`, `echappement` ; Godot les mêmes, plus `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`. `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : code 0.
+- **Images finales** : six chocs en Low et xHigh dans les deux jeux, VIDE 0 partout ; baie, coffre, portes, passages de roue et vue cockpit regardés un à un.
+- **Limites.** Traverse avant couleur caisse (gris clair en vrai ; 55 objets atteints), combiné creusé au lieu d'une platine plate, batterie basse. Coût d'affichage en cours de mesure, fiches du menu à refaire. Aucun essai sur matériel réel.
