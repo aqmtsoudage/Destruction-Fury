@@ -458,6 +458,7 @@ func _start_match() -> void:
 		_add_nawak(false)
 	if arena.kind == Arena.COTE:
 		arena.add_child(Tsunami.new(self, arena))        # une vague par match, après 30 s de jeu
+		arena.add_child(CoteZone.new(self, arena))       # barrières, puis la zone militaire et son missile
 
 	cam = CarCamera.new()
 	cam.target = player
@@ -826,6 +827,9 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 	# Pacific Fury : éliminée dans la vague (voiture d'un autre ordinateur, ou détruite au moment où l'eau la prend).
 	if Tsunami.inst and not c.drowned and Tsunami.inst.reached(c):
 		Tsunami.inst.sweep(c)
+	# Pacific Fury : abattue dans la zone militaire sur son propre ordinateur, le missile finit ici sa course.
+	if CoteZone.inst:
+		CoteZone.inst.out_there(c)
 	# Volcan : épave au-dessus d'un effondrement (voiture d'un autre joueur, choc au bord du trou) : la lave la prend aussi.
 	if arena.pits and arena.pits.at(c) >= 0:
 		arena.pits.swallow(c, arena.pits.at(c))
@@ -834,6 +838,15 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 	var msg: String
 	if dq:
 		msg = "Disqualifié : aucun contact en 60 s" if c.is_player else "%s disqualifié (aucun contact)" % c.driver_name
+	elif c.zoned:
+		if by and c.is_player:
+			msg = "Poussé dans la zone militaire par %s" % by.driver_name
+		elif by and by.is_player:
+			msg = "Tu as poussé %s dans la zone militaire !" % c.driver_name
+		elif by:
+			msg = "%s a poussé %s dans la zone militaire" % [by.driver_name, c.driver_name]
+		else:
+			msg = "Abattu dans la zone militaire !" if c.is_player else "%s est abattu dans la zone militaire" % c.driver_name
 	elif c.swept:
 		if by and c.is_player:
 			msg = "Poussé dans la vague par %s" % by.driver_name

@@ -59,7 +59,7 @@ const check = (name, cond, detail = '') => { n++; if (cond) ok++; console.log(`$
   const cat = await p.evaluate(() => { const D = window.__derby, want = D.CATS.flatMap(c => c.list.filter(id => c.id === 'x4' || D.TYPES[id].drive === 'awd')), ids = D.arenaIds(10), ok = id => D.arenaOk(10, id);
     return { same: ids.join() === want.join(), n: ids.length, x4: D.CATS.find(c => c.id === 'x4').list.every(ok), yes: ['rm', 'dt', 'x3', 'gt', 'ht', 'ec'].every(ok), no: ['cp', 'tg', 'g1', 'sp', 'tw', 'dp', 'u4', 'u5'].every(id => !ok(id)),
       pick: [D.arenaPick(10, 'cp'), D.arenaPick(10, 'u4'), D.arenaPick(10, 'tw'), D.arenaPick(10, 'rm')].join(), closed: D.CATS.filter(c => !D.arenaCatOk(10, c.id)).map(c => c.id).join() }; });
-  check('catalogue : les 4x4 et toutes les transmissions intégrales, rien d\'autre', cat.same && cat.x4 && cat.n === 20, cat.n + ' admis');
+  check('catalogue : les 4x4 et toutes les transmissions intégrales, rien d\'autre', cat.same && cat.x4 && cat.n === 21, cat.n + ' admis');
   check('admis : 4x4 (rm), SUV intégraux (dt, x3), Voitures intégrales (gt, ht), Classic intégrale (ec)', cat.yes);
   check('refusés : traction (cp, tg, g1), propulsion (sp, tw), 6x4 (dp), utilitaires (u4, u5)', cat.no);
   check('proposition : même catégorie d\'abord (cp → ht), sinon un 4x4 (u4 → ji, tw → ji)', cat.pick === 'ht,ji,ji,rm', cat.pick);
@@ -73,7 +73,7 @@ const check = (name, cond, detail = '') => { n++; if (cond) ok++; console.log(`$
   check('« Suivant » inactif tant que le véhicule est refusé', await p.evaluate(() => document.getElementById('vNext').disabled));
   // onglets fermés : seulement les catégories sans aucun véhicule admis
   check('onglets fermés : seulement les catégories sans véhicule admis (Old School, Utilitaires, Camions)', cat.closed === 'oldschool,util,truck' && await p.evaluate(() => [...document.querySelectorAll('#tabs .tab.off')].map(t => t.dataset.c).join() === 'oldschool,util,truck'));
-  check('onglet Voitures ouvert : liste affichée, cinq véhicules refusés estompés', await p.evaluate(() => !!document.querySelector('#cards .vc.on[data-t="cp"]') && document.querySelectorAll('#cards .vc.no').length === 5 && document.querySelectorAll('#cards .vc').length === 8));
+  check('onglet Voitures ouvert : liste affichée, véhicules refusés estompés', await p.evaluate(() => !!document.querySelector('#cards .vc.on[data-t="cp"]') && ((D, l) => document.querySelectorAll('#cards .vc.no').length === l.filter(k => !D.arenaOk(10, k)).length && document.querySelectorAll('#cards .vc').length === l.length)(window.__derby, window.__derby.CATS.find(c => c.id === 'car').list)));
   if (shotPath) await p.screenshot({ path: shotPath });
   // Garage (page « pick ») : même liste, mais la réserve de l'arène n'y vaut pas
   await p.click('#vBack');

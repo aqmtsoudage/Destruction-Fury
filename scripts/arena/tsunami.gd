@@ -7,7 +7,7 @@ extends Node
 ##   de chemin) ; elle arrache le front de mer et le camp (CoteDecor, pièces de cote_decor_data.gd). Deux cartes de tools/cote_plan.py font la règle : la distance au bord de l'inondation (FLOOD_E, positive
 ##   du côté de l'eau) et le chemin parcouru par l'eau depuis le rivage (FLOOD_A, l'ordre d'arrivée).
 ##   Tout véhicule du côté de l'eau quand le front l'atteint est emporté : éliminé, entraîné par le courant, puis caché
-##   et éteint au bout de TSU[7] secondes. Seules quatre buttes restent au sec.
+##   et éteint au bout de TSU[7] secondes. Deux refuges restent au sec : le plateau de l'hôtel et la dune verte.
 ## - L'eau se retire, la partie continue. L'IA gagne le sec dès l'alerte et n'en sort qu'après le reflux.
 ## L'océan, le sol et la grande vague (CoteVague) reçoivent le même état (CoteDecor.set_tsunami) ; ni simulation d'eau ni
 ## collision.
@@ -150,6 +150,9 @@ func threat(p: Vector2, v: Vector2) -> bool:
 
 ## IA : direction (unitaire) du sec le plus proche.
 static func away(x: float, z: float) -> Vector2:
+	# Sous l'hôtel : le long du pied du talus, pas dedans.
+	if x < float(CoteData.RAVIN[2]) + 6.0 and z < float(CoteData.RAVIN[1]) - 1.0:
+		return Vector2(0.97, -0.24 if z > float(CoteData.RAVIN[0]) - 8.0 else 0.0)
 	var d := Vector2(edge(x - 2.0, z) - edge(x + 2.0, z), edge(x, z - 2.0) - edge(x, z + 2.0))
 	return d.normalized() if d.length_squared() > 0.04 else Vector2(0.0, 1.0)
 
@@ -161,7 +164,7 @@ func dry(goal: Vector2) -> Vector2:
 		if phase < 1 or phase > 3 or e <= 0.0:
 			break
 		goal += away(goal.x, goal.y) * e
-	return goal
+	return Vector2(minf(goal.x, float(CoteData.ZONE[0]) - 5.0), goal.y)        # cible en zone militaire : on l'attend à la ligne
 
 
 ## Emporte un véhicule : éliminé s'il roulait encore, ni solide ni simulé (Car.sweep), déplacé ici ; après Car.FELL_T il se cache
@@ -254,7 +257,7 @@ func _physics_process(dt: float) -> void:
 func _alert() -> void:
 	Sound.siren()
 	if main.state != Main.State.END and main.state != Main.State.OVER:
-		main.announce("L'EAU SE RETIRE !", "Tsunami dans %d s : monte sur une butte" % roundi(float(CoteData.TSU[1])))
+		main.announce("L'EAU SE RETIRE !", "Tsunami dans %d s : file à l'hôtel ou sur la dune verte" % roundi(float(CoteData.TSU[1])))
 
 
 func _impact() -> void:
@@ -287,7 +290,7 @@ func _drops(s: PackedFloat32Array, dt: float) -> void:
 	_fog += dt * 260.0 * smoothstep(0.0, 1.5, s[8]) * s[9]
 	while _fog >= 1.0:
 		_fog -= 1.0
-		var x := clampf(c0.x + randf_range(-45.0, 45.0), -118.0, 80.0)
+		var x := clampf(c0.x + randf_range(-45.0, 45.0), float(CoteData.ENDS[0]) - 8.0, float(CoteData.ENDS[1]) + 8.0)
 		var c: Vector4 = arena.decor.cote.vague.at(x)
 		var h := s[7] * c.y
 		var k := s[8] + CoteVague.lead(x)
@@ -310,7 +313,7 @@ func _surf(dt: float) -> void:
 	if _rim.is_empty():
 		_rim.resize(int(CoteData.TSU[3]) + 1)
 		for j in range(-34, 38):
-			for i in range(-55, 56):
+			for i in range(-100, 101):
 				var x := i * 2.0
 				var z := j * 2.0
 				var a := path(x, z)

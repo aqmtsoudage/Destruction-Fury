@@ -101,11 +101,12 @@ func _run() -> void:
 			cam.global_position = Vector3(-22.0, 9.5, -16.0)
 			cam.look_at(Vector3(66.0, 13.0, 52.0), Vector3.UP)
 		if kind == 10:
-			# Pacific Fury : au-dessus du récif, vers la baie, l'écume, le camp, l'arche et le cap dans le soleil du soir.
+			# Pacific Fury : du sud, au-dessus de la plage : océan, hôtel et maisons au bord du ravin, dune verte, ville. À lancer en rendu
+			# Mobile (--rendering-driver vulkan --rendering-method mobile) : en Compatibilité, la pelouse sort jaune vif.
 			cam.far = 2600.0
-			cam.fov = 60.0
-			cam.global_position = Vector3(104.0, 24.0, -96.0)
-			cam.look_at(Vector3(-70.0, 6.0, -28.0), Vector3.UP)
+			cam.fov = 58.0
+			cam.global_position = Vector3(-206.0, 52.0, -74.0)
+			cam.look_at(Vector3(-40.0, 4.0, 14.0), Vector3.UP)
 		if kind == 12:
 			# Le réveil du volcan : au-dessus de la corniche sud-est, vers la caldeira, la station, le tunnel et le volcan en éruption.
 			# Caméra à part : le décor suit l'horloge du menu, qui déplacerait la sienne.

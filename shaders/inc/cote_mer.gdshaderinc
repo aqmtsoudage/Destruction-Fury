@@ -18,10 +18,9 @@ vec4 cote_brume(vec2 q, float k) {
 	return vec4(mix(brume_a, brume_b, q.x), brume_n * (1.0 - pow(1.0 - smoothstep(90.0, 2000.0, d), 1.77)));
 }
 
-// z du rivage à l'abscisse x (cote_plan.shore_z, puis la baie qui s'incurve à l'ouest : gen_cote_decor.shore).
+// z du rivage à l'abscisse x (cote_plan.shore_z) : la plage file droit des deux côtés.
 float shore_z(float x) {
-	float w = clamp(x + 150.0, -1000.0, 0.0);
-	return shore_a.x + shore_a.y * sin(x * shore_a.z + shore_a.w) + shore_b.x * sin(x * shore_b.y + shore_b.z) - 0.00042 * w * w;
+	return shore_a.x + shore_a.y * sin(x * shore_a.z + shore_a.w) + shore_b.x * sin(x * shore_b.y + shore_b.z);
 }
 
 // Niveau de la mer (m) : deux ondes lentes le long du rivage ; la nappe monte et redescend sur le sable.

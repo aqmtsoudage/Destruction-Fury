@@ -4,6 +4,8 @@ extends SceneTree
 ## Les ciels de jour des deux jeux diffèrent (Stade, Parking…) : chacun a donc ses bandes.
 ## Usage (affichage virtuel, rendu logiciel) :
 ##   xvfb-run -a godot --rendering-method gl_compatibility --path . --script tools/gen_cenv.gd -- [arène:moment …]      sans argument : tout
+## Pacific Fury (10:0) : en rendu Mobile, celui du jeu (--rendering-driver vulkan --rendering-method mobile) ; en Compatibilité, son sable
+##   sort olive et orange, et les voitures reflétaient un sol vert.
 ## Moments : 0 jour (ou lumière unique), 1 nuit.
 ## Sorties : assets/textures/env/cenv_<arène>_<moment>.jpg, 6 × 256 px, faces +X -X +Y -Y +Z -Z d'un cube standard, valeurs = racine carrée
 ##   de la lumière / 4 (avant la courbe ACES). Relancer ensuite l'import du projet.

@@ -78,7 +78,7 @@ static func box_places(ar: Arena) -> Array[Vector2]:
 			var hi := 150.0
 			for k in 18:
 				var m := (lo + hi) * 0.5
-				if (ar.sdf(dx * m, dz * m) if ar.kind != Arena.ALASKA else ar.asdf(dx * m, dz * m)) < -10.0:      # pas de caisse sur la glace fragile
+				if (ar.sdf(dx * m, dz * m) if ar.kind != Arena.ALASKA and ar.kind != Arena.COTE else ar.asdf(dx * m, dz * m)) < -10.0:      # pas de caisse sur la glace fragile ni en zone militaire
 					lo = m
 				else:
 					hi = m
@@ -143,16 +143,7 @@ func _build_meshes() -> void:
 	gq.material = gm
 	_mesh["glow"] = gq
 	for hm in [false, true]:
-		k = KitMesh.new()
-		var body := Color(0.87, 0.85, 0.82, 0.35) if hm else Color(0.31, 0.33, 0.19, 0.55)
-		var nose := Color(0.75, 0.15, 0.1, 0.4) if hm else Color(0.95, 0.76, 0.1, 0.4)
-		k.tube(Vector3(0.0, 0.0, -0.43), Vector3(0.0, 0.0, 0.43), 0.1, body)
-		k.cone(Vector3(0.0, 0.0, 0.43), Vector3.BACK, 0.1, 0.0, 0.3, nose, 10)
-		k.cone(Vector3(0.0, 0.0, -0.52), Vector3.BACK, 0.075, 0.09, 0.1, Color(0.15, 0.16, 0.17, 0.3), 8)
-		for i in 4:
-			var b := Basis(Vector3.BACK, i * PI * 0.5 + PI * 0.25)
-			k.box(Vector3(0.02, 0.22, 0.2), Transform3D(b, b * Vector3(0.0, 0.13, -0.34)), nose if hm else Color(0.15, 0.16, 0.17, 0.5))
-		_mesh["mt" if hm else "ms"] = k.commit()
+		_mesh["mt" if hm else "ms"] = missile_mesh(hm)
 	# Bouclier, onde de choc, foudre, mitrailleuse : bulle, demi-bulle, tube (éclair et traceurs), anneau plat.
 	var spm := SphereMesh.new()
 	spm.radius = 1.0
@@ -184,6 +175,20 @@ func _build_meshes() -> void:
 	wm.shader = SHIELD_SHADER
 	Warmup.extra.append(wm)
 	Warmup.extra.append(_mesh["tr_core"])
+
+
+## Missile (corps, ogive, tuyère, quatre ailettes), nez vers +Z ; hm : le téléguidé, blanc à ogive rouge.
+static func missile_mesh(hm: bool) -> ArrayMesh:
+	var k := KitMesh.new()
+	var body := Color(0.87, 0.85, 0.82, 0.35) if hm else Color(0.31, 0.33, 0.19, 0.55)
+	var nose := Color(0.75, 0.15, 0.1, 0.4) if hm else Color(0.95, 0.76, 0.1, 0.4)
+	k.tube(Vector3(0.0, 0.0, -0.43), Vector3(0.0, 0.0, 0.43), 0.1, body)
+	k.cone(Vector3(0.0, 0.0, 0.43), Vector3.BACK, 0.1, 0.0, 0.3, nose, 10)
+	k.cone(Vector3(0.0, 0.0, -0.52), Vector3.BACK, 0.075, 0.09, 0.1, Color(0.15, 0.16, 0.17, 0.3), 8)
+	for i in 4:
+		var b := Basis(Vector3.BACK, i * PI * 0.5 + PI * 0.25)
+		k.box(Vector3(0.02, 0.22, 0.2), Transform3D(b, b * Vector3(0.0, 0.13, -0.34)), nose if hm else Color(0.15, 0.16, 0.17, 0.5))
+	return k.commit()
 
 
 static func _glow_mat(c: Color) -> ShaderMaterial:
@@ -1111,6 +1116,11 @@ func splash(pos: Vector3, vel: Vector3) -> void:
 
 ## Explosion : souffle les voitures et les accessoires, abîme, feu, fumée, éclair.
 func boom(pos: Vector3, R: float, pw: float, o: Car) -> void:
+	shake = maxf(shake, blast(pos, R, pw, o, cars, arena))
+
+
+## La même explosion hors du mode Nawak (missile de la zone militaire de Pacific Fury) ; renvoie la secousse de la caméra.
+static func blast(pos: Vector3, R: float, pw: float, o: Car, cars: Array[Car], arena: Arena) -> float:
 	Sound.boom(pos)
 	for c in cars:
 		var cp := c.global_position
@@ -1160,9 +1170,10 @@ func boom(pos: Vector3, R: float, pw: float, o: Car) -> void:
 	fx.flash_light(pos + Vector3.UP * 2.0, 9.0, 0.45)
 	fx.impact(pos, 13.0)
 	Car.crash(13.0, pos, true, arena)     # impactFx : fracas et public qui s'enflamme
-	_scorch(pos, R * 0.45)
-	var cam := get_viewport().get_camera_3d()
+	arena.scorch(pos, R * 0.45)
+	var cam := arena.get_viewport().get_camera_3d()
 	if cam:
 		var dc := Vector2(cam.global_position.x - pos.x, cam.global_position.z - pos.z).length()
 		if dc < R * 3.0:
-			shake = maxf(shake, 0.7 * (1.0 - dc / (R * 3.0)))
+			return 0.7 * (1.0 - dc / (R * 3.0))
+	return 0.0
