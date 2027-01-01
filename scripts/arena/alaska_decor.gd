@@ -42,6 +42,7 @@ const LIGHT := [{
 var decor: ArenaDecor
 var _cliff_color: Texture2D
 var _ice_depth: Texture2D
+var _bank_tex: Texture2D
 var _far_mats: Array[ShaderMaterial] = []
 var _flakes: ShaderMaterial
 var _add_mats: Array[ShaderMaterial] = []     # lumières ajoutées à l'image (lampes, halos, flocons)
@@ -67,6 +68,7 @@ func _ready() -> void:
 	if raw.size() < 8 or raw.slice(0, 4).get_string_from_ascii() != "AKD1":
 		push_error("Alaska : décor illisible")
 		return
+	_bank_tex = _detail_map("bank")
 	var near_mat := ArenaDecor.std()
 	near_mat.vertex_color_use_as_albedo = true
 	near_mat.roughness = 0.9
@@ -282,6 +284,7 @@ static func _detail_map(channel: String) -> Texture2D:
 func _far_material(sway: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/alaska_far.gdshader")
+	m.set_shader_parameter("bank_tex", _bank_tex)
 	if _cliff_color:
 		m.set_shader_parameter("cliff_color", _cliff_color)
 		m.set_shader_parameter("scan_rock", true)

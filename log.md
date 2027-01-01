@@ -9779,6 +9779,27 @@ Témoin Godot avec deux copies de la version de référence. Médianes de 489,2 
 
 Sur les prises les plus proches du bord ouest, la différence de teinte entre la piste et le pied du talus reste perceptible. Les rétroviseurs Web restent noirs sur les prises du banc qui isole la vue principale.
 
+## 1 janvier 2027 — Alaska · Congères de trois mètres et croûte en relief (Codex)
+
+Branche `feat/alaska-congeres-peripheriques`, reprise de `902dba13` dans la PR #354 après retour du propriétaire sur la hauteur et le lissage.
+
+- `tools/gen_alaska.py` : crête nominale de 3 m dans `peripheral_snow`, variation de part et d’autre de la crête et face arrière étalée. Hauteur médiane maximale du dépôt par rayon de 2,87 m à l’ouest et de 2,98 m à l’est. Les masques abaissent les dépôts vers l’arche, le pont et le glacier. `far_terrain` encode le fondu de surface dans la matière 1 d’AKD1.
+- `tools/gen_alaska_bank.py` compose une croûte stratifiée et des mottes irrégulières avec le grain des scans CC0 Snow010A et snow_floor déjà présents. La même texture de données `alaska_bank.webp` est écrite dans les deux jeux. Rouge et vert portent les pentes signées, bleu la clarté des mottes, des fractures et des creux.
+- `alaska_decor.gd`, `alaska_far.gdshader` et `docs/index.html` chargent et projettent la croûte le long des fronts. Le relief modifie la normale et l’éclairage. Low lit une fois le carreau, High et xHigh sur ordinateur une seconde fois pour le grain fin. Le cache AKD1 passe à 12. Reflets jour et nuit régénérés dans chaque moteur.
+- Contrôles binaires sur `902dba13` : 55 757 triangles, 301 copies de sommets aux raccords de matière, 34 890 sommets au total. Positions côté piste, géométrie des matières de glace et autres lots AKD1 identiques. La texture et AKD1 sont identiques entre Web et Godot. Le plan, les collisions et la neige de conduite gardent les données validées lors du premier commit de la PR.
+- Captures à hauteur de voiture en poursuite et cockpit de jour et de nuit, Low et xHigh. Relecture des quatre bandes 1 536 × 256 et de la planche avant/après.
+
+| Profil | Triangles dessinés | Appels de dessin | Temps d’image médian |
+|---|---:|---:|---:|
+| Godot Low | 581 277 → 581 277 | 62 → 62 | 493,8 → 466,5 ms |
+| Godot xHigh | 1 450 350 → 1 450 350 | 81 → 81 | 2 142,8 → 2 649,1 ms |
+| Web Low | 409 627 → 409 627 | 49 → 49 | 591,3 → 571,7 ms |
+| Web xHigh | 1 136 173 → 1 136 173 | 59 → 59 | 10 356,0 → 11 365,4 ms |
+
+Mesures au crépuscule dans la même scène par moteur, variantes alternées, lecture synchrone. Godot 4.7.2 Compatibilité et llvmpipe, cinq paires par qualité. Chromium, Three.js r128 et SwiftShader, sept paires Low en profil téléphone simulé à 384 × 216 internes et trois paires xHigh à 960 × 540. Les FPS sur iPhone physique restent à mesurer.
+
+En xHigh, le temps logiciel augmente sur la scène. Le témoin Godot entre deux copies de la référence mesure 2592,9 et 2515,7 ms, sur trois paires. Ces mesures n’incluent aucun GPU matériel.
+
 ## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
 
 Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR

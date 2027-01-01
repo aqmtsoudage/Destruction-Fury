@@ -2,7 +2,7 @@
 // glacier, montagnes, sapins des alentours, chalets de la station. Tout est calculé en couleur affichée, sans les
 // lumières du moteur : même image dans Godot et dans le jeu web (AKF dans docs/index.html), scan de roche sur ordinateur
 // en High et xHigh. COLOR.a : ombre portée de la Lune (calculée) ; UV.x : dernier soleil du crépuscule sur les hauteurs
-// (calculé) ; UV.y : matière. 0 terrain : neige ou roche décidée ici, au pixel, selon la pente (COLOR.r : penchant
+// (calculé), ou fondu de la croûte pour la matière 1 ; UV.y : matière. 0 terrain, 1 congère : neige ou roche selon la pente (COLOR.r : penchant
 // pour la roche, g : teinte de la neige, b : ombre du sous-bois) ; 2 glace du lac ; 3 glacier ; 4 sapin ;
 // 5 construction ; 6 fenêtre allumée (pour 2 à 6, COLOR.rgb est la couleur de la matière) ; 7 glace fragile du lac,
 // derrière la rubalise (COLOR.r : distance à la rubalise, 16 m ; g : 1 au large, 0 où elle rejoint le lac ; b : rive).
@@ -27,6 +27,7 @@ uniform int q_lv = 3;
 uniform sampler2D ice_tex : filter_linear_mipmap_anisotropic, repeat_enable;      // fissures de la glace fragile (alaska_glace.webp)
 uniform bool scan_rock = false;
 uniform sampler2D cliff_color : filter_linear_mipmap, repeat_enable;
+uniform sampler2D bank_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float sway = 0.0;                             // sapins : branches que le vent fait à peine bouger (0 : immobile)
 global uniform vec4 df_sky;
 
@@ -77,22 +78,34 @@ void fragment() {
 		float n3 = vn2(v_w.xz * 0.83 + v_w.y * 0.37 + 7.0);
 		float lit_k = 1.0;
 		vec3 ice_detail = vec3(0.0);
-		if (v_mat < 0.5) {
+		if (v_mat < 1.5) {
 			// Neige : croûte striée par le vent, plus sombre sous les arbres. Roche : où la pente est forte, strates
 			// et coulures, neige retenue sur les vires.
 			float steep = 1.0 - n.y;
 			float rock = smoothstep(0.30, 0.44, steep + (n2 - 0.5) * 0.24 + (n1 - 0.5) * 0.14 + (n3 - 0.5) * 0.1 * smoothstep(420.0, 120.0, dcam) + (COLOR.r - 0.502) * 2.0);
 			float wind = vn2(vec2(dot(v_w.xz, vec2(0.21, 0.05)), dot(v_w.xz, vec2(-0.015, 0.06))));
 			vec3 snow = vec3(0.885, 0.912, 0.962) * (0.84 + 0.14 * COLOR.g + 0.08 * wind) * (1.0 - 0.3 * COLOR.b);
-			if (scan_rock && COLOR.r < 0.13 && dcam < 46.0) {
-				float bank_grain = (1.0 - smoothstep(0.025, 0.13, COLOR.r))
-					* smoothstep(0.08, 0.34, steep) * (1.0 - smoothstep(21.0, 46.0, dcam));
-				vec2 grain_uv = vec2(dot(v_w.xz, vec2(0.94, 0.34)) * 1.7, v_w.y * 8.2 + n3 * 3.0);
-				float crust = vn2(grain_uv);
-				float clods = vn2(v_w.xz * 4.1 + v_w.y * 1.4);
-				vec3 cold = mix(vec3(0.71, 0.80, 0.91), vec3(1.10, 1.09, 1.07),
-					smoothstep(0.22, 0.82, crust * 0.74 + clods * 0.26));
-				snow *= mix(vec3(1.0), cold, bank_grain * (1.0 - fresh * 0.5));
+			if (v_mat > 0.5 && v_tw > 0.0 && dcam < 58.0) {
+				float coat = v_tw * (1.0 - smoothstep(25.0, 58.0, dcam)) * (1.0 - 0.43 * fresh);
+				// Projection le long de la lisière et sur la hauteur. La
+				// couture de l'azimut tombe au sud, dans la falaise.
+				vec2 az = v_w.xz / vec2(100.0, 78.0);
+				vec2 uv = vec2(12.8 * atan(az.x, az.y), (v_w.y + 0.39 * length(v_w.xz)) * 0.25);
+				vec3 texel = texture(bank_tex, uv).rgb;
+				vec2 slope = 2.0 * texel.rg - 1.0;
+				if (scan_rock) {
+					vec3 fine = texture(bank_tex, uv * 2.73 + vec2(0.31, 0.73)).rgb;
+					slope += (fine.rg * 2.0 - 1.0) * (0.28 * (1.0 - smoothstep(10.0, 31.0, dcam)));
+					texel.b = mix(texel.b, fine.b, 0.14);
+				}
+				vec3 u = vec3(az.y, 0.0, -az.x);
+				u = normalize(u - n * dot(u, n));
+				vec3 v = cross(u, n);
+				v *= v.y < 0.0 ? -1.0 : 1.0;
+				n = normalize(n - coat * (u * slope.x + v * slope.y) * 1.32);
+				vec3 tint = mix(vec3(0.61, 0.72, 0.89), vec3(1.19, 1.15, 1.09),
+					smoothstep(0.31, 0.90, texel.b));
+				snow *= mix(vec3(1.0), tint, coat);
 			}
 			float st = vn2(vec2(v_w.y * 0.31 + n1 * 3.4, dot(v_w.xz, vec2(0.021, 0.013))));
 			float run = vn2(vec2(dot(v_w.xz, vec2(0.61, 0.37)), v_w.y * 0.035));
@@ -159,7 +172,7 @@ void fragment() {
 		float hem = n.y * 0.5 + 0.5;
 		vec3 L = mix(amb_gnd, amb_sky, hem);
 		L += moon_c * max(dot(n, md), 0.0) * v_vm * (v_mat > 2.5 && v_mat < 3.5 ? lit_k : 1.0);
-		L += twi_c * v_tw;
+		L += twi_c * (v_mat > 0.5 && v_mat < 1.5 ? 0.0 : v_tw);
 		L += aur_c * (0.4 + 0.6 * max(n.z, 0.0)) * hem;
 		c = alb * L;
 		if (lake) {

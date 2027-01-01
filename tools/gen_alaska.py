@@ -23,7 +23,7 @@ Format du fichier (AKD1, petit-boutiste) : « AKD1 », nombre de blocs, puis par
 niveau de qualité minimal, décalage de l'échelle, variante, nombre de sommets, nombre d'indices, réservé) suivi des
 tables de sommets (x, y, z en int16 / 2^décalage ; normales int8 ; r, g, b, a ; e ; chaque table alignée sur
 deux octets) et des indices uint16.
-Natures : 0 lointain (a : ombre de la Lune ; e : crépuscule × 16 + matière), 1 construction (couleur = albédo, variantes 2 à 4 du paddock, du refuge et du pont : e = 8 × niveau + matière),
+Natures : 0 lointain (a : ombre de la Lune ; e : intensité × 16 + matière ; intensité = crépuscule ou masque de croûte pour la matière 1), 1 construction (couleur = albédo, variantes 2 à 4 du paddock, du refuge et du pont : e = 8 × niveau + matière),
 2 lumière pleine (couleur affichée), 3 sapin proche, 4 sapin lointain, 5 table d'instances (normale : variante,
 cap, rang ; r : taille × 64 ; g : distance à la barrière, par 0,5 m ; b : classe), 6 halos (a : taille × 8 ; e : nature), 7 panneaux à texte (r, g : u sur
 16 bits ; b, a : v), 8 nappes de lumière ajoutées à l'image.
@@ -144,18 +144,16 @@ def peripheral_snow(x, z, s, th, dry, cliff, gate, paddock, open_):
     # petits dépôts ont un pied étalé. Les replats rocheux retiennent quelques poches.
     east = smooth(73.0, 100.0, x)
     plowed = np.clip(.18 + .45 * paddock + .36 * east, 0, 1)
-    toe = .15 + 1.8 * smooth(.48, .82, lump*.45 + seam*.55)
-    lip = lerp(2.11, 1.39, plowed) + 1.26 * (lobe - .5) + .65 * (seam - .5) + .43 * toe
+    toe = .08 + .44 * smooth(.48, .82, lump*.45 + seam*.55)
+    lip = lerp(2.11, 1.44, plowed) + .83 * (lobe - .5) + .41 * (seam - .5) + .43 * toe
     width = lerp(7.5, 5.2, plowed) + 1.9 * (broad - .5) + 1.3 * (lobe - .5)
-    heights = smooth(.32, .67, .37 * broad + .63 * lobe)
-    interruptions = 1.0 - .88 * smooth(.53, .78, seam * .78 + .22 * (1.0 - lobe))
-    above = lerp(.12, 2.54, heights) * interruptions * lerp(.36, 1.0, dry)
-    above *= lerp(1.0, .79, paddock)
+    # Trois mètres sur le bord sec. Les masques de passage et de rive
+    # portent les baisses de hauteur, les lobes font onduler la crête.
+    above = lerp(1.05, 2.98 + .24 * (lobe - .5), dry)
     profile = smooth(toe, lip, s) * (1.0 - smooth(lip + .08, width, s))
     apron = smooth(.10, 2.15 + broad, s) * (1.0 - smooth(2.75, 4.85 + broad, s))
-    apron *= (.10 + .35 * lump) * (1.0 - .45 * heights)
-    ridge = np.exp(-((s - lip - .02) / (.47 + .38 * broad))**2)
-    ridge *= smooth(.48, .81, lobe) * smooth(.33, .71, heights)
+    apron *= .08 + .23 * lump
+    ridge = np.exp(-((s - lip - .02) / (.47 + .38 * broad))**2) * smooth(.48, .81, lobe)
     # Poches sous le vent, décalées en profondeur par rapport au front compacté.
     drift_lobe = vnoise(u / 10.1 + 11.8, v / 10.1 - 4.5)
     back = smooth(.70, 4.05 + seam, s) * (1.0 - smooth(4.5 + lobe, 9.5 + lobe, s))
@@ -164,14 +162,13 @@ def peripheral_snow(x, z, s, th, dry, cliff, gate, paddock, open_):
     crossing = 1.0 - .96 * east * (1.0 - smooth(7.0, 16.0, np.abs(z - P.BRIDGE[1])))
     access = (1.0 - gate) * crossing * (1.0 - pocket)
     # Les masques décroissent avant les bâtiments et la zone du gouffre.
-    apron_limit = 1.0 - paddock * (1.0 - smooth(-105.1, -101.4, x))
+    apron_limit = 1.0 - paddock * (1.0 - smooth(-108.5, -103.8, x))
     rim = access * apron_limit * (1.0 - cliff) * open_
-    bank = (above * profile + apron + .40 * ridge + back) * rim
+    bank = np.minimum(above * profile + apron + .16 * ridge + back, above + .04) * rim
     # Le canal de teinte oppose le haut balayé, le front glacé et les creux.
     # Les bandes suivent chaque lobe et disparaissent quand le front s'efface.
     melt = smooth(.14, .71, profile) * (1.0 - smooth(lip, lip + 1.1, s))
-    lamin = .5 + .5 * np.sin((s - lip) * 6.1 + lobe * 2.0)
-    packed = melt * (.61 + .39 * lamin) * (.36 + .64 * plowed)
+    packed = melt * (.53 + .47 * plowed)
     cavities = smooth(.12, .43, apron + back) * (1.0 - smooth(.46, .93, profile))
     return bank, packed * rim, cavities * rim
 
@@ -841,11 +838,17 @@ def far_terrain(m, contacts):
     # partagé par deux matières est dédoublé : chaque copie porte la couleur de la sienne, rien ne se mélange.
     vmat = mat.reshape(-1)[tri]
     tmat = np.where((vmat == 3).any(1), 3, np.where((vmat == 2).all(1), 2, 0))
+    # Matière 1 : le canal de crépuscule est libre sur ces fronts bas.
+    # Il reçoit le fondu de matière, à zéro aux raccords de l'anneau.
+    cover = smooth(.02, .44, info["bank"]) * (1 - smooth(6.5, 9.0, info["s"])) * (1 - info["pad"]) * (1 - info["lake"])
+    cover = np.round(cover * 15).reshape(-1)
+    tmat = np.where((tmat == 0) & (cover[tri] > 0).any(1), 1, tmat)
     uniq, inv = np.unique(tri * 4 + tmat[:, None], return_inverse=True)
     vid, um = uniq // 4, uniq % 4
     csel = np.where((um == 3)[:, None], g_c.reshape(-1, 3)[vid], np.where((um == 2)[:, None], ice_c.reshape(-1, 3)[vid], col.reshape(-1, 3)[vid]))
     rgba = np.concatenate([np.clip(csel, 0, 255), (vm.reshape(-1)[vid] * 255)[:, None]], 1)
-    e = np.clip(np.round(vt.reshape(-1)[vid] * 15), 0, 15) * 16 + um
+    light = np.clip(np.round(vt.reshape(-1)[vid] * 15), 0, 15)
+    e = np.where(um == 1, cover[vid], light) * 16 + um
     m.add(np.stack([x, h, z], -1).reshape(-1, 3)[vid], n.reshape(-1, 3)[vid], rgba, inv.reshape(-1), e)
     return dict(x=x, z=z, h=h, n=n, info=info, fk=fk)
 
