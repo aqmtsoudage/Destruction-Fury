@@ -496,6 +496,8 @@ Venues de La Frondeuse (`s5`), moteur central sous le hayon :
 - **Branches de volant en vue cockpit** : sur un volant de 18 cm de rayon, 3° au-dessus de l'horizontale et 21 mm d'épaisseur au plus près de la jante, sans fourreau au droit des mains (`t2i_volant`).
 - **Casque et visière du pilote réservés** : ne rien réunir dans `helmet` par `fusmat` (`('int','plate')`, par exemple). Les deux jeux mesurent la tête sur toute cette matière : avec une plaque de radio dedans, le pilote était assis trop bas et trop en avant, et sa visière restait seule sous le pavillon. Aucun banc ne le voyait : regarder la vue par la porte ouverte.
 - **Bague de cadran** (`t2i_cadran`) : `g1_rev` ferme ses deux bouts. Commencer le profil derrière le cadran, sinon le couvercle noir masque graduations et chiffres, et l'allègement des faces enfouies les supprime. Contrôle : compter les triangles des graduations dans le paquet.
+- **Pneu de roue de secours** (`t2i_roue`) : même piège que la bague de cadran. Un pneu fait avec `g1_rev` reçoit un couvercle noir qui cache la jante ; le faire en anneau ouvert (`loft_rings` sur un tour complet).
+- **Bac à bagages derrière un moteur central** (`t2i_moteur`) : plancher, cloison et joues moquettés dans l'objet `coque`, pour que la boîte de vitesses ne se voie pas de dessus et que le bac reste à la caisse quand le hayon part.
 - **Cuvettes de plancher** : sous un creux du dessous, le bassin du pilote descend à 0,164 m et déborde des longerons ; les cuvettes vont du tunnel au bord du creux.
 
 Venues de La Bavaroise (`e3`), coupé à deux portes :
