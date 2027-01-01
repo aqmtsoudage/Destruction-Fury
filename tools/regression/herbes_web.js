@@ -78,8 +78,10 @@ const srv = http.createServer((rq, rs) => {
   if (mode === 'passe') {
     const a = await semis();
     await p.evaluate(() => new Promise(r => { const P = window.__derby.player; let d = 0; P.hold = false; window.__hook = () => { let k = 0; for (const c of window.__derby.cars) if (c !== P) { window.__put(c, -60 + 17 * k++, -36, 0, 0); c.hold = true; } window.__put(P, -24 + d, 22, Math.PI / 2, 8); d += 8 / 60; if (d > 48) { window.__hook = null; r(); } }; }));
-    const c = await semis(); await match(); const d = await semis();
-    console.log(JSON.stringify([a, c, d])); ok('plants couchés au passage', !a.couches && c.couches > 10); ok('relevés au match suivant', !d.couches);
+    const c = await semis(); // compté à la première image du nouveau match : ensuite les voitures des IA recouchent des plants
+    await p.evaluate(() => { const old = window.__derby.player; window.__d0 = null; window.__hook = () => { if (window.__derby.player !== old) { window.__d0 = window.__R.H.P.filter(q => q.couche).length; window.__hook = null; } }; });
+    await match(); const d = { couches: await p.evaluate(() => window.__d0) };
+    console.log(JSON.stringify([a, c, d])); ok('plants couchés au passage', !a.couches && c.couches > 10); ok('relevés au match suivant', d.couches === 0);
   }
   if (mode === 'temps') {
     const r = await p.evaluate(async () => {

@@ -4,12 +4,20 @@ Herbes et plantes à semer n'importe où, dans n'importe quelle arène, identiqu
 
 | N° | Vignette | Nom (`clé`) | Hauteur | Densité conseillée | Arènes qui lui vont | Triangles Low / Standard / High / xHigh / loin | Source et licence |
 |---|---|---|---|---|---|---|---|
-| 1 | ![](herbes/01.webp) | Oyats (`oyats`) | 0,8 à 1,1 m | 1,4 pied/m² | Pacific Fury, Dôme | 6 / 16 / 40 / 76 / 4 | Modelés et calculés, `blend_herbes.py` ; aucun scan |
-| 8 | ![](herbes/08.webp) | Coquelicots (`coquelicots`) | 0,5 à 0,65 m | 5 pieds/m² | Clairière, Champ de maïs, Bois, abords du Stade | 6 / 16 / 40 / 80 / 4 | Modelés et calculés, `blend_herbes.py` ; aucun scan |
+| 1 | ![](herbes/01.webp) | Oyats (`oyats`) | 0,8 à 1,1 m | 1,4 pied/m² | Pacific Fury, Dôme | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 2 | ![](herbes/02.webp) | Herbe haute verte (`herbe_haute`) | 0,7 à 0,95 m | 4 pieds/m² | Clairière, Bois, Champ de maïs | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 3 | ![](herbes/03.webp) | Herbe haute sèche (`herbe_seche`) | 0,65 à 0,95 m | 4 pieds/m² | Champ de maïs, Casse auto, Dôme, Pacific Fury | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 4 | ![](herbes/04.webp) | Pelouse courte, trèfle (`pelouse`) | 0,1 à 0,18 m | 12 pieds/m² | Stade, Clairière, Parking, City | 2 / 6 / 10 / 16 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 5 | ![](herbes/05.webp) | Maïs vert (`mais`) | 1,7 à 2,45 m | 2,5 pieds/m² | Champ de maïs, Clairière | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 6 | ![](herbes/06.webp) | Maïs sec, une variante sur quatre en chaume coupé (`mais_sec`) | 1,95 à 2,45 m ; chaume 0,35 m | 2,5 pieds/m² | Champ de maïs, Casse auto | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 7 | ![](herbes/07.webp) | Blé mûr (`ble`) | 0,85 à 1 m | 10 pieds/m² | Champ de maïs, Clairière | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 8 | ![](herbes/08.webp) | Coquelicots (`coquelicots`) | 0,5 à 0,65 m | 5 pieds/m² | Clairière, Champ de maïs, Bois, abords du Stade | 6 / 16 / 40 / 80 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 9 | ![](herbes/09.webp) | Marguerites, bleuets, boutons d’or (`fleurs_champs`) | 0,4 à 0,55 m | 5 pieds/m² | Clairière, Bois, Champ de maïs, Alaska | 6 / 16 / 40 / 80 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 10 | ![](herbes/10.webp) | Roseaux (`roseaux`) | 1,35 à 1,95 m | 3 pieds/m² | Mare du Champ de maïs, rivière des Bois | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 11 | ![](herbes/11.webp) | Fougères (`fougeres`) | 0,5 à 0,7 m | 1,6 pied/m² | Bois, Volcan, Alaska | 6 / 16 / 40 / 78 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 12 | ![](herbes/12.webp) | Chardon, ortie, pissenlit (`mauvaises_herbes`) | 0,3 à 0,4 m | 3 pieds/m² | Parking, City, Skatepark, Casse auto (`goudron=True`) | 2 / 6 / 10 / 16 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
 
 Chaque plante a quatre variantes. Au-delà de 40 cm, une plante suit le budget des plantes hautes et se couche au passage des voitures, jusqu'au match suivant. Aucune collision, aucun effet sur la conduite.
-
-Pas encore modelées, et refusées par le semoir : herbe haute verte (2), herbe haute sèche (3), pelouse courte (4), maïs vert (5), maïs sec (6), blé mûr (7), fleurs des champs (9), roseaux (10), fougères (11), mauvaises herbes (12). Leurs clés, densités et tailles sont déjà dans `PLANTES`.
 
 ## Semer
 
@@ -57,10 +65,10 @@ Le semoir refuse seul : goudron, eau, glace, roche, forte pente, objets, murs, �
 
 ## Ajouter une plante
 
-    OUT=<dossier> SPP=32 python3 tools/blender/blend_herbes.py      # bpy : tuiles de couleur, sans lumière
+    OUT=<dossier> SPP=32 python3 tools/blender/blend_herbes.py      # une seule plante : « -- clé » ; bpy : tuiles de couleur, sans lumière
     python3 tools/blender/post_herbes.py <dossier>                  # atlas, .glb, herbes.json ; arrêt si un budget est dépassé
 
-Une entrée dans `TUILES`, `TRANS`, `ALBEDO` et `FABRIQUES` de `post_herbes.py`, `prete=True` dans `PLANTES`, puis une ligne dans le tableau ci-dessus. `herbes.json` met la plante dans l'[éditeur de plan](editeur.md) : elle y marque un endroit ; c'est une zone de `ZONES` qui la sème.
+Une entrée dans `TUILES`, `TRANS`, `ALBEDO` et `FABRIQUES` de `post_herbes.py`, sa fiche dans `PLANTES`, puis une ligne dans le tableau ci-dessus. `herbes.json` met la plante dans l'[éditeur de plan](editeur.md) : elle y marque un endroit ; c'est une zone de `ZONES` qui la sème.
 
 ## Contrôles
 

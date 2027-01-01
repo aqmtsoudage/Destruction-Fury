@@ -28,16 +28,16 @@ import argparse, math, os, re, struct
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 # Catalogue. n : numéro ; bloc : case de l'atlas (0 à 11) ; densite : pieds au mètre carré ; rayon : emprise d'un pied (m) ;
-# haut : hauteur (m) ; vent : amplitude du balancement. Les plantes sans « prete » ne sont pas encore modelées.
+# haut : hauteur (m) ; vent : amplitude du balancement.
 PLANTES = {
-    'oyats': dict(nom='Oyats', n=1, bloc=0, densite=1.4, rayon=.40, haut=1.0, vent=1.0, prete=True),
+    'oyats': dict(nom='Oyats', n=1, bloc=0, densite=1.4, rayon=.40, haut=1.0, vent=1.0),
     'herbe_haute': dict(nom='Herbe haute verte', n=2, bloc=1, densite=4.0, rayon=.25, haut=.8, vent=.9),
     'herbe_seche': dict(nom='Herbe haute sèche', n=3, bloc=2, densite=4.0, rayon=.25, haut=.8, vent=.8),
     'pelouse': dict(nom='Pelouse courte', n=4, bloc=3, densite=12.0, rayon=.16, haut=.12, vent=.3),
     'mais': dict(nom='Maïs vert', n=5, bloc=4, densite=2.5, rayon=.35, haut=2.3, vent=.6),
     'mais_sec': dict(nom='Maïs sec', n=6, bloc=5, densite=2.5, rayon=.35, haut=2.2, vent=.6),
     'ble': dict(nom='Blé mûr', n=7, bloc=6, densite=10.0, rayon=.18, haut=.9, vent=.8),
-    'coquelicots': dict(nom='Coquelicots', n=8, bloc=7, densite=5.0, rayon=.22, haut=.6, vent=.8, prete=True),
+    'coquelicots': dict(nom='Coquelicots', n=8, bloc=7, densite=5.0, rayon=.22, haut=.6, vent=.8),
     'fleurs_champs': dict(nom='Fleurs des champs', n=9, bloc=8, densite=5.0, rayon=.22, haut=.5, vent=.7),
     'roseaux': dict(nom='Roseaux', n=10, bloc=9, densite=3.0, rayon=.3, haut=1.8, vent=.6),
     'fougeres': dict(nom='Fougères', n=11, bloc=10, densite=1.6, rayon=.45, haut=.6, vent=.4),
@@ -56,24 +56,25 @@ ZONES = {}
 
 
 def _banc_parcelles():
-    """Parcelles des bancs d'essai : les plantes prêtes, sur l'herbe, la terre et le bord du bitume du Stade."""
-    prets = [k for k, p in PLANTES.items() if p.get('prete')]
-    # une rangée de spécimens par plante (vues de près), un pied tous les 1,2 m
-    specimens = [zone(k, ('rangs', -4.5 + 9.0 * i, 12.0, 3.6, 0.0, 1.0, math.pi / 2), densite=1 / 1.2 / PLANTES[k]['densite'],
-                      graine=51 + i, cache=True) for i, k in enumerate(prets)]
+    """Parcelles des bancs d'essai : les douze plantes, sur l'herbe du Stade, le sable de Pacific Fury et la terre de la Casse auto."""
+    noms = list(PLANTES)
+    tout = {k: 1.0 for k in noms}
     return {
-        0: specimens
-           + [zone(k, ('cercle', -14.0 + 28.0 * i, 22.0, 7.0), graine=11 + i, cache=True) for i, k in enumerate(prets)]
-           + [zone({k: 1.0 / len(prets) for k in prets}, ('bande', -30, 34, 30, 34, 6), densite=.8, graine=31)],
-        # Pacific Fury : des oyats de la banque sur le sable, à côté des mottes d'aujourd'hui (comparaison)
-        10: [zone('oyats', ('cercle', 36.8, 25.5, 2.2), graine=41, cache=True)],
+        # une rangée de trois pieds par plante sur la dalle (vus de près), deux rangées de parcelles (la voiture traverse celle de z = 22), une bande mêlée
+        0: [zone(k, ('rangs', -18.0 + 3.0 * i, 0.0, 0.0, 2.0, 1.0, 0), densite=1.0 / PLANTES[k]['densite'], graine=51 + i, cache=True, goudron=True)
+            for i, k in enumerate(noms)]
+           + [zone(k, ('cercle', -27.5 + 11.0 * (i % 6), 22.0 if i < 6 else 10.0, 5.0), graine=11 + i, cache=True) for i, k in enumerate(noms)]
+           + [zone(tout, ('bande', -30, 34, 30, 34, 6), densite=.8, graine=31)],
+        # des oyats de la banque à côté des mottes d'aujourd'hui (comparaison), et la bande mêlée sur le sable
+        10: [zone('oyats', ('cercle', 36.8, 25.5, 2.2), graine=41, cache=True), zone(tout, ('bande', -25, 24, 25, 24, 6), graine=42, cache=True)],
+        5: [zone(tout, ('cercle', 0, 0, 16), graine=43, cache=True)],
     }
 
 
 BANC = _banc_parcelles()
 # Contrôle des refus et des positions : un cercle semé au centre de chaque arène (Skatepark : refusé en entier ;
 # Parking et City, tout en bitume, l'acceptent), un autre sur la mare du Champ de maïs et sur l'eau de Pacific Fury.
-CONTROLE = {k: [zone('oyats', ('cercle', 0, 0, 30), densite=.5, graine=60 + k, goudron=k in (6, 7))] for k in ARENES}
+CONTROLE = {k: [zone({p: 1.0 for p in PLANTES}, ('cercle', 0, 0, 30), densite=.25, graine=60 + k, goudron=k in (6, 7))] for k in ARENES}
 CONTROLE[8].append(zone('oyats', ('cercle', -62.5, -22.5, 9), graine=80))
 CONTROLE[10].append(zone('oyats', ('cercle', 0, -52, 12), graine=81))
 
@@ -166,8 +167,8 @@ def semer(zones):
         al = Alea(z['graine'])
         noms = list(z['plantes'])
         for n in noms:
-            if n not in PLANTES or not PLANTES[n].get('prete'):
-                raise ValueError('plante inconnue ou pas encore modelée : ' + n)
+            if n not in PLANTES:
+                raise ValueError('plante inconnue : ' + n)
         poids = [z['plantes'][n] for n in noms]
         pas_m2 = z['densite'] * sum(PLANTES[n]['densite'] * w for n, w in zip(noms, poids)) / sum(poids)
         if z['forme'][0] != 'rangs':
