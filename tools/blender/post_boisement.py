@@ -68,7 +68,7 @@ def atlas(famille, nums, sortie):
     for n in nums:
         e = ECORCE[famille]
         demandes.append((e, e, n, 'ecorce'))
-        demandes += [(256, 256, n, t) for t in B.TUILES]
+        demandes += [(p, p, n, t) for t in B.MODELES[n].get('tuiles', B.TUILES[:3]) for p in [B.MODELES[n].get('px', 256)]]
         for v in range(B.MODELES[n].get('nv', 3)):
             for a in (0, 1):
                 w, h = Image.open('%s/%02d_loin%d%d.png' % (B.OUT, n, v, a)).size
@@ -150,7 +150,7 @@ def ecrire(num, cases, chemins):
         uv[ec] = U[ec] / 16
         if uv.max() >= 1:
             raise SystemExit('écorce répétée plus de 16 fois')
-        for t, nom in [(k, n) for k, n in enumerate(B.TUILES)] + [(10, 'loin%d0' % v), (11, 'loin%d1' % v)]:
+        for t, nom in [(k, n) for k, n in enumerate(B.TUILES) if (num, n) in cases] + [(10, 'loin%d0' % v), (11, 'loin%d1' % v)]:
             x, y, w, hh = cases[num, nom]
             k = T == t
             uv[k] = np.column_stack([x + U[k, 0] * w, y + (1 - U[k, 1]) * hh])
@@ -164,7 +164,7 @@ def ecrire(num, cases, chemins):
         for q, i in enumerate(idx):
             if q < 4:
                 tri[q] = max(tri[q], len(i))
-                if len(i) > B.TRIS[M['famille']][q]:
+                if len(i) > M.get('tri', B.TRIS[M['famille']])[q]:
                     raise SystemExit('%d niveau %d : %d triangles' % (num, q, len(i)))
             meshes.append(dict(primitives=[dict(attributes=a, indices=ajoute(i.astype('<u2').ravel(), 5123, 'SCALAR', cible=34963), material=0)]))
             noeuds.append(dict(name='v%dn%d' % (v, q) if q < 4 else 'v%dl' % v, mesh=len(meshes) - 1, scale=[1 / pas] * 3))

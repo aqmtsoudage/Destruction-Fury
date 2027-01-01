@@ -8300,7 +8300,7 @@ const BSYL=(()=>{const geo={},tex={},L=[],B=[];
   for(const nd of J.nodes){const p=J.meshes[nd.mesh].primitives[0],a=p.attributes,at=A[a.POSITION]||(A[a.POSITION]=(()=>{const[p0,c]=vue(a.POSITION),[n0]=vue(a.NORMAL),[u0]=vue(a.TEXCOORD_0),[c0]=vue(a.COLOR_0),il=(T,o,s)=>new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new T(ab,o,c*4),4),3,0,s);
     return{position:il(Int16Array,p0,false),normal:il(Int8Array,n0,true),uv:new THREE.BufferAttribute(new Uint16Array(ab,u0,c*2),2,true),aB:new THREE.BufferAttribute(new Uint8Array(ab,c0,c*4),4,true)}})()),[i0,ni]=vue(p.indices);K[nd.name]={at,i:new Uint16Array(ab,i0,ni)}}
   return K}));
- const image=(f,q)=>{const k=f+(q<1?'_512':q<2||MOB?'_1k':'_2k');return tex[k]||(tex[k]=new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load('boisement/'+k+'.webp',()=>ok(t),undefined,()=>{delete tex[k];ko(Error('boisement/'+k))});t.flipY=false;t.anisotropy=q>1&&!MOB?4:1}))};
+ const image=(f,q)=>{const k=f+(q<1?'_512':q<2?'_1k':'_2k');return tex[k]||(tex[k]=new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load('boisement/'+k+'.webp',()=>ok(t),undefined,()=>{delete tex[k];ko(Error('boisement/'+k))});t.flipY=false;t.anisotropy=q>1&&!MOB?4:1}))};
  const BR='float bsB(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
  /* vent et pli, en mètres du monde ; k souplesse, y hauteur au-dessus du pied, H hauteur du modèle */
  const VENT=`vec3 bsV(vec3 ip,vec3 q,float k,float h,float y,float H){float ph=dot(ip.xz,vec2(1.7,2.3)),raf=max(sin(dot(ip.xz,vec2(.19,.11))-uT*(1.1+uWd)+sin(ip.z*.13+ip.x*.07)*1.4),0.),t=clamp(y/H,0.,1.);raf*=raf;
@@ -8310,7 +8310,7 @@ const BSYL=(()=>{const geo={},tex={},L=[],B=[];
 {float l=length(aPl);if(l>.001){float s=clamp(transformed.y/uH,0.,1.3),g=l*s*(1.3-.3*s),y=transformed.y*pS;bsW+=vec3(aPl.x/l,0.,aPl.y/l)*sin(min(g,1.45))*y;bsW.y-=(1.-cos(min(g,1.45)))*y*.92;}}
 #endif`;
  const teintes=(o,i)=>new THREE.Vector3(...(o[i[0]]||i[1]));
- const matiere=(K,t,q,o,loin,D)=>{const E=K.E,arbre=E.arbre,m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.85,metalness:0,alphaTest:.5}),AT=q<1?512:q<2||MOB?1024:2048;m.defines={STANDARD:''};if(!arbre)m.defines.PLIE='';if(loin)m.defines.LOIN='';
+ const matiere=(K,t,q,o,loin,D)=>{const E=K.E,arbre=E.arbre,m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.85,metalness:0,alphaTest:.5}),AT=t.image.width;m.defines={STANDARD:''};if(!arbre)m.defines.PLIE='';if(loin)m.defines.LOIN='';
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uT:CROWDU.uT,uWd:CROWDU.uWd,uAt:{value:t},uCe:{value:new THREE.Vector4(...E.ec)},uH:{value:E.h},uVent:{value:E.vent},uD:{value:D},uBt:{value:teintes(o,['teinte',[1,1,1]])},uBd:{value:teintes(o,['depot',[.4,.3,.18]])},uBq:{value:new THREE.Vector3(o.dq||0,o.pied||0,o.mousse||0)},uRv:{value:E.revers}});
    sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 aB;attribute float aTe;
@@ -8398,7 +8398,7 @@ ${PLI}
 transformed+=(bsW*iM)/(pS*pS);vBu=vec3(uv,aB.a);}`).replace('#include <project_vertex>',`#include <project_vertex>\ngl_Position.z+=step(.5,aB.a)*abs(projectionMatrix[2][2])*${K.E.arbre?'1.3':'.25'};`);
    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uAt;varying vec3 vBu;').replace('#include <map_fragment>','if(vBu.z>.5&&texture2D(uAt,vBu.xy).a<.42)discard;')};
   m.customProgramCacheKey=()=>'bsmO'+K.E.arbre;return m};
- const poser=(n,P,o={})=>{const q=Math.min(o.q==null?QL:o.q,MOB?1:3);return lire(n).then(K=>image(K.E.arbre?'arbre':'arbuste',q).then(t=>{
+ const poser=(n,P,o={})=>{const q=Math.min(o.q==null?QL:o.q,MOB?1:3);return lire(n).then(K=>image(K.E.arbre?'arbre':'arbuste',o.q==null?QL:o.q/* téléphone : images fines dès High, maillage léger */).then(t=>{
   const E=K.E,G=new THREE.Group(),C=new Map(),T=E.arbre?32:16,D=dist(E,q),mP=matiere(K,t,q,o,0,D),mL=matiere(K,t,q,o,1,D),mO=ombre(K,t),o3=new THREE.Object3D(),lot={G,D,z:[],P:[]};G.name='boisement';
   P.forEach(p=>{const v=(p[5]||0)%K.E.hv.length,k=v+','+Math.floor(p[0]/T)+','+Math.floor(p[2]/T);let c=C.get(k);if(!c)C.set(k,c={v,l:[]});c.l.push(p)});
   for(const{v,l}of C.values()){const N=l.length,near=K['v'+v+'n'+q],om=K['v'+v+'n0'],far=K['v'+v+'l'],te=new THREE.InstancedBufferAttribute(new Float32Array(l.map(p=>p[6]||1)),1),pl=E.arbre?null:new THREE.InstancedBufferAttribute(new Float32Array(N*2),2);if(pl)pl.setUsage(THREE.DynamicDrawUsage);

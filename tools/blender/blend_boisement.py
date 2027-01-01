@@ -110,7 +110,7 @@ def pin(v):
         y = -.42 + (H + .42) * (i / 22) ** 1.12            # commence sous le sol, anneaux plus serrés en bas
         s = max(y, 0) / H
         pts.append(axe(s) + HAUT * y)
-        ray.append(rb * (1 - .62 * s ** 1.25) * (1 + .85 * math.exp(-max(y, 0) / .3)))
+        ray.append(rb * (1 - .62 * s ** 1.25) * (1 - .7 * ss(.88, 1, s)) * (1 + .85 * math.exp(-max(y, 0) / .3)))
     T = Branche(pts, ray, 0, (0, .2))
     A.br.append(T)
     racines(A, r, T, 6, rb, 1.15)
@@ -142,8 +142,8 @@ def pin(v):
         t = (.86 if v in (0, 2) else .78) + (.995 - (.86 if v in (0, 2) else .78)) * f
         p, d, q = T.a(t)
         y = -.25 + 1.1 * f ** 1.4
-        fin = forme(unit(horiz(a) * math.sqrt(max(.05, 1 - min(y, .97) ** 2)) + HAUT * y), r.uniform(.66, .78))
-        B = arc(p, horiz(a) * (.9 - .5 * f) + HAUT * (.55 + .5 * f), fin, min(q * .62, .105), .03, 1, (.12, .45), r.random(), 7)
+        fin = forme(unit(horiz(a) * math.sqrt(max(.05, 1 - min(y, .97) ** 2)) + HAUT * y), r.uniform(.84, .94))
+        B = arc(p, horiz(a) * (.9 - .5 * f) + HAUT * (.55 + .5 * f), fin, .098 - .045 * f, .014, 1, (.12, .45), r.random(), 7)
         A.br.append(B)
         mai.append(B)
     for k in range(nb):                                    # bouquets sur toute l'enveloppe, le dessous moins garni
@@ -158,11 +158,11 @@ def pin(v):
         A.br.append(b)
         A.centres.append(c - d * .25)
         w = unit(np.cross(d, V3(.3, .2, .9)))
-        for j in range(17):                                # rameaux dressés vers le dehors et le ciel
+        for j in range(27):                                # rameaux dressés vers le dehors et le ciel
             e = 2.39996 * j + r.uniform(-.4, .4)
             lat = w * math.cos(e) + np.cross(d, w) * math.sin(e)
             dd = unit(d * r.uniform(.25, .9) + lat * r.uniform(.45, 1.05) + HAUT * r.uniform(.2, .6))
-            A.rameau(r, c - d * r.uniform(.05, .6) + lat * r.uniform(0, .28), dd, r.uniform(.66, .94), 'r0' if r.random() < .88 else 'r1', .6, B.phase)
+            A.rameau(r, c - d * r.uniform(.05, .6) + lat * r.uniform(0, .28), dd, r.uniform(.54, .80), ('r0', 'r2', 'r0', 'r2', 'r1')[j % 5] if j % 10 != 9 else 'r0', .6, B.phase)
     return A
 
 
@@ -270,11 +270,11 @@ def ajonc(v):
 
 # haut : hauteur du plus grand des trois ; teinte : facteurs de couleur (linéaires) de l'écorce et du feuillage, réglés dans la lumière du jeu,
 # pas dans Blender. ecorce : scan Poly Haven, part du scan gardée, gris (0 à 1), noirceur des fentes ; bois : triangles de bois au plus par niveau ;
-# grand : agrandissement au plus des rameaux communs à High et xHigh ; tour : largeur réelle couverte par la tuile (m) ; creux : relief de l'écorce (m) ; nv : nombre de variantes (3 sinon) ; poids : plafond du .glb en Ko (500 sinon ; 650 pour le pin, accord du propriétaire) ; revers : dessous argenté ; gras : épaisseur rendue au feuillage quand il s'éloigne ; trans : lumière qui traverse à contre-jour ; libre : hauteur libre, par variante ;
+# grand : agrandissement au plus des rameaux communs à High et xHigh ; tour : largeur réelle couverte par la tuile (m) ; creux : relief de l'écorce (m) ; nv : nombre de variantes (3 sinon) ; poids : plafond du .glb en Ko (500 sinon ; 1 Mo pour le pin, accord du propriétaire) ; tri : triangles par niveau si le modèle déroge à sa famille ; fut : côtés et anneaux du tronc par niveau ; tuiles, px : rameaux dessinés et taille de leur case dans l'atlas 2K (256 sinon) ; revers : dessous argenté ; gras : épaisseur rendue au feuillage quand il s'éloigne ; trans : lumière qui traverse à contre-jour ; libre : hauteur libre, par variante ;
 # loin : clarté de la carte de loin, soleil dans le dos puis en face, réglée pour égaler le maillage (mesurée au banc).
 MODELES = {
-    1: dict(cle='pin', nom='Pin maritime des Landes', famille='arbre', fab=pin, ecorce=('pine_bark', .62, 0, .75), bois=(20, 76, 460, 1400), grand=1.5, tour=1.3, masse=(2.5, 1.5),
-            haut=16.0, teinte=((1.15, .98, 1.0), (.70, .74, .58)), vent=1.0, creux=.03, revers=0, libre=(3, 3, 3, 0), nv=4, poids=650, loin=(.51, 1.14), gras=.12, trans=.30),
+    1: dict(cle='pin', nom='Pin maritime des Landes', famille='arbre', fab=pin, ecorce=('pine_bark', .62, 0, .75), bois=(20, 76, 760, 2240), grand=1.5, tri=(60, 300, 2500, 5800), fut=((4, 6, 14, 26), (2, 4, 14, 27)), tuiles=('r0', 'r1', 'm', 'r2'), px=384, tour=1.3, masse=(2.5, 1.5),
+            haut=16.0, teinte=((1.15, .98, 1.0), (.70, .74, .58)), vent=1.0, creux=.03, revers=0, libre=(3, 3, 3, 0), nv=4, poids=1000, loin=(.51, 1.01), gras=.12, trans=.30),
     2: dict(cle='sapin', nom='Sapin', famille='arbre', fab=sapin, ecorce=('chinese_hackberry_bark', 1, .8, .3), bois=(8, 40, 200, 760), grand=1.5, tour=1.2, masse=(2.9, 1.1),
             haut=15.0, teinte=((3.0, 3.0, 3.1), (.55, .56, .50)), vent=.8, creux=.006, revers=.14, libre=(-1, -1, -1), loin=(.62, 1.9), gras=.24, trans=.12),
     8: dict(cle='ajonc', nom='Ajonc', famille='arbuste', fab=ajonc, ecorce=('bark_brown_02', 1, .2, .3), bois=(0, 24, 150, 420), grand=1.5, tour=.3, masse=(.56, .42),
@@ -343,17 +343,18 @@ def groupes(P, k, graine):
     return C, q
 
 
-TUILES = ('r0', 'r1', 'm')
+TUILES = ('r0', 'r1', 'm', 'r2')        # r2 : troisième rameau, pour les modèles qui le demandent (clé tuiles)
 
 
 def mailler(A, M, niveau, graine, fe):
-    fam, W = TRIS[M['famille']], Maille()
+    fam, W = M.get('tri', TRIS[M['famille']]), Maille()
     total, bois = fam[niveau], M['bois'][niveau]
     tronc = [b for b in A.br if b.rang == 0]
     autres = sorted((b for b in A.br if b.rang), key=lambda b: -(b.r.max() * b.long ** .5 * (3.5 if b.rang == 3 and b.r.max() > .05 else 1)))
     gros = M['creux'] > .02
     for b in tronc:
-        W.tube(b, (4, 6, 12 if gros else 9, 20 if gros else 12)[niveau], (2, 4, 11 if gros else 8, 19 if gros else 11)[niveau], M['tour'], M['bosses'] if gros and niveau > 1 else None)
+        c, s = M.get('fut', ((4, 6, 12 if gros else 9, 20 if gros else 12), (2, 4, 11 if gros else 8, 19 if gros else 11)))
+        W.tube(b, c[niveau], s[niveau], M['tour'], M['bosses'] if gros and niveau > 1 else None)
     for b in autres:
         c, s = {1: (3, (0, 2, 2, 3)[niveau]), 2: (3, 1), 3: ((3, 3, 5, 7)[niveau], (1, 2, 4, 7)[niveau])}[b.rang]
         if b.rang == 1 and niveau == 3 and b.r.max() > .03:
@@ -587,11 +588,11 @@ def touffe_pin(F, r, p, d, n, l, sec=.05):
         if r.random() < sec:
             c = (136, 100, 58)
         pts = [q, q + dd * L * .5, q + dd * L + HAUT * -.06 * L]
-        F.ruban(pts, [.0085, .0095, .0045], [melange(c, (34, 34, 22), .62), c, melange(c, (136, 142, 82), .45)])
+        F.ruban(pts, [.0070, .0080, .0036], [melange(c, (34, 34, 22), .62), c, melange(c, (136, 142, 82), .45)])
 
 
 def tuile_pin(nom):
-    F, r = Forme(), random.Random({'r0': 11, 'r1': 12, 'm': 13}[nom])
+    F, r = Forme(), random.Random({'r0': 11, 'r1': 12, 'm': 13, 'r2': 14}[nom])
     ec = (112, 74, 48)
     if nom == 'm':
         for k in range(34):                                # bouquets séparés, contour hérissé, le ciel entre eux
@@ -603,13 +604,13 @@ def tuile_pin(nom):
         return F, (2.0, 2.0)
     axe = [V3(.02 * math.sin(i * .9), i * .066, 0) for i in range(8)]
     F.ruban(axe, [.02 - .0016 * i for i in range(8)], [ec] * 8)
-    touffe_pin(F, r, axe[-1], V3(0, 1, .2), 40, .34)
-    for k, h in enumerate((1, 3, 4) if nom == 'r0' else (1, 2, 4)):
+    touffe_pin(F, r, axe[-1], V3(0, 1, .2), 54, .34)
+    for k, h in enumerate({'r0': (1, 3, 4), 'r1': (1, 2, 4), 'r2': (2, 3, 5, 5)}[nom]):
         s = 1 if k % 2 else -1
         d = unit(V3(s * r.uniform(.6, 1), r.uniform(.5, .9), r.uniform(-.3, .5)))
         p = axe[h] + d * r.uniform(.1, .17)
         F.ruban([axe[h], p], [.011, .009], [ec, ec])
-        touffe_pin(F, r, p, d, 24, .30)
+        touffe_pin(F, r, p, d, 32, .30)
     if nom == 'r1':                                        # une pomme de pin
         for i in range(40):
             t = i / 40
@@ -721,7 +722,7 @@ DESSINS = {1: tuile_pin, 2: tuile_sapin, 8: tuile_ajonc}
 def tuiles(num):
     from PIL import Image
     Image.fromarray((tuile_ecorce(MODELES[num]) * 255 + .5).astype(np.uint8), 'RGBA').save('%s/%02d_ecorce.png' % (OUT, num))
-    for nom in TUILES:
+    for nom in MODELES[num].get('tuiles', TUILES[:3]):
         sc = scene()
         F, (l, h) = DESSINS[num](nom)
         objet(F)
@@ -748,7 +749,7 @@ def loin(num):
         bo = np.array([l.vertex_index for l in me.loops])
         me.uv_layers.new(name='uv').data.foreach_set('uv', U[bo].astype(np.float32).ravel())
         me.color_attributes.new('col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.column_stack([couleur(C), np.ones(len(C))]).astype(np.float32).ravel())
-        for t in (-1, 0, 1, 2):
+        for t in [-1] + [TUILES.index(n) for n in M.get('tuiles', TUILES[:3])]:
             m = bpy.data.materials.new('t%d' % t)
             m.use_nodes = True
             nt = m.node_tree
@@ -775,7 +776,7 @@ def loin(num):
                 nt.links.new(e.outputs[0], x.inputs[2])
                 nt.links.new(x.outputs[0], o.inputs['Surface'])
             me.materials.append(m)
-        me.polygons.foreach_set('material_index', (T[I[:, 0]] + 1).astype(np.int32))
+        me.polygons.foreach_set('material_index', (T[I[:, 0]] + 1).astype(np.int32))   # r2 est la dernière tuile : indice + 1 dans les deux cas
         me.update()
         bpy.context.collection.objects.link(bpy.data.objects.new('a', me))
         l, b, h = cadre(P)

@@ -2,6 +2,22 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin à 1 Mo, planche à valider
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `0f1e2539` · Web seulement · suite de l'entrée « houppier du pin plus dense »
+
+- **Décision du propriétaire.** Plafond du pin à 1 Mo, High à 2 500 triangles et xHigh à environ 5 700 ; qualité du téléphone relevée si elle ne coûte que du chargement.
+- **`tools/blender/blend_boisement.py`.** `pin` : 27 rameaux plus petits par bouquet, branches prolongées jusqu'au feuillage ; troisième dessin de rameau `r2`, aiguilles plus fines. Clés par modèle : `tri`, `fut` (côtés et anneaux du tronc), `tuiles`, `px` (case de 384 pixels au lieu de 256).
+- **`tools/blender/post_boisement.py`.** Lit ces clés.
+- **`docs/index.html`, `BSYL`.** Téléphone : atlas 2K dès High (1K avant), maillage inchangé à 300 triangles.
+- **`tools/regression/boisement_web.js`, `temps`.** Temps d'image de plusieurs lots d'arbres, en alternance dans la même page.
+- **Mesuré.** Pin 60 / 300 / 2 498 / 5 588 triangles, 922 Ko, hauteur libre 6,9 m au moins.
+- **Temps d'image, rendu logiciel, 20 pins à la Clairière, contre le pin de 602 Ko.** Ordinateur High +1,3 % en vue de route et +3,3 % sous les couronnes ; xHigh +2,7 % et +4,4 % ; téléphone xHigh +0,6 % et +1,8 %. **Au-delà de +3 % sous les couronnes sur ordinateur.** Essayés et écartés au téléphone : 600 triangles (+3,1 % et +9,9 %), 2 500 (+7,0 % et +21,3 %).
+- **Testé, rendu logiciel.** Banc en Low, Standard, High, xHigh et téléphone ; Clairière et Pacific Fury en High, Clairière au téléphone xHigh : aucune erreur.
+- **Non testé.** Passage de niveau en roulant, scintillement, comparaison avec les arbres actuels du jeu (60 contre 60), textures « Simples », Godot, éditeur, appareils réels.
+- **Limites.** Trame de points visible pendant le passage du maillage à la carte de loin, vers 50 m. Atlas 2K des arbres : les cases du pin laissent juste la place aux cinq autres arbres en 256 pixels, avec des écorces plus petites.
+- **Prochaine action.** Attendre l'accord du propriétaire sur le pin, puis les sept autres modèles.
+
 ## 1er janvier 2027 — Banque d'arbres et d'arbustes : houppier du pin plus dense (en cours)
 
 Claude Code · `claude/festive-archimedes-wr4wv8` · départ `9c77f520` · Web seulement · suite de l'entrée « pin refait, quatre ports »

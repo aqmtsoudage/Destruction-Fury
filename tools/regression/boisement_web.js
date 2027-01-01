@@ -5,6 +5,7 @@
 //           « …_contre » et « …_dos » : [x,z,recul,haut,haut visé], caméra face au soleil ou dos à lui, autour de (x, z)
 //           une vue nommée « …_pres » force le maillage proche, « …_loin » la carte de loin
 //   CARTES='[[x,z,échelle,case],…]' : arbres actuels du jeu (treeSet) posés à côté, pour comparer
+//   temps : temps d'image de chaque lot de POSES, un seul visible à la fois, en alternance (TOURS) ; écarts donnés par rapport au premier lot
 //   passe : une voiture traverse le premier arbuste posé ; il plie, se redresse à moitié, revient entier au match suivant
 //   banc  : sans arène, en quelques secondes (code repris de docs/index.html) ; l'arène est ignorée, SOL=herbe|sable|neige, SOLEIL='x,y,z'
 // NUIT=1, TEMPS=clear|rain|…, MOB=1 (profil téléphone), QX='{"tx":0}', LARGEUR, CHAMP (degrés), DOCS. Graine 4242. Rendu logiciel.
@@ -85,6 +86,22 @@ window.vue=(a,f)=>{BSYL.L.forEach((l,i)=>f?l.D.set(...f):l.D.copy(D0[i]));cam.po
       await p.evaluate(() => { const c = document.getElementById('gl'); for (const e of document.querySelectorAll('body *')) if (e !== c && !e.contains(c)) e.style.visibility = 'hidden'; window.__draw = true; }); await frames(3);
       await p.screenshot({ path: `${pre}_${n}.png` });
       console.log(n, 'dessins et triangles', JSON.stringify(await p.evaluate(() => [window.__inf.calls, window.__inf.triangles]))); await p.evaluate(() => { window.__draw = false; });
+    }
+  }
+  if (mode === 'temps') {
+    const V = lit(E.VUES), N = POSES.length, med = l => l.slice().sort((x, y) => x - y)[l.length >> 1];
+    for (const n in V) {
+      const T = [...Array(N + 1)].map(() => []);
+      await p.evaluate(c => { window.__cam(c); window.__draw = true; }, V[n]); await frames(4);
+      for (let k = 0; k < +(E.TOURS || 9); k++) for (let j = 0; j <= N; j++) {
+        const i = k % 2 ? N - j : j;
+        T[i].push(await p.evaluate(async i => {
+          const D = window.__derby, g = document.getElementById('gl'), c = g.getContext('webgl2') || g.getContext('webgl'), fin = () => c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, new Uint8Array(4)), att = n => new Promise(r => { const f = window.__frames, w = () => window.__frames >= f + n ? r() : setTimeout(w, 0); w(); });
+          D.BSYL.L.forEach((l, j) => { l.G.visible = j === i - 1; }); await att(2); fin(); const t = performance.now(); await att(3); fin(); return (performance.now() - t) / 3;
+        }, i));
+      }
+      const m = T.map(med); console.log(n, 'ms par image, sans arbre', m[0].toFixed(1), '| lots', m.slice(1).map(x => `${x.toFixed(1)} (${((x / m[1] - 1) * 100).toFixed(1)} %)`).join(' '));
+      await p.evaluate(() => { window.__draw = false; });
     }
   }
   if (mode === 'passe') {
