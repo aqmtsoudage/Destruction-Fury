@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Éditeur de plan : tracés libres, banques d'objets, alertes, volume, toutes les arènes
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `88933fcb`, `main` `4c789181` fusionné · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Éditeur de plan, étape 1 ». Accord du propriétaire, qui demande en plus : contours d'arène en forme libre, zones d'herbe, d'eau et de sable modifiables, décor hors de l'aire choisi parmi les objets existants, banques reliées au fur et à mesure.
+- **`docs/editeur/index.html`.** Tracés (`courbe`, `applique`, `zoneDe`, `reprend`, `hasard`, `finMain`) : contour et zones à points, à main levée ou repris du sol d'origine ; sols et limites affichés suivent. Alertes (`SEUILS`, `alertes`, `badges`). Volume three.js r128 chargé à l'ouverture seulement (`isoOuvre`, `isoSol`, `isoTrace`). Collision rectangulaire des bâtiments (`boite`, `dObj`), voiture repère non exportée, partie enterrée en pointillé. Lecture de `.glb` entiers, quantifiés ou à un nœud, et de banques groupées (`mailles`) ; vignettes dessinées par la page. Fichier en version 2 dès qu'il a un tracé ; la version 1 reste lue.
+- **`tools/gen_banque_editeur.py` (nouveau), `docs/editeur/banque/`.** 117 objets construits par les générateurs des décors et la table `FURN` du jeu : bâtiments, arbres, industrie, camp et service, mobilier (240 Kio). `tools/plan_editeur_releve.js` : option « mobilier ».
+- **`tools/gen_plan_editeur.py`.** `relief_loin` : hauteur hors de l'aire (arènes 8 à 12). Plans des douze arènes en service.
+- **Guides.** `guides/editeur.md` (nouveau), liens dans `AGENTS.md` et `architecture.md`.
+- **Essais, Chromium sans écran, rendu logiciel.** `tools/regression/editeur_web.js` : tout est bon (lectures contre `cote_plan.py`, cap, aller-retour, chaque alerte sur un cas dédié et aucune sur plan vide, toutes les banques et arènes, 200 roches, souris, toucher simulé, cibles de 44 px).
+- **Limites.** L'éditeur ne change pas le jeu : son fichier est appliqué par une mission à part, qui choisit aussi le relief d'un contour ou d'un plan d'eau modifié. Relief hors de l'aire absent des arènes 0 à 7. La famille « Arbres » attend la banque de végétation en préparation. Arbres de lisière et sapins enneigés : volumes approchés. **Pas vérifié.** Aucun vrai iPhone, aucune carte graphique réelle.
+- **Prochaine action.** Essai du propriétaire, puis fusion à sa demande. Inscrire la banque de végétation dans `docs/editeur/catalogue.json` quand elle arrive.
+
 ## 1er janvier 2027 — Éditeur de plan, étape 1 : données, plan, pose, fiche, export et import (en attente d'accord)
 
 Claude Code · `claude/fervent-fermat-bkt7d3` · départ `61a0e31f` · page à part, ni le jeu web ni Godot ne changent

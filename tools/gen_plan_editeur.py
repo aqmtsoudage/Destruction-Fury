@@ -13,7 +13,7 @@ docs/editeur/plans/index.json (arènes disponibles), docs/editeur/vignettes/ (co
 
 Grilles du JSON : {x0, z0, pas, nx, nz, q, z} ; z = gzip puis base64 de deux plans d'octets (poids faibles, puis poids forts) des
 différences le long de x, int16 ; valeur = somme x q. Une arène neuve s'ouvre sans rien ajouter ici ; REPERES, SOLS et propre_a()
-ne servent qu'à nommer ses lieux, ses sols et ses zones particulières. Après un changement de plan d'arène : relancer.
+ne servent qu'à nommer ses lieux, ses sols et ses zones particulières ; relief_loin() donne la hauteur hors de l'aire. Après un changement de plan d'arène : relancer.
 """
 import base64
 import gzip
@@ -105,6 +105,26 @@ def propre_a(arn):
         volumes=[list(v) for v in cote_village.SHADE])
 
 
+def relief_loin(arn):
+    """Relief hors de l'aire (x, z -> hauteur en m), tiré du générateur du décor ; None : l'éditeur y prend 0."""
+    if arn == 10:
+        import gen_cote_decor
+        return lambda x, z: gen_cote_decor.land(x, z)[0]
+    if arn == 9:
+        import gen_alaska
+        return gen_alaska.out_h
+    if arn == 8:
+        import gen_mais_loin
+        return gen_mais_loin.ground_h
+    if arn == 11:
+        import gen_bois_decor
+        return gen_bois_decor.land
+    if arn == 12:
+        import gen_volcan_decor
+        return lambda x, z: gen_volcan_decor.land(x, z)[0]
+    return None
+
+
 def releve(arn, tmp):
     d = Path(os.environ.get("RELEVE", tmp)) / str(arn)
     if not (d / "dessus.png").exists():
@@ -131,6 +151,9 @@ def plan(arn, tmp):
         g["noeuds"], g["liaisons"] = cote.nav()[:2]
     im = Image.open(vue).convert("RGB")
     x0, x1, z0, z1 = CADRES.get(arn, (-g["ax"] - 40, g["ax"] + 40, -g["az"] - 40, g["az"] + 40))
+    f = relief_loin(arn)
+    if f:
+        gr["loin"] = grille(np.asarray(f(*np.meshgrid(np.arange(x0, x1 + .1, 4.), np.arange(z0, z1 + .1, 4.))), float), x0, z0, 4, .02)
     im.save(OUT / "plans" / (nom + ".webp"), quality=62, method=6)
     o = dict(version=VERSION, arene=arn, nom=nom, titre=gen_arenas.TITLES[arn], ax=g["ax"], az=g["az"], vue=dict(image=nom + ".webp", x0=x0, x1=x1, z0=z0, z1=z1),
              sols=[[int(k), NOMS_SOLS.get(arn, {}).get(int(k), SOLS[int(k)][0]), SOLS[int(k)][1]] for k in np.unique(sols)],

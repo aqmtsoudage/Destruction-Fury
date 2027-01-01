@@ -4,10 +4,11 @@
 // La page du jeu est chargée telle quelle, sans match. Sorties dans le dossier :
 //   releve.json : limites, circuits des IA (RNG), liaisons (ND, LK), bâtiments, obstacles fixes, objets renversables, et trois
 //                 grilles d'un mètre en base64 (int16 petit-boutiste) : bord (cm, enceinte), libre (cm, clr), depart (0 ou 1, startOk et startDir)
+//   mobilier.json (« mobilier » à la place du numéro d'arène, pour tools/gen_banque_editeur.py) : triangles et couleurs de chaque objet renversable
 //   dessus.png  : le décor vu de dessus par une caméra orthographique, x vers le haut, z vers la droite, 3 pixels par mètre
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
-const arn = +process.argv[2], out = process.argv[3], cadre = process.argv[4] && process.argv[4].split(',').map(Number);
+const arn = +process.argv[2] || 0, mob = process.argv[2] === 'mobilier', out = process.argv[3], cadre = process.argv[4] && process.argv[4].split(',').map(Number);
 const DOCS = path.join(__dirname, '..', 'docs'), THREE_JS = process.env.THREE_JS || '/tmp/furycheck/three.min.js', PPM = 3;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const LANCE = 'newMatch(true);requestAnimationFrame(loop);';
@@ -22,6 +23,12 @@ function releve() {
   const ray = k => FURN[k] ? FURN[k].r : k === 'cone' ? .25 : k === 'bale' ? .6 : .5;
   return { ax: AX, az: AZ, clx: CLX, clz: CLZ, circuits: RNG.map(r => r.map(p => p.map(v => +v.toFixed(2)))), noeuds: R[0], liaisons: R[1], batiments: cityB.map(b => b.p), obstacles: OBST.map(o => o.slice(0, 3)),
     objets: PLACE.map(p => [p[0], p[1], p[2], p[3] || 0, ray(p[0])]), bord: b64(bord), libre: b64(libre), depart: b64(depart) };
+}
+function mobilier() {
+  const R = {}, met = (k, g, r, c) => { g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position.array, q = g.attributes.color && g.attributes.color.array, P = [], C = []; for (let i = 0; i < p.length; i += 9) { for (let j = 0; j < 9; j++) P.push(+p[i + j].toFixed(3)); for (let j = 0; j < 3; j++) C.push(q ? +((q[i + j] + q[i + 3 + j] + q[i + 6 + j]) / 3).toFixed(3) : c[j]); } R[k] = { p: P, c: C, r }; };
+  met('cone', propMeshes.cone.geometry, .25, [.72, .16, .03]); met('bale', propMeshes.bale.geometry, .6, [.5, .36, .12]);
+  for (const k in FURN) if (FURN[k].parts) met(k, partsGeo(FURN[k].parts, FURN[k].h[1]), FURN[k].r);
+  return R;
 }
 function dessus([x0, x1, z0, z1, ppm]) {
   const W = Math.round((z1 - z0) * ppm), H = Math.round((x1 - x0) * ppm), c = new THREE.OrthographicCamera((z0 - z1) / 2, (z1 - z0) / 2, (x1 - x0) / 2, (x0 - x1) / 2, 1, 1200);
@@ -42,6 +49,7 @@ function dessus([x0, x1, z0, z1, ppm]) {
   await p.addInitScript(a => { let s = 4242; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const L = (k, v) => localStorage.setItem('bf_' + k, JSON.stringify(v)); L('qset', { mat: 3, res: 100, sh: 0, rf: 0, gr: 0, cr: 0, dc: 100, pt: 20, li: 0, tx: 1, lod: 1 }); L('arena', a); L('wx', 'clear'); L('night', false); L('mode', 'classic'); }, arn);
   await p.goto(`http://127.0.0.1:${srv.address().port}/`, { timeout: 120000 }); await p.waitForFunction(() => window.__ev, null, { timeout: 240000 });
+  if (mob) { fs.writeFileSync(path.join(out, 'mobilier.json'), JSON.stringify(await p.evaluate(f => window.__ev('(' + f + ')')(), mobilier.toString()))); await b.close(); srv.close(); return; }
   const r = await p.evaluate(f => window.__ev('(' + f + ')')(), releve.toString());
   fs.writeFileSync(path.join(out, 'releve.json'), JSON.stringify(r));
   await p.waitForFunction("document.getElementById('ld').hidden && !document.getElementById('go').disabled", null, { timeout: 600000, polling: 300 });

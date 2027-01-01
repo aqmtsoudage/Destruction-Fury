@@ -1,5 +1,45 @@
 [
  {
+  "arene": 0,
+  "nom": "stade",
+  "titre": "Stade"
+ },
+ {
+  "arene": 1,
+  "nom": "clairiere",
+  "titre": "Clairière"
+ },
+ {
+  "arene": 2,
+  "nom": "skatepark",
+  "titre": "Skatepark"
+ },
+ {
+  "arene": 3,
+  "nom": "dome",
+  "titre": "Dôme"
+ },
+ {
+  "arene": 5,
+  "nom": "casse",
+  "titre": "Casse auto"
+ },
+ {
+  "arene": 6,
+  "nom": "parking",
+  "titre": "Parking"
+ },
+ {
+  "arene": 7,
+  "nom": "city",
+  "titre": "City"
+ },
+ {
+  "arene": 8,
+  "nom": "mais",
+  "titre": "Champ de maïs"
+ },
+ {
   "arene": 9,
   "nom": "alaska",
   "titre": "Alaska"
@@ -8,5 +48,15 @@
   "arene": 10,
   "nom": "cote",
   "titre": "Pacific Fury"
+ },
+ {
+  "arene": 11,
+  "nom": "bois",
+  "titre": "Une promenade dans les bois"
+ },
+ {
+  "arene": 12,
+  "nom": "volcan",
+  "titre": "Le réveil du volcan"
  }
 ]
