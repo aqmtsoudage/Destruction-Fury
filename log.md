@@ -12,9 +12,10 @@ Claude Code · `claude/relaxed-thompson-02yc4e` · départ `0255a403` · Web et 
 - **`tools/herbes_plan.py`.** Clé `prete` retirée ; `BANC` : douze spécimens sur la dalle du Stade, douze parcelles, bande mêlée, sable de Pacific Fury, terre de la Casse ; `CONTROLE` mêle les douze plantes.
 - **`docs/index.html` (`HERBES`), `shaders/herbes.gdshader`.** Hauteur fondue dans la couleur du sol : 17 cm au plus et 45 % de la plante, sinon la pelouse courte prenait toute la couleur du sol. Sans effet sur les plantes de plus de 38 cm.
 - **`tools/regression/herbes_web.js`, `passe`.** Plants relevés comptés à la première image du match suivant : plus tard, les voitures des IA en recouchent (48 comptés à tort en Standard).
-- **Guide.** `guides/herbes.md` : douze lignes au catalogue, vignettes.
+- **Maïs, `mais`.** Cartes de tige confondues et cartes de loin presque droites : leur écart donnait deux panicules par pied (vu en rendu studio). Revu au Stade en High, web et Godot.
+- **Guide.** `guides/herbes.md` : douze lignes au catalogue, douze vignettes studio (Cycles, modèles et atlas du jeu).
 - **Testé, rendu logiciel.** Budgets de triangles et de poids tenus. Positions web et Godot : identiques dans 8 arènes, écarts de 2 à 18 plants au Stade, à la Clairière, à la Casse et aux Bois (1 % au plus). Aucun pied web en zone interdite. Passage d'une voiture : 297 plants couchés en Standard, 311 au téléphone xHigh, 304 sous Godot. Web Low, Standard, High, xHigh, textures « Simples » et téléphone ; Godot Low, Standard, High et xHigh en Compatibility : aucune erreur de script ni de shader. Tables vides : rien de chargé au Stade et à Pacific Fury.
-- **Temps d'image, SwiftShader.** Banc entier (4 103 pieds, deux fois la charge visée) contre autant de touffes de même taille : téléphone xHigh +7,4 %, **au-delà des +3 % visés**. Ordinateur High : mesure en cours à ce commit.
+- **Temps d'image, SwiftShader.** Banc entier (4 103 pieds, deux fois la charge visée) contre autant de touffes de même taille : téléphone xHigh +7,4 %, ordinateur High +4,0 % ; **au-delà des +3 % visés**. Un seul passage chacun, avant la correction des tiges de maïs (mêmes triangles).
 - **Limites.** Ni iPhone ni Mac réels, scintillement en mouvement non vu, partie Godot complète en rendu Mobile non vue.
 
 ## 1er janvier 2027 — Le patron (p06) : visage repris, même relevé

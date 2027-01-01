@@ -331,15 +331,15 @@ def mais(v, niveau, infos, nom='mais'):
     if niveau in (0, 4):
         n = 2 if niveau == 4 else 3
         for k in range(n):
-            m.carte('loin', a0 + k * math.pi / n, lw * sc, lh * sc, .05 if k else -.05, flip=k == 1)
+            m.carte('loin', a0 + k * math.pi / n, lw * sc, lh * sc, .015 if k else -.015, flip=k == 1)
         return m
     if niveau == 1:
         for k in range(2):
-            m.carte('loin', a0 + k * math.pi / 2, lw * sc, lh * sc, .05 if k else -.05, flip=k == 1)
+            m.carte('loin', a0 + k * math.pi / 2, lw * sc, lh * sc, .015 if k else -.015, flip=k == 1)
     else:
         w, h = dim['tige']
         for k in range(2):
-            m.carte('tige', a0 + k * math.pi / 2, w * sc, h * sc, .03 if k else -.03, flip=k == 1)
+            m.carte('tige', a0 + k * math.pi / 2, w * sc, h * sc)          # droites et confondues : une seule tige, une seule panicule
     nf, segs = {1: (3, 2), 2: (6, 3), 3: (9, 4)}[niveau]
     fw, fh = dim['feuille0']
     for i in range(nf):
