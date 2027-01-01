@@ -108,6 +108,7 @@ var fell := false          # Alaska : tombé dans le gouffre ; volcan : englouti
 var fell_t := -1.0         # heure de cette chute (sim_t), épave poussée comprise ; -1 : pas tombé
 var thin := 0.0            # Alaska : usure de la glace fragile sous la voiture, 0 à 1 (elle cède ; main.gd, _rules)
 var drowned := false       # passé sous la glace en Alaska, ou emporté par le tsunami de Pacific Fury (drown)
+var zoned := false         # Pacific Fury : abattu par le missile de la zone militaire (CoteZone)
 var swept := false         # emporté par le tsunami : Tsunami déplace la voiture à la place de _sink
 var _dr_t := 0.0           # date de la noyade (sim_t)
 var _dr_r := 0.0           # côté où elle donne de la bande en coulant
