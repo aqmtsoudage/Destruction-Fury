@@ -1,0 +1,22 @@
+{
+"tente":{"nom":"Tente","famille":"camp","r":3.74,"h":4.04,"dim":[6.2,4.04,4.2],"boite":true,"n":68,"o":0},
+"grande_tente":{"nom":"Grande tente","famille":"camp","r":5.97,"h":5.16,"dim":[10.2,5.16,6.2],"boite":true,"n":70,"o":68},
+"caravane":{"nom":"Remorque de paddock","famille":"camp","r":3.94,"h":2.85,"dim":[2.34,2.85,7.53],"boite":true,"n":372,"o":138},
+"mirador":{"nom":"Mirador","famille":"camp","r":3.03,"h":12.2,"dim":[4.28,12.61,4.28],"boite":true,"n":698,"o":510},
+"mat":{"nom":"Mât d'éclairage","famille":"camp","r":2.23,"h":9.41,"dim":[3.05,9.39,3.26],"boite":true,"n":336,"o":1208},
+"oriflamme":{"nom":"Oriflamme","famille":"camp","r":0.45,"h":4.6,"dim":[0.41,4.6,0.79],"n":56,"o":1544},
+"barriere":{"nom":"Barrière de foule","famille":"bordure","r":1.26,"h":1.11,"dim":[2.44,1.11,0.6],"boite":true,"n":252,"o":1600},
+"ganivelle":{"nom":"Ganivelle","famille":"bordure","r":1.27,"h":1.29,"dim":[2.54,1.34,0.09],"boite":true,"n":192,"o":1852},
+"bouee":{"nom":"Bouée","famille":"bordure","r":0.42,"h":1.38,"dim":[0.84,1.63,0.84],"n":124,"o":2044},
+"equipier":{"nom":"Équipier","famille":"camp","r":0.33,"h":1.78,"dim":[0.64,1.78,0.25],"n":96,"o":2168},
+"pickup":{"nom":"Pick-up garé","famille":"service","r":2.79,"h":1.77,"dim":[2.08,1.73,5.18],"boite":true,"n":396,"o":2264},
+"fourgon":{"nom":"Fourgon de secours","famille":"service","r":2.83,"h":2.48,"dim":[2.12,2.44,5.25],"boite":true,"n":384,"o":2660},
+"glissiere":{"nom":"Glissière béton et acier","famille":"bordure","r":1.04,"h":1.19,"dim":[2.04,1.49,0.34],"boite":true,"n":72,"o":3044},
+"pompiers":{"nom":"Fourgon-pompe","famille":"service","r":4.49,"h":3.82,"dim":[2.52,3.82,8.61],"boite":true,"n":768,"o":3116},
+"ambulance":{"nom":"Ambulance","famille":"service","r":3.08,"h":3.0,"dim":[2.14,3.0,5.77],"boite":true,"n":448,"o":3884},
+"depanneuse":{"nom":"Dépanneuse","famille":"service","r":4.16,"h":3.98,"dim":[2.36,3.98,7.97],"boite":true,"n":694,"o":4332},
+"barnum":{"nom":"Barnum","famille":"camp","r":4.12,"h":4.2,"dim":[6.3,4.2,5.3],"boite":true,"n":92,"o":5026},
+"deneigeuse":{"nom":"Chasse-neige","famille":"service","r":6.91,"h":4.39,"dim":[5.07,4.46,12.86],"boite":true,"n":3454,"o":5118},
+"dameuse":{"nom":"Dameuse","famille":"service","r":5.84,"h":4.05,"dim":[5.72,4.12,10.17],"boite":true,"n":3666,"o":8572},
+"motoneige":{"nom":"Motoneige","famille":"service","r":2.27,"h":1.72,"dim":[1.59,1.76,4.26],"boite":true,"n":767,"o":12238}
+}

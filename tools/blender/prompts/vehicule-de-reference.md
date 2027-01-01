@@ -486,6 +486,20 @@ Venues de La Tornade (`ec`), caisse existante fermée sans la redessiner :
 - **Creux dans une grande tôle plate** : la couper d'abord au bord du creux (`bisect_plane`), puis extruder ; sinon le bord suit la triangulation, en dents de scie.
 - **Contrôles sans image** : silhouettes avant et après comparées en projection (IoU), surfaces confondues, garde du moteur sous le capot fermé, faces vues de dos par rayons. Ils évitent des rendus intermédiaires.
 
+Venues de La Frondeuse (`s5`), moteur central sous le hayon :
+
+- **Couvercles du moteur portés par le hayon** (`t2i_volet`) : deux panneaux moquettés au niveau de la plage, qui partent avec le hayon. Feuillure noire sous leurs bords et entre eux (`t2i_coque`) : un jour de 6 mm se voyait de l'habitacle.
+- **Rangée de `mur` au-dessus de l'auvent à 0** (`t2i_habitacle`) : au pied du pare-brise, la case garde la hauteur de son point le plus bas, et la demi-largeur est annulée entre 0,80 et 0,90 m. Sinon `etancheite_web.js` prend des points posés au-dessus du capot pour l'habitacle et compte des « dehors vide » (0,11 ‰ sur une voiture neuve sans trou).
+- **Doublure de capot sur une tôle bossée** (`t2i_capot`) : chaque point passe sous le point le plus bas de la tôle dans sa maille, pas seulement sous la tôle à sa verticale.
+- **Garniture de passage de roue sous le contour du hayon** : matière « trim.coque », pour qu'elle reste à la caisse au lieu de partir avec le hayon.
+- **Dessous d'un moteur central** (`t2i_dessous`) : le châssis commun met un carter et un arbre à l'avant. Creux de 3,5 cm dans la tôle plate, pièces logées dedans, `UBOWN` et `OWN_UNDER`.
+- **Branches de volant en vue cockpit** : sur un volant de 18 cm de rayon, 3° au-dessus de l'horizontale et 21 mm d'épaisseur au plus près de la jante, sans fourreau au droit des mains (`t2i_volant`).
+- **Casque et visière du pilote réservés** : ne rien réunir dans `helmet` par `fusmat` (`('int','plate')`, par exemple). Les deux jeux mesurent la tête sur toute cette matière : avec une plaque de radio dedans, le pilote était assis trop bas et trop en avant, et sa visière restait seule sous le pavillon. Aucun banc ne le voyait : regarder la vue par la porte ouverte.
+- **Bague de cadran** (`t2i_cadran`) : `g1_rev` ferme ses deux bouts. Commencer le profil derrière le cadran, sinon le couvercle noir masque graduations et chiffres, et l'allègement des faces enfouies les supprime. Contrôle : compter les triangles des graduations dans le paquet.
+- **Pneu de roue de secours** (`t2i_roue`) : même piège que la bague de cadran. Un pneu fait avec `g1_rev` reçoit un couvercle noir qui cache la jante ; le faire en anneau ouvert (`loft_rings` sur un tour complet).
+- **Bac à bagages derrière un moteur central** (`t2i_moteur`) : plancher, cloison et joues moquettés dans l'objet `coque`, pour que la boîte de vitesses ne se voie pas de dessus et que le bac reste à la caisse quand le hayon part.
+- **Cuvettes de plancher** : sous un creux du dessous, le bassin du pilote descend à 0,164 m et déborde des longerons ; les cuvettes vont du tunnel au bord du creux.
+
 Venues de La Bavaroise (`e3`), coupé à deux portes :
 
 - **Joint de vitre à deux faces** (`e3i_joints`) : une bande continue sous chaque joint, dessinée des deux côtés à 1 mm. Avec une seule face, le joint intérieur disparaît vu du dehors par la vitre d'en face.
