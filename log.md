@@ -2,6 +2,18 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : houppier du pin plus dense (en cours)
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `9c77f520` · Web seulement · suite de l'entrée « pin refait, quatre ports »
+
+- **Décision du propriétaire.** Plafond du pin porté de 500 à 650 Ko.
+- **`tools/blender/blend_boisement.py`.** `pin` : 17 rameaux par bouquet (12), un bouquet sur quatre garnit le coeur de la couronne. Clé `poids` : plafond du `.glb` par modèle. Bois du pin en High ramené à 460 triangles au profit du feuillage. Carte de loin réglée à nouveau (`loin`).
+- **`tools/blender/post_boisement.py`, `ecrire`.** Lit la clé `poids`.
+- **Mesuré.** Pin 60 / 300 / 1 500 / 3 506 triangles, 602 Ko. Maillage contre carte de loin à 50 m : 6 niveaux d'écart moyen au plus.
+- **Testé, rendu logiciel.** Banc en Low, Standard, High, xHigh et téléphone xHigh : aucune erreur.
+- **Non testé.** Vues en arène lancées, non relues ; temps d'image jamais mesuré.
+- **Prochaine action.** Le propriétaire veut plus de réalisme : plafond de 1 Mo et budgets de triangles proposés, réponse attendue.
+
 ## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin refait, quatre ports (en cours)
 
 Claude Code · `claude/festive-archimedes-wr4wv8` · départ `3b36cd21` · Web seulement · suite de l'entrée « planche web »

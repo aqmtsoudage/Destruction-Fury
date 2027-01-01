@@ -150,7 +150,7 @@ def pin(v):
         y = 1 - (k + .5) / nb * (1.38 if v in (0, 2) else 1.68)
         a = k * 2.39996 + r.uniform(-.2, .2)
         d = unit(horiz(a) * math.sqrt(max(.02, 1 - y * y)) + HAUT * y)
-        c = forme(d, r.uniform(.84, 1.0))
+        c = forme(d, r.uniform(.84, 1.0) if k % 4 else r.uniform(.42, .62))   # un bouquet sur quatre garnit le coeur
         B = min(mai, key=lambda b: float(np.linalg.norm(b.a(.8)[0] - c)))
         u = r.uniform(.5, .95)
         p, d2, q = B.a(u)
@@ -158,7 +158,7 @@ def pin(v):
         A.br.append(b)
         A.centres.append(c - d * .25)
         w = unit(np.cross(d, V3(.3, .2, .9)))
-        for j in range(12):                                # rameaux dressés vers le dehors et le ciel
+        for j in range(17):                                # rameaux dressés vers le dehors et le ciel
             e = 2.39996 * j + r.uniform(-.4, .4)
             lat = w * math.cos(e) + np.cross(d, w) * math.sin(e)
             dd = unit(d * r.uniform(.25, .9) + lat * r.uniform(.45, 1.05) + HAUT * r.uniform(.2, .6))
@@ -270,11 +270,11 @@ def ajonc(v):
 
 # haut : hauteur du plus grand des trois ; teinte : facteurs de couleur (linéaires) de l'écorce et du feuillage, réglés dans la lumière du jeu,
 # pas dans Blender. ecorce : scan Poly Haven, part du scan gardée, gris (0 à 1), noirceur des fentes ; bois : triangles de bois au plus par niveau ;
-# grand : agrandissement au plus des rameaux communs à High et xHigh ; tour : largeur réelle couverte par la tuile (m) ; creux : relief de l'écorce (m) ; nv : nombre de variantes (3 sinon) ; revers : dessous argenté ; gras : épaisseur rendue au feuillage quand il s'éloigne ; trans : lumière qui traverse à contre-jour ; libre : hauteur libre, par variante ;
+# grand : agrandissement au plus des rameaux communs à High et xHigh ; tour : largeur réelle couverte par la tuile (m) ; creux : relief de l'écorce (m) ; nv : nombre de variantes (3 sinon) ; poids : plafond du .glb en Ko (500 sinon ; 650 pour le pin, accord du propriétaire) ; revers : dessous argenté ; gras : épaisseur rendue au feuillage quand il s'éloigne ; trans : lumière qui traverse à contre-jour ; libre : hauteur libre, par variante ;
 # loin : clarté de la carte de loin, soleil dans le dos puis en face, réglée pour égaler le maillage (mesurée au banc).
 MODELES = {
-    1: dict(cle='pin', nom='Pin maritime des Landes', famille='arbre', fab=pin, ecorce=('pine_bark', .62, 0, .75), bois=(20, 76, 560, 1400), grand=1.5, tour=1.3, masse=(2.5, 1.5),
-            haut=16.0, teinte=((1.15, .98, 1.0), (.70, .74, .58)), vent=1.0, creux=.03, revers=0, libre=(3, 3, 3, 0), nv=4, loin=(.56, 1.45), gras=.12, trans=.30),
+    1: dict(cle='pin', nom='Pin maritime des Landes', famille='arbre', fab=pin, ecorce=('pine_bark', .62, 0, .75), bois=(20, 76, 460, 1400), grand=1.5, tour=1.3, masse=(2.5, 1.5),
+            haut=16.0, teinte=((1.15, .98, 1.0), (.70, .74, .58)), vent=1.0, creux=.03, revers=0, libre=(3, 3, 3, 0), nv=4, poids=650, loin=(.51, 1.14), gras=.12, trans=.30),
     2: dict(cle='sapin', nom='Sapin', famille='arbre', fab=sapin, ecorce=('chinese_hackberry_bark', 1, .8, .3), bois=(8, 40, 200, 760), grand=1.5, tour=1.2, masse=(2.9, 1.1),
             haut=15.0, teinte=((3.0, 3.0, 3.1), (.55, .56, .50)), vent=.8, creux=.006, revers=.14, libre=(-1, -1, -1), loin=(.62, 1.9), gras=.24, trans=.12),
     8: dict(cle='ajonc', nom='Ajonc', famille='arbuste', fab=ajonc, ecorce=('bark_brown_02', 1, .2, .3), bois=(0, 24, 150, 420), grand=1.5, tour=.3, masse=(.56, .42),

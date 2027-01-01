@@ -189,7 +189,7 @@ def ecrire(num, cases, chemins):
     j = json.dumps(doc, separators=(',', ':')).encode()
     j += b' ' * (-len(j) % 4)
     o = struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(data)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(data), 0x004E4942) + bytes(data)
-    if len(o) >= 500_000:
+    if len(o) >= M.get('poids', 500) * 1000:
         raise SystemExit('%d : %d octets' % (num, len(o)))
     for c in chemins:
         open('%s/bois_%02d.glb' % (c, num), 'wb').write(o)
