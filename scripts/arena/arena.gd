@@ -102,6 +102,7 @@ var props: ArenaProps
 var _beton := -1                # voir beton()
 var marks: GroundMarks          # traces, ornières, brûlures et ombres de contact du match
 var grass: ArenaGrass
+var herbes: Herbes               # banque d'herbes semée (null dans une arène sans semis)
 var pits: VolcanPits            # Réveil du volcan : effondrements du sol (null ailleurs)
 var bombs: VolcanBombs          # Réveil du volcan : bombes de lave du grand spectacle (null ailleurs)
 var ground_body: StaticBody3D   # collision du sol (les roues s'enfoncent dans les ornières)
@@ -181,6 +182,9 @@ func _ready() -> void:
 	add_child(props)
 	grass = ArenaGrass.new(self)
 	add_child(grass)
+	if Herbes.present(kind):
+		herbes = Herbes.new(self)
+		add_child(herbes)
 	Quality.srgb_colors(self)
 
 

@@ -60,6 +60,17 @@
    "groupes": {"rue": "Rue", "chantier": "Chantier", "ferme": "Ferme", "plage": "Plage", "autres": "Autres"},
    "echelle": [1, 1],
    "renversable": true
+  },
+  {
+   "type": "herbe",
+   "titre": "Herbes",
+   "donnees": "../herbes/herbes.json",
+   "modeles": "../herbes/{n}.glb",
+   "maillage": "v0l1",
+   "couleur": "#6f7f3c",
+   "groupes": {"herbes": "Herbes et fleurs"},
+   "echelle": [0.6, 1.3],
+   "dehors": true
   }
  ]
 }
