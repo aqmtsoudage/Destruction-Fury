@@ -12,7 +12,7 @@ Claude Code · `claude/relaxed-thompson-02yc4e` · départ : tête de la PR 362 
 - **`herbes_plan.py`.** Pelouse : 14 pieds/m² (12), emprise 24 cm (16), clé `plein` (aucune trouée) ; parcelle d'essai au Champ de maïs.
 - **Testé, rendu logiciel.** Positions web et Godot dans les 12 arènes : identiques dans 8, 25 écarts au plus (Bois, 1,1 %). Vue au Champ de maïs en xHigh dans les deux jeux, web Low et téléphone : aucune erreur. Un premier essai en coussins bombés a été écarté : dalles hexagonales visibles.
 - **Atlas.** 2K 975 Ko, 1K 317 Ko, 512 103 Ko (913, 298 et 98 avant).
-- **Temps d'image.** Mesure en cours à ce commit.
+- **Temps d'image.** SwiftShader, banc du Stade (4 392 pieds, nouvelle pelouse comprise) contre autant de touffes de même taille : téléphone xHigh −0,3 % (+7,4 % au passage précédent : mesure très bruitée), ordinateur High +4,0 % aux deux passages. **+3 % non tenu sur ordinateur, non tranché sur téléphone.**
 - **Limites.** En Low, une seule carte par pied : le sol se voit entre les touffes de près. Ni iPhone ni Mac réels.
 
 ## 1er janvier 2027 — Banque d'herbes : les dix autres plantes
