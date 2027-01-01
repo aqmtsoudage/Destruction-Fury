@@ -10434,3 +10434,11 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 3
   - Image du téléphone avant/après : écart moyen de 0,03 sur 255 au ras du rivage, 0,15 sur le plateau ; 0 erreur, 10 textures au plus par matériau.
   - Bois et Champ de maïs, High : textes des shaders identiques à `2c031d57`, à l'alias `FGD` de la distance de brume près ; restent des variantes de livrée de véhicules, tirées au hasard.
 - **Limites** : banc du tsunami (web High) et comparaison des pixels du Bois et du Champ de maïs relancés, résultats dans l'entrée suivante. Aucun essai sur iPhone ni Mac M1.
+
+## 1er janvier 2027 — Pacific Fury, web : résultats du tsunami et des arènes témoins
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `dd4829d8`, entrée précédente. Aucun code modifié.
+- **Tsunami**, web, après les allègements : High, une IA partie du bord de l'eau emportée à mi-pente (3 échecs qui en découlent), le reste correct. Six essais de plus en Low, profil téléphone : six conformes. C'est donc un aléa du trajet de l'IA, pas systématique ; cause précise non établie.
+- **Bois et Champ de maïs**, web High, scène à tirages figés : ancien/nouveau diffère autant qu'ancien/ancien (1,2 à 1,3 niveau sur 255 en moyenne, 0 à 109 pixels sur 129 600 au-delà de 8 dans les deux cas). L'égalité au pixel près n'est pas atteignable avec ce banc, le grain de l'image change à chaque lancement ; les shaders, eux, sont identiques.
+- **Limites** : rien n'est testé sur iPhone ni Mac M1 ; temps d'image de Godot non mesuré pour ce chantier.
+- **Suite** : pull request après accord du propriétaire.
