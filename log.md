@@ -20,8 +20,12 @@ Claude Code · `claude/awesome-brown-nv7vyy` · base `89a7e186` · Web et Godot
 - **Première série, avant cette reprise (`05a7c9dd`).** `etancheite_web.js` : 78 mesures à OK (q1 et q3, tirages 4242, 1111, 7777), 0,10 ‰ au pire. `enfoncement`, `mains`, `pilote`, `vitres_portes`, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, lots, échappement, `veh_mur.py`, tests des paquets : OK. `vide` : 0 morceau.
 - **`miroirs_web.js` en q3.** Le banc abandonne à 45 s dans ce conteneur, pour `ec` comme pour `ht` et pour `ec` à la révision de départ : rendu logiciel trop lent. Rejoué sur une copie hors dépôt au délai porté à 400 s, mêmes critères : OK, puis `miroirs.gd` q3 OK.
 - **Coût, huit exemplaires, City, première série.** 4 cœurs Xeon 2,3 GHz, SwiftShader, mesures alternées, moyennes : xHigh 4 183 puis 4 170 ms (3 passes) ; Standard 1 313 puis 1 616 ms, soit +23 % (2 passes) ; Low téléphone simulé 134 puis 146 ms, +9 % (2 passes). Chargement jusqu'au menu en xHigh : 34,1 puis 34,2 s.
-- **En cours.** Même série complète sur la version reprise.
-- **Non fait à ce stade.** Images finales de cette version, fiches du menu.
+- **Série finale, sur la version livrée.** `etancheite_web.js` : 78 mesures à OK (q1 et q3, tirages 4242, 1111, 7777), 0,71 ‰ au pire (épave, 1,5 admis). 35 bancs à OK : `enfoncement`, `mains`, `miroirs`, `pilote`, `vitres_portes` (Web et Godot), `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, lots, échappement, `veh_mur.py`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`. `vide` : 0 morceau (Web q0 et q3, Godot q0). WHEELCLASH 0/0. Silhouettes avant et après : IoU ≥ 0,99988.
+- **Images finales.** Six chocs Web et Godot en Low et xHigh, vues de détail et vue cockpit, toutes regardées, aucun trou. [Planche avant / après](guides/vehicules/ec-interieur.jpg). Fiches du menu refaites (`docs/fiches/ec*.webp`, `assets/ui/fiches/ec*.res`), vues grises comprises.
+- **Code commun, constaté et non touché.**
+  - Web Low : les groupes `int` ne sont jamais construits (`docs/index.html`, constructeur de `Car`, condition `g.k==='int'&&(!TR||…)`), cabine vide dès qu'une vitre ou le hayon part. Proposition : les construire à la demande à la première ouverture.
+  - Chocs avant : les petits accessoires hors de la boîte rigide du moteur s'étirent avec la tôle (vase d'expansion, bouchon jaune). Proposition : tenir rigide chaque petite pièce du groupe `moteur`.
+- **Non vérifié.** `vide` Godot en xHigh, temps d'image de la version finale (mesuré sur `05a7c9dd`, à moins de 1 400 triangles près), appareils réels. La relecture indépendante porte sur `3544b7cf` ; ses corrections ont été revues par l'auteur seulement.
 
 ## 30 décembre 2026 — Marmotte (ra) : résultats sur le code fusionné
 

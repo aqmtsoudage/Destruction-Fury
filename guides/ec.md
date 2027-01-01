@@ -35,7 +35,18 @@ Code : bloc `ECI` de `tools/blender/blend_cars.py`, fiche `ec` de `tools/blender
 
 ## Contrôles de la coque, du moteur et de l'habitacle
 
-Série complète en cours sur la version finale ; résultats dans `log.md`, entrée du 1er janvier 2027.
+[Planche avant / après](vehicules/ec-interieur.jpg). Détail des essais : `log.md`, entrée du 1er janvier 2027.
+
+- `etancheite_web.js`, Standard et xHigh, tirages 4242, 1111 et 7777 : 78 mesures à OK. Au pire 0,71 ‰ (épave, 1,5 admis) et 0,05 ‰ ailes retirées.
+- Silhouettes avant et après : IoU de 0,99988 au moins sur les trois projections (xHigh).
+- Garde sous le capot fermé : 10,5 mm en Standard, 11,0 mm en xHigh. WHEELCLASH et `vide` : 0.
+- Bancs `enfoncement`, `mains`, `miroirs`, `pilote`, `vitres_portes`, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, lots et échappement : OK dans les deux jeux.
+
+**Restent ouverts, dans le code commun :**
+
+- Web, Low et vues lointaines : l'habitacle `int` n'est jamais construit, donc une vitre ou un hayon parti montre une cabine vide (aussi `g1` et `ht`).
+- Chocs avant : le vase d'expansion et son bouchon, hors de la boîte rigide du moteur, s'étirent avec la tôle.
+- Aucune mesure sur appareil réel.
 
 ## Recouvrement sur plan coté
 
