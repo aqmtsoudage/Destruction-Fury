@@ -9585,6 +9585,25 @@ Godot 4.7.2 Compatibilité, llvmpipe, sortie 1 152 × 648, huit paires et compte
 
 **Limites et suite.** Pas de mesure physique sur iPhone, Mac M1, Metal ni de partie multijoueur distante. Avant fusion, contrôler les FPS sur appareil réel au même endroit, de nuit puis après le début des chutes de neige. Aucun changement de la branche principale.
 
+## 1 janvier 2027 — Alaska · Commissaires et poste du paddock (Codex)
+
+Branche `feat/alaska-paddock-personnages`, départ `2c031d57`. Suite du décor fusionné dans la PR #327.
+
+- `tools/alaska_build.py`, `person`. Neuf silhouettes froides issues du même modèle paramétrique. Parkas, jambes et bottes profilées, bonnets, lunettes, radios et bandes contrastées. Les poses statiques de veille, prise de notes et liaison radio sont réparties entre les postes existants. L’essai initial en pièces jointives donnait des gants et bottes carrés et des poses trop semblables. Les anneaux profilés, l’intégration des bandes et l’appui dans la neige corrigent ces défauts.
+- `tent`, `flag`, `sign` et mobilier de `build`. Plis du tissu, toit légèrement chargé, cadres et entretoises, poste ouvert avec table et matériel. Les fanions courbés et les panneaux de la tente utilisent l’atlas commun. Fûts cerclés et caisse renforcée. Les coordonnées mondiales du poste sont conservées. Les arceaux utilisent une coordonnée locale indépendante. Aucune animation ou lumière dynamique supplémentaire.
+- `tools/gen_alaska.py` produit le même AKD1 pour Web et Godot. Les modifications portent sur les lots proche, détail, verres et panneaux. Halo et nappe du poste à la même position. Les détails de manchons et le petit mobilier utilisent la couche Standard. Les vêtements partagent le modèle paramétrique et sont assemblés au chargement du lot par le générateur. Aucune collision ajoutée.
+- Bancs `alaska_paddock.js`, `alaska_sapins.js`, `alaska_falaise.js`, `alaska_glace.js`, `neige_matiere.js` et départs de l’arène 9. Comparatif en jeu de jour et de nuit, caméra rapprochée au poste, poursuite et cockpit. La reprise d’import Godot a réparé les liens de ressources obsolètes de la session précédente. Les bandes de reflets sont mises à jour dans le commit du panorama de la même branche.
+
+| Profil | Triangles dessinés | Appels de dessin | Temps d’image médian |
+|---|---:|---:|---:|
+| Web Low | 397 464 → 401 200 | 48 → 47 | 395,0 → 733,4 ms |
+| Web xHigh | 1 098 278 → 1 108 048 | 55 → 54 | 2783,2 → 3538,1 ms |
+| Godot Low | 557 446 → 564 202 | 46 → 46 | 179,4 → 170,9 ms |
+| Godot xHigh | 1 385 783 → 1 404 607 | 60 → 60 | 832,4 → 1384,2 ms |
+
+
+Les mesures Web et Godot proviennent de rendus logiciels synchronisés. Aucun résultat de FPS sur iPhone physique.
+
 ## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
 
 Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR
