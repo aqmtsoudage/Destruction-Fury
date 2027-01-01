@@ -10668,6 +10668,54 @@ Claude · `claude/gifted-carson-vzze24`, départ `15d9dffa` · web et Godot. Cl�
 - **Tests effectués sur les paquets finaux** (`main` fusionné) : `etancheite_web.js` 12 sur 12 OK ; web : mains, miroirs, pilote, enfoncement, `VIDE` 0, paquets : OK ; Godot : mains, miroirs, pilote, `cockpit_fit`, `cockpit_match`, enfoncement, `crush_box.gd` à 8, 10 et 12 m, échappement, lots : OK (`crush_box.gd` au départ par défaut : échec « mur » de `mu` connu, noté plus haut).
 - **Non vérifié** : Godot en rendu Mobile, téléphone réel, exports de bureau, multijoueur.
 
+## 1er janvier 2027 — Échappée belle (p9) · Coque étanche, moteur XU9JA, intérieur et vue cockpit
+
+Claude Code · `claude/optimistic-tesla-eal2m3` · base `89a7e186` · Web et Godot
+
+- **Avant.** Ni coque ni moteur propres : `etancheite_web.js` s'arrêtait sur « coque non modelée (clés tient et mur absentes) » en q1 et q3. Standard 43 253 triangles, xHigh 115 369, 52 objets, 25 matières. Vue cockpit commune à la famille. Suite de la refonte extérieure (PR 256).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Bloc `P9C-BLOCK` (nouveau) : coque et doublures (`p9c_coque`, `p9c_arriere`, `p9c_cadres`, `p9c_demibloc`, `p9c_doublure`, `p9c_volet`, `p9c_capot`), moteur (`p9c_moteur`), intérieur (`p9c_planche`, `p9c_volant`, `p9c_console`, `p9c_sieges`, `p9c_garnitures`, `p9c_pilote`), découpes (`p9_capar`, `p9_gate`, `p9_lat`). Remplace l'ancien `p9_habitacle`.
+  - `hullfix_p9` : filet de tôle de 3 mm sous le joint du montant milieu. Le joint noir de la vitre de porte et celui de la custode étaient d'un seul tenant ; le premier restait en l'air porte arrachée (`vitres_portes.js`, 2 écarts, 0 après).
+  - `p9_x` : doublures de passage de roue et plancher raccordés à la coque ; joint du montant milieu.
+  - Fiche `SPEC0` de `p9` : clés `capot`, `hcr`, `hcb`, `gate`, `gaten`, `lat`, `tab`, `tient`, `intv`, `hidfix`, `engar`, `fusmat`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `p9`.
+- **[docs/index.html](docs/index.html)** (`TYPES`) et **[scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd)** (`TYPES`) : clé `hab` de `p9`, rien d'autre. Aucun code commun modifié, aucune donnée de conduite ni de dégâts.
+- **Paquets** : `p9` seul dans `docs/veh/{std,xq}`, `assets/vehicles`, `assets/vehicles/xq`, `hab_p9`. Dans `vehicles_meta.gd`, seul `p9` diffère de la base (comparaison complète).
+- **Résultat.** Standard 49 584 triangles, xHigh 151 812, 55 objets, 25 matières, WHEELCLASH 0. Paquets 481 103 et 1 324 545 octets compressés. Vue cockpit 14 931 triangles, 287 928 octets.
+- **Étanchéité** (`etancheite_web.js`, treize états, q1 et q3, graines 4242 à 160 000 rayons, 1111 et 7777 à 80 000) : paquet précédent conforme aux trois graines dans tous les états. Paquet du commit (retouches de feuillure, de paroi arrière, de seuil et de tablette) : **série en cours, non validée ici**.
+- **Essais annulés ou corrigés.** Branches du volant à 22° : les doigts les traversaient (`mains_web.js`, 8 écarts) ; redessinées d'après photo, 0 écart. Feuillure de pavillon peinte qui perçait la garniture de montant en vue cockpit : rentrée, rayons fautifs 1 592 → 20 sur 92 565. Ressort arrière du jeu visible dans le coffre : paroi bossée (`P9_RES`). Flanc de coffre dans le pneu arrière (WHEELCLASH 8) : bord avancé au-delà du passage de roue, 0. Jour au-dessus du becquet, entre ciel, hayon et lunette : doublure de hayon avancée sous le ciel, coins fermés, bord glissé sous le becquet.
+- **Autres bancs.** Tous les bancs web et Godot étaient conformes sur le paquet précédent ; **ils sont relancés sur celui du commit, résultats à consigner dans l'entrée suivante**.
+- **Coût.** Non mesuré à ce commit.
+- **Code commun, non modifié.** `cornGeo` (web) et `car_corners.gd` (Godot) posent le combiné arrière sans connaître la paroi du coffre ; correction possible : borner son axe à la tôle mesurée, comme `archTop` le fait en hauteur.
+- **Limites.** Fiches du menu, images finales et relecture indépendante à faire. Inclinaison du bloc, encombrement du moteur, fils de bougies et teinte du ciel estimés. Aucun essai sur matériel réel.
+
+## 1er janvier 2027 — Échappée belle (p9) · Retouches après relecture indépendante
+
+Claude Code · `claude/optimistic-tesla-eal2m3` · base `2ed7bf52` · Web et Godot
+
+- **Avant.** Paquet du commit `2ed7bf52` (entrée précédente). Relecture indépendante de ses images : aucun trou, cinq écarts avec les photos.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `P9C-BLOCK` :
+  - `p9c_moteur` : l'admission montrait quatre tubes et un cylindre ; c'est un large carter d'aluminium d'une pièce, conduits courts dessous. Câbles du tablier menés jusqu'à des passe-fils (deux finissaient en l'air). Béquille de capot, flottante, retirée.
+  - `p9c_planche` : filets de tablette et de boîte à gants découpés en travers, ils passaient sous la planche ; montre sous les molettes.
+  - `p9c_volant` : branches de la teinte du moyeu. `p9c_sieges` : liseré rouge central plus épais.
+  - `p9c_garnitures` : coffre garni de gris jusqu'au plancher (bande de moquette rouge), retour de bord contre le flanc (fente sombre), supports touchant la tablette : sans contact, elle partait avec le hayon.
+  - Feuillure de seuil prolongée aux deux bouts.
+- **Paquets** : `p9` et `hab_p9` seuls. Standard 49 730 triangles, 483 847 octets ; xHigh 151 724, 1 325 641 octets ; 55 objets, 25 matières, WHEELCLASH 0. Vue cockpit 15 063 triangles, 291 268 octets.
+- **Essai corrigé.** Premier retour de bord du coffre dans le pneu (WHEELCLASH 10) puis à travers la garniture (28 rayons) : ramené à 1,2 mm, 0 et 0.
+- **Étanchéité** (`etancheite_web.js`, treize états, q1 et q3, graines 4242, 1111, 7777, 80 000 rayons) : 78 cas sur 78 conformes.
+- **Bancs**, tous au code 0 : web `vitres_portes`, `miroirs`, `mains`, `enfoncement` (q0, q3), `pilote`, `lots`, `echappement` ; Godot les mêmes, plus `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`. `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : code 0.
+- **Images finales** : six chocs en Low et xHigh dans les deux jeux, VIDE 0 partout ; baie, coffre, portes, passages de roue et vue cockpit regardés un à un.
+- **Limites.** Traverse avant couleur caisse (gris clair en vrai ; 55 objets atteints), combiné creusé au lieu d'une platine plate, batterie basse. Coût d'affichage en cours de mesure, fiches du menu à refaire. Aucun essai sur matériel réel.
+
+## 1er janvier 2027 — Échappée belle (p9) · Coût mesuré et fiches du menu
+
+Claude Code · `claude/optimistic-tesla-eal2m3` · suite des deux entrées précédentes · Web et Godot
+
+- **Fiches** : `docs/fiches/p9.webp`, `p9_v.webp`, `assets/ui/fiches/p9.res`, `p9_v.res` refaites par `tools/blender/fiches.py` et `tools/gen_fiches.gd`. Aucun code modifié.
+- **Coût** (`realisme_web.js`, huit p9, Stade, 640 × 360, conteneur à quatre cœurs sans carte graphique, médianes de quarante images, avant et après alternés) : xHigh 2 639, 2 568, 2 609, 2 566 ms avant ; 2 660, 2 667, 2 392, 2 619 ms après, soit 0 %. Standard 793 et 800 ms avant ; 902 et 952 ms après, soit + 16 %. Sans `intv` : 926 et 934 ms. Chargement 47,9, 42,1, 49,1 s avant ; 45,8 et 45,5 s après. Mémoire xHigh 291 → 311 Mo.
+- **Non mesuré** : `CHARGE=1` (chargement avec rendu actif) s'interrompt sur cette machine, avant comme après.
+- **Code commun, non modifié.** En Low, porte arrachée : la tôle de la porte reste dessinée (`dropPanel` ne perce la caisse que si `seeIn`) et, quand la porte emporte son encadrement, la vitre où le pilote est peint part avec elle (`glassDrop`) : cabine vide. Constaté à l'identique sur `a6` et `my` ; `g1`, à porte sans encadrement, garde sa vitre. Correction possible : dessiner `int` en Low dès qu'une vitre tombe, ou laisser la vitre en place quand `LQ`.
+
 ## 1er janvier 2027 — La Bavaroise (e3) · Coque étanche, moteur, intérieur et vue cockpit
 
 Claude Code · `claude/trusting-johnson-8tlf9p`, départ `89a7e186` · web et Godot (paquets, une clé de fiche par jeu). Suite de l'entrée du 22 décembre 2026 (modèle refait).
@@ -10696,6 +10744,14 @@ Claude Code · `claude/trusting-johnson-8tlf9p`, départ `ca98d1e9` · web et Go
 - **Coût** (avant-dernière version, SwiftShader, 4 cœurs, 640 × 360, City, huit exemplaires). xHigh −0,6 %. Standard +11 % : `intv` environ 5 points, tôle dessinée des deux côtés pour les véhicules à clé `tient` environ 6 points, code commun de `docs/index.html` non modifié.
 - **Relecture indépendante** : bas de caisse percé, ressort coupé, « 1 » plein, durite et ventilateur corrigés à sa suite. Gardés : carreaux du tissu (sellerie d'époque), pare-soleil et tours d'amortisseur à facettes, bord d'ombre crénelé sur le flanc de l'assise.
 - **Non vérifié.** Carte graphique réelle, téléphone réel, Godot en rendu Mobile, exports de bureau, multijoueur.
+
+## 1er janvier 2027 — Échappée belle (p9) · Fusion de `main` (PR 283 et 350)
+
+Claude Code · `claude/optimistic-tesla-eal2m3` · `f373cc25` + `befec9ca` · Web et Godot
+
+- Conflit dans `log.md` seul, entrées des deux branches gardées. Aucun autre changement de code.
+- **Vérifié sur l'arbre fusionné** : `vehicles_meta.gd`, seul `p9` diffère de `main` (58 véhicules comparés) ; `p9` reconstruit, géométrie identique au paquet (seul l'ordre des sommets varie, d'une construction à l'autre aussi), WHEELCLASH 0 ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `vitres_portes.js` (p9, e3), `pilote.gd` (p9, e3, o2), `cockpit_fit.gd` : conformes.
+- **Non relancé** : les autres bancs, déjà conformes sur ces mêmes paquets.
 
 ## 31 décembre 2026 — Pacific Fury, web : éclaircie de tempête, front de mer et falaise au téléphone (étape en attente d'accord)
 
@@ -10772,3 +10828,11 @@ Claude Code · `claude/trusting-johnson-8tlf9p`, départ `ca98d1e9` · web et Go
 
 - **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `1e51ae0c` et `befec9ca` (`main`). Conflit dans `log.md` seulement : les deux côtés sont gardés.
 - **Essais réellement faits** après fusion (rendu logiciel) : web High ordinateur, 0 erreur ; Godot Low, arène chargée avec `e3`, aucune erreur de script ni de shader.
+
+## 1er janvier 2027 — Échappée belle (p9) · Fusion de `main` (PR 292 et 353)
+
+Claude Code · `claude/optimistic-tesla-eal2m3` · `0b2cb237` + `8dc434e4` · Web et Godot
+
+- Conflit dans `log.md` seul, entrées des deux branches gardées. Aucun autre changement de code.
+- **Vérifié** : `vehicles_meta.gd`, seul `p9` diffère de `main` ; `p9` reconstruit, mêmes triangles, WHEELCLASH 0 ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `vitres_portes.js` et `pilote.gd` (p9, o3) : conformes ; import Godot sans erreur de script.
+- **Non relancé** : les autres bancs, déjà conformes sur ces mêmes paquets.
