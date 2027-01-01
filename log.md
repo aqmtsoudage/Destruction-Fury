@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque d'herbes : deux plantes d'essai (oyats, coquelicots) et semoir web
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `9a6b6ba3` · Web seulement, étape soumise à l'accord du propriétaire
+
+- **Avant.** Herbe, maïs et oyats ont chacun leur code, lié à leur arène : impossible d'en poser ailleurs sans réécrire.
+- **`tools/blender/blend_herbes.py` (nouveau).** Plantes modelées en volume, rendues en tuiles d'albédo sans lumière ; tout est calculé, aucun scan.
+- **`tools/blender/post_herbes.py` (nouveau).** Atlas commun 2K, 1K et 512 (149, 48 et 15 Ko), un `.glb` par plante (moins de 50 Ko), 4 variantes et 5 niveaux. Triangles Low / Standard / High / xHigh / loin : oyats 6 / 16 / 40 / 76 / 4, coquelicots 6 / 16 / 40 / 80 / 4 ; arrêt si un budget est dépassé. Coquelicots comptés en plante haute (plus de 40 cm, seuil du couchage). `ALBEDO` : tuiles assombries, le jeu les sortait ivoire.
+- **`tools/herbes_plan.py` (nouveau).** Catalogue, table `ZONES` (vide), table `BANC`, `semer` : cercle, bande, polygone, rangs, mélanges, graine, bords irréguliers, trouées. Écrit `docs/herbes/plan_<arène>.bin` et la ligne `HB_PLAN`.
+- **`docs/index.html`.** `HB_PLAN`, `HERBES` (`interdit`, `gene`, `match`, `batir`, `ord`, `hit`), appelé par `tuftOrd`, `newMatch` et la boucle des voitures. Refus du goudron, de l'eau, de la glace, de la roche, des murs, des objets et des départs ; pied à la couleur du sol peint, sol assombri, vent par rafales, contre-jour, carrés sautés hors champ, plants couchés jusqu'au match suivant. Couleur relevée de 1,8 sur Pacific Fury (soleil plus rasant).
+- **Effet attendu.** Aucune arène ne change : tables vides, aucun fichier chargé.
+- **Testé (Chromium, rendu logiciel).** Stade semé en Low, High, High « Simples », xHigh, téléphone Standard et xHigh ; tables vides au Stade ; un cercle d'essai dans les autres arènes : aucune erreur. Une voiture couche 34 plants, tous relevés au match suivant. Ajout puis retrait d'une ligne de `ZONES` : `index.html` revient à l'identique.
+- **Limites.** Skatepark, Parking et City refusent tous les plants du cercle d'essai (surface comptée comme goudron). Mare du Maïs et glace d'Alaska hors du cercle : refus non éprouvé. Temps d'image, comparaison des dessins tables vides dans toutes les arènes et scintillement en mouvement non mesurés. Dix plantes, semoir Godot, bancs d'essai et `guides/herbes.md` à faire après accord.
+
 ## 1er janvier 2027 — Pacific Fury : barrières, zone militaire, oyats en mottes, et toute la plage landaise sous Godot
 
 Claude Code · `claude/kind-bell-jmdyqs` · départ `89350a36` · Web et Godot
