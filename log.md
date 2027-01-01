@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Le patron (p06) : 1,69 m, visage de face repris
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `7afc81f` · Web et Godot · suite de « Banque de pilotes : six pilotes »
+
+- **Avant.** p06 plus grand ; de face, oreilles dégagées, joues sans barbe, bouche trop large, yeux trop clairs ; de profil, vide entre la barbe et le col.
+- **`tools/blender/blend_pilotes.py`.** Fiche p06 : taille 1,69 m sans les semelles, peau, iris, blanc de l'œil (clé `blanc`), sourcils (clé `fin`), oreilles, cou. `RELEVE6` réduit de 5,5 % avec la tête. `maille_tete` : clé `gorge`, reprend le cou que les UV de MakeHuman rangent avec le torse ; `fabrique` ne la garde que tête nue. `bord_levres`, `barbe_tracee`, `peau`, `construire_tete`, `meches_libres` : bouche resserrée, barbe des joues plus haute et moins brillante, mèches sur les oreilles. Compression JPEG plus forte quand le pilote a des cheveux longs, pour rester sous 3 Mo.
+- **`docs/pilotes/pilotes.js`, `matiere`.** Reflet du décor sur l'œil de .45 à .2 : il grisait les iris. Vaut pour les six pilotes, web seulement.
+- **Données.** Quatre `p06_*.glb` dans `docs/pilotes/` et `assets/pilotes/`, vignette et catalogue.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart dans `g1`, `pk`, `tr`, `o2`. p06 : casque +17,8 mm, épaules +12,1 mm. Visage comparé aux photos par un second agent, puis retouché ; pas de nouveau contrôle de sa part après ces retouches. Images web et Godot (Mobile, rendu logiciel).
+- **Essai corrigé.** Cou ajouté aussi sous le casque : +45,9 mm hors de l'enveloppe, retiré.
+- **Restent.** De face, base du nez 12 pixels plus bas que sur la photo (cadre de 1 000) ; mèches des côtés plus raides. `p01` à `p05` non reconstruits.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image non remesuré.
+
 ## 1er janvier 2027 — Banque de pilotes : six pilotes, Godot, bancs et catalogue
 
 Claude Code · `claude/dreamy-brown-bb5c3e` · départ `4c5bb02` · Web et Godot · suite de « mains, cou et buste repris, quatre pilotes de plus »

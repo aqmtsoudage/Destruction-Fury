@@ -41,7 +41,7 @@ function matiere(n,P,t,o={}){/* leger (téléphone, Standard, assis) : ni relief
    R('#include <lights_physical_pars_fragment>',q)}
   R('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=1.-.28*dfP;'+(ca?'if(dfV<.9)material.diffuseColor*=dfV;':''));
   R('#include <aomap_fragment>',`{float ao=dfO.r;reflectedLight.indirectDiffuse*=mix(vec3(ao),pow(vec3(ao),vec3(.55,.8,.9)),dfP);reflectedLight.indirectSpecular*=ao*ao;}`);
-  if(ca){R('#include <premultiplied_alpha_fragment>','');R('vec3 outgoingLight','if(dfV<.01){reflectedLight.indirectSpecular*=.45;}\nvec3 outgoingLight');R('gl_FragColor = vec4( outgoingLight, diffuseColor.a );','gl_FragColor=vec4(outgoingLight,dfV);')}
+  if(ca){R('#include <premultiplied_alpha_fragment>','');R('vec3 outgoingLight','if(dfV<.01){reflectedLight.indirectSpecular*=.2;}\nvec3 outgoingLight');R('gl_FragColor = vec4( outgoingLight, diffuseColor.a );','gl_FragColor=vec4(outgoingLight,dfV);')}
   s.fragmentShader=f};
  m.customProgramCacheKey=()=>'dfpil'+n+(o.os?1:0)+(o.aa?1:0)+(le?1:0);return m}
 function habille(m,t){const u=m.userData.u;u.dfS.value.copy(coul(t.s));u.dfA.value.copy(coul(t.a));u.dfH.value.copy(coul(t.h));u.dfMo.value=t.m}
