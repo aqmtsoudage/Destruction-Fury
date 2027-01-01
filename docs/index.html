@@ -8187,6 +8187,42 @@ const CKP=(()=>{const dn=LDT.add(),
   .catch(e=>{console.warn('cockpit',e);return null}).then(k=>{dn();return k})})();
 /* ambiance d'un véhicule : planche de bord, tissu, placage et gants (Low : planche seule), une fois par famille */
 function ckLoad(id){return TYPES[id].hab?Promise.all([ckFamL(id),ckHabL(id)]):ckFamL(id)}
+/* ---------- banque de roches : douze modèles (roches/, tools/blender/blend_roches.py, catalogue guides/roches.md) ; Roches dans Godot ----------
+   roches(n,P,o) pose le modèle n en un seul dessin : P=[[x,y,z,cap,échelle],…], rend une promesse d'InstancedMesh à ajouter à la scène. Rien n'est lu avant le premier appel.
+   o (facultatif) : depot [r,g,b] linéaire (sable, neige, mousse) et dq sa quantité 0 à 1, pied 0 à 1 (même dépôt au ras du sol), hum 0 à 1 (pied mouillé), teinte [r,g,b], q niveau.
+   Couleur du sommet = données : rouge occlusion, vert dépôt sur les replats, bleu humidité et terre au pied. Normales dans le repère du modèle : même éclairage aux quatre niveaux. */
+const ROC={g:{},t:{},m:{}},rocQ=q=>Math.min(q==null?QL:q,MOB?1:3),rocF=n=>n<5?'gres':n<9?'claire':'commune';
+function rocTex(f){return ROC.t[f]||(ROC.t[f]=new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load('roches/'+f+'.webp',()=>ok(t),undefined,()=>{delete ROC.t[f];ko(Error('roches/'+f))});t.flipY=false;t.anisotropy=QL>2&&!MOB&&f!=='grain'?2:1;if(QL<3&&!/_c/.test(f))t.minFilter=THREE.LinearMipmapNearestFilter;if(f==='grain')t.wrapS=t.wrapT=THREE.RepeatWrapping}))}
+function rocGeo(n){return ROC.g[n]||(ROC.g[n]=fetch('roches/roche_'+String(n).padStart(2,'0')+'.glb').then(r=>{if(!r.ok){delete ROC.g[n];throw Error('roche '+n+' : HTTP '+r.status)}return r.arrayBuffer()}).then(ab=>{
+ const K=glbRead(ab),dv=new DataView(ab),jl=dv.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,20,jl)));
+ for(const nd of J.nodes){const a=J.accessors[J.meshes[nd.mesh].primitives[0].attributes.COLOR_0],g=K[nd.name];g.setAttribute('aR',new THREE.BufferAttribute(new Uint8Array(ab,28+jl+(J.bufferViews[a.bufferView].byteOffset||0),a.count*4),4,true));g.deleteAttribute('ckao');g.clearGroups()}
+ return K}))}
+function rocMat(f,q,o){const z=q>1?'2k':'1k',k=JSON.stringify([f,q,o.depot,o.dq,o.pied,o.hum,o.teinte]);return ROC.m[k]||(ROC.m[k]=Promise.all([rocTex(f+'_c'+z),rocTex(f+'_n'+z),q>1?rocTex('grain'):null]).then(([c,n,g])=>{
+ const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0}),v=(a,d)=>({value:new THREE.Vector3(...(a||d))});
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uRc:{value:c},uRn:{value:n},uRg:{value:g},uRt:v(o.teinte,[1,1,1]),uRd:v(o.depot,[.5,.38,.24]),uRq:{value:new THREE.Vector3(o.dq||0,o.pied||0,o.hum||0)}});
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aR;varying vec4 vRc,vRu;varying vec3 vRp;').replace('#include <begin_vertex>',`#include <begin_vertex>
+mat3 rM=mat3(modelMatrix);
+#ifdef USE_INSTANCING
+rM=rM*mat3(instanceMatrix);
+#endif
+float rS=length(rM[0]);vec3 rq=position*rS;vRp=vec3(rM[0].xz/rS,.09*sin(rq.x*1.7+rq.z*2.3)+.07*sin(rq.x*4.1-rq.z*3.3)-.06);vRu=vec4(uv,uv*aR.a*32.*rS);vRc=aR;`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec4 vRc,vRu;varying vec3 vRp;uniform sampler2D uRc,uRn,uRg;uniform vec3 uRt,uRd,uRq;vec3 rN;float rO,rR;`)
+  .replace('#include <map_fragment>',`vec4 rC=texture2D(uRc,vRu.xy),rT=texture2D(uRn,vRu.xy);vec3 rL=normalize(rT.xyz*2.-1.),rB=rC.rgb*(rC.rgb*(rC.rgb*.3053+.6822)+.0125)*uRt;float rG=0.;
+${q>1?`{float k=1.-smoothstep(5.,18.,length(vViewPosition));vec3 a=(texture2D(uRg,vRu.zw).rgb-.5)*k,b=cross(rL,vec3(.36,.48,.8));rG=a.b;rL=normalize(rL+(b*a.r+cross(rL,b)*a.g)*.85);rB*=1.+rG*.8;}`:''}
+vec3 rW=vec3(vRp.x*rL.x-vRp.y*rL.z,rL.y,vRp.y*rL.x+vRp.x*rL.z);rO=vRc.r*rT.a;
+rB*=1.-uRq.z*.5*smoothstep(.15,.7,vRc.b);
+float rD=max(smoothstep(0.,.3,rW.y*.75+vRc.g*.5+rG*.5+(rT.a-.6)*.12-1.42+uRq.x*1.15)*step(.001,uRq.x),smoothstep(.66,1.,vRc.b+rG*.8+(1.-rT.a)*.3+rW.y*.3+vRp.z)*uRq.y);
+rB=mix(rB,uRd*(1.+rG*.25),rD);rN=normalize(mix(rW,normalize(rW+vec3(0.,1.2,0.)),rD*.6));rO=mix(rO,max(rO,.8*vRc.r+.2),rD);rR=mix(rC.a,.95,rD);diffuseColor.rgb=rB;`)
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=rR;').replace('#include <normal_fragment_maps>','normal=normalize(mat3(viewMatrix)*rN);')
+  .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=rO;reflectedLight.indirectSpecular*=rO;reflectedLight.directDiffuse*=mix(1.,rO,.3);')};
+ m.customProgramCacheKey=()=>'roche'+(q>1?1:0);return m}))}
+function roches(n,P,o={}){const q=rocQ(o.q);return Promise.all([rocGeo(n),rocMat(rocF(n),q,o)]).then(([K,m])=>{const s=K["n"+q],g=new THREE.BufferGeometry(),M=new THREE.InstancedMesh(g,m,P.length),E=new THREE.Object3D(),b=new THREE.Box3(),c=new THREE.Vector3();
+ for(const k in s.attributes)g.setAttribute(k,s.attributes[k]);s.computeBoundingSphere();
+ if(q>1){const e=K["n"+(q-1)].index.array,i=s.index.array,x=K["x"+q]||(K["x"+q]=new THREE.BufferAttribute(new Uint16Array(i.length+e.length),1));x.array.set(i);x.array.set(e,i.length);g.setIndex(x);g.setDrawRange(0,i.length);/* ombre portée : maillage du niveau inférieur, rangé à la suite (mêmes sommets) ; three lit customDepthMaterial juste avant de dessiner l'ombre */
+  M.onBeforeRender=()=>g.setDrawRange(0,i.length);Object.defineProperty(M,'customDepthMaterial',{get(){g.setDrawRange(i.length,e.length)}})}else g.setIndex(s.index);
+ P.forEach((p,i)=>{E.position.set(p[0],p[1],p[2]);E.rotation.y=p[3]||0;E.scale.setScalar(p[4]||1);E.updateMatrix();M.setMatrixAt(i,E.matrix);const r=(s.boundingSphere.center.length()+s.boundingSphere.radius)*(p[4]||1);b.expandByPoint(c.copy(E.position).addScalar(r));b.expandByPoint(c.copy(E.position).addScalar(-r))});
+ g.boundingSphere=b.getBoundingSphere(new THREE.Sphere());M.castShadow=M.receiveShadow=true;M.renderOrder=-.5;/* avant le sol, qu'elles masquent */return M})}
 /* habitacle modelé du véhicule (clé hab, tools/blender/habitacle_ck.py) : il remplace le poste de conduite commun ; HB[id].k : ses pièces, null tant qu'il manque */
 const CKHB={},ckHab=id=>CKHB[id]&&CKHB[id].k,ckRdy=id=>{const F=CK.fam[ckFam(id)];return!!(F&&F.ok&&(!TYPES[id].hab||ckHab(id)))};
 function ckHabL(id){const H=CKHB[id]||(CKHB[id]={});return H.p||(H.p=fetch('veh/hab_'+id+'.glb.gz').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()}).then(ungz).then(ab=>{H.k=glbRead(ab)})
@@ -9009,7 +9045,7 @@ profUI();{const bk=store.get('back',null);store.set('back',null);goSc(!ADMIN&&!P
 function ldDone(){if(!LDT.on)return;const epoch=ldEpoch,t0=performance.now(),f=()=>{if(epoch!==ldEpoch)return;if(LDT.d<LDT.n&&performance.now()-t0<25000){setTimeout(f,100);return}
  try{const U=sky.material.uniforms;for(const t of[CONT,RIPT,FXT,PBR.A,PBR.N,U.tSD.value,U.tSN.value,...(window.CARTX||[])])if(t&&t.image)renderer.initTexture(t);renderer.render(scene,camera)}catch(e){console.warn(e)}LDT.p=1;LDT.d=LDT.n;$('ldF').style.width='100%';$('ldP').textContent='Prêt';ldFade(epoch,250)};f()}
 preload().catch(e=>{console.error(e);go.disabled=false;go.textContent="Entrer dans l'arène"}).then(ldDone);
-window.__derby={essai:ESB,ZN,zmStep:A10?zmStep:null,boom,TSU,TSUN,tsuState,tsuFl,tsuHit,tsuE,tsuA,tsuHud,tsuSweep,tsuStep,BOD,BO:A11?{BO,wa:boWa,br:boBr,tk:boTk,lo:(x,z)=>boSeg(x,z,BO.LO,1)}:null,VO:A12?VO:null,VOW:A12?VOW:null,VOB:A12?VOB:null,voHit:A12?voHit:null,clr,set simT(v){simT=v},DB:A12?{debris,add:addDebris,rest:dbRest,geo:chunkGeo,mat:MAT.vtrim}:null,voRf,voSd,set camMode(m){cam.mode=m},AK:A9?AK:null,akG:A9?akG:null,akTh:A9?akTh:null,get AKT(){return AKT},AKW,SNU,wsdf,mudAt,tarAt,iceAt,arOK,arIds,gridIds,TYPES,OBST,PILLARS,goSc,pickVeh,mpRender,NET,get screen(){return screen},get pType(){return pType},CT:{sh:ctSh,mud:ctMud,tar:ctTar,h:ctH,TS:CT.TS},CATS,arenaOk,arenaIds,arenaPick,arenaCatOk,SKN,rutAt,dig,nwUse,CROWDU,cheer,WX,wxStart,setTod,setDiff,get renderer(){return renderer},get scene(){return scene},get dpr(){return dpr},get PROPS(){return PROPS},resetProps,hgt,sdf,psdf,STATS,newMatch,get state(){return state},set state(v){state=v},get cars(){return cars},get player(){return player},startGame,phys,tch,Car,get night(){return NIGHT},get NW(){return NW},get PZ(){return NFX.pz},PSY,get AU(){return AU},sky,get count(){return count},set count(v){count=v},get simT(){return simT},setK(a,b){TIPK=a;TRIPK=b},mkLiv,DBG,clearMatch,get camera(){return camera},get NIGHT(){return NIGHT}};
+window.__derby={roches,essai:ESB,ZN,zmStep:A10?zmStep:null,boom,TSU,TSUN,tsuState,tsuFl,tsuHit,tsuE,tsuA,tsuHud,tsuSweep,tsuStep,BOD,BO:A11?{BO,wa:boWa,br:boBr,tk:boTk,lo:(x,z)=>boSeg(x,z,BO.LO,1)}:null,VO:A12?VO:null,VOW:A12?VOW:null,VOB:A12?VOB:null,voHit:A12?voHit:null,clr,set simT(v){simT=v},DB:A12?{debris,add:addDebris,rest:dbRest,geo:chunkGeo,mat:MAT.vtrim}:null,voRf,voSd,set camMode(m){cam.mode=m},AK:A9?AK:null,akG:A9?akG:null,akTh:A9?akTh:null,get AKT(){return AKT},AKW,SNU,wsdf,mudAt,tarAt,iceAt,arOK,arIds,gridIds,TYPES,OBST,PILLARS,goSc,pickVeh,mpRender,NET,get screen(){return screen},get pType(){return pType},CT:{sh:ctSh,mud:ctMud,tar:ctTar,h:ctH,TS:CT.TS},CATS,arenaOk,arenaIds,arenaPick,arenaCatOk,SKN,rutAt,dig,nwUse,CROWDU,cheer,WX,wxStart,setTod,setDiff,get renderer(){return renderer},get scene(){return scene},get dpr(){return dpr},get PROPS(){return PROPS},resetProps,hgt,sdf,psdf,STATS,newMatch,get state(){return state},set state(v){state=v},get cars(){return cars},get player(){return player},startGame,phys,tch,Car,get night(){return NIGHT},get NW(){return NW},get PZ(){return NFX.pz},PSY,get AU(){return AU},sky,get count(){return count},set count(v){count=v},get simT(){return simT},setK(a,b){TIPK=a;TRIPK=b},mkLiv,DBG,clearMatch,get camera(){return camera},get NIGHT(){return NIGHT}};
 }
 
 if(window.THREE){try{main()}catch(e){console.error(e);$('go').textContent='Erreur : '+e.message}}else $('go').textContent='Moteur 3D indisponible, recharge la page';
