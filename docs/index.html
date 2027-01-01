@@ -3546,7 +3546,13 @@ void main(){vec3 alb=vC,n=normalize(vN),md=normalize(uMoon),c;float dcam=length(
 bool win=vMat>5.5&&vMat<6.5,lake=vMat>1.5&&vMat<2.5||vMat>6.5;if(win){c=alb*(.9+.1*sin(uT*1.7+vW.x*3.+vW.z*1.3));}else{
 float n1=vn2(vW.xz*.05+vW.y*.031),n2=vn2(vW.xz*.21+vW.y*.11+3.),n3=vn2(vW.xz*.83+vW.y*.37+7.),lk=1.;vec3 iceDetail=vec3(0.);
 if(vMat<.5){float steep=1.-n.y,rock=smoothstep(.3,.44,steep+(n2-.5)*.24+(n1-.5)*.14+(n3-.5)*.1*(1.-smoothstep(120.,420.,dcam))+(vC.r-.502)*2.),wind=vn2(vec2(dot(vW.xz,vec2(.21,.05)),dot(vW.xz,vec2(-.015,.06))));
-vec3 snow=vec3(.885,.912,.962)*(.84+.14*vC.g+.08*wind)*(1.-.3*vC.b);float st=vn2(vec2(vW.y*.31+n1*3.4,dot(vW.xz,vec2(.021,.013)))),run=vn2(vec2(dot(vW.xz,vec2(.61,.37)),vW.y*.035));
+vec3 snow=vec3(.885,.912,.962)*(.84+.14*vC.g+.08*wind)*(1.-.3*vC.b);
+${scanned?`if(vC.r<.13&&dcam<46.){
+float bankGrain=(1.-smoothstep(.025,.13,vC.r))*smoothstep(.08,.34,steep)*(1.-smoothstep(21.,46.,dcam));
+vec2 grainUV=vec2(dot(vW.xz,vec2(.94,.34))*1.7,vW.y*8.2+n3*3.);
+float crust=vn2(grainUV),clods=vn2(vW.xz*4.1+vW.y*1.4);vec3 cold=mix(vec3(.71,.80,.91),vec3(1.10,1.09,1.07),smoothstep(.22,.82,crust*.74+clods*.26));
+snow*=mix(vec3(1.),cold,bankGrain*(1.-uFresh*.5));}`:''}
+float st=vn2(vec2(vW.y*.31+n1*3.4,dot(vW.xz,vec2(.021,.013)))),run=vn2(vec2(dot(vW.xz,vec2(.61,.37)),vW.y*.035));
 vec3 rk=mix(vec3(.27,.255,.3),vec3(.42,.385,.395),st)*(.72+.34*run+.22*n2);
 ${scanned?`vec2 face=vec2(dot(vW.xz,vec2(.78,.63)),-vW.y)/32.;
 float tone=texture2D(cliff_color,face).g-.69;rk*=clamp(1.+tone*1.65,.4,1.42);rock=clamp(rock-tone*.64*rock,0.,1.);`:''}
@@ -3635,7 +3641,7 @@ if(uSway>0.){vec3 o=instanceMatrix[3].xyz;float r=length(transformed.xz),ph=o.x*
 `);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTC;uniform float uFresh;'+AKUN+'\n').replace('#include <color_fragment>','diffuseColor.rgb=akSL(mix(vTC,vec3(.89,.91,.96),uFresh*.5))*.32;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=akUn(vTC*vec3(.07,.09,.14));')};
  AKT=akThin(FU,farMat);
- fetch('maps/alaska_decor.bin?v=10').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
+ fetch('maps/alaska_decor.bin?v=11').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
   const trees=[],treesF=[];let inst=null,spr=null,o=8;
   for(let k=0,n=dv.getUint32(4,true);k<n;k++){let kind=u8[o],lod=u8[o+1],sc=1/(1<<u8[o+2]),vr=u8[o+3],nv=dv.getUint32(o+4,true),ni=dv.getUint32(o+8,true),op=o+16,on=op+nv*6,oc=on+nv*3+((nv*3)&1),oe=oc+nv*4,oi=oe+nv+(nv&1);o=oi+ni*2;if(lod>ql||MOB&&kind===0&&vr===1||MOB&&kind===3&&vr>3||kind===9&&(vr?MOB:ql>1&&!MOB))continue;/* firs with separate boughs (variants 4 to 7) and detailed rocks of the area (kind 9, variant 1; variant 0 otherwise): High and above, never on a phone */
    // Parc de secours, refuge et pont : e = niveau minimal × 8 + matière. Sommets et indices sont ordonnés par couche.

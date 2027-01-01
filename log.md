@@ -9748,6 +9748,37 @@ Les mesures du panorama alternent ancien et nouveau dans la même scène. Les s�
 
 Les deux rapports livrés hors dépôt donnent les séries alternées, dont le contrôle complémentaire du paddock. Après quantification, les modifications restent à au moins 4,27 m du contour pour les commissaires et à 33,52 m pour le panorama. Les compteurs et mesures concernent le rendu logiciel de la scène, sans extrapolation sur iPhone.
 
+## 1 janvier 2027 — Alaska · Accumulations de neige périphériques (Codex)
+
+Branche `feat/alaska-congeres-peripheriques`, départ `8df25d2f` sur `main`, après la PR #349.
+
+- `tools/gen_alaska.py` : `outside(perimeter=True)` et `peripheral_snow` remplacent la crête et le front presque continus du bord. Les andains ont un front court et un dos étalé. Le pied, la corniche, les lobes sous le vent et les poches basses varient ensemble. Les masques abaissent les dépôts vers l’arche, le pont, la rive et le torrent, puis rejoignent le relief de référence au pied des falaises. `outside` garde son profil historique pour les ancrages et la distribution des sapins. Hauteur médiane maximale du dépôt par rayon de 2,12 à 0,84 m à l’ouest et de 3,01 à 0,65 m à l’est, sur les premiers 10 m du relief.
+- `far_terrain` redistribue les 16 premiers anneaux sur le bord sec. Les normales échantillonnent les creux à 0,52 m près du front, avec retour progressif au pas lointain. Compaction, teintes froides et creux sont inscrits dans les couleurs des sommets. `visible` reprojette l’ombre de la Lune sur le relief. Une première passe déplaçait des sommets au raccord du torrent. Les masques de rive et de répartition radiale ont été repris avant la génération définitive.
+- `docs/index.html` et `shaders/alaska_far.gdshader`. Deux bruits ancrés dans le monde rendent la croûte et les mottes sur les fronts proches dès High sur ordinateur. Le grain s’atténue entre 21 et 46 m et avec la neige fraîche. Le Low utilise les données précalculées. Le Web renouvelle la clé de cache du décor à 11. Les deux sorties AKD1 et les bandes de reflets `9:0 9:1` ont été régénérées. Les guides arènes, performances et validation décrivent les réglages et contrôles.
+- Contrôle en comparant avec `main` : 34 589 sommets et 55 757 triangles pour le lot lointain. Géométrie des matières de glace et sommets côté piste identiques, autres lots AKD1 identiques octet pour octet. Les appels sans l’option périphérique renvoient le même relief de référence sur la grille relevée. Collision, trajectoires IA, crêtes jouables et plan de piste proviennent des mêmes sources.
+
+**Validation**
+
+- Départs de l’arène 9 réussis sur les deux moteurs. Empreinte Godot en Low `d5ca8779`. Web, `alaska_web.js 0 … grille,conduite,fragile,gouffre jp`, zéro échec. Contrôle de 14 659 points de relief et de 8 160 cases, traversée du pont en 1,9 s avec 3 cm d’écart et aucun dégât.
+- Godot Low, retour sur la glace, immersion d’un rival et d’une épave, remise à zéro, roulage en bordure, poussée avec élimination et chute testés en parties indépendantes. Les scénarios partagent le code du banc `alaska.gd`, avec trois rivaux pour le contrôle sans affichage. Traversée ciblée du pont avec 3,94 cm d’écart et aucun dégât. Le premier lancement groupé réutilisait des voitures heurtées ou éliminées entre les scénarios. Le pilote llvmpipe signalait aussi sa limite d’instances avec onze rivaux.
+- Relecture des quatre bandes 1 536 × 256. Sur le Web, la première génération capturait des traces de la démonstration du menu. Reprise avec remise à zéro du sol avant la capture. Planche interactive de jour et de nuit en poursuite et cockpit dans les deux jeux, avec vues supplémentaires vers le pont et la rive.
+- Les deux essais du tour automatisé Godot livrent 33 points sur 45, un choc au même endroit et le même nombre de marches arrière sur le décor de référence et sur le décor final.
+
+**Mesures**
+
+| Profil | Triangles dessinés | Appels de dessin | Temps d’image médian |
+|---|---:|---:|---:|
+| Godot Low | 581 277 → 581 277 | 62 → 62 | 317,6 → 300,1 ms |
+| Godot xHigh | 1 450 350 → 1 450 350 | 81 → 81 | 3 245,7 → 3 169,7 ms |
+| Web Low | 409 627 → 409 627 | 50 → 50 | 754,0 → 778,7 ms |
+| Web xHigh | 1 213 392 → 1 213 392 | 68 → 68 | 10 001,9 → 8 103,9 ms |
+
+Poursuite à l’ouest après 35 pas, même scène figée par moteur. Godot 4.7.2 Compatibilité, llvmpipe, sortie 1 152 × 648, six paires alternées et quatre paires témoin. Web Three.js r128 dans Chromium, SwiftShader, huit paires en Low (384 × 216 internes en profil téléphone simulé) et cinq paires en xHigh (960 × 540). Lecture synchrone. Les compteurs Godot couvrent toutes les passes et le Web mesure la vue principale. Les temps de rendu logiciel fluctuent selon la charge. L’iPhone physique et le rendu Mobile de Godot restent à mesurer.
+
+Témoin Godot avec deux copies de la version de référence. Médianes de 489,2 à 416,4 ms en Low et 2886,4 à 2774,4 ms en xHigh. Les écarts logiciels sont à lire avec cette variabilité.
+
+Sur les prises les plus proches du bord ouest, la différence de teinte entre la piste et le pied du talus reste perceptible. Les rétroviseurs Web restent noirs sur les prises du banc qui isole la vue principale.
+
 ## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
 
 Claude Code · `claude/dazzling-planck-58jsoy` · base `2300acd` · Web uniquement, piles seules · essai en attente de l'accord du propriétaire, pas de PR

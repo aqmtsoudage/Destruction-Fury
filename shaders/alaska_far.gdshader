@@ -84,6 +84,16 @@ void fragment() {
 			float rock = smoothstep(0.30, 0.44, steep + (n2 - 0.5) * 0.24 + (n1 - 0.5) * 0.14 + (n3 - 0.5) * 0.1 * smoothstep(420.0, 120.0, dcam) + (COLOR.r - 0.502) * 2.0);
 			float wind = vn2(vec2(dot(v_w.xz, vec2(0.21, 0.05)), dot(v_w.xz, vec2(-0.015, 0.06))));
 			vec3 snow = vec3(0.885, 0.912, 0.962) * (0.84 + 0.14 * COLOR.g + 0.08 * wind) * (1.0 - 0.3 * COLOR.b);
+			if (scan_rock && COLOR.r < 0.13 && dcam < 46.0) {
+				float bank_grain = (1.0 - smoothstep(0.025, 0.13, COLOR.r))
+					* smoothstep(0.08, 0.34, steep) * (1.0 - smoothstep(21.0, 46.0, dcam));
+				vec2 grain_uv = vec2(dot(v_w.xz, vec2(0.94, 0.34)) * 1.7, v_w.y * 8.2 + n3 * 3.0);
+				float crust = vn2(grain_uv);
+				float clods = vn2(v_w.xz * 4.1 + v_w.y * 1.4);
+				vec3 cold = mix(vec3(0.71, 0.80, 0.91), vec3(1.10, 1.09, 1.07),
+					smoothstep(0.22, 0.82, crust * 0.74 + clods * 0.26));
+				snow *= mix(vec3(1.0), cold, bank_grain * (1.0 - fresh * 0.5));
+			}
 			float st = vn2(vec2(v_w.y * 0.31 + n1 * 3.4, dot(v_w.xz, vec2(0.021, 0.013))));
 			float run = vn2(vec2(dot(v_w.xz, vec2(0.61, 0.37)), v_w.y * 0.035));
 			vec3 rk = mix(vec3(0.27, 0.255, 0.30), vec3(0.42, 0.385, 0.395), st) * (0.72 + 0.34 * run + 0.22 * n2);
