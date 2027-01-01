@@ -56,6 +56,68 @@ Claude Code · `claude/dreamy-brown-bb5c3e` · départ `4c5bb02` · Web et Godot
 - **Essais corrigés en route.** Gants mesurés par une fenêtre fixe : elle prenait les genoux dans `pk` et `o2` ; remplacée par les sommets du gant. Planche web : lampes sans effet, `LT.A` non rempli.
 - **Vu, non touché.** Camion `tr`, web : de face, ni volant ni planche de bord visibles devant les mains, avec l'ancien pilote aussi. `pilote.gd` et `pilotes.gd` finissent sur « 3 resources still in use at exit ».
 - **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image sous Godot.
+## 1er janvier 2027 — Banque d'herbes : semoir Godot, guide, bancs d'essai (oyats et coquelicots)
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `96a4eb5f`, fusion de `main` `723fb6e9` · Web et Godot · suite de l'entrée « deux plantes d'essai », validée par le propriétaire
+
+- **Avant.** Semoir web seulement, sans guide ni banc dans le dépôt ; City, Parking et Skatepark refusaient tout.
+- **`scripts/arena/herbes.gd`, `shaders/herbes.gdshader` (nouveaux).** `Herbes` : mêmes semis, mêmes refus (`interdit`, `_dalle` pour la roche du volcan), même matière, même vent, même loi de distance, même couchage que `HERBES`. Maillages repris sans les versions réduites de l'import. Appels : `Arena._ready`, `main.gd` (`match_neuf` après `starts`, en solo et en ligne), `Weather` (`set_sun`) ; `GroundMarks.assombrir` peint le sol sous les pieds.
+- **`docs/index.html`, `HERBES.interdit`.** Option `goudron` ; refus de la glace vive et des îlots bâtis. Téléphone : maillage simple dès 17 m (22 m avant).
+- **`tools/herbes_plan.py`, `tools/blender/post_herbes.py`.** Écrivent aussi `assets/herbes/` ; `goudron=True`, table `CONTROLE`, `herbes.json` pour l'éditeur de plan (famille « Herbes » dans `catalogue.json`).
+- **`export_presets.cfg`.** Les semis `assets/herbes/*.bin` partent dans les quatre exports.
+- **Bancs.** `tools/regression/herbes_web.js`, `herbes.gd`, `herbes_compare.py`. **Guide.** `guides/herbes.md`, liens dans AGENTS.md, architecture.md, arenes.md.
+- **Effet attendu.** Aucune arène ne change : tables vides, rien de chargé.
+- **Testé, rendu logiciel.** Un cercle semé dans les 12 arènes, deux jeux : mêmes plants dans 9 arènes ; Clairière 1 écart sur 143, Casse 1 sur 1 146, Bois 9 sur 1 080, aux bords du goudron ou d'un objet. Aucun pied web gardé en zone interdite. Mare du Maïs (128 refus), mer de Pacific Fury (154), glace d'Alaska (40) et îlots de City (539) refusés. Passage d'une voiture : 215 plants couchés dans chaque jeu, 0 au match suivant. Godot Low, High, xHigh en Compatibility : aucune erreur de shader ; shader seul en rendu Mobile (Vulkan), correct. Exemples du guide semés, puis retirés : `index.html` identique. `editeur_web.js` : tout est bon. Tables vides : aucun semis, dessins et triangles dans l'écart entre deux lancements de `main` (Stade, Pacific Fury, Bois).
+- **Temps d'image (1 286 pieds contre autant de touffes de même taille, SwiftShader).** Téléphone xHigh : 0,0 % à 17 m, +3,5 % à 22 m. Ordinateur High : +2,8 % à +7,3 % selon le passage, mesure très bruitée (un passage à +17 % écarté : la scène nue y était plus lente que les touffes) ; **objectif de +3 % non démontré**. Ramener le maillage simple à 20 m sur ordinateur n'y changeait rien : laissé à 32 m.
+- **Limites.** Partie complète en rendu Mobile non vue (trop lente ici). Ni iPhone ni Mac réels. Scintillement en mouvement et nuit non vus. Dix plantes restent à modeler.
+
+## 1er janvier 2027 — Banque d'herbes : deux plantes d'essai (oyats, coquelicots) et semoir web
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `9a6b6ba3` · Web seulement, étape soumise à l'accord du propriétaire
+
+- **Avant.** Herbe, maïs et oyats ont chacun leur code, lié à leur arène : impossible d'en poser ailleurs sans réécrire.
+- **`tools/blender/blend_herbes.py` (nouveau).** Plantes modelées en volume, rendues en tuiles d'albédo sans lumière ; tout est calculé, aucun scan.
+- **`tools/blender/post_herbes.py` (nouveau).** Atlas commun 2K, 1K et 512 (149, 48 et 15 Ko), un `.glb` par plante (moins de 50 Ko), 4 variantes et 5 niveaux. Triangles Low / Standard / High / xHigh / loin : oyats 6 / 16 / 40 / 76 / 4, coquelicots 6 / 16 / 40 / 80 / 4 ; arrêt si un budget est dépassé. Coquelicots comptés en plante haute (plus de 40 cm, seuil du couchage). `ALBEDO` : tuiles assombries, le jeu les sortait ivoire.
+- **`tools/herbes_plan.py` (nouveau).** Catalogue, table `ZONES` (vide), table `BANC`, `semer` : cercle, bande, polygone, rangs, mélanges, graine, bords irréguliers, trouées. Écrit `docs/herbes/plan_<arène>.bin` et la ligne `HB_PLAN`.
+- **`docs/index.html`.** `HB_PLAN`, `HERBES` (`interdit`, `gene`, `match`, `batir`, `ord`, `hit`), appelé par `tuftOrd`, `newMatch` et la boucle des voitures. Refus du goudron, de l'eau, de la glace, de la roche, des murs, des objets et des départs ; pied à la couleur du sol peint, sol assombri, vent par rafales, contre-jour, carrés sautés hors champ, plants couchés jusqu'au match suivant. Couleur relevée de 1,8 sur Pacific Fury (soleil plus rasant).
+- **Effet attendu.** Aucune arène ne change : tables vides, aucun fichier chargé.
+- **Testé (Chromium, rendu logiciel).** Stade semé en Low, High, High « Simples », xHigh, téléphone Standard et xHigh ; tables vides au Stade ; un cercle d'essai dans les autres arènes : aucune erreur. Une voiture couche 34 plants, tous relevés au match suivant. Ajout puis retrait d'une ligne de `ZONES` : `index.html` revient à l'identique.
+- **Limites.** Skatepark, Parking et City refusent tous les plants du cercle d'essai (surface comptée comme goudron). Mare du Maïs et glace d'Alaska hors du cercle : refus non éprouvé. Temps d'image, comparaison des dessins tables vides dans toutes les arènes et scintillement en mouvement non mesurés. Dix plantes, semoir Godot, bancs d'essai et `guides/herbes.md` à faire après accord.
+## 1er janvier 2027 — Éditeur de plan : filtre des hauteurs, sol à monter ou à baisser
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `d04c1e79` · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Éditeur de plan : tracés libres ». Demande du propriétaire : voir le relief avec un filtre, et pouvoir le monter ou le baisser. Avant : ombrage, courbes et pente seulement, relief figé.
+- **`docs/editeur/index.html`.** Couche « filtre des hauteurs » à force réglable, sur le plan et en volume (`teinteH`, `legendeH`, `filtreH`). Tracé de type `relief` : forme entourée, hauteur `dh`, talus `fondu` (`poids`, `relief`) ; le relevé du jeu reste intact dans `V0`. Nouvelles alertes : pente forte sur un trajet des IA, sol sous le niveau de la mer, zone sans relief connu. Export et import complétés.
+- **`tools/regression/editeur_web.js`, `guides/editeur.md`.** Contrôles et format du relief.
+- **Essais, Chromium sans écran, rendu logiciel.** `editeur_web.js` : tout est bon. Relief modifiable dans les douze arènes, rendu à l'identique une fois le tracé retiré, environ 0,1 s par pas de réglage.
+- **Limites.** Le fichier exporté ne change pas le jeu. Hors de l'aire, relief inconnu pour les arènes 0 à 7. **Pas vérifié.** Aucun vrai iPhone.
+
+## 1er janvier 2027 — Éditeur de plan : tracés libres, banques d'objets, alertes, volume, toutes les arènes
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `88933fcb`, `main` `4c789181` fusionné · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Éditeur de plan, étape 1 ». Accord du propriétaire, qui demande en plus : contours d'arène en forme libre, zones d'herbe, d'eau et de sable modifiables, décor hors de l'aire choisi parmi les objets existants, banques reliées au fur et à mesure.
+- **`docs/editeur/index.html`.** Tracés (`courbe`, `applique`, `zoneDe`, `reprend`, `hasard`, `finMain`) : contour et zones à points, à main levée ou repris du sol d'origine ; sols et limites affichés suivent. Alertes (`SEUILS`, `alertes`, `badges`). Volume three.js r128 chargé à l'ouverture seulement (`isoOuvre`, `isoSol`, `isoTrace`). Collision rectangulaire des bâtiments (`boite`, `dObj`), voiture repère non exportée, partie enterrée en pointillé. Lecture de `.glb` entiers, quantifiés ou à un nœud, et de banques groupées (`mailles`) ; vignettes dessinées par la page. Fichier en version 2 dès qu'il a un tracé ; la version 1 reste lue.
+- **`tools/gen_banque_editeur.py` (nouveau), `docs/editeur/banque/`.** 117 objets construits par les générateurs des décors et la table `FURN` du jeu : bâtiments, arbres, industrie, camp et service, mobilier (240 Kio). `tools/plan_editeur_releve.js` : option « mobilier ».
+- **`tools/gen_plan_editeur.py`.** `relief_loin` : hauteur hors de l'aire (arènes 8 à 12). Plans des douze arènes en service.
+- **Guides.** `guides/editeur.md` (nouveau), liens dans `AGENTS.md` et `architecture.md`.
+- **Essais, Chromium sans écran, rendu logiciel.** `tools/regression/editeur_web.js` : tout est bon (lectures contre `cote_plan.py`, cap, aller-retour, chaque alerte sur un cas dédié et aucune sur plan vide, toutes les banques et arènes, 200 roches, souris, toucher simulé, cibles de 44 px).
+- **Limites.** L'éditeur ne change pas le jeu : son fichier est appliqué par une mission à part, qui choisit aussi le relief d'un contour ou d'un plan d'eau modifié. Relief hors de l'aire absent des arènes 0 à 7. La famille « Arbres » attend la banque de végétation en préparation. Arbres de lisière et sapins enneigés : volumes approchés. **Pas vérifié.** Aucun vrai iPhone, aucune carte graphique réelle.
+- **Prochaine action.** Essai du propriétaire, puis fusion à sa demande. Inscrire la banque de végétation dans `docs/editeur/catalogue.json` quand elle arrive.
+
+## 1er janvier 2027 — Éditeur de plan, étape 1 : données, plan, pose, fiche, export et import (en attente d'accord)
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `61a0e31f` · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Banque de roches : banque complète à douze ». Demande du propriétaire : placer lui-même les roches sur une arène, à la souris ou au doigt, puis exporter un fichier de positions qu'une autre mission posera dans les deux jeux.
+- **`docs/editeur/index.html` (nouveau).** Plan vu de dessus jamais en miroir (`BASE`, `ecran`, `monde`), couches, lecture de la hauteur comme `hgt`, palette, pose, cap, échelle, obstacle ou décor, historique, sauvegarde par arène, export et import (`texte`, `analyse`). Contour d'une roche tiré de son maillage Low, coupé au sol (`forme`).
+- **`docs/editeur/catalogue.json` (nouveau).** Familles d'objets ; les roches renvoient à `docs/roches/roches.json`.
+- **`tools/gen_plan_editeur.py`, `tools/plan_editeur_releve.js` (nouveaux).** Données d'arène depuis `ArenaDef`, `cote_plan.py` et le jeu chargé sans match : circuits des IA, départs permis (`startOk`, `startDir`), obstacles, objets, vue de dessus. Sorties dans `docs/editeur/plans/` : Pacific Fury et Alaska.
+- **Essais, Chromium sans écran.** Repères de Pacific Fury : écart nul entre une caméra du jeu et l'éditeur ; image du jeu au même endroit sur 219 points. Cap de 30° : même orientation que three.js. 200 points contre `cote_plan.py` : hauteur à 7 mm près, type de sol 200 sur 200 au centre des cases (0,5 m), 198 au point exact. Bâtiments, objets et obstacles identiques au plan. Souris et toucher simulés, aller-retour du fichier, texte invalide refusé sans rien perdre : 0 erreur de page. Défaut trouvé et corrigé : image de fond mal placée.
+- **Constat.** Sur sol plat, seul le pilier (3) déborde nettement de son cercle (1,57 m pour 1,16). L'amas (8) fait 7,3 m avec ses pierres enterrées, 5,2 × 4,8 m hors du sol.
+- **Pas fait.** Alertes, vue iso, `tools/regression/editeur_web.js`, `guides/editeur.md` et ses liens : après accord du propriétaire. **Pas vérifié.** Aucun vrai iPhone.
+- **Prochaine action.** Avis du propriétaire sur les deux captures, puis étapes 5 à 7 de sa demande et ouverture de la PR.
 
 ## 1er janvier 2027 — Banque de roches : pilier érodé (3) et amas de trois blocs (8), banque complète à douze
 

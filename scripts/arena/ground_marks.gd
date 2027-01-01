@@ -312,6 +312,18 @@ func scorch(x: float, z: float, r: float) -> void:
 	_flush(rc, 1, false)
 
 
+## Sol assombri sous les pieds de la banque d'herbes (x, z, rayon), par lots de MAXS taches voisines.
+func assombrir(taches: Array[Vector3]) -> void:
+	for d in range(0, taches.size(), MAXS):
+		_n = 0
+		for t in taches.slice(d, d + MAXS):
+			_add(Vector4((t.x + ox) * gs, (t.y + oz) * gs, t.z * gs, 0.0), Vector4(18.0 / 255.0, 15.0 / 255.0, 6.0 / 255.0, 0.42), Vector4(0.0, 0.0, 2.0, 0.0), 0.0)
+		var rc := Rect2i(_bb).grow(1).intersection(Rect2i(0, 0, gw, gh))
+		if rc.size.x > 0 and rc.size.y > 0:
+			_flush(rc, _n, false)
+	_n = 0
+
+
 # ---------------------------------------------------------------- tampons (stamp du jeu web)
 
 func _physics_process(dt: float) -> void:

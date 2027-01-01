@@ -524,6 +524,8 @@ func _spawn_cars(demo := false) -> void:
 	var cols := (FURY_COLORS if fury else (NAWAK_COLORS if game_mode == "nawak" else COLORS)).duplicate()
 	cols.shuffle()
 	var places := arena.starts(n, game_mode == "nawak")
+	if arena.herbes:
+		arena.herbes.match_neuf(places)
 	for i in n:
 		var is_p := i == 0 and not demo
 		var j := i if demo else i - 1          # rang parmi les adversaires
@@ -571,6 +573,8 @@ func _spawn_net() -> void:
 	var n := pl.size() + bt.size()
 	var me := Net.my_id()
 	var places := arena.starts(n, game_mode == "nawak", int(g["id"]))       # même tirage chez tous les joueurs
+	if arena.herbes:
+		arena.herbes.match_neuf(places)
 	for i in n:
 		var car := Car.new()
 		car.net_idx = i
