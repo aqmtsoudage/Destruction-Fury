@@ -160,6 +160,9 @@ FICHES = {
     'u8': dict(volant=((.845, -.360, 1.045), 66., .158), bras='x4', levier=((.720, -.070, .460), (.690, -.090, .690)), miroir=((.970, 0., 1.405), .13), glace='mirrorg', noir=2.2, ciel=(1.35, 3.),
                mat={'dark': 'ck_vinyl', 'steel': 'ck_alu', 'u8gris': 'ck_plastic', 'u8bleu': 'ck_fabric', 'u8rouge': 'ck_red', 'u8sangle': 'ck_red', 'u8or': 'ck_mark', 'mirrorg': 'ck_mirror',
                     'plate': 'ck_mark', 'stripe': 'ck_mark', 'trim': 'ck_plastic', 'suit': 'ck_red'}),
+    # Échappée belle : combiné à six cadrans, volant à trois branches, pommeau en poire
+    'p9': dict(volant=((.265, .345, .842), 65., .183), bras='car', levier=((.185, 0., .374), (.160, 0., .556)), miroir=((.206, 0., 1.195), .10), noir=2.2, ciel=(1.24, 2.),
+               mat={'p9_plast': 'ck_vinyl', 'seatm': 'ck_leather', 'p9_tissu': 'ck_fabric', 'p9_gris': 'ck_fabric', 'p9_velours': 'ck_fabric', 'p9_jonc': 'ck_red', 'p9_blanc': 'ck_mark', 'chrome': 'ck_chrome', 'suit': 'ck_red', 'dark': 'ck_plastic'}),
     # La Fulgurante : conduite à droite, combiné électronique (compte-tours en arc parcouru par un repère, vitesse chiffrée en direct)
     'a6': dict(volant=((.272, -.360, .792), 68., .188), bras='car', levier=((.120, 0., .399), (.109, 0., .566)), miroir=((.124, 0., 1.216), .08), noir=2.2, ciel=(1.19, 2.), curseur=(.0045, .018),
                mat={'noirsat': 'ck_vinyl', 'dashm': 'ck_vinyl', 'seatm': 'ck_fabric', 'a6velours': 'ck_fabric', 'a6ciel': 'ck_fabric', 'a6lcd': 'ck_mark', 'a6lcdoff': 'ck_plastic',

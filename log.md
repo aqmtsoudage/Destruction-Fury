@@ -10534,3 +10534,24 @@ Claude · `claude/gifted-carson-vzze24`, départ `15d9dffa` · web et Godot. Cl�
 
 - **Tests effectués sur les paquets finaux** (`main` fusionné) : `etancheite_web.js` 12 sur 12 OK ; web : mains, miroirs, pilote, enfoncement, `VIDE` 0, paquets : OK ; Godot : mains, miroirs, pilote, `cockpit_fit`, `cockpit_match`, enfoncement, `crush_box.gd` à 8, 10 et 12 m, échappement, lots : OK (`crush_box.gd` au départ par défaut : échec « mur » de `mu` connu, noté plus haut).
 - **Non vérifié** : Godot en rendu Mobile, téléphone réel, exports de bureau, multijoueur.
+
+## 1er janvier 2027 — Échappée belle (p9) · Coque étanche, moteur XU9JA, intérieur et vue cockpit
+
+Claude Code · `claude/optimistic-tesla-eal2m3` · base `89a7e186` · Web et Godot
+
+- **Avant.** Ni coque ni moteur propres : `etancheite_web.js` s'arrêtait sur « coque non modelée (clés tient et mur absentes) » en q1 et q3. Standard 43 253 triangles, xHigh 115 369, 52 objets, 25 matières. Vue cockpit commune à la famille. Suite de la refonte extérieure (PR 256).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Bloc `P9C-BLOCK` (nouveau) : coque et doublures (`p9c_coque`, `p9c_arriere`, `p9c_cadres`, `p9c_demibloc`, `p9c_doublure`, `p9c_volet`, `p9c_capot`), moteur (`p9c_moteur`), intérieur (`p9c_planche`, `p9c_volant`, `p9c_console`, `p9c_sieges`, `p9c_garnitures`, `p9c_pilote`), découpes (`p9_capar`, `p9_gate`, `p9_lat`). Remplace l'ancien `p9_habitacle`.
+  - `hullfix_p9` : filet de tôle de 3 mm sous le joint du montant milieu. Le joint noir de la vitre de porte et celui de la custode étaient d'un seul tenant ; le premier restait en l'air porte arrachée (`vitres_portes.js`, 2 écarts, 0 après).
+  - `p9_x` : doublures de passage de roue et plancher raccordés à la coque ; joint du montant milieu.
+  - Fiche `SPEC0` de `p9` : clés `capot`, `hcr`, `hcb`, `gate`, `gaten`, `lat`, `tab`, `tient`, `intv`, `hidfix`, `engar`, `fusmat`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `p9`.
+- **[docs/index.html](docs/index.html)** (`TYPES`) et **[scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd)** (`TYPES`) : clé `hab` de `p9`, rien d'autre. Aucun code commun modifié, aucune donnée de conduite ni de dégâts.
+- **Paquets** : `p9` seul dans `docs/veh/{std,xq}`, `assets/vehicles`, `assets/vehicles/xq`, `hab_p9`. Dans `vehicles_meta.gd`, seul `p9` diffère de la base (comparaison complète).
+- **Résultat.** Standard 49 584 triangles, xHigh 151 812, 55 objets, 25 matières, WHEELCLASH 0. Paquets 481 103 et 1 324 545 octets compressés. Vue cockpit 14 931 triangles, 287 928 octets.
+- **Étanchéité** (`etancheite_web.js`, treize états, q1 et q3, graines 4242 à 160 000 rayons, 1111 et 7777 à 80 000) : paquet précédent conforme aux trois graines dans tous les états. Paquet du commit (retouches de feuillure, de paroi arrière, de seuil et de tablette) : **série en cours, non validée ici**.
+- **Essais annulés ou corrigés.** Branches du volant à 22° : les doigts les traversaient (`mains_web.js`, 8 écarts) ; redessinées d'après photo, 0 écart. Feuillure de pavillon peinte qui perçait la garniture de montant en vue cockpit : rentrée, rayons fautifs 1 592 → 20 sur 92 565. Ressort arrière du jeu visible dans le coffre : paroi bossée (`P9_RES`). Flanc de coffre dans le pneu arrière (WHEELCLASH 8) : bord avancé au-delà du passage de roue, 0. Jour au-dessus du becquet, entre ciel, hayon et lunette : doublure de hayon avancée sous le ciel, coins fermés, bord glissé sous le becquet.
+- **Autres bancs.** Tous les bancs web et Godot étaient conformes sur le paquet précédent ; **ils sont relancés sur celui du commit, résultats à consigner dans l'entrée suivante**.
+- **Coût.** Non mesuré à ce commit.
+- **Code commun, non modifié.** `cornGeo` (web) et `car_corners.gd` (Godot) posent le combiné arrière sans connaître la paroi du coffre ; correction possible : borner son axe à la tôle mesurée, comme `archTop` le fait en hauteur.
+- **Limites.** Fiches du menu, images finales et relecture indépendante à faire. Inclinaison du bloc, encombrement du moteur, fils de bougies et teinte du ciel estimés. Aucun essai sur matériel réel.
