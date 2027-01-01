@@ -39,6 +39,7 @@ uniform bool hq = true;
 uniform bool leger = false;      // téléphone : une seule couche de mottes, relief des vieilles traces coupé plus près
 uniform bool xq = false;
 uniform bool pbr = false;                     // image de sable chargée (réglage Textures)
+uniform vec3 pale = vec3(0.57, 0.68, 0.95);   // rendu Compatibilité seul : voir la fin de fragment (tools/gen_cenv.gd le remet à 1)
 uniform vec3 tint = vec3(0.70, 0.67, 0.62);   // albédo du sable (la peinture est celle du sable en plein jour)
 
 const vec2 WIND = vec2(0.45, 0.893);          // vent du large (gen_cote_decor.WIND)
@@ -261,7 +262,7 @@ void fragment() {
 		c *= mix(vec3(1.0), vec3(0.46, 0.53, 0.62), smoothstep(-6.0, 0.0, q) * (1.0 - smoothstep(0.55 * tsu_h, 1.7 * tsu_h, q)) * (1.0 - smoothstep(40.0, 76.0, p0.x)));
 	}
 
-	c *= grains ? mix(tint, vec3(0.82, 0.795, 0.76), ks * (1.0 - damp)) : tint;
+	c *= grains ? mix(tint, vec3(0.95, 0.93, 0.90), ks * (1.0 - damp)) : tint;
 	float rf = mix(rt.r, 0.7, damp * 0.75);
 	rf = mix(rf, 0.72, pack * 0.5 * (1.0 - damp));
 	rf = mix(rf, 0.45, film);
@@ -300,5 +301,9 @@ void fragment() {
 		NORMAL = normalize(mix(NORMAL, n0, ve));
 		SPECULAR *= 1.0 - ve;
 	}
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// Compatibilité : le soleil s'ajoute à l'image déjà convertie en sRGB (Weather.COMPAT_SHADOW_SUN) ; un sable aussi pâle y brûlait.
+	c *= grains ? mix(vec3(1.0), pale, ks * (1.0 - damp)) : vec3(1.0);
+#endif
 	ALBEDO = df_out(c);
 }

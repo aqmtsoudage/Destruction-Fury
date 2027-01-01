@@ -48,6 +48,8 @@ func run() -> void:
 				break
 			await physics_frame
 		print("prêt ", it)
+		if a == 10:      # la correction du sable pour l'écran ne vaut pas pour ces bandes
+			m.arena.ground_mat.set_shader_parameter("pale", Vector3.ONE)
 		if a == 11:
 			m.weather.day_force = 0.12
 			# La nuée s'envole au départ : pas d'oiseaux dans le ciel des reflets.

@@ -7,6 +7,17 @@ uniform float sea_step = 1.0;                                // pas de la carte 
 uniform vec4 shore_a = vec4(-60.0, 1.8, 0.071, 0.7);         // rivage : z moyen, première onde (CoteData.SHORE)
 uniform vec3 shore_b = vec3(0.9, 0.19, 2.1);                 // seconde onde
 
+// Brume de l'éclaircie : bleu-gris au large, crème et plus épaisse vers le soleil (embruns). v : du regard au point ; k : part
+// de la distance comptée. Mêmes valeurs que FGF, FGC et FGD (docs/index.html).
+uniform vec3 brume_a = vec3(0.3, 0.4, 0.5);                  // couleurs linéaires (CoteDecor.set_haze)
+uniform vec3 brume_b = vec3(0.6, 0.5, 0.4);
+uniform float brume_n = 0.0;                                 // densité ; 0 : brume du moteur
+vec2 cote_vers(vec3 v) { return vec2(pow(max(dot(normalize(v.xz + vec2(0.0001)), vec2(-0.906, -0.4227)), 0.0), 2.0), length(v)); }
+vec4 cote_brume(vec2 q, float k) {
+	float d = q.y * (0.55 + 0.95 * q.x) * k;
+	return vec4(mix(brume_a, brume_b, q.x), brume_n * (1.0 - pow(1.0 - smoothstep(90.0, 2000.0, d), 1.77)));
+}
+
 // z du rivage à l'abscisse x (cote_plan.shore_z, puis la baie qui s'incurve à l'ouest : gen_cote_decor.shore).
 float shore_z(float x) {
 	float w = clamp(x + 150.0, -1000.0, 0.0);

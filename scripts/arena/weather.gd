@@ -33,7 +33,7 @@ const KINDS := {
 }
 ## Lumière du soleil diffusée par la brume (Environment.fog_sun_scatter), et sa part par arène (0,7 ailleurs).
 const BRUME_SOLEIL := 0.06
-const BRUME_ARENE := {Arena.CLAIRIERE: 1.0, Arena.SKATEPARK: 0.0, Arena.CASSE: 0.8, Arena.CITY: 0.8, Arena.MAIS: 0.8, Arena.COTE: 0.35, Arena.VOLCAN: 0.5}
+const BRUME_ARENE := {Arena.CLAIRIERE: 1.0, Arena.SKATEPARK: 0.0, Arena.CASSE: 0.8, Arena.CITY: 0.8, Arena.MAIS: 0.8, Arena.COTE: 1.0, Arena.VOLCAN: 0.5}
 const NEXT := {"clear": ["cloudy", "fog"], "cloudy": ["clear", "rain"], "rain": ["cloudy", "storm"], "storm": ["rain"], "fog": ["clear", "cloudy"]}
 const MSG := {"clear": "Éclaircie !", "cloudy": "Le ciel se couvre", "rain": "La pluie arrive : ça glisse !", "storm": "Orage sur l'arène !", "fog": "Le brouillard tombe"}
 ## Choix du menu : [clé, texte].
@@ -69,7 +69,7 @@ const SOLE := {
 	Arena.CASSE: [true, "Nuit au crépuscule"],
 	Arena.CITY: [true, "Crépuscule après l'averse"],
 	Arena.MAIS: [false, "Jour, soleil rasant"],
-	Arena.COTE: [false, "Fin d'après-midi, grand soleil"],
+	Arena.COTE: [false, "Éclaircie de tempête"],
 	Arena.VOLCAN: [true, "Crépuscule volcanique"],
 }
 
@@ -449,20 +449,21 @@ func _apply_time_of_day() -> void:
 		expo = 1.08
 	if arena.kind == Arena.COTE:
 		# Pacific Fury : pas d'enceinte, on voit jusqu'au cap (850 m) et au large. La brume marine ne commence
-		# qu'après l'aire de jeu et n'efface le relief qu'à l'horizon.
-		_f0 = 150.0
-		_f1 = 2100.0
-		# Fin d'après-midi : soleil chaud à 14° au-dessus du cap (CoteData.SUN), ombres longues vers la
-		# falaise ; le ciel bleu éclaire les ombres et le sable renvoie une lumière dorée.
-		_hemi_s = Color.hex(0x8fb2e8ff)
-		_hemi_g = Color.hex(0x6e553aff)
-		_hemi_i = 0.5
-		sun.light_color = lin(0xffc590)
-		_sun_i = 2.8
+		# qu'après l'aire de jeu et n'efface le relief qu'à l'horizon ; bleu-gris au large, crème vers le soleil
+		# (cote_brume de inc/cote_mer.gdshaderinc).
+		_f0 = 90.0
+		_f1 = 2000.0
+		# Éclaircie de tempête : le soleil perce à 14° au-dessus du cap (CoteData.SUN), presque blanc, ombres
+		# longues vers la falaise ; le ciel chargé éclaire les ombres.
+		_hemi_s = Color.hex(0x9ab4d6ff)
+		_hemi_g = Color.hex(0x6a5a45ff)
+		_hemi_i = 0.46
+		sun.light_color = lin(0xffddb4)
+		_sun_i = 3.0
 		sd = CoteData.SUN
 		# Appoint faible : le cap et la falaise restent à contre-jour.
 		fill.light_color = lin(0x9cc0ff)
-		fill.light_energy = 0.18
+		fill.light_energy = 0.15
 		expo = 1.04
 		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
 	if _ak:
@@ -627,7 +628,7 @@ func _apply_weather(fl: float) -> void:
 	env.fog_depth_end = _f1 * (1.0 - 0.62 * f - 0.15 * r)
 	if _co and arena.decor and arena.decor.cote:
 		# L'océan n'est pas éclairé par le moteur : on lui donne le soleil (reflet) et l'éclairement de l'eau.
-		arena.decor.cote.set_light(Color(1.0, 0.76, 0.48) * 1.5, Color(1.0, 0.95, 0.86), 0.7)
+		arena.decor.cote.set_light(Color(1.5, 1.28, 0.98), Color(0.95, 0.97, 0.97), 1.15)
 	var w := _sky_weights()
 	# Brouillard couleur de l'horizon du ciel affiché (assombri par l'orage comme le ciel,
 	# éclairé par les éclairs).
@@ -637,6 +638,8 @@ func _apply_weather(fl: float) -> void:
 	var fl_lin := untonemap(hz, _exposure)
 	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _fr else 1.5))
 	env.fog_light_color = fl_lin.linear_to_srgb()
+	if _co and arena.decor and arena.decor.cote:
+		arena.decor.cote.set_haze(fl_lin, untonemap(Color(0.808, 0.745, 0.643), _exposure), env.fog_density)
 	if _vallons:
 		_vallons.light(sun.global_basis.z.normalized(), night, minf(0.8, f * 0.65 + r * 0.22))
 	if arena.decor and arena.decor.arbres:

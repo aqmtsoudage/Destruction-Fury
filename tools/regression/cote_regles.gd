@@ -192,7 +192,7 @@ func run() -> void:
 	_check("« Suivant » actif", nx != null and not nx.disabled)
 	menu.go("ready")
 	_check("étape Départ ouverte", menu.screen == "ready")
-	# Heure et météo fixes : le joueur a réglé « Nuit » et « Pluie », l'arène reste en fin d'après-midi, au soleil.
+	# Heure et météo fixes : le joueur a réglé « Nuit » et « Pluie », l'arène garde son éclaircie de tempête.
 	for i in 3:
 		await process_frame
 	var wx: Script = load("res://scripts/arena/weather.gd")
@@ -203,13 +203,13 @@ func run() -> void:
 		and m.weather.kind == "clear" and m.weather.r == 0.0, "nuit %s temps %s" % [wx.night, m.weather.kind])
 	m.weather.hq = false
 	m.weather.start()
-	_check("étape Départ : mention fixe, pas de choix Jour / Nuit ni Météo", _label(menu, "Fin d'après-midi, grand soleil")
+	_check("étape Départ : mention fixe, pas de choix Jour / Nuit ni Météo", _label(menu, "Éclaircie de tempête")
 		and _button(menu, "☾ Nuit") == null and _button(menu, "Pluie") == null)
 	menu._stab = "game"
 	menu.go("set")
 	for i in 3:
 		await process_frame
-	_check("paramètres, onglet Jeu : même mention, aucun réglage d'heure ni de météo", _label(menu, "Fin d'après-midi, grand soleil")
+	_check("paramètres, onglet Jeu : même mention, aucun réglage d'heure ni de météo", _label(menu, "Éclaircie de tempête")
 		and _button(menu, "☾ Nuit") == null and _button(menu, "Pluie") == null)
 	menu._stab = "gfx"
 	_check("réglages du joueur gardés pour les autres arènes", bool(save.pref("night")) and save.pref("weather") == "rain")

@@ -2,6 +2,20 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — La Précieuse (o3) : revalidation après fusion de main
+
+Claude Code · `claude/happy-cori-bwhp90` · [PR 292](https://github.com/aqmtsoudage/Destruction-Fury/pull/292) · départ `5fa89802`, puis `main` jusqu'à la PR 342 · Web et Godot · journal et guides seuls, paquets inchangés
+
+- **Suite de** « La Précieuse (`o3`) : coque étanche, moteur, coffre et intérieur » (28 décembre). Aucune géométrie modifiée : Standard 49 867 triangles, xHigh 164 182, 55 objets, 25 matières, WHEELCLASH 0, VIDE 0.
+- **`etancheite_web.js`.** 78 mesures sur 78 sans écart (13 états, q1 et q3, tirages 4242, 1111, 7777).
+- **Web et Godot, code 0.** `enfoncement` (q0, q1, q3), `mains`, `miroirs`, `vitres_portes`, `lots`, `pilote`, `echappement` ; `chassis` web ; `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush` ; `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`. `miroirs_web` en xHigh dépasse son délai de 45 s en rendu logiciel : rejoué avec 400 s, bon.
+- **Flanc xHigh web.** Le banc corrigé de `main` compte les plis affichés : 21 cm, « ok ». L'écart signalé le 28 décembre est levé.
+- **Images.** Six chocs web et Godot en Low et xHigh, sans erreur de script ; planche avant/après. Relues par un agent qui n'avait pas fait le travail : aucun trou vers l'extérieur.
+- **Relevé, non corrigé.** Dos des pare-chocs (`O3Bump`, identique sur `main`) : éventail de triangles noirs quand la pièce est tombée. Cadre de vitre de porte resté droit quand la porte est très enfoncée, sous Godot.
+- **Après la fusion de la PR 342** (`mu` et `my` seuls, aucun code commun) : bancs non rejoués.
+- **Fusion dans `main` demandée par le propriétaire.** `main` avec `o2` (PR 283) réuni ici : conflits de `habitacle_ck.py`, de la consigne, du journal et de la passation, les deux côtés gardés. Paquets Standard et xHigh, test web des paquets : bons. Import Godot, `web_test.js` (`vide`, `gros`), `cockpit_fit`, `crush_box` en Standard sur `o2` et `o3` : bons. Autres bancs non rejoués.
+- **Non vérifié.** Carte graphique, iPhone et Mac réels, multijoueur.
+
 ## 1er janvier 2027 — La Flèche (o2) · ouvrants sur leurs joints, vue cockpit et défauts de la relecture
 
 - Claude Code. Branche `claude/brave-johnson-cswp1b`, [PR 283](https://github.com/aqmtsoudage/Destruction-Fury/pull/283), départ `bd45d61e`. `o2` seul, web et Godot. Suite de « coque étanche, intérieur de la 1600 S et vue cockpit » (31 décembre).
@@ -3397,7 +3411,6 @@ Claude Code · `feat/utilitaires-kangoo-i` · base [99e8d3f](https://github.com/
 - **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré. Vue de dessus non mesurée. Portes arrière et porte coulissante solidaires de la caisse. Rapports de boîte, garde au sol et voies du fourgon non sourcés.
 - **Prochaine action.** Relecture du propriétaire sur la PR brouillon, puis `u2`.
 
-
 ## 22 décembre 2026 — Couleur d'origine pour chaque véhicule
 
 Claude Code · `claude/beautiful-darwin-3kydvx` · base [86648bf](https://github.com/aqmtsoudage/Destruction-Fury/commit/86648bf) · web et Godot · suite de l'entrée « La Turinoise (d1) » (clé `col`)
@@ -4252,7 +4265,6 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `4f68ffc` · Web et Godot
 - **Fusion de `main`** ([12a81fe](https://github.com/aqmtsoudage/Destruction-Fury/commit/12a81fe), PR 208, `x4` seul) : conflits dans ce journal et la liste des dépassements, les deux côtés gardés. Générateur fusionné : `rd` (Standard, xHigh) et `x4` (Standard) redonnent les mêmes maillages, sommets et triangles que leurs paquets. Paquets, import Godot et `cockpit_fit` (`rd x4`) refaits : OK. Captures, chocs et lots non rejoués.
 - **Passation.** Fusion dans `main` demandée par le propriétaire. Prochaine action : essai sur un vrai appareil.
 
-
 ## 23 décembre 2026 — Volvic 242 (wg) · Modèle xHigh allégé, vrais sièges, recouvrements contrôlés
 
 Claude Code · `claude/loving-noether-43bc1m` · base [6ad43cd](https://github.com/aqmtsoudage/Destruction-Fury/commit/6ad43cd) (`main`, PR 209 ; travail commencé sur 4f68ffc) · Web et Godot · xHigh seulement, le Standard n'est pas republié
@@ -4604,9 +4616,6 @@ Claude Code · `feat/oldschool-alpine-a110` · suite de « La Flèche (o2) · Al
 - **Paquets `o2`** — `docs/veh/{std,xq}/o2.dfv.gz`, `assets/vehicles/{,xq/}o2.glb`, métadonnées, index, `rim_o2.jpg` (jante du modèle rendue en texture, web et Godot), identifiant ajouté à `DEFAULT_IDS` de `tools/dfv_package.py`. Standard 47 007 triangles, xHigh 128 755, 44 groupes, WHEELCLASH 0. Les autres véhicules sont inchangés dans les index et les métadonnées.
 - **Contrôle, copie de travail raccordée (non commise).** Web Low et xHigh : six chocs sans erreur ; matchs Classique, Fury et Nawak en Low, Classique en Standard, sans erreur, vrai modèle partout ; dessin par lots 0 écart en Standard. Godot : six chocs en Low, six en xHigh, aucune `SCRIPT ERROR` ; banc de conduite web et Godot sans écart ; `crush_box`, `cockpit_match`, `cockpit_fit`, `fury_kits` (2 et 3) et `lots` (0 et 3) bons. `test_dfv_packages.py` et `test_web_vehicle_packages.js` bons.
 - **Limites.** Rendu logiciel seulement ; FPS, iPhone et Godot Mobile non mesurés. Le véhicule n'est pas dans le catalogue : il attend la catégorie Old School.
-
-
-
 
 ## 23 décembre 2026 — Alaska · Nouvelle arène « Sous les aurores », étape 1 (plan commun, Godot jouable, Web en cours)
 
@@ -5005,7 +5014,6 @@ Suite des trois entrées précédentes (traces en creux, coût, quatrième fusio
   - Limites déjà notées, inchangées : ciel du web environ 6 % plus sombre près de l'horizon ; reflet du soleil sur le sable plus blanc dans le web vu du sommet ; deux dalles anguleuses au coin sud-est ; sauts de Godot plus hauts et plus longs que ceux du web à partir de 26 m/s ; la Benne frotte les rochers du Goulet.
   - La Benne (`dp`, « 6x6 ») est admise comme transmission intégrale : lecture de l'agent, à confirmer par le propriétaire.
 - **Passation.** Mission : arène Pacific Fury dans les deux clients, réservée aux 4x4 et aux transmissions intégrales, traces en creux et enfoncement. État : branche poussée, à jour de `main` (`46d5f01`), pull request à ouvrir vers `main`, sans fusion. Prochaine action : relever les FPS et regarder les traces sur iPhone et sur une carte graphique réelle ; décider du sort de la Benne ; fusion seulement à la demande du propriétaire.
-
 
 ## 24 décembre 2026 — Pacific Fury · Cinquième fusion de `main` (conduite refaite, heure et météo par arène)
 
@@ -5661,7 +5669,6 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · suite de l'entrée précéden
 - **Écart du banc, `alaska_web.js gouffre`** — « Élimination non créditée » 3 fois sur 11 ici, 0 sur 10 sur `main`. Trace relue : ce rival, tiré au hasard et posé à 2 m du vide, y glisse seul avant d'être touché ; rien n'est à créditer. Le code changé ne sert qu'après la chute. Non corrigé.
 - **Non vérifié** — Aucun appareil réel, ni partie en ligne entre deux appareils.
 - **Reprise** — Pull request et fusion demandées par le propriétaire.
-
 
 ## 24 décembre 2026 — Une promenade dans les bois · Nouvelle arène (11), dans les deux jeux
 
@@ -6666,7 +6673,6 @@ Claude Code · `claude/affectionate-sagan-iraedg` · base [3c3121f](https://gith
 - **Non testé** — iPhone, Mac Intel, carte graphique réelle ; multijoueur ; export Web de Godot ; Forward+ ; préréglage PC sur ces deux arènes ; passage complet du front (ombre et éclairs) sur les arbres en images : le correctif est relu, pas rendu à l'instant de l'éclair.
 - **Limites** — City : arbres en images non éclairés par les lanternes ; fumée des cheminées discrète sur le ciel sombre (un filet au-dessus du conduit, mieux visible en rendu Mobile) ; +26 Mo de textures dans Godot en High (feuillus en 2k), Standard en 1k. Champ de maïs : aucune animation nouvelle (feu de chaume retiré) ; la brouette, vue de face, se lit comme un bac sur sa roue ; les arbres en images du lointain sont plus pâles et plus élancés que les anciens volumes, et en petites images alors que les plus proches sont à une trentaine de mètres du bord de l'aire (lisibles sur les captures, non agrandis). Low : quelques objets de plus par la part « Décors ».
 
-
 ## 27 décembre 2026 — Alaska et Pacific Fury · Contre-jour rose, croûte de neige, sapins et rochers détaillés ; falaise en strates, rochers de grès, pins, oyats, moiré du sable
 
 - **Agent / branche / départ** — Claude Code, `claude/affectionate-sagan-iraedg`, révision de départ `8c13519`. Demande du propriétaire : les deux arènes suivantes en rendu AAA, selon le tableau d'analyse (Alaska : « sapins lisses, neige sans relief », « voitures plates dans le bleu » ; Pacific Fury : « falaise étirée comme un drap, pins en blobs, moiré sur le sable », « couture visible dans l'ombre »), puis : reprendre aussi les rochers au milieu des deux arènes.
@@ -6702,7 +6708,6 @@ Claude Code · `claude/affectionate-sagan-iraedg` · base [3c3121f](https://gith
   - *Bandes de reflets et aperçus* — bandes `9:0`, `9:1` et `10:0` régénérées par `tools/gen_cenv_web.js` et `tools/gen_cenv.gd`, aperçus `alaska` et `cote` par `tools/gen_map_previews.gd`, chacun comparé à l'ancien fichier (écart moyen par canal sur 255 : 2,2 et 3,6 pour `9:0` Web et Godot, 2,9 et 2,8 pour `10:0`, 0,5 et 0,9 pour `9:1`). La bande `10:0` et l'aperçu datent d'avant la dernière retouche de l'anneau (une lame de 6 m² à 110 m du centre).
 - **Non testé** — iPhone, Mac Intel, carte graphique réelle ; multijoueur ; export Web de Godot ; Forward+ ; préréglage PC sur ces deux arènes ; tsunami de Pacific Fury devant la nouvelle falaise ; bancs `tools/regression/alaska*.` et `cote*.` et bancs de départs non relancés (plans, collisions et sols de jeu inchangés).
 - **Limites** — Les deux fichiers de décor grossissent pour tous les appareils, y compris ceux qui n'affichent pas les nouveaux modèles : +362 Ko (Alaska) et +707 Ko (Pacific Fury, dont les éboulis, îlots et buissons recopiés pour ne pas ajouter de dessin). Alaska : un dessin de plus à tous les niveaux (rochers sortis du bloc du décor proche), cinq à six de plus en High sur ordinateur ; +2,0 % de temps d'image en High sur ordinateur en rendu logiciel. Pacific Fury : un dessin de plus en High sur téléphone dans la vue de poursuite ; le pied de la falaise sort encore de l'eau en dents de scie au bout du promontoire, hors de l'aire ; sur téléphone en High et xHigh la falaise n'a pas de strates nettes (teinte au sommet, bancs massifs seulement) ; les mailles de l'anneau au-delà des dalles (vers x ≥ 180 et x ≈ −700) restent grandes. Relevé par le troisième contrôle et laissé : à la jonction des deux dalles de la falaise (z de −112 à −96), la dalle du promontoire, au pas de 4 m, passe par endroits devant celle de la falaise, au pas de 2,5 m (120 m², jusqu'à 7,9 m sur la paroi ; l'anneau y dépassait sur 224 à 235 m² avant), ce qui laisse voir une face arrière sur environ 400 pixels d'une vue de l'aire en High ; l'anneau dépasse encore la dalle du large sur 592 m² en Low et 1 371 m² en High (3 768 et 4 839 m² avant) et garde 16 à 33 m d'arêtes libres au bout du promontoire, vers (189, −258), invisibles de l'aire ; au cap ouest, à un kilomètre, les coupes de l'anneau laissent des arêtes libres au-dessus de la dalle, invisibles de l'aire ; une bande de terre basse à l'ouest (x de −293 à −263, 1 700 à 2 000 m²) est tracée sous l'eau, comme avant ; `under_check` échantillonne tous les 1,25 à 2,5 m (un pic étroit peut lui échapper) et ne contrôle ni l'anneau ni la jonction des deux dalles de la falaise. La couture d'ombre signalée dans le tableau d'analyse n'a pas été retrouvée.
-
 
 ## 27 décembre 2026 — Une promenade dans les bois et Le Réveil du Volcan · Ombres de troncs adoucies, nappes d'herbe fondues, brindilles, rochers détaillés ; lueur remontée, colonnes cassées, dalles irrégulières
 
@@ -7366,6 +7371,31 @@ Claude Code · `claude/zealous-johnson-8xwgvh` · base `90e73d18` intégré · W
 - **Tests, web.** `chassis_web.js`, 58 véhicules en Standard et xHigh : plus aucun écart au-delà de 1 % du plancher et 1 cm ; `cz` garde 0,5 %. `sp` n'a pas de plancher, le châssis y reste seul visible. `web_test.js`, `vide` : 41 véhicules en Standard, 23 en xHigh ; 0 morceau en l'air sauf `mk` (1) et `u4` (4, Standard), à l'identique avant. `lots_web.js` (`ht`, `mv`, `rc`) : 0 écart. `enfoncement_web.js` (`ht`, `mv`, `rc`, `u8`) : OK. `gdparse` : OK.
 - **Non vérifié** : rendu Godot (moteur absent de la machine), iPhone et carte graphique réels.
 
+## 28 décembre 2026 — La Précieuse (`o3`) : coque étanche, moteur, coffre et intérieur
+
+Claude Code · `claude/happy-cori-bwhp90` · base `61a52a36` · Web et Godot · suite de la création de `o3` (PR 223).
+
+- **Avant.** Pas de coque : on voyait la route et les roues depuis l'habitacle. Moteur et intérieur sommaires, tableau de bord commun en vue cockpit. Standard 41 805 triangles, xHigh 132 696.
+- **`tools/blender/blend_cars.py`**, bloc `O3` seulement : `o3_coque`, `o3_doublure`, `o3_feuillures`, `o3_capots` (coque et doublures) ; `o3_garnitures`, `o3_sieges`, `o3_pepita`, `o3_planche`, `o3_volant`, `o3_console` (intérieur) ; `o3_moteur` (six à plat dans `trunkin`, coffre dans `malle`) ; fiche : `tient`, `aonu`, `hcb`, `hcr`, `lat`, `lid`, `capot`, `intv`, `fusmat`.
+- **`o3_x`** : entourage chromé de la vitre de porte confié à la porte (`cadre`), il restait suspendu dans le vide. Carter et tôle de fond nommés `trim` au lieu de `skid` : rangés avec les pare-chocs, ils emportaient tableau de bord et sièges. Forme et place inchangées.
+- **`tools/blender/habitacle_ck.py`**, fiche `o3`, et `hab_o3.glb` ; clé `hab` dans `TYPES` (`docs/index.html`, `scripts/data/vehicle_types.gd`). Aucun autre code commun touché.
+- **Essais corrigés.** Feuillures larges de 17 mm : étanches voiture neuve, 1 ‰ de jours au tonneau en xHigh ; 45 mm les ferment. Coin de la paroi de baie dans l'habitacle, invisible pour `etancheite_web.js` : reculé derrière la cloison. Aile découpée au joint du capot : bande noire dans Godot, bord passé sur la crête.
+- **Défaut du code commun, non corrigé** : `car_damage.gd`, `_panel` (`back`) recule de 12 mm à l'horizontale la tôle cachée sous un panneau `FLUSH` ; sur le versant intérieur d'une aile galbée elle passe devant. Proposition : reculer le long de la normale du sommet.
+- **Consignes** : `vehicules.md` et `vehicule-de-reference.md` (200 000 triangles au plus en xHigh, apports de `o3`), `degats.md` (piège de l'aile), `guides/o3.md`.
+- **Mesures** : Standard 41 805 → 49 867 triangles, xHigh 132 696 → 164 182, 47 → 55 objets, 22 → 25 matières. Paquet xHigh 1 197 669 → 1 581 689 octets.
+- **Coût (`HUIT=o3`), puis allègement.** Avec 176 243 triangles en xHigh, 3 434 → 3 928 ms par image en moyenne (deux mesures de chaque, alternées, Stade, 960 × 540, rendu logiciel, quatre cœurs) : +14 %, au-delà des 10 % admis. Standard : dans le bruit. `o3_cache` (nouvelle, xHigh) fond les facettes jamais vues du dehors et les surfaces presque planes de l'habitacle, pied-de-poule à mailles de 14,5 mm au lieu de 11,8. Premier essai à 160 671 triangles : 3 561 → 3 647 ms (+2,4 %, trois mesures de chaque), mais les feuillures des vitres étaient simplifiées aussi et laissaient 0,06 ‰ de jours voiture neuve (0,05 admis). Coque et feuillures exclues : 0,00 ‰ sur trois tirages, 161 885 triangles.
+- **Relecture par un agent qui n'a pas fait le travail** (images, chiffres, photos). Aucun trou vers l'habitacle, aucun nom ni logo réel. Corrigé : filtre à air agrandi et passé devant les conduits, bout de trompe ouvert, turbine et courroie dégagées (fond de baie abaissé de 28 mm, carters arrêtés avant l'anneau), gaines de chauffage orange qui rejoignent la cloison, tuyau d'huile raccordé et gris mat, tôle rouge assombrie ; batterie et bocal retirés du coffre (sous la moquette sur la vraie voiture) ; pied-de-poule au pas de 17 mm au lieu de 29, moquette noire, montants de pare-brise en vinyle noir, patins de pédale arrondis. 162 463 triangles en xHigh, 49 867 en Standard.
+- **Essai corrigé** : `o3_cache` aplatissait le fond du tissu au-dessus des dents noires ; objet marqué `garde`, jamais allégé.
+- **Pointe de la vitre de custode** : la feuillure, étroite à cet endroit, penchait de 15° et montrait son dos au regard rasant du conducteur ; pente liée à sa largeur. Standard, 800 000 rayons : 0,01 à 0,02 ‰.
+- **Tonneau en Standard, 0,23 ‰ pour 0,20 admis** : la feuillure, rangée avec l'habitacle, restait en place quand la vitre et son joint descendaient avec la tôle. Élargir la lame, serrer ses points ou affiner la garniture n'y changeaient rien. Rangée avec les joints (`trim`, groupe fixe) : 0,05 à 0,08 ‰.
+- **Scintillement** : recherche des faces de même sens à moins de 0,3 mm l'une de l'autre dans le .glb. L'allègement avait amené la tôle de porte contre son panneau (3 600 cm²) : portes exclues d'`o3_cache`. Joue de baie reculée de 3 mm, dos du moyeu de turbine de 4 mm. Les paires restantes sont d'avant ce travail (bas de caisse et pare-chocs) ou de même teinte. 164 182 triangles en xHigh.
+- **Coût final** (`HUIT=o3`, trois mesures de chaque, alternées, à 162 463 triangles) : 3 431 → 3 441 ms, +0,3 %, dans la dispersion ; entrée en partie 41,1 → 43,0 s. Rendu logiciel, quatre cœurs, sans carte graphique.
+- **Tests exécutés sur la version finale, après fusion de `main` (PR 278 à 284).** Étanchéité : 13 états, Standard et xHigh, trois tirages, 160 000 rayons, 78 sur 78 ; pire valeur 0,24 ‰ (épave, Standard, 1,5 admis), xHigh 0,07 ‰. Moteur invisible depuis les sièges, voiture neuve et après choc arrière. Web et Godot, Standard et xHigh : `pilote`, `mains`, `miroirs`, `lots`, enfoncement ; `chassis_web`, `crush_box`, `cockpit_match`, `cockpit_fit`, `roof_crush`, `echappement`, paquets : OK. `web_test.js` et `damage_test.tscn`, Low à xHigh, six chocs : aucun morceau dans le vide, images regardées. `WHEELCLASH` 0.
+- **Écart non corrigé** : `enfoncement_web.js` en xHigh, flanc cumulé 21 cm pour 20 admis ; même valeur sur `main` avant ce travail. Le corriger touche l'enfoncement, donc les règles.
+- **Standard, temps d'image** : 1 247 → 1 234 ms (deux mesures de chaque), pas de surcoût mesurable d'`intv`.
+- **Non vérifié** : carte graphique, iPhone et Mac réels ; multijoueur ; scintillement en mouvement (seul le calcul des faces confondues a été fait).
+- **État et reprise** : pull request en brouillon ouverte. Prochaine action : essai du propriétaire.
+
 ## 28 décembre 2026 — La Flèche (o2) · faces superposées supprimées
 
 Claude Code · `claude/brave-johnson-cswp1b` · base : fusion de `main` à `61a52a36` (PR 276 et 277) · Web et Godot, paquets `o2` seulement.
@@ -7374,6 +7404,7 @@ Claude Code · `claude/brave-johnson-cswp1b` · base : fusion de `main` à `61a5
 - **`tools/blender/blend_cars.py` · `o2_cellule` :** garniture reculée de 3 mm vers la tôle en haut (.034 → .031, .026 → .023) ; joues à 49,3 et 49,55 cm de l'axe au lieu de 49,7 et 50,0. Paquets, `.glb` et métadonnées d'`o2` régénérés.
 - **Mesure (surface superposée, voiture livrée avant le chantier → maintenant) :** Standard 739 → 44 cm², xHigh 706 → 50 cm² ; le reste est surtout la peinture contre la nappe noire dessous, déjà présent avant.
 - **Contrôles :** WHEELCLASH 0, 49 992 et 143 494 triangles (inchangés), châssis commun de la PR 277 : 0 dépassement avec le plancher de la voiture. Bancs des deux jeux relancés sur cette version : résultats à l'entrée suivante.
+
 ## 28 décembre 2026 — La Turinoise (d1) : habitacle étanche, moteur et intérieur propres au véhicule
 
 Claude Code · `claude/intelligent-hypatia-x4uf2y` · base `90e73d18` · `d1` seul, Web et Godot, aucun code commun modifié · demande du propriétaire : aucun trou, vrai moteur, vrai intérieur, plafond xHigh porté à 200 000 triangles. Suite de l'allègement de `d1` (PR 204) et de la méthode de `g1`.
@@ -7959,7 +7990,6 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = `main` avec la PR 285 �
 - **Vérifié sur `rm`, Standard.** Mêmes nombres dans les deux jeux : 369 triangles de plastique et 152 de chrome par porte avant, 332 et 107 par porte arrière ; 82 restent sur la caisse (joint).
 - **Après fusion de `main`.** `lots` Web et Godot, `mains_web.js`, `web_test.js` q1 (`arrach`, `cote`, `VIDE` 0), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `etancheite_web.js`, 13 états, Standard et xHigh, un tirage : 0 écart.
 
-
 ## 29 décembre 2026 — Bahut (bs) · Coque étanche, moteur Csepel D-414, habitacle et poste propres
 
 Claude Code · `claude/fervent-bell-ego59e` · base = `main` 7ca8e0e0 · Web et Godot
@@ -8347,7 +8377,6 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Code commun, signalé et non modifié.** En xHigh, `ckFit` (`docs/index.html`) et `_fit` (Godot) prennent le haut d'un pare-brise très incliné pour une vitre de toit et descendent le ciel de 35 mm au plus. Correction proposée : ne compter comme vitre de toit qu'une vitre dont la normale est à moins de 30° de la verticale.
 - **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
-
 
 ## 30 décembre 2026 — Panthère (cy) · Habitacle étanche, V8 biturbo, intérieur et vue cockpit propres
 
@@ -10286,7 +10315,6 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `fc149d6` (`main`, PR 33
 
 - **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`. Conflit dans `log.md` seul, les deux côtés gardés ; reçu : paysage de la Clairière, sans effet sur `a6`. Syntaxe de `docs/index.html` vérifiée ; bancs non rejoués.
 
-
 ## 31 décembre 2026 — Fulgurante (a6) · Fusion de main (PR 341)
 
 - **Agent** Claude Code, **branche** `claude/amazing-gauss-2wdmfx`. Conflit dans `log.md` seul, les deux côtés gardés ; reçu : rempart de la Casse auto sous Godot, sans effet sur les véhicules.
@@ -10301,8 +10329,6 @@ Claude Code · `claude/wizardly-edison-neepws`, départ `fc149d6` (`main`, PR 33
 - **Images** (Web xHigh, 58 véhicules, portes retirées) : cadre de `a6` parti ; les quatre autres ne changent que de petits morceaux.
 - **Bancs** : `web_test.js` et `damage_test.tscn` `vide` sur les cinq véhicules, q1 et q3 : 0 morceau ; `etancheite_web.js` `a6` q1 et q3 (neuf, portes, nu, côté, épave) : 0 écart ; `lots` `a6` web et Godot q1 : 0 écart.
 - **Limites** : un cadre d'un seul tenant autour de plusieurs vitres (vu sur `x3`, `ra`) reste sur la caisse. Godot Standard non relevé triangle par triangle. Coût au chargement non chronométré. Appareils réels non vérifiés.
-
-
 
 ## 30 décembre 2026 — Murmure (mu) et Sillage (my) · Coque étanche, motorisation électrique, intérieur et vue cockpit
 
@@ -10508,7 +10534,6 @@ Claude · `claude/gifted-carson-vzze24`, départ `ac1d1ee8` · web et Godot (paq
 - Contrôles (Chromium, SwiftShader) : High jour et nuit, quatre vues de jeu avant/après ; panorama ; Low (`?mob=1`) et Standard identiques au pixel près (boucle jamais lancée, 5 vues) ; téléphone (`?mob=1`) High et xHigh sans erreur ; 4 dessins, 22 434 triangles (téléphone 14 734) ; coût du fond environ +1,7 % du temps d'image en 960 × 540.
 - Pas vérifié : iPhone, Mac M1, carte graphique, pluie et brouillard, xHigh ordinateur, Godot.
 
-
 ## 31 décembre 2026 — Skatepark · Sol en béton coulé lissé (web et Godot)
 
 Claude Code · `claude/laughing-bardeen-0cl6ry` · base `7259450b` (`main`, PR 343) · web et Godot, Standard et plus ; Low inchangé. Suite des entrées « Public en rangs, lumière, tours du lointain, sol et arbres » (26 décembre) et « Textures de sol : scans CC0 » (28 décembre).
@@ -10684,4 +10709,88 @@ Claude Code · `claude/optimistic-tesla-eal2m3` · `f373cc25` + `befec9ca` · We
 
 - Conflit dans `log.md` seul, entrées des deux branches gardées. Aucun autre changement de code.
 - **Vérifié sur l'arbre fusionné** : `vehicles_meta.gd`, seul `p9` diffère de `main` (58 véhicules comparés) ; `p9` reconstruit, géométrie identique au paquet (seul l'ordre des sommets varie, d'une construction à l'autre aussi), WHEELCLASH 0 ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `vitres_portes.js` (p9, e3), `pilote.gd` (p9, e3, o2), `cockpit_fit.gd` : conformes.
+- **Non relancé** : les autres bancs, déjà conformes sur ces mêmes paquets.
+
+## 31 décembre 2026 — Pacific Fury, web : éclaircie de tempête, front de mer et falaise au téléphone (étape en attente d'accord)
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `2c031d57` (`main`). **Portée** : jeu web ; Godot n'est pas encore repris (voir Limites).
+- **Avant** : grand soleil de fin d'après-midi, mer calme turquoise, aucun bâtiment, falaise au rocher calculé sur téléphone.
+- **Demande** : ambiance d'une vidéo du propriétaire (hors dépôt), même falaise sur téléphone en High et xHigh ; puis, en cours de travail, les maisons et le décor de la vidéo.
+- **Fichiers**
+  - `tools/gen_coast_sky.py` (`compose`, `rain_noise`, `cloud_mask`, `HAZE`, `CREAM`) : ciel coupé en deux, grain et rideau de pluie peints, percée dorée, cumulus et lambeaux ; photos déjà dans le dépôt. Ciels `coast_*` et `sky_coast*` régénérés.
+  - `docs/index.html` : `setTod`, `FGW.v` et brume à deux teintes de l'arène 10 (`FGF`, `FGC`, `FGD`) ; `SOLE` « Éclaircie de tempête » ; `coteDecor` : `SC` ouvert au téléphone en High et xHigh (anisotropie 2), rangs de rouleaux (`ctRk`, `ctRol`) et écume dans le calcul de la mer, sans texture ni passe en plus, sauf en Low ; filets de sable (un dessin, à partir de High) ; herbes plus couchées ; matières 10 à 12 (tuiles, planches, pierre) ; `cote_decor.bin?v=3`.
+  - `tools/cote_village.py` (nouveau) et `tools/gen_cote_decor.py` : villa, terrasse, cabanons, résidences, voitures garées, haies, grue, derrière la clôture ouest, sans collision ni relief changé. Une cabane de sauveteurs passe de z = −22 à z = 5. `cote_decor.bin` et `cote_decor_data.gd` régénérés.
+- **Essais réellement faits** (Chromium, rendu logiciel) : ordinateur High (mer, soleil, falaise, villa) et téléphone simulé xHigh (falaise) : aucune erreur, 10 textures au plus par matériau.
+- **Limites** : Low, Standard, xHigh sur ordinateur, textures « Simples », tsunami, bancs de règles, Bois et Champ de maïs, temps d'image : pas encore vérifiés. Dans Godot, le décor est généré mais les matières 10 à 12, le ciel, la lumière et la mer ne sont pas adaptés. Bandes `cenv_10`, aperçu du menu et guides pas encore refaits. Rien n'est testé sur iPhone ni Mac M1.
+- **Suite** : après accord du propriétaire, Godot, contrôles, `cenv`, aperçu, guides, puis pull request.
+
+## 31 décembre 2026 — Pacific Fury : l'arène et les maisons sur une dune de 10 m, tsunami qui emporte tout (web et Godot)
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `20dc9288`, entrée précédente ; le commit `d36b5b00` (web) est décrit ici. **Portée** : jeu web et Godot. Masses, couples, adhérence et points de vie inchangés.
+- **Avant** : arène presque au niveau de la mer, front de mer au loin intact après la vague, plusieurs grandes zones au sec. Godot gardait le grand soleil et n'avait ni matières ni lumière de tempête.
+- **Demande** : la map et les maisons sur une dune, 10 m au-dessus de l'eau, les vagues en bas ; la vague emporte tout sauf quelques abris ; on peut descendre la pente et remonter.
+- **Fichiers**
+  - `tools/cote_plan.py`, `cote_village.py`, `gen_cote_decor.py` et données régénérées : talus de 27 % (39 % au plus), plateau de 10 à 11 m, quatre buttes de 12 à 15 m, décor découpé en pièces arrachées, sol et inondation autour de l'aire. Peinture du sol, bandes `cenv_10_0` et aperçu du menu refaits.
+  - `docs/index.html` : tsunami de 18 m, pièces arrachées, textes.
+  - Godot : `weather.gd`, `backdrop.gd`, `cote_decor.gd`, `cote_vague.gd`, `tsunami.gd`, `main_menu.gd`, shaders `cote_*` et `ground_cote` : même temps, mêmes matières, mêmes pièces arrachées, filets de sable à partir de High. Le rendu Compatibilité a un facteur propre pour le sable pâle (`pale`), que `tools/gen_cenv.gd` neutralise.
+  - `scripts/arena/arena.gd` (`_build_wall`) : mur invisible de 12 à 24 m, il était plus bas que la dune et une voiture est sortie.
+  - `scripts/arena/arena.gd` (`hull_body`, `HULL_DROP`) et `scripts/vehicle/car.gd` (`setup`, `LAYER_CAISSE`) : sol des caisses 14 cm plus bas à Pacific Fury. Les roues s'enfoncent, la caisse non : au pied de la pente elle se posait et la voiture restait plantée.
+  - `tools/regression/cote.gd`, `cote_web.js`, `cote_regles.gd`, `cote_regles_web.js` : poses, tracé et points du tsunami remontés sur la dune. Dans `cote.gd`, les rivaux retombent 1,5 s avant une photo : posés à plat 15 cm au-dessus du sable, ils paraissaient suspendus (signalé par le propriétaire ; défaut du banc, pas du jeu).
+- **Essais réellement faits** (rendu logiciel seulement)
+  - Départs arrêtés au hasard, Godot, `mu`, `rm`, `cz` : des blocages au pied de la pente avant le sol des caisses ; ensuite un seul relevé, sur un point tiré dans un rocher.
+  - Roues, Godot, huit véhicules : au repos, 125 à 150 mm sous le sable non creusé ; en roulant, écart médian de 1 mm avec le fond des traces (1 648 mesures, 5 % à 95 % : −20 à +21 mm).
+  - `tsunami` : conforme en web Standard et Godot High. Survivants, web Low, quatre tirages : 7, 6, 5 et 5 sur 8, la partie continue.
+  - `partie`, Godot Low : 4 vivants sur 8, 2 arrêts de plus de 4 s, aucune sortie. `parcours` Low : 27/27 (web), 28/28 (Godot), un choc au Goulet, avant la dernière retouche du tracé.
+  - Web Low, Standard, xHigh ordinateur, Low à xHigh téléphone simulé, textures « Simples » : aucune erreur de page ni de shader, 10 textures au plus par matériau. Godot Low à xHigh : aucune erreur de shader.
+  - Règles : web 37/39, Godot 36/38 ; les deux échecs (nombre de véhicules admis) existent aussi sur `2c031d57`.
+- **Limites** : temps d'image ancien/nouveau en cours de mesure. Bois et Champ de maïs : première comparaison sans valeur, le témoin ancien/ancien différait autant (scène non figée) ; à refaire. Rien n'est testé sur iPhone ni Mac M1.
+- **Suite** : finir ces deux contrôles, puis pull request après accord du propriétaire.
+
+## 1er janvier 2027 — Pacific Fury, web : décor hors champ ignoré, falaise allégée au téléphone
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `8949422c`, entrée précédente. **Portée** : web seulement.
+- **Avant** : caméra au ras du rivage, +6,4 % de temps d'image par rapport à `2c031d57` (ordinateur, High) et +10,9 % (profil téléphone, xHigh), témoin ancien/ancien à 0,3 et 1,2 % ; la limite fixée est +3 %. Le décor fixe pesait 45 ms sur 252, dessiné en entier même hors du champ.
+- **`docs/index.html`** : `coteDecor` donne à chaque bloc, et à chaque modèle répété toutes instances comprises, une sphère englobante et laisse three.js sauter ceux qui sont hors du champ ; `TSUN.tr`, `TSUN.cull` (`tsuStep`, `tsuReset`) : pièces arrachées toujours dessinées dès l'arrivée de la vague. Photo de la falaise au téléphone en xHigh : une couche au lieu de deux.
+- **Essais réellement faits** : aucun encore après ce changement ; mesure du temps d'image et captures en cours. Rendu logiciel seulement, rien sur iPhone ni Mac M1.
+- **Suite** : consigner la mesure, comparer le Bois et le Champ de maïs.
+
+## 1er janvier 2027 — Pacific Fury, web : sable moins coûteux au téléphone, mesures et arènes témoins
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `e407c2cc`, deux entrées précédentes. **Portée** : web, téléphone en High et xHigh ; ordinateur inchangé.
+- **Avant** : après l'entrée précédente, caméra au ras du rivage, ordinateur High +2,1 % par rapport à `2c031d57` ; téléphone xHigh encore +8 à +9 %. Sur la dune, le sable couvre plus d'écran que l'ancien ciel, et c'est lui qui coûte le plus par pixel.
+- **`docs/index.html`**
+  - `BSL`, `bSlp` (nouveaux), `coteGround`, `gUp` : pente du relief peint calculée une fois au chargement (deux octets par pixel), lue une fois par pixel au lieu de trois ; `bTex` n'est plus envoyé à la carte graphique dans ce cas.
+  - Éclats de grains calculés jusqu'à 14 m au lieu de 32 ; herbes à la densité de High.
+- **Essais annulés** : mêmes trois lectures limitées à 30 m, avec `textureGrad` (+32 %) ou `textureLod` (+10 %) : plus lentes que la lecture ordinaire partout.
+- **Essais réellement faits** (Chromium, rendu logiciel, 960 × 540, pages ouvertes ensemble, images alternées, véhicules masqués)
+  - Téléphone xHigh, ras du rivage : 227,4 ms (`2c031d57`), 247,9 ms avant, **231,6 ms après, soit +1,8 %**. Témoin ancien/ancien d'une mesure précédente : 0,7 %.
+  - Image du téléphone avant/après : écart moyen de 0,03 sur 255 au ras du rivage, 0,15 sur le plateau ; 0 erreur, 10 textures au plus par matériau.
+  - Bois et Champ de maïs, High : textes des shaders identiques à `2c031d57`, à l'alias `FGD` de la distance de brume près ; restent des variantes de livrée de véhicules, tirées au hasard.
+- **Limites** : banc du tsunami (web High) et comparaison des pixels du Bois et du Champ de maïs relancés, résultats dans l'entrée suivante. Aucun essai sur iPhone ni Mac M1.
+
+## 1er janvier 2027 — Pacific Fury, web : résultats du tsunami et des arènes témoins
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `dd4829d8`, entrée précédente. Aucun code modifié.
+- **Tsunami**, web, après les allègements : High, une IA partie du bord de l'eau emportée à mi-pente (3 échecs qui en découlent), le reste correct. Six essais de plus en Low, profil téléphone : six conformes. C'est donc un aléa du trajet de l'IA, pas systématique ; cause précise non établie.
+- **Bois et Champ de maïs**, web High, scène à tirages figés : ancien/nouveau diffère autant qu'ancien/ancien (1,2 à 1,3 niveau sur 255 en moyenne, 0 à 109 pixels sur 129 600 au-delà de 8 dans les deux cas). L'égalité au pixel près n'est pas atteignable avec ce banc, le grain de l'image change à chaque lancement ; les shaders, eux, sont identiques.
+- **Limites** : rien n'est testé sur iPhone ni Mac M1 ; temps d'image de Godot non mesuré pour ce chantier.
+- **Suite** : pull request après accord du propriétaire.
+
+## 1er janvier 2027 — Fusion de main (PR 342) dans la dune de Pacific Fury
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `6423ee4c` et `89a7e186` (`main`). Conflit dans `log.md` seulement : les deux côtés sont gardés.
+- **Essais réellement faits** après fusion (rendu logiciel) : web Low téléphone et High ordinateur, aucune erreur de page ni de shader (l'avertissement `willReadFrequently` du navigateur reste) ; Godot Low, `partie` avec `mu` parmi huit véhicules : 4 vivants, 1 arrêt de plus de 4 s, aucune sortie.
+- **Limites** : inchangées, rien sur iPhone ni Mac M1.
+
+## 1er janvier 2027 — Fusion de main (PR 283 et 350) dans la dune de Pacific Fury
+
+- **Agent** : Claude Code. **Branche** : `claude/kind-bell-jmdyqs`. **Départ** : `1e51ae0c` et `befec9ca` (`main`). Conflit dans `log.md` seulement : les deux côtés sont gardés.
+- **Essais réellement faits** après fusion (rendu logiciel) : web High ordinateur, 0 erreur ; Godot Low, arène chargée avec `e3`, aucune erreur de script ni de shader.
+
+## 1er janvier 2027 — Échappée belle (p9) · Fusion de `main` (PR 292 et 353)
+
+Claude Code · `claude/optimistic-tesla-eal2m3` · `0b2cb237` + `8dc434e4` · Web et Godot
+
+- Conflit dans `log.md` seul, entrées des deux branches gardées. Aucun autre changement de code.
+- **Vérifié** : `vehicles_meta.gd`, seul `p9` diffère de `main` ; `p9` reconstruit, mêmes triangles, WHEELCLASH 0 ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `vitres_portes.js` et `pilote.gd` (p9, o3) : conformes ; import Godot sans erreur de script.
 - **Non relancé** : les autres bancs, déjà conformes sur ces mêmes paquets.
