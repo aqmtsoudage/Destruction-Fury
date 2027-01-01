@@ -37047,6 +37047,9 @@ def t2i_haut(S,m,X):
     z=np.array([.900,.96,1.02,1.08,1.13,1.168]);t2i_bande(N,CI,B['car'](np.maximum(z,.907)),D['Hco'](z),.006,(-.8,0.,.95),k)
     t2i_fan(N,CI,[tuple(B['cba'](-1.120)),tuple(B['car'](.907)),tuple(S['t2za'])],(-.8,0.,.9))
     h=D['Hco'];t2i_fan(N,CI,[tuple(B['car'](1.168)),tuple(E[-1]),tuple(R[-2][-1]),R[-1][-1],tuple(h(1.245)),tuple(h(1.21)),tuple(h(1.168))],(-.8,0.,.9))
+    R=[]      # angle arrière du pavillon : languette sous le pied d'aileron, qui dépasse de 2 à 3 mm à l'intérieur
+    for x_ in(-.915,-.945,-.985):P=K.hit(np.array([[x_,0.,q] for q in(1.185,1.212,1.236,1.252)]),(0,1,0));P=P-K.nrm(P)*.0075;R.append([tuple(p) for p in P])
+    g1_lame(N,R,CI,(-.9,0.,.6));print('LANGUETTE',np.round(R[1],3).tolist(),flush=True)
 def t2i_joints(S,m,X):
     """dos des joints de vitre, vu de l'habitacle : bande noire du bord de l'ouverture au verre ; elle suit la porte, le hayon ou la caisse"""
     D=S['t2i'];R=D['R'];NO=S['ecm']['N']
