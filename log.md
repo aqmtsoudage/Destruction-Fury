@@ -2,6 +2,16 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque de roches : pilier érodé (3) et amas de trois blocs (8), banque complète à douze
+
+Claude Code · `claude/brave-bell-tp7jgx` · départ `9beeb877` · Web et Godot
+
+- **Suite de** « Banque de roches : dix modèles ». Le propriétaire a demandé les deux modèles laissés de côté.
+- **`tools/blender/blend_roches.py`.** `Gres3` : bancs empilés, pied rongé, chapeau en surplomb (jusqu'à 1,57 m de l'axe au-dessus de 2 m, pour un rayon de collision de 1,16). `Clair8` : trois blocs à joints francs, appuyés l'un sur l'autre, débris entre eux et au pied.
+- **Données.** `roche_03.glb`, `roche_08.glb`, atlas `gres` et `claire` complétés, `roches.json`, vignettes et catalogue. Code des jeux inchangé, hors commentaires.
+- **Bancs.** Nouvelles places dans `roches_web.js` et `roches.gd`.
+- **Essais, rendu logiciel.** `roches_check.py` : 0 faute sur douze modèles. Web, quatre niveaux sur trois sols, ordinateur et profil téléphone : 0 erreur. Godot, mêmes douze cas en Mobile, deux en Compatibilité : aucune erreur de script ni de shader. Temps d'image non remesuré : même matière et mêmes budgets.
+
 ## 1er janvier 2027 — Banque de roches : dix modèles, matière allégée, catalogue
 
 Claude Code · `claude/brave-bell-tp7jgx` · départ `762f6835` · Web et Godot

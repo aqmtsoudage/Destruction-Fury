@@ -8187,7 +8187,7 @@ const CKP=(()=>{const dn=LDT.add(),
   .catch(e=>{console.warn('cockpit',e);return null}).then(k=>{dn();return k})})();
 /* ambiance d'un véhicule : planche de bord, tissu, placage et gants (Low : planche seule), une fois par famille */
 function ckLoad(id){return TYPES[id].hab?Promise.all([ckFamL(id),ckHabL(id)]):ckFamL(id)}
-/* ---------- banque de roches : dix modèles (roches/, tools/blender/blend_roches.py, catalogue guides/roches.md) ; Roches dans Godot ----------
+/* ---------- banque de roches : douze modèles (roches/, tools/blender/blend_roches.py, catalogue guides/roches.md) ; Roches dans Godot ----------
    roches(n,P,o) pose le modèle n en un seul dessin : P=[[x,y,z,cap,échelle],…], rend une promesse d'InstancedMesh à ajouter à la scène. Rien n'est lu avant le premier appel.
    o (facultatif) : depot [r,g,b] linéaire (sable, neige, mousse) et dq sa quantité 0 à 1, pied 0 à 1 (même dépôt au ras du sol), hum 0 à 1 (pied mouillé), teinte [r,g,b], q niveau.
    Couleur du sommet = données : rouge occlusion, vert dépôt sur les replats, bleu humidité et terre au pied. Normales dans le repère du modèle : même éclairage aux quatre niveaux. */

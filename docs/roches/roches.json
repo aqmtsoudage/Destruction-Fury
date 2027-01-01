@@ -35,6 +35,24 @@
   ],
   "octets": 179488
  },
+ "3": {
+  "nom": "Pilier érodé",
+  "famille": "gres",
+  "r": 1.16,
+  "h": 3.95,
+  "dim": [
+   2.96,
+   3.94,
+   2.29
+  ],
+  "tri": [
+   300,
+   900,
+   2499,
+   6000
+  ],
+  "octets": 181188
+ },
  "4": {
   "nom": "Bloc à alvéoles",
   "famille": "gres",
@@ -106,6 +124,24 @@
    6000
   ],
   "octets": 181440
+ },
+ "8": {
+  "nom": "Amas de trois blocs",
+  "famille": "claire",
+  "r": 2.62,
+  "h": 3.12,
+  "dim": [
+   7.33,
+   3.11,
+   7.34
+  ],
+  "tri": [
+   300,
+   900,
+   2500,
+   6000
+  ],
+  "octets": 177232
  },
  "9": {
   "nom": "Tas d'éboulis",

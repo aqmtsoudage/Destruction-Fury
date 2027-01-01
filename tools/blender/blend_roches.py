@@ -6,7 +6,7 @@ puis relief fin lu dans un scan CC0. Départ : un scan de rocher CC0 recoupé, o
 vient du dense ; High, Standard et Low en gardent une partie des sommets (effondrement d'arêtes qui respecte les
 coutures) : un seul dépliage, une seule image et la même silhouette pour les quatre niveaux.
 
-Usage : SCANS=<dossier> DF_OUT=<dossier hors dépôt> python3 tools/blender/blend_roches.py -- <numéros : 1, 2, 4 à 7, 9 à 12>
+Usage : SCANS=<dossier> DF_OUT=<dossier hors dépôt> python3 tools/blender/blend_roches.py -- <numéros, 1 à 12>
 SCANS contient (Poly Haven, CC0, jamais versés au dépôt) :
   modeles/<id>/<id>.gltf et ses images ; tex/<id>_d.jpg (couleur) et tex/<id>_h.jpg (hauteur), 2K.
 Sorties dans DF_OUT : roche_<n>.npz (maillages, données de sommet, cuissons), lu par post_roches.py.
@@ -472,6 +472,52 @@ class Gres2(Gres1):
         return c
 
 
+class Gres3(Gres1):
+    """Pilier érodé : pied rongé par le sable que porte le vent, bancs empilés en surplomb, chapeau de grès dur."""
+    nom, famille, r, h, pas = "Pilier érodé", "gres", 2.1, 4.9, .024
+    graine, fente_max = 33, .07
+
+    def __init__(self):
+        g = np.random.default_rng(self.graine)
+        self.nb = unit([.10, 1, .07])
+        s, self.bancs = -2.0, []
+        for e, dur in ((1.75, 1), (.14, 0), (.62, 1), (.20, 0), (.50, 1), (.12, 0), (.74, 1), (.24, 0), (.46, 1), (.16, 0), (.86, 1)):
+            self.bancs.append((s, s + e, bool(dur), g.uniform(-1, 1)))
+            s += e
+        self.az = np.array([.3, 1.3, 2.45, 3.4, 4.45, 5.5])
+
+    def champ(self):
+        c = Champ(self.r, self.h, self.pas)
+        p = c.points()
+        s = c.lent(self.rang)
+        g, d = np.random.default_rng(self.graine + 1), np.full(c.n, 9.0, np.float32)
+        ond = c.lent(lambda x: .07 * bruit(x, .8, 7) + .03 * bruit(x, 2.2, 8))
+        larg = np.array([1.0, .84, .96, 1.06, .80, .98])                               # plan allongé
+        for a, b, dur, k in self.bancs:
+            m = np.nonzero((s > a - .25) & (s < b + .25))
+            q, sm, e, y = p[m], s[m], None, (a + b) / 2
+            R = float(np.interp(y, (-1.2, .1, .9, 1.7, 2.6, 3.3, 4.3), (.98, .76, .80, .98, 1.14, 1.24, 1.40))) * (1 if dur else .90)
+            cx, cz = .10 * y + g.normal(0, .025), -.05 * y + g.normal(0, .025)            # la pile penche à peine
+            for i in range(6):
+                a2 = self.az[i] + g.normal(0, .12)
+                f = (q[:, 0] - cx) * math.cos(a2) + (q[:, 2] - cz) * math.sin(a2) - R * larg[i] * g.uniform(.94, 1.05) + ond[m]
+                e = f if e is None else smax(e, f, .16 if dur else .22)
+            if dur and y > 1:                                                          # un coin de banc tombé
+                n = unit([g.normal(), g.normal() * .5, g.normal()])
+                e = np.maximum(e, (q - np.array([cx, y, cz], np.float32)) @ n.astype(np.float32) - R * g.uniform(.84, .98))
+            e = smax(e, np.abs(sm - y) - (b - a) / 2 - .012, .09 if dur else .03)
+            d[m] = np.minimum(d[m], e)
+        o1 = c.lent(lambda x: .06 * bruit(x, 1.2, 21))
+        for a2, o, l, lo, hi in ((.45, .28, .022, 1.9, 3.1), (1.9, -.2, .024, 3.3, 9), (.5, -.35, .018, -9, .6)):   # diaclases, par groupes de bancs
+            f = np.abs(p[..., 0] * math.cos(a2) + p[..., 2] * math.sin(a2) - o + o1) - l
+            d = np.maximum(d, np.minimum(np.minimum(-f, d + .20), np.minimum(s - lo, hi - s)))
+        c.d = d
+        c.redistance()
+        c.use(.11, .9, 31)
+        self.feuillete(c)
+        return c
+
+
 class Gres4(Gres1):
     """Bloc arrondi creusé d'alvéoles : masse polie par le vent, litage à peine visible, cavités groupées sur une face."""
     nom, famille, r, h, pas = "Bloc à alvéoles", "gres", 2.5, 3.5, .024
@@ -606,6 +652,53 @@ class Clair7:
             tranche = 1 - np.abs(n @ nbf)
             return .016 * (h3(np.floor(x).astype(np.int64), np.full(len(x), 3), np.full(len(x), 1), 5) - .5) * tranche + .012 * trois_plans("marble_cliff_05_h", q, n, 2.8) + .008 * fbm(q, 2.6, 2, 87)
         c.relief(relief)
+        return c
+
+
+class Clair8:
+    """Amas : trois blocs éclatés appuyés l'un sur l'autre, soudés par leurs débris."""
+    nom, famille, r, h, pas = "Amas de trois blocs", "claire", 3.0, 3.3, .024
+    graine, frais, fente_max = 84, .7, .10
+
+    def champ(self):
+        c = Champ(self.r, self.h, self.pas)
+        g = np.random.default_rng(self.graine)
+        p = c.points()
+        x, z = p[:, 0, :, 0], p[:, 0, :, 2]
+        H = (.62 - .17 * (x ** 2 + 1.25 * z ** 2) + .10 * fbm(np.stack([x, x * 0, z], -1), .9, 2, 80)).astype(np.float32)
+        H = np.maximum(H, -.9)
+        c.d = (p[..., 1] - H[:, None, :]) * .8                                         # débris tassés entre les blocs
+        #            centre, demi-axes, cap, bascule en x et en z
+        for ce, dim, cap, bx, bz in (((-.75, 1.15, -.15), (1.15, 1.95, .95), .35, .10, -.24), ((1.05, .62, .30), (1.25, 1.10, 1.05), 1.25, -.30, .22), ((-.15, .30, 1.45), (1.05, .78, .72), 2.5, .26, .12)):
+            ca, sa = math.cos(cap), math.sin(cap)
+            m = np.array([[1, 0, 0], [0, math.cos(bx), -math.sin(bx)], [0, math.sin(bx), math.cos(bx)]]) @ np.array([[math.cos(bz), -math.sin(bz), 0], [math.sin(bz), math.cos(bz), 0], [0, 0, 1]]) @ np.array([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]])
+            m, dim = m.astype(np.float32), np.array(dim)
+            co = [(g.choice([-1, 1]), g.uniform(.35, .7), g.choice([-1, 1]), g.uniform(.1, .6), g.uniform(.15, .6)) for _ in range(3)]
+
+            def f(q, dim=dim, m=m, co=co):
+                u = q @ m.T
+                u = u + .03 * np.stack([bruit(u, 1.1, 85 + j) for j in range(3)], -1)
+                e = None
+                for n, o in (((1, .06, 0), 1), ((-1, .05, .08), 1), ((0, .05, 1), 1), ((.06, 0, -1), 1), ((.12, 1, .1), 1), ((0, -1, 0), 1), ((.75, .6, .2), .98), ((-.5, .7, -.5), 1.02), ((.3, .5, .8), 1.05), ((-.7, .1, .7), 1.06)):
+                    n = unit(n)
+                    w = u @ n.astype(np.float32) - np.float32(o * np.linalg.norm(n * dim))
+                    e = w if e is None else smax(e, w, .04)
+                for s1, a, s2, b, h in co:                                             # éclats partis le long des joints
+                    e = np.maximum(e, np.minimum(np.minimum(s1 * u[..., 0] - a * dim[0], s2 * u[..., 2] - b * dim[2]), u[..., 1] - h * dim[1]))
+                return np.maximum(e, np.minimum(.014 - np.abs(u[..., 0] + .12 * u[..., 1] - .15 * dim[0]), e + .2))
+            depose(c, np.array(ce), float(np.linalg.norm(dim)) * 1.05, f)
+        # Débris : sur le tas, entre les blocs et au pied.
+        for n, lo, hi in ((16, .26, .44), (60, .12, .24), (220, .05, .10)):
+            for i in range(n):
+                a, rr = i * 2.39996 + g.uniform(0, 1), 2.35 * math.sqrt(g.uniform(.05, 1))
+                cx, cz = rr * math.cos(a), .9 * rr * math.sin(a) + .15
+                dim = g.uniform(lo, hi) * g.uniform((.8, .5, .7), (1.2, .8, 1.0))
+                y = float(H[int((cx - c.o[0]) / c.pas), int((cz - c.o[2]) / c.pas)])
+                m = tourne(g, .35).astype(np.float32)
+                depose(c, np.array([cx, max(y, -.05) + dim[1] * .3, cz]), dim.max() * 1.25, lambda q: pierre(q @ m.T, dim, g, 11, (.66, .98), .015))
+        c.redistance()
+        c.use(.04, .5, 88)
+        c.relief(lambda q, n: .018 * trois_plans("marble_cliff_05_h", q, n, 2.8) + .008 * fbm(q, 3.0, 2, 89))
         return c
 
 
@@ -767,7 +860,7 @@ def charge_scan(nom):
     return acc(p["attributes"]["POSITION"]).astype(np.float64), acc(p["indices"]).reshape(-1, 3).astype(np.int64), acc(p["attributes"]["TEXCOORD_0"]).astype(np.float64)
 
 
-MODELES = {1: Gres1, 2: Gres2, 4: Gres4, 5: Clair5, 6: Clair6, 7: Clair7, 9: Commune9, 10: Commune10, 11: Commune11, 12: Commune12}
+MODELES = {1: Gres1, 2: Gres2, 3: Gres3, 4: Gres4, 5: Clair5, 6: Clair6, 7: Clair7, 8: Clair8, 9: Commune9, 10: Commune10, 11: Commune11, 12: Commune12}
 
 
 # ---------------------------------------------------------------- maillage de jeu (Blender)

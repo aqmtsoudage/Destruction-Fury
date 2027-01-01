@@ -16,7 +16,7 @@ const SOLS := {
 
 
 ## Places (x, z), celles du banc web : les hauts derrière, les bas devant.
-const PLACES := {1: Vector2(-13, -4), 7: Vector2(-6.5, -4), 6: Vector2(-0.5, -4.5), 4: Vector2(5.5, -4.5), 5: Vector2(11.5, -4), 2: Vector2(-10.5, 4), 9: Vector2(-2.5, 4), 10: Vector2(6, 4), 11: Vector2(9.2, 8), 12: Vector2(2, 9.5)}
+const PLACES := {1: Vector2(-14.5, -4), 7: Vector2(-9, -4), 3: Vector2(-5, -4), 6: Vector2(0, -4.5), 4: Vector2(5.2, -4), 8: Vector2(10.3, -4), 5: Vector2(15.8, -4), 2: Vector2(-10.5, 4), 9: Vector2(-2.5, 4), 10: Vector2(6, 4), 11: Vector2(9.2, 8), 12: Vector2(2, 9.5)}
 
 var _cat: Dictionary = {}
 

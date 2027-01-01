@@ -14,7 +14,7 @@ const docs = path.join(__dirname, '..', '..', 'docs'), qs = (process.argv[2] || 
 const vues = (process.argv[4] || 'banque').split(','), sols = (process.env.SOLS || 'sable,neige,herbe').split(','), L = +(process.env.LARG || 960), H = Math.round(L * 9 / 16);
 const src = fs.readFileSync(path.join(docs, 'index.html'), 'utf8'), part = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw Error('code introuvable : ' + a); return src.slice(i, j); };
 const code = part('function glbRead(ab){', '\nconst CKP=') + '\n' + part('const ROC={', '/* habitacle modelé du véhicule');
-const cat = JSON.parse(fs.readFileSync(path.join(docs, 'roches', 'roches.json'))), PL = { 1: [-13, -4], 7: [-6.5, -4], 6: [-0.5, -4.5], 4: [5.5, -4.5], 5: [11.5, -4], 2: [-10.5, 4], 9: [-2.5, 4], 10: [6, 4], 11: [9.2, 8], 12: [2, 9.5] }, nums = Object.keys(PL).map(Number); // places : les hauts derrière, les bas devant
+const cat = JSON.parse(fs.readFileSync(path.join(docs, 'roches', 'roches.json'))), PL = { 1: [-14.5, -4], 7: [-9, -4], 3: [-5, -4], 6: [0, -4.5], 4: [5.2, -4], 8: [10.3, -4], 5: [15.8, -4], 2: [-10.5, 4], 9: [-2.5, 4], 10: [6, 4], 11: [9.2, 8], 12: [2, 9.5] }, nums = Object.keys(PL).map(Number); // places : les hauts derrière, les bas devant
 // Sols : couleur sRGB, dépôt linéaire, quantité, pied ; soleil et ciel communs aux deux bancs.
 const SOLS = { sable: { c: [0.74, 0.62, 0.46], depot: [0.5, 0.34, 0.18], dq: .4, pied: .9, hum: .3 }, neige: { c: [0.86, 0.89, 0.94], depot: [0.7, 0.76, 0.86], dq: .6, pied: .9, hum: 0 }, herbe: { c: [0.30, 0.36, 0.17], depot: [0.07, 0.1, 0.022], dq: .3, pied: .7, hum: .6 } };
 // Vue de près : recul selon la taille du modèle.
