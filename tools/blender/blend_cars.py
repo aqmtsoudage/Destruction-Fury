@@ -28061,14 +28061,14 @@ def eci_coque(S,m,X):
     # le pied se ferme sur l'arête du montant : du coin du pare-brise au joint de porte, et raccord avec le tablier central
     zc=[.9280,.9420,.9600];J=S['ecj']=eci_joint(S);g1_lame(N,[[tuple(B['pco'](np.float64(z))) for z in zc],[tuple(J['av'](z)[0]) for z in zc]],PL,(-.4,0.,.5),lisse=False)
     g1_lame(N,[[(xt,.553,z) for z in(zf-.006,.45,.610)],[(xp,.553,z) for z in(zf-.006,.45,.610)]],PA,(1.6,2.,.5),lisse=False);g1_lame(N,[[(xt-.004,.5515,z) for z in(zf-.006,.45,.650,.795)],[(xp-.0045,.5515,z) for z in(zf-.006,.45,.650,.790)]],PL,(-.6,-.2,.7),lisse=False)
-    ar0=EcSkin.ZW+.3810*math.sqrt(1-((1.264-1.1195)/.4100)**2)
+    ar0=EcSkin.ZW+.3810*(1-((1.264-1.1195)/.4100)**2.6)**(1/2.6)
     # plancher, tunnel de transmission (large devant, où logent la boîte et la prise de force), bas de caisse ; passages de roue arrière
     xs=[xt-.003,.74,.60,.46,.32,.18,.04,-.14,-.34,-.54,-.74,-.95,-1.1200] if X else [xt-.003,.70,.46,.18,-.24,-.70,-1.1200];tz=lambda x:.120+.050*float(_ss((x-.10)/.55));tw=lambda x:.092+.060*float(_ss((x-.10)/.55))
     g1_lame(N,[[(x,0.,zf+tz(x)),(x,tw(x)*.62,zf+tz(x)-.008),(x,tw(x)*.92,zf+tz(x)*.45),(x,tw(x)+.018,zf),(x,.33,zf),(x,.553,zf)] for x in xs],MO,(-.1,.34,2.),lisse=True,ang=30)
     g1_lame(N,[[(x,y,z) for y in(0.,.20,.40,.5055)] for x,z in((-1.1195,zf),(-1.1200,.36),(eci_xd(ECI_ZM)-.0005,ECI_ZM+.002))],MO,(-.3,0.,.9),lisse=False);g1_lame(N,[[(-1.1195,y,z) for y in(.500,.558)] for z in(zf-.002,ar0+.004)],MO,(-.3,.3,.9),lisse=False)      # remontée sous la banquette, jusqu'au plancher du coffre
     xs=[xp-.003,.800,.752,.700,.45,.20,-.05,-.28,-.445,-.505,-.70,-.860];sb=lambda x:fl(x,.328)-(.030 if -.49<x<.770 else .0060)
     g1_lame(N,[[(x,.553,zf),(x,.620,zf),(x,.672,zf+.002),(x,.684,.318),(x,.700,.328),(x,sb(x),.328)] for x in xs],MO,(-.1,-.3,2.),lisse=False)
-    xw,zw=-1.264,EcSkin.ZW;ar=lambda x:zw+.3810*math.sqrt(max(0.,1-((x-xw)/(.4100 if x>xw else .3880))**2));R=[]
+    xw,zw=-1.264,EcSkin.ZW;ar=lambda x:zw+.3810*(max(0.,1-((x-xw)/.4100)**2.6)**(1/2.6) if x>xw else math.sqrt(max(0.,1-((x-xw)/.3880)**2)));R=[]
     for x in(-.860,-.8630,-.880,-.922,-.99,-1.07,-1.16,-1.264,-1.36,-1.45,-1.53,-1.590,-1.630,-1.6440,-1.6515):zt=max(ar(x),zf);b=lambda y:max(zt,ds(x,y)+.006) if x<-1.60 else zt;R.append([(x,.553,zf if x>-1.5 else max(zf,ds(x,.553)+.006)),(x,.557,max(zf,zt-.030)),(x,.574,b(.574)),(x,.68,b(.68)),(x,fl(x,max(zt,.328),.0040),b(.74))])
     g1_lame(N,R,MO,(-1.25,-.4,2.),lisse=True,ang=35)
     q=lambda y:float(np.interp(y,(.553,.620,.672,.684,.700,.90),(zf,zf,zf+.002,.318,.328,.328)));g1_lame(N,[[(-.860,y,q(y)-.001),(-.860,y,max(ar(-.860),zf)+.002)] for y in(.553,.620,.672,.684,.700,fl(-.860,.328,.0060))],MO,(.6,.3,.8),lisse=False)      # contremarche devant la roue arrière, à 10 cm du pneu : une roue repoussée y bute sans la traverser
