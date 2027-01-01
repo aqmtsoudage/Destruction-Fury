@@ -28048,7 +28048,8 @@ def eci_coque(S,m,X):
     for y in((0.,.15,.28,.36,.44,.553) if X else (0.,.28,.42,.553)):
         g=B['pba'](np.float64(y));x=xl(y);h=T(x,y)-.034;k=(xt*.35+g[0]*.65,y,min(.886,T(xt*.35+g[0]*.65,y)-.014))
         A.append([(xt,y,zf-.006),(xt,y,.45),(xt,y,.610),(x-.012,y,.616),(x,y,.640),(x,y,h-.006),(x-.005,y,h),(x-.010,y,h-.006),(x-.012,y,.650),(x-.026,y,.634),(xt+.012,y,.632),(xt,y,.650),(xt,y,.800),k,tuple(g)]);I.append([(xt-.004,y,zf-.006),(xt-.004,y,.45),(xt-.004,y,.650),(xt-.004,y,.795),(k[0]-.005,y,k[2]-.004),tuple(g)])
-    g1_lame(N,A,PA,(1.6,0.,1.2),lisse=False);g1_lame(N,I,PL,(.1,0,.85),lisse=False)
+    for a_,b_,mt in((0,4,PA),(3,10,PL),(9,15,PA)):g1_lame(N,[r[a_:b_] for r in A],mt,(1.6,0.,1.2),lisse=False)      # cloison du moteur noire, comme sur photo
+    g1_lame(N,I,PL,(.1,0,.85),lisse=False)
     # bouts du bac contre le pied de montant
     y=.553;g1_lame(N,[[A[-1][k] for k in(3,4,5,6)],[(xp,y,.610),(xp,y,.640),(xp,y,.80),(xp,y,.866)]],PA,(1.,.1,.8),lisse=False)
     # pied de montant avant : du passage de roue à la porte, du plancher au bord du pare-brise et au joint de porte
@@ -28139,13 +28140,13 @@ def eci_joints(S,m,X):
 def eci_doublure(S,m,X):
     """habillage intérieur, d'un bord d'ouverture à l'autre : montants, longerons de toit, cadre du hayon ; ciel gris clair, montants anthracite"""
     K=S['skin'];B=S['ecb'];Z=S['ecm'];NO=Z['P'];CI=Z['CI'];N='seat';fl,T_=S['eco']['fl'],S['eco']['T'];J=S['ecj']
-    def ruban(A,C,e,vers=(-.25,0.,.95),k=(0.,.5,1.),mat=NO):
-        A=np.array(A,float);C=np.array(C,float);d=np.array(vers)-(A+C)/2;t=np.gradient(A+C,axis=0);n_=np.cross(t,C-A);n_/=np.maximum(np.linalg.norm(n_,axis=1,keepdims=True),1e-9);n_*=np.sign((n_*d).sum(1,keepdims=True));g1_lame(N,np.stack([A*(1-q)+C*q+n_*e*(4*q*(1-q)) for q in k],1),mat,vers)
+    def ruban(A,C,e,vers=(-.25,0.,.95),k=(0.,.5,1.),mat=NO,bo=1.):
+        A=np.array(A,float);C=np.array(C,float);d=np.array(vers)-(A+C)/2;t=np.gradient(A+C,axis=0);n_=np.cross(t,C-A);n_/=np.maximum(np.linalg.norm(n_,axis=1,keepdims=True),1e-9);n_*=np.sign((n_*d).sum(1,keepdims=True))*np.broadcast_to(np.reshape(bo,(-1,1)),(len(A),1));g1_lame(N,np.stack([A*(1-q)+C*q+n_*e*(4*q*(1-q)) for q in k],1),mat,vers)
     def eventail(c,vers,mat=NO):
         for sd in(1,-1):
             P=[(x,sd*y,z) for x,y,z in c];q=tuple(np.mean(P,0));g1_sens(mesh_from(N,P+[q],[(i,(i+1)%len(P),len(P)) for i in range(len(P))],[mat],None,False),lambda p,n_:n_.dot(Vector((vers[0],sd*vers[1],vers[2]))-p))
     k3=(0.,.2,.5,.8,1.) if X else (0.,.5,1.);jb=lambda c:np.array([q[2] for q in c])
-    z=np.array([.905,.94,1.0,1.06,1.12,1.18,1.235,1.285]);ruban(jb([J['av'](q+.020) for q in z]),B['pco'](np.maximum(z+.012,.9265)),.010,k=k3)      # montant avant
+    z=np.array([.905,.94,1.0,1.06,1.12,1.18,1.235,1.285]);ruban(jb([J['av'](q+.020) for q in z]),B['pco'](np.maximum(z+.012,.9265)),.010,k=k3,bo=(1.,1.,1.,1.,1.,1.,.6,0.))      # montant avant
     z=np.array([.920,.96,1.02,1.10,1.18,1.26,1.315]);ruban(jb([J['ar'](q) for q in z]),B['cav'](z),.012,k=k3)      # montant milieu
     # longeron de toit, du pare-brise au hayon ; au-dessus de la vitre de custode il descend avec elle
     x=np.array([.058,-.02,-.12,-.24,-.36,-.430,-.48,-.545,-.66,-.80,-.93,-1.030]);h=lambda q:J['ha'](q)[2] if q>-.436 else B['cha'](np.float64(q)) if q<-.54 else J['ha'](-.436)[2]*(q+.54)/.104+B['cha'](np.float64(-.54))*(-.436-q)/.104;E_=np.array([h(q) for q in x])
@@ -28155,7 +28156,7 @@ def eci_doublure(S,m,X):
     b=np.array([0.,.10,.20,.30,.40,.500]) if X else np.array([0.,.26,.500]);a=[.150,.06,-.06,-.22,-.40,-.58,-.76,-.92,-1.030] if X else [.150,-.06,-.30,-.58,-.84,-1.030];pa=B['pha'](b);R=[[tuple(p) for p in pa]]
     for q in a:P=K.hit(np.c_[np.full(len(b),q),np.maximum(b,.0005),0*b],(0,0,1));P=P-K.nrm(P)*(.018 if q>.1 else .022);P[:,1]=b;R.append([tuple(p) for p in P])
     Jp,Ip,nb=S['eccad'];top=[i for i in range(nb,len(Ip)) if Ip[i,1]<.535][::-1];f=lambda y:np.array([np.interp(y,Ip[top,1],Ip[top,e]) for e in range(3)]);R.append([(f(y)[0],y,f(y)[2]) for y in b]);g1_lame(N,R,CI,(-.3,0.,.3));S['ecciel']=np.array(R)
-    eventail([tuple(E_[0]),tuple(J['av'](1.305)[2]),tuple(B['pco'](np.float64(1.2970))),tuple(pa[-1]),tuple(R[1][-1]),tuple(T[0])],(-.25,0,.7))      # coin du pare-brise
+    eventail([tuple(E_[0]),tuple(J['av'](1.305)[2]),tuple(B['pco'](np.float64(1.2970))),tuple(pa[-1]),tuple(R[1][-1]),tuple(T[0])],(-.25,0,.7),CI)      # coin du pare-brise
     # montant arrière : de la vitre de custode au bord du hayon
     xh=np.array([-1.090,-1.150,-1.24,-1.34,-1.43,-1.462]);I=lambda q:np.array([np.interp(q,Ip[nb:,0],Ip[nb:,e]) for e in range(3)]);o=Ip[nb:][np.argsort(Ip[nb:,0],kind='stable')];side=o[o[:,1]>.535];I=lambda q:np.array([q]+[np.interp(q,side[:,0],side[:,e]) for e in(1,2)]);S['ecI']=I
     ruban(B['cha'](xh),np.array([I(q) for q in xh]),.006,(-.6,0.,1.),k=k3);eventail([tuple(E_[-1]),tuple(B['cha'](xh[0])),tuple(I(xh[0])),tuple(f(.53)),tuple(R[-1][-1]),tuple(R[-2][-1])],(-.7,0,.7))
@@ -28580,9 +28581,9 @@ def eci_moteur(S,m,X):
     if X:
         for u,v in((1.275,-.180),(1.620,-.180),(1.600,-.325),(1.320,-.325)):g1_rev(ZN,[(.0110,0.),(.0110,.0020),(.0065,.0022),(.0060,.0090)],ek(u,v,-.001),(0,0,1),8)
     # filtre à air, avant droit : boîtier noir à cinq nervures, agrafes, tuyau annelé vers le turbo
-    b=ro([(1.520,-.395),(1.740,-.395),(1.740,-.566),(1.520,-.566)],.016);zb=lambda u,v,h:(u,v,min(.712,T(u,v)-.050)+h-.12*max(0.,-v-.50));g1_relief(N,NO,[b],zb,-.200,-.060,0.);g1_relief(N,NO,[[(c[0]+(p[0]-c[0])*1.035,c[1]+(p[1]-c[1])*1.035) for p in b] for c in((1.630,-.480),)],zb,-.066,-.052);g1_relief(N,NO,[b],zb,-.056,-.008,n(0.,.008))
-    for i in range(5):y=-.421-.0300*i;g1_relief(N,NO,[[(1.536,y-.006),(1.724,y-.006),(1.724,y+.006),(1.536,y+.006)][::-1]],zb,-.012,.0010,n(0.,.002))
-    for u in(1.570,1.690) if X else ():g1_pave(AC,zb(u,-.394,-.078),(.014,.006,.036),0,.001)
+    b=ro([(1.500,-.374),(1.745,-.374),(1.745,-.566),(1.500,-.566)],.016);bc=ro([(1.480,-.366),(1.750,-.366),(1.750,-.604),(1.480,-.604)],.018);zb=lambda u,v,h:(u,v,min(.712,T(u,v)-.050)+h-.12*max(0.,-v-.50));g1_relief(N,NO,[b],zb,-.200,-.040,0.);g1_relief(N,NO,[bc],zb,-.042,-.030);g1_relief(N,NO,[[(1.615+(u-1.615)*.95,-.485+(v+.485)*.95) for u,v in bc]],zb,-.032,-.006,n(0.,.008))
+    for i in range(5):x=1.535+.0340*i;g1_relief(N,NO,[[(x-.006,-.575),(x+.006,-.575),(x+.006,-.395),(x-.006,-.395)]],zb,-.012,.0010,n(0.,.002))
+    for u in(1.550,1.690) if X else ():g1_pave(AC,zb(u,-.364,-.044),(.014,.006,.036),0,.001)
     an=[(i/18,.0345+(.0045 if i%2 else 0.)) for i in range(19)] if X else [(0,.035),(.5,.037),(1.,.035)];g1_tuyau(CA,[(1.640,-.400,.600),(1.650,-.350,.590),(1.630,-.300,.583),(1.590,-.277,.580)],an,n(6,18),ang=80);g1_rev(AC,[(.0380,0.),(.0380,.010)],(1.640,-.392,.599),(0,1,-.05),n(7,20))
     # à gauche : répartiteur d'admission à quatre conduits, rampe d'injection, papillon, conduite venant de l'échangeur
     for x in xc:g1_tuyau(AL,[(x,.132,.655),(x,.175,.672),(x,.215,.690),(x,.245,.690)],.0215,n(6,14),n(2,7))
@@ -28593,8 +28594,8 @@ def eci_moteur(S,m,X):
     # boîte à bobine et faisceau d'allumage, contre le bloc ; filtre à huile
     g1_pave(NO,(1.190,.120,.640),(.050,.085,.065),n(0,.006),.004);X and g1_rev(NO,[(.036,0.),(.036,.085),(.028,.092)],(1.480,.120,.430),(0,1,-.25),16)
     # vase d'expansion crème à bouchon jaune, bocaux de direction et de frein à bouchon jaune, servofrein, maître-cylindre
-    q=ro([(1.205,.405),(1.370,.405),(1.370,.485),(1.205,.485)],.022);g1_relief(N,BL,[q],lambda u,v,h:(u,v,h),.610,.752,n(0.,.014));X and g1_relief(N,BL,[[(1.2875+(a-1.2875)*1.02,.445+(c-.445)*1.04) for a,c in q]],lambda u,v,h:(u,v,h),.678,.684);g1_rev(JA,n([(.026,0.),(.025,.024)],[(.027,0.),(.027,.018),(.022,.024)]),(1.255,.445,.751),(0,0,1),n(7,20))
-    g1_rev(CA,[(.030,0.),(.034,.010),(.034,.085),(.028,.092)],(1.590,.440,.590),(0,0,1),n(7,20));g1_rev(JA,n([(.027,0.),(.025,.018)],[(.027,0.),(.027,.013),(.022,.018)]),(1.590,.440,.681),(0,0,1),n(6,18))
+    vt=lambda u,v,h:(u,v,min(.745,T(u,v)-.046)+h);q=ro([(1.426,.372),(1.556,.372),(1.556,.604),(1.426,.604)],.022);g1_relief(N,BL,[q],vt,-.062,0.,n(0.,.014));g1_relief(N,BL,[ro([(1.434,.380),(1.548,.380),(1.548,.560),(1.434,.560)],.018)],lambda u,v,h:(u,v,h),.585,.700);X and g1_relief(N,BL,[[(1.491+(a-1.491)*1.02,.488+(c-.488)*1.015) for a,c in q]],vt,-.036,-.030);g1_rev(JA,n([(.026,0.),(.025,.024)],[(.027,0.),(.027,.018),(.022,.024)]),vt(1.480,.425,-.001),(0,0,1),n(7,20))
+    g1_rev(CA,[(.030,0.),(.034,.010),(.034,.085),(.028,.092)],(1.650,.440,.590),(0,0,1),n(7,20));g1_rev(JA,n([(.027,0.),(.025,.018)],[(.027,0.),(.027,.013),(.022,.018)]),(1.650,.440,.681),(0,0,1),n(6,18))
     g1_rev(NO,n([(.080,0.),(.118,.030),(.118,.055),(.045,.085)],[(.080,0.),(.112,.016),(.119,.032),(.119,.052),(.104,.066),(.055,.082),(.032,.088)]),(1.106,.420,.690),(1,0,0),n(9,28));g1_rev(AL,[(.022,0.),(.020,.095)],(1.190,.420,.690),(1,0,-.06),n(7,12)) if 0 else g1_pave(AL,(1.208,.350,.690),(.050,.040,.040),0,n(0.,.005))
     g1_pave(BL,(1.205,.345,.728),(.085,.055,.032),n(0,.010),.006);g1_rev(JA,n([(.021,0.),(.019,.014)],[(.021,0.),(.021,.010),(.017,.014)]),(1.205,.345,.759),(0,0,1),n(8,16))
     # batterie à droite et moteur d'essuie-glace à gauche, dans le bac d'auvent
@@ -28604,17 +28605,18 @@ def eci_moteur(S,m,X):
     for sd in(1,-1):
         for a in np.arange(3)*math.tau/3 if X else ():g1_rev(ZN,[(.0075,.006),(.0070,.015)],(1.2985+.049*math.cos(a),sd*.590+.049*math.sin(a),.7655),(0,0,1),6)
     # durites : chacune relie deux pièces
-    g1_tuyau(GR,[(1.768,.059,.640),(1.800,.110,.645),(1.820,.190,.635),(1.858,.270,.620)],.0190,n(5,12),n(3,12));g1_tuyau(GR,[(1.700,-.030,.505),(1.760,-.110,.400),(1.820,-.250,.310),(1.858,-.300,.310)],.0190,n(5,12),n(3,12));g1_tuyau(GR,[(1.290,.420,.630),(1.300,.360,.560),(1.400,.230,.480),(1.560,.110,.440)],.0120,n(5,10),n(3,12))
-    g1_tuyau(GR,[(1.280,.445,.740),(1.420,.420,.755),(1.620,.390,.720),(1.780,.340,.690),(1.858,.320,.630)],.0060,n(3,8),n(3,14));g1_tuyau(GR,[(1.590,.430,.610),(1.630,.350,.560),(1.660,.230,.540),(1.690,.180,.530)],.0095,n(4,9),n(3,10));g1_tuyau(GR,[(1.180,.400,.760),(1.230,.300,.770),(1.290,.280,.715)],.0080,n(4,9),n(2,9))
+    g1_tuyau(GR,[(1.768,.059,.640),(1.800,.110,.645),(1.820,.190,.635),(1.858,.270,.620)],.0190,n(5,12),n(3,12));g1_tuyau(GR,[(1.700,-.030,.505),(1.760,-.110,.400),(1.820,-.250,.310),(1.858,-.300,.310)],.0190,n(5,12),n(3,12));g1_tuyau(GR,[(1.450,.400,.600),(1.430,.340,.550),(1.400,.230,.480),(1.560,.110,.440)],.0120,n(5,10),n(3,12))
+    g1_tuyau(GR,[(1.540,.400,.725),(1.590,.385,.728),(1.680,.375,.715),(1.780,.340,.690),(1.858,.320,.630)],.0060,n(3,8),n(3,14));g1_tuyau(GR,[(1.650,.430,.610),(1.665,.350,.560),(1.660,.230,.540),(1.690,.180,.530)],.0095,n(4,9),n(3,10));g1_tuyau(GR,[(1.176,.420,.742),(1.212,.392,.764),(1.245,.310,.766),(1.290,.280,.715)],.0080,n(4,9),n(2,9))
     for y in(-.055,.045):g1_tuyau(GR,[(1.060,y,.690),(1.120,y,.700),(1.190,y*1.4,.680),(1.245,y*1.5,.660)],.0110,n(4,9),n(3,9))      # chauffage
     # faisceaux et commandes
-    g1_tuyau(CA,[(1.215,.130,.690),(1.240,.215,.735),(1.450,.222,.738),(1.640,.205,.720),(1.690,.150,.690)],.0075,n(3,8),n(3,14));g1_tuyau(CA,[(1.070,-.300,.780),(1.180,-.330,.700),(1.260,-.400,.560),(1.480,-.390,.480),(1.640,-.240,.480)],.0075,n(3,8),n(3,14))
+    g1_tuyau(CA,[(1.215,.130,.690),(1.240,.215,.735),(1.450,.222,.738),(1.640,.205,.720),(1.690,.150,.690)],.0075,n(3,8),n(3,14));g1_tuyau(CA,[(.995,-.320,.730),(1.090,-.322,.728),(1.180,-.335,.690),(1.260,-.400,.560),(1.480,-.390,.480),(1.640,-.240,.480)],.0075,n(3,8),n(3,14))
     if X:
         for x in xc:g1_tuyau(CA,[(x,.170,.733),(x-.010,.195,.742),(x-.020,.222,.738)],.0035,6,5)
-        g1_tuyau(RG,[(1.070,-.330,.800),(1.170,-.300,.740),(1.220,-.170,.715),(1.236,-.060,.640)],.0050,7,12);g1_tuyau(CA,[(1.620,-.345,.575),(1.660,-.330,.660),(1.690,-.100,.765),(1.660,.240,.720)],.0042,7,14);g1_tuyau(NO,[(1.120,.200,.700),(1.300,.330,.765),(1.560,.330,.750),(1.680,.300,.722)],.0045,7,14)
+        g1_tuyau(RG,[(.985,-.315,.800),(1.000,-.318,.755),(1.100,-.310,.745),(1.170,-.285,.735),(1.220,-.170,.715),(1.236,-.060,.640)],.0050,7,12);g1_tuyau(CA,[(1.620,-.345,.575),(1.660,-.330,.660),(1.690,-.100,.765),(1.660,.240,.720)],.0042,7,14);g1_tuyau(NO,[(1.020,.200,.700),(1.120,.210,.715),(1.300,.330,.750),(1.560,.330,.750),(1.680,.300,.722)],.0045,7,14)
         for i in range(3):g1_tuyau(AC,[(1.215,.340+.012*i,.700),(1.270,.420,.580-.014*i),(1.200,.530,.520-.014*i),(1.115,.545,.470-.014*i)],.0026,5,10)      # tuyaux de frein
+    for y,z,r in((-.319,.746,.026),(.205,.707,.016)):g1_rev(CA,[(r,-.004),(r,.006),(r*.55,.010)] if X else [(r,-.004),(r*.6,.008)],(1.0600+.052*float(_ss((abs(y)-.28)/.22)),y,z),(1,0,0),n(6,14))      # passe-fils de la cloison
     # béquille de capot, serrure, joint de cloison
-    zt=.7150;g1_tige(N,AC,[(1.765,.470,.7170),(1.765,.100,.7220),(1.765,-.250,.7210)],.0045,n(4,7));g1_pave(S['ecm']['P'],(1.862,0.,.6960),(.050,.070,.012),n(0,.008),.002,nom='coque');g1_tige('coque',S['ecm']['A'],[(1.850,-.018,.706),(1.850,-.018,.7145),(1.850,.018,.7145),(1.850,.018,.706)],.0032,n(4,7))
+    zt=.7150;g1_tige(N,AC,[(1.7950,.400,.7120),(1.7950,.100,.7135),(1.7950,-.250,.7130)],.0045,n(4,7));g1_pave(S['ecm']['P'],(1.862,0.,.6960),(.050,.070,.012),n(0,.008),.002,nom='coque');g1_tige('coque',S['ecm']['A'],[(1.850,-.018,.706),(1.850,-.018,.7145),(1.850,.018,.7145),(1.850,.018,.706)],.0032,n(4,7))
     xl=lambda y:1.0550+.052*float(_ss((abs(y)-.28)/.22));g1_tige('coque',S['ecm']['C'],[(xl(y),y,T(xl(y),y)-.0300) for y in np.linspace(-.545,.545,n(9,23))],.0080,n(4,8))
 def eci_dessous(S,m,X):
     """dessous propre au modèle, d'après photos du pont : traverse avant d'aluminium nervurée, carter d'huile et son différentiel, boîte et boîte de transfert, arbre arrière, ligne d'échappement et silencieux, différentiel arrière et sa traverse, bras tirés, réservoir ; il remplace le châssis commun"""
@@ -28666,7 +28668,7 @@ def eci_alleger(S,m,X):
         L=[o for o in bpy.context.scene.objects if o.type=='MESH' and len(o.data.polygons) and o.name.split('.')[0] in noms]
         for o in L if X and dl==.12 and noms[0]=='seat' else ():
             n=sum(len(p.vertices)-2 for p in o.data.polygons);b=o.name.split('.')[0]
-            if b in('dash','stcol') or n<300:continue
+            if b in('dash','stcol') or n<(600 if b=='stw' else 300) or b=='stw' and 'CK_OUT' in globals():continue
             bpy.context.view_layer.objects.active=o;q=o.modifiers.new('a','DECIMATE');q.ratio=.45 if b=='stw' else .5;q.use_collapse_triangulate=True;bpy.ops.object.modifier_apply(modifier='a')
         V=[];F=[];k=0
         for o in L:o.data.calc_loop_triangles();P=[o.matrix_world@v.co for v in o.data.vertices];V+=P;F+=[tuple(k+i for i in t.vertices) for t in o.data.loop_triangles];k+=len(P)

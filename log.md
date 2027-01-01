@@ -10,11 +10,13 @@ Claude Code · `claude/awesome-brown-nv7vyy` · base `89a7e186` · Web et Godot
 - **`tools/blender/blend_cars.py`, bloc `ECI`.** Coque et ouvrants (`eci_coque`, `eci_cadres`, `eci_demibloc`, `eci_joints`, `eci_doublure`, `eci_volet`, `eci_malle`, `eci_capot`), moteur (`eci_moteur`), dessous (`eci_dessous`), habitacle (`eci_garnitures`, `eci_sieges`, `eci_planche`, `eci_volant`, `eci_console`, `eci_divers`, `eci_pilote`), pieds d'aileron et de rétroviseur coupés sous la tôle (`eci_rogne`), baguettes de flanc coupées au joint de porte (`eci_baguettes`), faces enfouies retirées (`eci_alleger`). Glace de rétroviseur en matière propre, quelques pièces de calandre passées en garniture noire.
 - **`tools/blender/habitacle_ck.py`.** Fiche `ec`, qui produit `hab_ec.glb`.
 - **Jeux.** `docs/index.html` : `hab:1` pour `ec`, `ec` dans `UBOWN`. `vehicle_types.gd` : `"hab": true`. `car_extras.gd` : `ec` dans `OWN_UNDER`. `vehicles_meta.gd` : seul `ec` change. Aucun réglage d'équilibre touché.
-- **Après.** 51 140 triangles en Standard, 149 404 en xHigh, 55 objets, 25 matières. La tolérance de 2 000 du Standard est utilisée (1 140) pour ne pas dégrader la tôle visible, gardée à 18 620 triangles.
-- **Vérifié sur cette version.** `WHEELCLASH` 0 en Standard et xHigh, aucune vitre ouverte, aucun organe du moteur au-dessus du capot fermé (garde mini 30,2 mm et 18,7 mm).
-- **Vérifié juste avant la coupe des baguettes.** Silhouettes de profil, face et dessus : IoU d'au moins 0,99988 avec la caisse de départ.
-- **En cours, non conclu.** Étanchéité (q1 et q3, trois tirages), enfoncement, pilote, mains, miroirs, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, lots, échappement, `vide`, tests des paquets.
-- **Non fait à ce stade.** Coût avec huit exemplaires, images finales, relecture indépendante, fiches du menu.
+- **Après.** 51 188 triangles en Standard, 149 809 en xHigh, 55 objets, 25 matières. La tolérance de 2 000 du Standard est utilisée (1 188) pour ne pas dégrader la tôle visible, gardée à 18 620 triangles.
+- **Reprise après les premières images.** Comparée aux photos, la baie avait une boîte à air et un vase d'expansion trop petits, une cloison bleue au lieu de noire et deux fils sans traversée de cloison ; en vue cockpit, coussin de volant anguleux et coin de ciel mal raccordé. Corrigés dans `eci_moteur`, `eci_coque`, `eci_doublure` et `eci_alleger` (plus de réduction du volant en vue cockpit).
+- **Première série, avant cette reprise (`05a7c9dd`).** `etancheite_web.js` : 78 mesures à OK (q1 et q3, tirages 4242, 1111, 7777), 0,10 ‰ au pire. `enfoncement`, `mains`, `pilote`, `vitres_portes`, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, lots, échappement, `veh_mur.py`, tests des paquets : OK. `vide` : 0 morceau.
+- **`miroirs_web.js` en q3.** Le banc abandonne à 45 s dans ce conteneur, pour `ec` comme pour `ht` et pour `ec` à la révision de départ : rendu logiciel trop lent. Rejoué sur une copie hors dépôt au délai porté à 400 s, mêmes critères : OK, puis `miroirs.gd` q3 OK.
+- **Coût, huit exemplaires, City, première série.** 4 cœurs Xeon 2,3 GHz, SwiftShader, mesures alternées, moyennes : xHigh 4 183 puis 4 170 ms (3 passes) ; Standard 1 313 puis 1 616 ms, soit +23 % (2 passes) ; Low téléphone simulé 134 puis 146 ms, +9 % (2 passes). Chargement jusqu'au menu en xHigh : 34,1 puis 34,2 s.
+- **En cours.** Même série complète sur la version reprise.
+- **Non fait à ce stade.** Images finales complètes, relecture indépendante, fiches du menu.
 
 ## 30 décembre 2026 — Marmotte (ra) : résultats sur le code fusionné
 

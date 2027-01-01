@@ -8,15 +8,15 @@ Caisse du 22 décembre 2026 conservée ; coque étanche, moteur, habitacle, dess
 
 | | Avant | Après | Plafond |
 |---|---:|---:|---:|
-| Triangles, Standard | 40 173 | 51 140 | 50 000 (tolérance 2 000) |
-| Triangles, xHigh | 104 990 | 149 404 | 200 000 (150 000 visés) |
+| Triangles, Standard | 40 173 | 51 188 | 50 000 (tolérance 2 000) |
+| Triangles, xHigh | 104 990 | 149 809 | 200 000 (150 000 visés) |
 | Objets / matières | 52 / 18 | 55 / 25 | 55 / 25 |
 | Habitacle et portes, Standard / xHigh | 2 588 / 4 696 | 7 394 / 23 454 | |
 | Moteur, Standard / xHigh | 0 / 0 (moteur commun) | 2 557 / 18 162 | |
 | Coque, cadres et doublures, Standard / xHigh | 0 / 0 | 6 408 / 12 312 | |
-| DFV gzip, Standard / xHigh (octets) | 382 990 / 943 184 | 523 776 / 1 406 486 | |
-| GLB, Standard / xHigh (octets) | 1 656 356 / 3 610 440 | 2 338 140 / 5 757 904 | |
-| Vue cockpit | poste commun | propre au modèle : 15 550 triangles, 382 436 octets gzip | |
+| DFV gzip, Standard / xHigh (octets) | 382 990 / 943 184 | 524 118 / 1 409 450 | |
+| GLB, Standard / xHigh (octets) | 1 656 356 / 3 610 440 | 2 341 428 / 5 773 176 | |
+| Vue cockpit | poste commun | propre au modèle : 15 772 triangles, 385 563 octets gzip | |
 
 La tolérance du Standard sert à garder la tôle visible (18 620 triangles) telle quelle. La réserve xHigh au-dessus de 150 000 n'est pas entamée.
 
