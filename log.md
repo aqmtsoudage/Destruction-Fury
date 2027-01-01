@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Banque d'herbes : pelouse plus fournie
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ : tête de la PR 362 · Web et Godot · demandé par le propriétaire, suite de « les dix autres plantes »
+
+- **Avant.** Touffes de pelouse maigres, sol visible entre elles, trouées de terre dans la nappe.
+- **`blend_herbes.py`, `pelouse`.** 760 brins par carte (190 avant) avec une sous-couche courte, bords effilés, plus de trèfle ; touffe vue de dessus de 2 300 brins (430 avant). Tuiles deux fois plus larges dans l'atlas.
+- **`post_herbes.py`, `pelouse`.** Cartes croisées au centre, couronne penchée vers l'extérieur, fond effiloché dessous. Mêmes triangles : 2 / 6 / 10 / 16 / 4.
+- **`herbes_plan.py`.** Pelouse : 14 pieds/m² (12), emprise 24 cm (16), clé `plein` (aucune trouée) ; parcelle d'essai au Champ de maïs.
+- **Testé, rendu logiciel.** Positions web et Godot dans les 12 arènes : identiques dans 8, 25 écarts au plus (Bois, 1,1 %). Vue au Champ de maïs en xHigh dans les deux jeux, web Low et téléphone : aucune erreur. Un premier essai en coussins bombés a été écarté : dalles hexagonales visibles.
+- **Atlas.** 2K 975 Ko, 1K 317 Ko, 512 103 Ko (913, 298 et 98 avant).
+- **Temps d'image.** Mesure en cours à ce commit.
+- **Limites.** En Low, une seule carte par pied : le sol se voit entre les touffes de près. Ni iPhone ni Mac réels.
+
 ## 1er janvier 2027 — Banque d'herbes : les dix autres plantes
 
 Claude Code · `claude/relaxed-thompson-02yc4e` · départ `0255a403` · Web et Godot · suite des deux entrées « Banque d'herbes »

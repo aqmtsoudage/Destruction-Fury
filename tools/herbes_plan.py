@@ -28,12 +28,12 @@ import argparse, math, os, re, struct
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 # Catalogue. n : numéro ; bloc : case de l'atlas (0 à 11) ; densite : pieds au mètre carré ; rayon : emprise d'un pied (m) ;
-# haut : hauteur (m) ; vent : amplitude du balancement.
+# haut : hauteur (m) ; vent : amplitude du balancement ; plein : nappe sans trouées (gazon).
 PLANTES = {
     'oyats': dict(nom='Oyats', n=1, bloc=0, densite=1.4, rayon=.40, haut=1.0, vent=1.0),
     'herbe_haute': dict(nom='Herbe haute verte', n=2, bloc=1, densite=4.0, rayon=.25, haut=.8, vent=.9),
     'herbe_seche': dict(nom='Herbe haute sèche', n=3, bloc=2, densite=4.0, rayon=.25, haut=.8, vent=.8),
-    'pelouse': dict(nom='Pelouse courte', n=4, bloc=3, densite=12.0, rayon=.16, haut=.12, vent=.3),
+    'pelouse': dict(nom='Pelouse courte', n=4, bloc=3, densite=14.0, rayon=.24, haut=.15, vent=.3, plein=True),
     'mais': dict(nom='Maïs vert', n=5, bloc=4, densite=2.5, rayon=.35, haut=2.3, vent=.6),
     'mais_sec': dict(nom='Maïs sec', n=6, bloc=5, densite=2.5, rayon=.35, haut=2.2, vent=.6),
     'ble': dict(nom='Blé mûr', n=7, bloc=6, densite=10.0, rayon=.18, haut=.9, vent=.8),
@@ -56,7 +56,7 @@ ZONES = {}
 
 
 def _banc_parcelles():
-    """Parcelles des bancs d'essai : les douze plantes, sur l'herbe du Stade, le sable de Pacific Fury et la terre de la Casse auto."""
+    """Parcelles des bancs d'essai : les douze plantes, sur l'herbe du Stade, le sable de Pacific Fury, la terre de la Casse auto et du Champ de maïs."""
     noms = list(PLANTES)
     tout = {k: 1.0 for k in noms}
     return {
@@ -68,6 +68,8 @@ def _banc_parcelles():
         # des oyats de la banque à côté des mottes d'aujourd'hui (comparaison), et la bande mêlée sur le sable
         10: [zone('oyats', ('cercle', 36.8, 25.5, 2.2), graine=41, cache=True), zone(tout, ('bande', -25, 24, 25, 24, 6), graine=42, cache=True)],
         5: [zone(tout, ('cercle', 0, 0, 16), graine=43, cache=True)],
+        # la pelouse seule sur la terre du Champ de maïs
+        8: [zone('pelouse', ('cercle', 0, 0, 6), graine=44)],
     }
 
 
@@ -187,7 +189,7 @@ def semer(zones):
             bord = max(0.0, min(1.0, d / max(.25 * demi, .5)))
             # nappe naturelle : des trouées et des paquets plus hauts, jamais un semis régulier
             paquet = bruit(x / 2.1, zz / 2.1, z['graine'] + 23)
-            if z['forme'][0] != 'rangs' and paquet < .3:
+            if z['forme'][0] != 'rangs' and paquet < .3 and not PLANTES[noms[k]].get('plein'):
                 continue
             taille = z['taille'] * (.62 + .38 * bord) * (.76 + .5 * paquet) * al(.84, 1.16)
             plants.append((x, zz, PLANTES[noms[k]]['n'] - 1, int(al() * 4) % 4, int(al() * 256) % 256, taille,

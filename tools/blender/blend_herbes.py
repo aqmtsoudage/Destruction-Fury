@@ -700,36 +700,45 @@ GAZON = [[(146, 146, 84), (82, 120, 44), (112, 140, 58)], [(150, 142, 82), (96, 
 
 
 def pelouse(nom):
+    """Gazon fourni : une sous-couche de brins courts et serrés, les brins longs devant, du trèfle ; et la touffe pleine vue de dessus."""
     P = Planche(nom)
 
     def rang(F, r, k):
-        for i in range(190):
-            cols = GAZON[2 if r.random() < (.1, .2, .12, .34)[k] else r.choice((0, 1))]
-            x = r.uniform(-.15, .15)
-            brin(F, r, (x, r.uniform(-.02, .02), -.006), cote_az(r, 1.3), r.uniform(.02, .45), r.uniform(.1, 1.3),
-                 r.uniform(.05, .135) * (1 - .45 * (abs(x) / .15) ** 3), r.uniform(.0028, .0044), cols, n=7)
-        for i in range((4, 3, 20, 0)[k]):
-            trefle(F, r, (r.uniform(-.14, .14), -.022, 0), cote_az(r), r.uniform(.03, .08), r.uniform(.009, .014), Vector((r.uniform(-.3, .3), -1, .4)).normalized())
-        for i in range((0, 0, 3, 0)[k]):
-            b, d = fil(F, r, (r.uniform(-.1, .1), -.024, 0), cote_az(r), .1, .1, r.uniform(.075, .1), .0016, (110, 126, 66), (120, 136, 76), n=6)
+        sec = (.05, .1, .06, .2)[k]
+        for i in range(760):
+            fond = i < 420          # sous-couche, derrière
+            cols = GAZON[2 if r.random() < sec * (.5 if fond else 1) else r.choice((0, 1))]
+            u = r.uniform(-1, 1)
+            x = .225 * u * (.72 + .28 * abs(u))
+            bord = 1 - .72 * abs(u) ** 3          # bords effilés : aucune carte carrée au pied
+            brin(F, r, (x, r.uniform(.01, .05) if fond else r.uniform(-.03, .01), -.006), cote_az(r, 1.3), r.uniform(.02, .4), r.uniform(.1, 1.0 if fond else 1.4),
+                 (r.uniform(.035, .085) if fond else r.uniform(.07, .155)) * bord, r.uniform(.0032, .0052), [teinte(c, .88) for c in cols] if fond else cols, n=6)
+        for i in range((7, 5, 34, 2)[k]):
+            trefle(F, r, (r.uniform(-.2, .2), -.035, 0), cote_az(r), r.uniform(.03, .1), r.uniform(.009, .015), Vector((r.uniform(-.3, .3), -1, .4)).normalized())
+        for i in range((0, 0, 4, 0)[k]):
+            b, d = fil(F, r, (r.uniform(-.17, .17), -.037, 0), cote_az(r), .1, .1, r.uniform(.09, .125), .0016, (110, 126, 66), (120, 136, 76), n=6)
             for j in range(40):
                 e = Vector((r.gauss(0, 1), -abs(r.gauss(0, 1)), r.gauss(.3, 1))).normalized()
-                ovale(F, b + e * .003, e, .006, .0018, (196, 184, 160), (232, 228, 214), n=3)
+                ovale(F, b + e * .003, e, .0065, .002, (196, 184, 160), (232, 228, 214), n=3)
     for k in range(4):
-        P.tuile('s%d' % k, .34, .15, 600 + k, lambda F, r: rang(F, r, k), px=700)
+        P.tuile('s%d' % k, .50, .165, 600 + k, lambda F, r: rang(F, r, k), px=1024)
 
     def dessus(F, r, k):
-        for i in range(430):
-            a, d = r.uniform(0, 6.283), .135 * r.random() ** .5
-            cols = GAZON[2 if r.random() < .18 else r.choice((0, 1))]
-            b, tour = a + r.gauss(0, .5 + 20 * max(0, .1 - d)), r.uniform(-.3, .3)
-            pts = [Vector((d * math.cos(a) * .75, d * math.sin(a) * .75, .002 * i / 430)) + Vector((math.cos(b + tour * j), math.sin(b + tour * j), .2)) * (.012 * j) for j in range(5)]
-            F.ruban(pts, [.0034, .0036, .003, .002, .0005], [mel(cols[0], cols[1], j / 2) if j < 3 else mel(cols[1], cols[2], (j - 2) / 2) for j in range(5)], face=Vector((0, 0, 1)))
-        for i in range((10, 34)[k]):
-            a, d = r.uniform(0, 6.283), .13 * r.random() ** .5
-            trefle(F, r, (d * math.cos(a), d * math.sin(a), .02), a, .02, r.uniform(.009, .014), Vector((0, 0, 1)))
+        n = 2300
+        for i in range(n):
+            a, d = r.uniform(0, 6.283), .2 * r.random() ** .68
+            cols = GAZON[2 if r.random() < .07 else r.choice((0, 1))]
+            b, tour = a + r.gauss(0, .5 + 14 * max(0, .15 - d)), r.uniform(-.3, .3)
+            f = .8 + .25 * i / n
+            o, l = Vector((d * math.cos(a), d * math.sin(a), .03 * i / n)), r.uniform(.008, .0125)
+            pts = [o + Vector((math.cos(b + tour * j), math.sin(b + tour * j), .2)) * (l * j) for j in range(5)]
+            F.ruban(pts, [.0036, .0044, .0038, .0026, .0006],
+                    [teinte(mel(cols[0], cols[1], .35 + j * .4) if j < 3 else mel(cols[1], cols[2], (j - 2) / 2.4), f) for j in range(5)], face=Vector((0, 0, 1)))
+        for i in range((16, 60)[k]):
+            a, d = r.uniform(0, 6.283), .2 * r.random() ** .5
+            trefle(F, r, (d * math.cos(a), d * math.sin(a), .045), a, .015, r.uniform(.009, .015), Vector((0, 0, 1)))
     for k in range(2):
-        P.tuile('dessus%d' % k, .34, .34, 610 + k, lambda F, r: dessus(F, r, k), px=560, dessus=True)
+        P.tuile('dessus%d' % k, .50, .50, 610 + k, lambda F, r: dessus(F, r, k), px=768, dessus=True)
     return P.infos
 
 

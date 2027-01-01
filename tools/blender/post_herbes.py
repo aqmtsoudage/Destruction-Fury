@@ -22,7 +22,7 @@ TUILES = {
     'coquelicots': {'loin': (1024, 0, 256, 256), 'tiges0': (1280, 0, 128, 256), 'tiges1': (1408, 0, 128, 256),
                     'fleur0': (1024, 256, 128, 128), 'fleur1': (1152, 256, 128, 128), 'fanee': (1280, 256, 128, 128),
                     'bouton': (1024, 384, 91, 128), 'capsule': (1120, 384, 91, 128), 'coupe': (1216, 384, 91, 128)},
-    'pelouse': {'s0': (1536, 0, 256, 116), 's1': (1792, 0, 256, 116), 's2': (1536, 120, 256, 116), 's3': (1792, 120, 256, 116),
+    'pelouse': {'s0': (1024, 1366, 512, 170), 's1': (1536, 1366, 512, 170), 's2': (512, 1322, 512, 170), 's3': (1536, 0, 512, 170),
                 'dessus0': (1536, 240, 256, 256), 'dessus1': (1792, 240, 256, 256)},
     **{p: {'s0': (x, 512, 128, 264), 's1': (x + 128, 512, 128, 264), 's2': (x + 256, 512, 128, 264), 'epi': (x + 384, 512, 128, 264),
            'loin0': (x, 776, 256, 232), 'loin1': (x + 256, 776, 256, 232)} for p, x in (('herbe_haute', 0), ('herbe_seche', 512))},
@@ -430,20 +430,24 @@ def mauvaises_herbes(v, niveau, infos):
 
 
 def pelouse(v, niveau, infos):
-    """Brins courts sur des cartes très penchées, et la touffe vue de dessus dessous : le sol ne se voit plus entre les cartes."""
+    """Touffe large : cartes croisées au centre, couronne de cartes penchées vers l'extérieur, et la touffe vue de dessus, qui cache le sol."""
     dim, r, m = DIMS['pelouse'], random.Random(8000 + v), Maille('pelouse')
-    a0, sc = r.uniform(0, math.pi), (1.0, 1.12, .92, .8)[v]
-    suite = (('s0', 's1', 's0'), ('s1', 's0', 's3'), ('s2', 's0', 's2'), ('s3', 's1', 's3'))[v]
-    n = (1, 2, 4, 7, 2)[niveau]
-    for k in range(n):
+    a0, sc = r.uniform(0, math.pi), (1.0, 1.1, .94, .84)[v]
+    suite = (('s0', 's1', 's0'), ('s1', 's0', 's3'), ('s2', 's0', 's2'), ('s3', 's1', 's0'))[v]
+    centre, tour = {0: (1, 0), 1: (2, 0), 2: (2, 2), 3: (3, 4), 4: (2, 0)}[niveau]
+    for k in range(centre + tour):
         t = suite[k % 3]
         w, h = dim[t]
-        s = sc * r.uniform(.9, 1.1)
-        m.carte(t, a0 + k * math.pi / max(n, 2) + r.uniform(-.2, .2), w * s, h * s, r.choice((-1, 1)) * r.uniform(.25, .6),
-                (0, 0) if niveau in (0, 4) else (r.uniform(-.09, .09), r.uniform(-.09, .09)), r.random() < .5)
+        s = sc * r.uniform(.92, 1.04)
+        if k < centre:
+            m.carte(t, a0 + k * math.pi / max(centre, 2) + r.uniform(-.15, .15), w * s, h * s * 1.08, r.choice((-1, 1)) * r.uniform(.05, .2), flip=r.random() < .5)
+        else:
+            az = a0 + .5 + (k - centre) * 2 * math.pi / tour + r.uniform(-.2, .2)
+            o = horiz(az + math.pi / 2) * (.1 * sc)
+            m.carte(t, az, w * s * .84, h * s * .95, r.uniform(.3, .6), (o[0], o[2]), r.random() < .5)
     if niveau in (1, 2, 3):
         t = 'dessus%d' % (v == 2)
-        m.disque(t, HAUT * .04, dim[t][0] * sc * .84, HAUT, phase=a0)
+        m.disque(t, HAUT * .03 * sc, dim[t][0] * sc * .72, HAUT, phase=a0)
     return m
 
 

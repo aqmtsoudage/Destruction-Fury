@@ -7,7 +7,7 @@ Herbes et plantes à semer n'importe où, dans n'importe quelle arène, identiqu
 | 1 | ![](herbes/01.webp) | Oyats (`oyats`) | 0,8 à 1,1 m | 1,4 pied/m² | Pacific Fury, Dôme | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
 | 2 | ![](herbes/02.webp) | Herbe haute verte (`herbe_haute`) | 0,7 à 0,95 m | 4 pieds/m² | Clairière, Bois, Champ de maïs | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
 | 3 | ![](herbes/03.webp) | Herbe haute sèche (`herbe_seche`) | 0,65 à 0,95 m | 4 pieds/m² | Champ de maïs, Casse auto, Dôme, Pacific Fury | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
-| 4 | ![](herbes/04.webp) | Pelouse courte, trèfle (`pelouse`) | 0,1 à 0,18 m | 12 pieds/m² | Stade, Clairière, Parking, City | 2 / 6 / 10 / 16 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
+| 4 | ![](herbes/04.webp) | Pelouse courte, trèfle (`pelouse`) | 0,15 à 0,2 m | 14 pieds/m², sans trouées | Stade, Clairière, Parking, City | 2 / 6 / 10 / 16 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
 | 5 | ![](herbes/05.webp) | Maïs vert (`mais`) | 1,7 à 2,45 m | 2,5 pieds/m² | Champ de maïs, Clairière | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
 | 6 | ![](herbes/06.webp) | Maïs sec, une variante sur quatre en chaume coupé (`mais_sec`) | 1,95 à 2,45 m ; chaume 0,35 m | 2,5 pieds/m² | Champ de maïs, Casse auto | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
 | 7 | ![](herbes/07.webp) | Blé mûr (`ble`) | 0,85 à 1 m | 10 pieds/m² | Champ de maïs, Clairière | 6 / 16 / 40 / 76 / 4 | Calculés, `blend_herbes.py` ; aucun scan |
