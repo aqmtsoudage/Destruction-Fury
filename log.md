@@ -2,6 +2,16 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 1er janvier 2027 — Éditeur de plan : filtre des hauteurs, sol à monter ou à baisser
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `d04c1e79` · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Éditeur de plan : tracés libres ». Demande du propriétaire : voir le relief avec un filtre, et pouvoir le monter ou le baisser. Avant : ombrage, courbes et pente seulement, relief figé.
+- **`docs/editeur/index.html`.** Couche « filtre des hauteurs » à force réglable, sur le plan et en volume (`teinteH`, `legendeH`, `filtreH`). Tracé de type `relief` : forme entourée, hauteur `dh`, talus `fondu` (`poids`, `relief`) ; le relevé du jeu reste intact dans `V0`. Nouvelles alertes : pente forte sur un trajet des IA, sol sous le niveau de la mer, zone sans relief connu. Export et import complétés.
+- **`tools/regression/editeur_web.js`, `guides/editeur.md`.** Contrôles et format du relief.
+- **Essais, Chromium sans écran, rendu logiciel.** `editeur_web.js` : tout est bon. Relief modifiable dans les douze arènes, rendu à l'identique une fois le tracé retiré, environ 0,1 s par pas de réglage.
+- **Limites.** Le fichier exporté ne change pas le jeu. Hors de l'aire, relief inconnu pour les arènes 0 à 7. **Pas vérifié.** Aucun vrai iPhone.
+
 ## 1er janvier 2027 — Éditeur de plan : tracés libres, banques d'objets, alertes, volume, toutes les arènes
 
 Claude Code · `claude/fervent-fermat-bkt7d3` · départ `88933fcb`, `main` `4c789181` fusionné · page à part, ni le jeu web ni Godot ne changent

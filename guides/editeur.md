@@ -10,6 +10,8 @@ Le jeu ne la charge jamais, et elle ne change jamais le jeu : elle produit un **
    - Cercle ou rectangle orange plein : la collision du jeu. Tirets bleus : décor, on passe au travers. Trait sombre : forme réelle ; pointillé fin : partie enterrée.
    - La voiture repère (4,5 m) sert à juger une taille ; elle n'est pas exportée.
 3. **Tracés** : modifier le contour de l'arène (tirer les points, petits `+` pour en ajouter, **Déformer au hasard**, ou redessiner à main levée) ; dessiner une zone d'herbe, d'eau ou de sable ; reprendre une zone existante pour changer sa forme ou son sol.
+   - **Relief** : *Monter le sol* ou *Baisser le sol*, entourer l'endroit, puis régler la hauteur (−15 à +15 m) et la largeur du talus. Hauteurs, courbes, pentes, alertes et volume suivent.
+   - **Filtre des hauteurs** (aussi dans les couches, avec sa force) : bleu en bas, vert, jaune, brun, blanc en haut ; il s'applique aussi à la vue en volume.
 4. **Alertes** : elles préviennent sans interdire. Toucher une ligne amène la vue dessus. Les seuils sont réunis dans `SEUILS` (`docs/editeur/index.html`), une explication par ligne.
 5. **ISO / PLAN** : vue en volume pour regarder et choisir ; la pose et les tracés se font sur le plan.
 6. **Exporter** : télécharger, partager ou copier `poses_<arène>.json`. **Importer** relit ce fichier.
@@ -38,9 +40,10 @@ L'éditeur lit une **copie** de chaque arène, `docs/editeur/plans/<arène>.json
 - `version` : 1 sans tracé, 2 avec. L'éditeur relit les deux.
 - `x`, `z` en mètres, repère du jeu. `cap` en radians = `rotation.y` de three.js. `echelle` multiplie aussi le rayon de collision. `modele` : numéro (roches) ou nom (`banque/`).
 - `contour` : nouvelle limite de l'aire, un seul. `sol` : 0 eau, 1 sable mouillé, 2 ferme, 3 mou, 4 herbe, 5 dur, 6 glace ; les tracés se peignent dans l'ordre.
+- `relief` : `{"type":"relief","dh":2.5,"fondu":6,"courbe":true,"points":[…]}` ajoute `dh` mètres au sol d'origine dans la forme. À la distance d du bord, vers l'intérieur : `dh × u²(3 − 2u)`, avec `u = min(1, d / fondu)` ; rien ne change dehors. Les reliefs se cumulent.
 - `graine` et `fond` : la zone d'origine qui contient `graine` redevient d'abord du sol `fond`, puis la forme est peinte.
 - `courbe` : boucle de Catmull-Rom centripète passant par les points ; sinon segments droits.
-- Le relief n'est pas décrit : un nouveau lac ou un contour élargi demande un choix de relief à la mission qui l'applique.
+- Un lac ou un contour élargi ne change pas le relief tout seul : sans tracé `relief`, la mission qui l'applique doit le choisir. Hors de l'aire, le relief n'est connu que pour les arènes 8 à 12.
 
 Le fichier reçu se range dans `tools/poses/<arène>.json`. Appliquer un plan : placer les objets (roches : [Banque de roches](roches.md)), puis reporter contour et sols dans le plan Python, les deux jeux, les circuits et les départs, et passer les contrôles de l'arène.
 
