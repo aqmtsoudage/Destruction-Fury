@@ -1063,7 +1063,10 @@ def main():
         tm, H = conifer(v, True)
         chunks += split(tm, TREE_FAR, 0, 8, v)
         stats["sapin lointain %d" % v] = (tm.nv, sum(len(i) for i in tm.i) // 3)
-    inst = np.array(scatter(rng))
+    # Après le tirage pour ne décaler aucune autre instance. Garde libre le toit et le
+    # perron du trappeur, uniquement dans la forêt ornementale hors de la piste.
+    tx, tz = B.TRAPPER
+    inst = np.array([t for t in scatter(rng) if t[6] != 1 or np.hypot(t[0]-tx, t[2]-tz) > 5.1])
     ip = inst[:, :3]
     ic = np.stack([np.clip(inst[:, 3] * 64, 0, 255), np.clip(inst[:, 8] * 2, 0, 255), inst[:, 6], np.zeros(len(inst))], 1)
     inn = np.stack([inst[:, 5] / 127.0, inst[:, 4] / 6.2832 * 126 / 127.0, inst[:, 7] * 126 / 127.0], 1)
