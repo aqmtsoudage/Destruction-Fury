@@ -2,6 +2,16 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Pacific Fury : plan des roches et des pins, proposition à valider
+
+Claude Code · `claude/eloquent-faraday-vx729i` · départ `a6c07c66` · données seulement, aucun des deux jeux modifié
+
+- **Mission.** Remplacer l'enrochement, les pins et les végétaux de l'arène par les banques ; herbe qui s'écrase sur la dune verte. Emplacements donnés en mots par le propriétaire, traduits en fichier.
+- **`tools/poses/cote.json` (nouveau).** 341 poses : 13 roches obstacles et 21 lots de pierres ou de galets en décor au pied du ravin, 2 roches hors de l'aire ; 21 pins obstacles dans l'aire et 12 dans la zone militaire ; en décor, 28 pins au camp, 8 pins couchés et 110 pins de jardin aux places actuelles ; 126 semis de forêt (modèle 11), dont 90 en ceinture de trois rangs autour de la ville, jusque derrière le camp.
+- **Contrôle.** Fichier importé dans l'éditeur de plan, alertes relues. Trois poses ont leur base hors du sol (6 en -103,3 ; 11 en -106,6 et -99,9) : à enfoncer à la pose. Aucun essai en jeu.
+- **Reste.** Accord du propriétaire, puis lecture du fichier par `cote_plan.py`, pose web, pose Godot, herbes (`ZONES`), contrôles. Le semoir refuse les pentes de plus de 70 % (ravin) et s'arrête à 327 m du centre.
+- **Prochaine action.** Attendre l'accord sur le plan avant toute modification des jeux.
+
 ## 2 janvier 2027 — Banque d'arbres et d'arbustes : forêt de pins pour les lointains (Web, Godot, éditeur)
 
 - **Agent** : Claude Code. **Branche** : `claude/festive-archimedes-wr4wv8`, départ `223e95ea`. Demande du propriétaire : un modèle de forêt de pins landaise pour le décor lointain, qui entourera la ville de Pacific Fury. Suite de l'entrée suivante.
