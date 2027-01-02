@@ -15,9 +15,13 @@
   {
    "type": "batiment",
    "titre": "Bâtiments",
-   "donnees": "banque/batiment.json",
-   "maillages": "banque/batiment.bin.gz",
-   "groupes": {"maisons": "Maisons", "immeubles": "Immeubles", "ferme": "Ferme"},
+   "donnees": "../batiments/batiments.json",
+   "liste": "batiments",
+   "modeles": "../batiments/{n}.glb",
+   "maillage": ["g0", "m0"],
+   "vignettes": "../batiments/vignettes/{n}.webp",
+   "groupes": {"maisons": "Maisons", "immeubles": "Immeubles", "ferme": "Ferme", "refuges": "Alaska · Refuges et pêche", "station": "Alaska · Station"},
+   "suite": {"donnees": "banque/batiment_alaska.json", "maillages": "banque/batiment_alaska.bin.gz"},
    "echelle": [0.7, 1.5],
    "obstacle_des": 0.5,
    "dehors": true
@@ -51,7 +55,7 @@
    "titre": "Industrie",
    "donnees": "banque/industrie.json",
    "maillages": "banque/industrie.bin.gz",
-   "groupes": {"usine": "Usine", "base": "Base militaire"},
+   "groupes": {"usine": "Usine", "base": "Base militaire", "expedition": "Alaska · Base d’expédition"},
    "echelle": [0.7, 1.5],
    "obstacle_des": 0.5,
    "dehors": true
@@ -61,8 +65,19 @@
    "titre": "Camp et service",
    "donnees": "banque/campement.json",
    "maillages": "banque/campement.bin.gz",
-   "groupes": {"camp": "Camp", "service": "Véhicules garés", "bordure": "Bordures"},
+   "groupes": {"camp": "Camp", "service": "Véhicules garés", "bordure": "Bordures",
+               "secours": "Alaska · Véhicules", "poste": "Alaska · Commissaires", "piste": "Alaska · Piste et éclairage", "signal": "Alaska · Signalétique"},
    "echelle": [0.8, 1.2],
+   "obstacle_des": 0.5,
+   "dehors": true
+  },
+  {
+   "type": "glace",
+   "titre": "Neige et glace",
+   "donnees": "banque/glace.json",
+   "maillages": "banque/glace.bin.gz",
+   "groupes": {"neige": "Alaska · Congères", "glacier": "Alaska · Glacier et cascade"},
+   "echelle": [0.5, 1.5],
    "obstacle_des": 0.5,
    "dehors": true
   },

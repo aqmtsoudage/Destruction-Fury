@@ -21,6 +21,7 @@ assets/vehicles/                     modèles .glb des véhicules (+ xq/ pour xH
 assets/arenas/                       terrains .tres et peinture du sol : GÉNÉRÉS par tools/gen_arenas.py et gen_ground.py
 assets/textures, sounds, fonts, ui   textures (dont damage/), sons, polices, aperçus des arènes
 assets/roches/, docs/roches/         banque de roches commune aux arènes, fichiers identiques : GÉNÉRÉS par tools/blender/post_roches.py
+assets/batiments/, docs/batiments/   banque de bâtiments, fichiers identiques (vignettes sur le web seulement) : GÉNÉRÉS par tools/blender/post_batiments.py
 assets/herbes/, docs/herbes/         banque d'herbes et semis des arènes, fichiers identiques : GÉNÉRÉS par tools/blender/post_herbes.py et tools/herbes_plan.py
 assets/boisement/, docs/boisement/   banque d'arbres et d'arbustes, fichiers identiques (.bin dans Godot, .glb sur le web) : GÉNÉRÉE par tools/blender/blend_boisement.py puis post_boisement.py
 docs/index.html                      jeu web complet
@@ -34,6 +35,7 @@ tools/blender/                       scripts Blender (textures, ciels, véhicule
 - Modèles : un fichier par identifiant et niveau de détail (`docs/veh/std/<id>.dfv.gz`, `docs/veh/xq/<id>.dfv.gz`, `assets/vehicles/<id>.glb` et `assets/vehicles/xq/<id>.glb`). Les index JSON ne contiennent que les identifiants ; ne reconstruire que les paquets modifiés. Les formats existants de géométrie, pivots, groupes, matériaux et dégâts doivent être conservés.
 - Arènes : terrains `assets/arenas/<nom>.tres`, textures de sol `assets/arenas/ground/<nom>_*` et aperçus par arène, déjà indépendants ; le web construit ses arènes procéduralement à partir des fonctions du jeu. Ne pas agréger les données lourdes entre arènes.
 - Roches : un fichier par modèle et un atlas par famille, lus à la demande ; [catalogue et pose](../roches.md).
+- Bâtiments : un fichier par modèle, matières et menuiseries communes à toute la banque, lus à la demande ; [catalogue et pose](../batiments.md).
 - Arbres et arbustes : un fichier par modèle, un atlas d'arbres et un d'arbustes, lus à la demande ; [catalogue et pose](../boisement.md).
 - Herbes : un fichier par plante, un atlas commun, un semis par arène ; rien n'est lu dans une arène sans zone ; [catalogue et semoir](../herbes.md).
 - Éditeur de plan : `docs/editeur/`, page publique autonome que le jeu ne charge jamais ; `plans/` (une arène par fichier, `tools/gen_plan_editeur.py`), `banque/` (objets des décors, `tools/gen_banque_editeur.py`), `catalogue.json` (familles). Données à régénérer quand une arène change, banque à inscrire quand elle arrive ; [mode d'emploi et format](../editeur.md).

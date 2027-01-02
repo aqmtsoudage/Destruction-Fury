@@ -51,6 +51,8 @@ global uniform vec4 df_sky;                   // y : temps · w : exposition
 const float RPX = 8.0;                        // pixels par mètre de rut_tex
 const float DMAX = 0.16;                      // creux le plus profond (m)
 
+#include "res://shaders/inc/alaska_bank.gdshaderinc"
+
 varying vec3 wp;
 varying vec3 wn;
 
@@ -449,6 +451,17 @@ void fragment() {
 			pl += t * t * pools[i].w;
 		}
 		em += cd * vec3(0.97, 0.98, 1.0) * min(pl, 1.25) * 0.3 * pool_k;
+	}
+	// À la lisière, le pied reçoit la même lumière diffuse que le talus.
+	// Conserver la profondeur, les lèvres et les ombres des ornières.
+	if (UV2.x > 0.0 && sn > 0.0) {
+		float detail = 1.0 - smoothstep(25.0, 58.0, dist);
+		vec3 texel = detail > 0.0 ? texture(bank_tex, bank_uv(wp)).rgb : vec3(0.5);
+		vec4 foot = bank_powder(texel, UV2.x, smoothstep(0.12, 0.26, sky_lo.x), detail);
+		float k = foot.a * sn * (1.0 - smoothstep(0.0, 0.035, rd)) * (1.0 - wall);
+		ALBEDO *= 1.0 - k;
+		SPECULAR *= 1.0 - k;
+		em = mix(em, foot.rgb, k);
 	}
 	EMISSION = df_out(df_untonemap(min(em, vec3(0.95)), df_sky.w));
 }

@@ -7,7 +7,7 @@ lumière chaude. Maillages procéduraux colorés par sommet : aucune ressource e
 
 Usage : aucun en direct ; `python3 tools/gen_alaska.py` appelle build() puis atlas().
 Sorties (par gen_alaska.py) : blocs « construction », « lumière », « nappe », « panneau » et « halos » du fichier
-AKD1 ; dans assets/arenas et docs/maps : alaska_atlas.webp (textes des panneaux, polices du projet),
+AKD1 ; dans assets/arenas et docs/maps : alaska_atlas.webp (panneaux, polices du projet et bardages),
 alaska_rubalise.webp (rubalise et panneau « Attention glace fragile »), alaska_glace.webp (fissures de la glace fragile),
 alaska_depth.webp (fractures, bulles et relief en High et xHigh sur ordinateur).
 
@@ -21,10 +21,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 import alaska_plan as P
 
+TRAPPER = (-95.0, -62.0)
 AW, AH = 1024, 512
 # Régions de l'atlas (pixels) : x0, y0, x1, y1.
 REG = {
     "titre": (0, 0, 1024, 160),
+    "trappeur": (515, 451, 680, 509), "rouge": (686, 451, 850, 509), "bleue": (856, 451, 1021, 509),
     "rafale": (0, 160, 256, 256), "boulon": (256, 160, 512, 256), "fracas": (512, 160, 768, 256), "klaxon": (768, 160, 1024, 256),
     "refuge": (0, 256, 512, 352), "secours": (512, 256, 768, 352), "commissaires": (768, 256, 1024, 352),
     "alaska": (0, 352, 512, 448), "base": (512, 352, 768, 448), "depart": (768, 352, 1024, 448),
@@ -504,60 +506,284 @@ def chalet(G, M, rng, gy):
     fan(G, M["add"], x - 9.6, z, 7.5, [54, 30, 12], gy)
 
 
+def timber_rings(mesh, start, end, radius, tip, color, rng, rings=5, sides=10, cut=False, bark_axis=0):
+    """Fût légèrement courbe, écorce aux creux longitudinaux et bois de bout. Repère orienté par l'axe du fût."""
+    a, b = np.array(start, float), np.array(end, float)
+    axis = (b-a) / np.linalg.norm(b-a)
+    u = np.cross(axis, [0, 1, 0] if abs(axis[1]) < .9 else [1, 0, 0])
+    u /= np.linalg.norm(u)
+    v = np.cross(axis, u)
+    phase = np.arange(sides) * 2*np.pi / sides
+    grain = rng.uniform(-1, 1, sides)
+    bend = rng.uniform(-.10, .10, 2)
+    positions, normals, colors, indices = [], [], [], []
+    for j, t in enumerate(np.linspace(0, 1, rings)):
+        twist = phase + .11*np.sin(t*5.2 + phase*2)
+        n = np.outer(np.cos(twist), u) + np.outer(np.sin(twist), v)
+        r = (radius*(1-t) + tip*t) * (1+.075*grain+.07*np.sin(phase*3+t*4))
+        c = a + t*(b-a) + np.sin(t*np.pi)*(bend[0]*u+bend[1]*v)
+        positions.extend(c + n*r[:, None])
+        normals.extend(n)
+        color_gain = .96 + .20*grain + .10*np.sin(phase*2+t*9) - .24*(1-t)**5*(axis[1] > .8)
+        colors.extend(color*color_gain[:, None])
+        if j:
+            for i in range(sides):
+                k = (i+1) % sides
+                lo, hi = (j-1)*sides, j*sides
+                indices += [lo+i, lo+k, hi+i, hi+i, lo+k, hi+k]
+    mesh.add(positions, normals, colors, indices, bark_axis)
+    if cut:
+        for i, center, outward in ((0, a, -axis), (len(positions)-sides, b, axis)):
+            rim = np.array(positions[i:i+sides])
+            outer = center + .81*(rim-center) + outward*.01
+            inner = center + .52*(rim-center) + outward*.015 + .045*u
+            for k in range(sides):
+                j = (k+1) % sides
+                tint = 1+.08*grain[k]
+                quad(mesh, [rim[k], rim[j], outer[j], outer[k]], LOG*tint, outward)
+                quad(mesh, [outer[k], outer[j], inner[j], inner[k]], LOG_END*.94*tint, outward)
+                tri(mesh, [inner[k], inner[j], center+outward*.018+.055*u], LOG_END*.80*tint, outward)
+
+
+def snow_strip(mesh, rows):
+    """Congère mince sur une pièce. Chaque section va du bord bas au bord opposé."""
+    points = np.array(rows)
+    nr, nc = points.shape[:2]
+    for i in range(nr-1):
+        for j in range(nc-1):
+            side = j in (0, nc-2)
+            quad(mesh, [points[i,j],points[i+1,j],points[i+1,j+1],points[i,j+1]],
+                 SNOW*(.83 if side else 1.12)*(1+.045*np.sin(i*2.35+j)), [0, 1, 0])
+    for row in (0, nr-1):
+        for i in range(1, nc-1):
+            tri(mesh, [points[row,0], points[row,i], points[row,i+1]], SNOW*.88,
+                points[row,0]-points[(1 if row == 0 else nr-2),0])
+
+
+def cloth(mesh, reg, point, cols, rows, reverse=False):
+    """Toile sous tension, UV continus sur l'atlas. Revers facultatif pour les fanions."""
+    x0, y0, x1, y1 = REG[reg]
+    n = (cols+1)*(rows+1)
+    for back in range(1+reverse):
+        p, uv, indices = [], [], []
+        for j in range(rows+1):
+            v = j / rows
+            for i in range(cols+1):
+                u = i / cols
+                pos = point(u, v)
+                if back:
+                    pos = pos - np.cross(point(1, .5)-point(0, .5), [0, 1, 0])*.025
+                p.append(pos)
+                a = round(65535*(x0+.5+(x1-x0-1)*u)/AW)
+                b = round(65535*(y1-.5-(y1-y0-1)*v)/AH)
+                uv.append([a >> 8, a & 255, b >> 8, b & 255])
+                if i < cols and j < rows:
+                    k = j*(cols+1)+i
+                    face = [k,k+1,k+cols+2,k,k+cols+2,k+cols+1]
+                    indices.extend(face[::-1] if back else face)
+        p = np.array(p)
+        faces = np.array(indices).reshape(-1, 3)
+        f = p[faces]
+        nn = np.cross(f[:,1]-f[:,0], f[:,2]-f[:,0])
+        normal = np.zeros((n, 3))
+        for i in range(3):
+            np.add.at(normal, faces[:,i], nn)
+        normal /= np.linalg.norm(normal, axis=1)[:,None]
+        mesh.add(p, normal, uv, indices)
+
+
+def fastener(G, mesh, point, outward, r=.048, depth=.034, color=None):
+    """Tête hexagonale, placée sur le parement de sa ferrure."""
+    G.cyl(mesh, point, np.asarray(point)+np.asarray(outward)*depth, r, .88*r,
+          STEEL*1.35 if color is None else color, 6)
+
+
 def banners(G, M, gy):
-    """Panneaux des partenaires (inventés), plantés au pied du talus de neige, face à la piste : deux piquets, une toile.
-    Aucun le long de la paroi de la montagne, devant l'arche ni sur le lac, que borde la rubalise."""
+    """Huit châssis de partenaires au pied du talus. Les centres, azimuts et dimensions des toiles sont fixes."""
     regs = ["rafale", "boulon", "fracas", "klaxon", "alaska", "depart"]
     rng = np.random.default_rng(77)
-    for k, az in enumerate([-32.0, -8.0, 18.0, 46.0, 71.0, 85.0, 93.5, 232.0, 246.0, 259.0, 287.0, 301.0, 320.0]):
+    for k, az in enumerate([-32., -8., 18., 46., 71., 85., 93.5, 232., 246., 259., 287., 301., 320.]):
         if az < 50 or az > 310:
             continue
         th = np.radians(az)
         r = float(G.wall_radius(np.array([th]))[0]) - .1
-        x, z = np.sin(th) * r, np.cos(th) * r
-        gx = float(P.sdf(x + .4, z) - P.sdf(x - .4, z))
-        gz = float(P.sdf(x, z + .4) - P.sdf(x, z - .4))
-        nx, nz = -gx / np.hypot(gx, gz), -gz / np.hypot(gx, gz)          # vers la piste
-        y = float(P.height(np.array(x), np.array(z)))
-        c0 = np.array([x + nx * .1, y + 1.2, z + nz * .1])
-        right = np.array([-nz, 0, nx], np.float64)
+        x, z = np.sin(th)*r, np.cos(th)*r
+        gx = float(P.sdf(x+.4,z)-P.sdf(x-.4,z))
+        gz = float(P.sdf(x,z+.4)-P.sdf(x,z-.4))
+        normal = -np.array([gx, 0, gz]) / np.hypot(gx, gz)
+        right = np.cross([0,1,0], normal)
+        y = float(P.height(x,z))
         w, h = 6.4, 1.05
-        a, b = c0 - right * w / 2 - [0, h / 2, 0], c0 + right * w / 2 - [0, h / 2, 0]
-        if np.dot(np.cross(b - a, [0, 1, 0]), [nx, 0, nz]) < 0:
-            a, b = b, a
-        sign(M["panel"], regs[k % len(regs)], [a, b, b + [0, h, 0], a + [0, h, 0]])
-        for q in (a, b):
-            G.cyl(M["near"], [q[0] - nx * .08, y - .3, q[2] - nz * .08], [q[0] - nx * .08, y + 1.95 + rng.uniform(-.05, .05), q[2] - nz * .08], .08, .07, LOG * rng.uniform(.9, 1.1), 5, cap=False)
+        center = np.array([x,y+1.2,z])+normal*.10
+        up = np.array([0, 1, 0])
+        mount = (STEEL+np.array([17., 12., 3.]))*rng.uniform(.82,1.15)
+
+        def at(u, v, depth=0):
+            return center+right*(w*(u-.5))+up*(h*(v-.5))+normal*depth
+
+        def canvas(u, v):
+            slack = np.sin(np.pi*u)*np.sin(np.pi*v)
+            fold = np.sin(3*np.pi*u+1.8*v+k*.72) + .27*np.sin(9*np.pi*u-4*v)
+            return at(u, v, .082*slack*fold) - up*(.046*np.sin(np.pi*u)*(1-.48*v))
+
+        cloth(M["panel"], regs[k % len(regs)], canvas, 9, 3)
+        for u in (0, 1):
+            anchor = at(u, .5, -.11)
+            px, _, pz = anchor
+            # Suivre la congère à chaque pied. Les deux têtes restent à la cote d'origine.
+            ground = min(float(gy(np.array([px]), np.array([pz]))[0]), y+1.1)
+            base = [px, min(y,ground)-.19, pz]
+            head = [px, y+1.95+rng.uniform(-.05,.05), pz]
+            G.cyl(M["near"], base, head, .098, .082, LOG2*(.97+.1*rng.random()), 6, e=4)
+            G.cyl(M["near"], [px,head[1]-.095,pz], head, .107, .094, mount, 6, False)
+            for v in (.11,.89):
+                obj = at(u,v,-.102)
+                G.cyl(M["hi"], obj, canvas(u,v)+normal*.018, .035, .031, mount*1.35, 5)
+            # Poudreuse retenue dans le matériel. L'accumulation reste près du poteau.
+            if ground < y+1.08:
+                rings = []
+                for i, t in enumerate(np.linspace(-.25,.25,5)):
+                    p = np.array([px,ground,pz])+right*t
+                    rows = []
+                    for j, d in enumerate((-.20,-.11,0.,.115,.21)):
+                        q = p+normal*d
+                        q[1] = float(gy(q[0:1],q[2:3])[0])-.05
+                        q[1] += .20*np.sin(np.pi*i/4)*np.sin(np.pi*j/4)*rng.uniform(.65,1.2)
+                        rows.append(q)
+                    rings.append(rows)
+                snow_strip(M["hi"], rings)
+        for v in (0, 1):
+            # Barres de tension derrière l'ourlet, et fixations visibles côté piste.
+            G.cyl(M["near"], at(0,v,-.069), at(1,v,-.069), .054, .054, mount, 5)
+            for u in (.10,.30,.50,.70,.90):
+                fastener(G,M["gate_fine"],canvas(u,v)+normal*.005,normal,.038,.026,mount*1.46)
 
 
 def arch(G, M, gy):
-    """Arche de l'épreuve dans le talus ouest : deux piles de rondins, une poutre, la bannière, une barrière fermée."""
+    """Portique de mélèze ancré dans deux piles en pierre, fermant la même trouée du paddock."""
     L = Local(G)
+    rng = np.random.default_rng(358)
+    fine = G.Mesh()
     half, hp = 6.6, 7.4
-    for sg in (-1, 1):
-        for i in range(int(hp / .5)):
-            c = (LOG if i % 2 else LOG2) * (.92 + .1 * ((i * 7) % 3) / 2)
-            G.box(L.near, [0, .25 + i * .5, sg * half], [1.25 if i % 2 else 1.0, .48, 1.0 if i % 2 else 1.25], c)
-        G.box(L.near, [0, hp + .22, sg * half], [1.5, .4, 1.5], SNOW)
-        G.box(L.lit, [.78, 3.3, sg * half], [.24, .32, .24], AMBER)
-        L.sprites.append([.78, 3.3, sg * half, 255, 172, 86, 2.0, 0])
-        G.cyl(L.near, [0, hp + .3, sg * half], [0, hp + 3.4, sg * half], .05, .04, STEEL, 4, cap=False)
-        sign2(L.panel, "f0" if sg > 0 else "f1", [0, hp + 2.85, sg * half - .85], [0, 0, 1], [0, 1, 0], 1.6, .95)
-    G.box(L.near, [0, hp - .9, 0], [.5, .5, 2 * half + 1.4], LOG, top=SNOW)
-    G.box(L.near, [0, hp - 3.0, 0], [.36, .36, 2 * half + 1.4], LOG2)
-    G.box(L.near, [0, hp - 1.95, 0], [.12, 1.9, 2 * half - .8], DARK)
-    for sx in (-1, 1):
-        a, b = np.array([sx * .08, hp - 2.8, sx * (half - .5)]), np.array([sx * .08, hp - 2.8, -sx * (half - .5)])
-        sign(L.panel, "titre", [a, b, b + [0, 1.72, 0], a + [0, 1.72, 0]])
-    # Barrière fermée : deux lisses rayées, posées sur des chevalets.
-    for y in (.75, 1.3):
-        for k in range(8):
-            G.box(L.near, [0, y, -4.9 + k * 1.4], [.14, .16, 1.4], np.array([186., 180, 166]) if k % 2 else np.array([150., 70, 44]))
-    for z in (-5.4, 0.0, 5.4):
-        G.box(L.near, [0, .7, z], [.5, 1.4, .16], LOG2)
     x, z = P.ARCH
-    y = float(max(P.height(np.array(x + 1.4), np.array(z)), gy(np.array([x]), np.array([z]))[0])) - .1
-    L.put(M, x + 1.3, y, z)
+    y = float(max(P.height(x+1.4,z),gy(np.array([x]),np.array([z]))[0]))-.1
+    iron = np.array([74., 76., 80.])
+    galvanized = np.array([152., 146., 131.])
+    bark = np.array([124., 89., 64.])
+
+    for side in (-1, 1):
+        pz = half*side
+        gnd = min(.2,float(gy(np.array([x+1.3]),np.array([z+pz]))[0])-y)
+        # Sabot taillé aux arêtes cassées. Le noyau descend sous la neige.
+        toe = gnd-.40
+        G.cyl(L.near,[0,toe,pz],[0,.44,pz],.73,.65,STONE*.78,8,col_b=STONE*1.2)
+        G.cyl(L.near,[0,.44,pz],[0,.65,pz],.65,.53,STONE*.99,8,col_b=SNOW*.97)
+        for i, sy in enumerate((gnd+.072,gnd+.30)):
+            for j in range(8):
+                if (i+j+side) % 4 == 0:
+                    continue
+                ang = (j + i*.47)*np.pi/4
+                n = np.array([np.cos(ang),0,np.sin(ang)])
+                u = np.array([-n[2],0,n[0]])
+                p = np.array([0,sy,pz]) + n*(.68-.033*i)
+                a = u*rng.uniform(.14,.20)
+                quad(L.hi,[p-a-[0,.087,0],p+a-[0,.067,0],
+                           p+a*.85+[0,.071,0],p-a*.81+[0,.101,0]],STONE*rng.uniform(.81,1.29),n)
+        # Deux fûts à tenons par pile. La jambe oblique mortaisée reprend le porte-à-faux.
+        for dx in (-.31,.31):
+            timber_rings(L.near,[dx,.51,pz],[dx*.74,7.36,pz+.045*side],
+                         .385,.305,bark*rng.uniform(.92,1.1),rng,rings=8,sides=12,bark_axis=4)
+        timber_rings(L.near,[0,2.60,pz-side*.28],[0,4.35,pz-side*2.24],
+                     .258,.214,bark*.9,rng,6,9,bark_axis=5)
+        for sy, r in ((.81,.68),(3.62,.65),(6.16,.60)):
+            # Bride traversante en deux moitiés, avec joues boulonnées.
+            for face in (-1,1):
+                G.box(L.hi,[face*r,sy,pz],[.059,.28,.66],iron)
+                for dz in (-.238,.238):
+                    fastener(G,fine,[face*(r+.032),sy,pz+dz],[face,0,0],.062,.046,galvanized)
+        for j in range(5):
+            sy = rng.uniform(1.05,4.55)
+            start = np.array([.674,sy,pz+rng.uniform(-.11,.11)])
+            # Lèvres d'une fente de retrait, recoupées pour éviter un trait régulier.
+            for k in range(2):
+                a = start + np.array([-.006,k*.27,k*.029])
+                b = a + [-.004,.34,.023]
+                tri(fine,[a,b,a+[0,.16,.019]],bark*.39,[1,0,0])
+
+        # Plateaux de neige sur la tête, calottes décentrées par le vent.
+        hat = []
+        for i, t in enumerate(np.linspace(-.68,.67,8)):
+            w = .14+.53*np.sqrt(max(0.,1-(t/.69)**2))
+            crown_h = .37*np.sqrt(max(0.,1-(t/.69)**2))+.056*np.sin(i*1.63+side)
+            hat.append([[-w,7.27,pz+t],[-w*.69,7.29+crown_h*.55,pz+t],
+                        [.04,7.27+crown_h,pz+t],[w*.73,7.26+crown_h*.64,pz+t],
+                        [w,7.24,pz+t]])
+        snow_strip(L.near,hat)
+        G.cyl(L.near,[0,7.48,pz],[.14,10.80,pz+.11*side],.065,.038,iron,6)
+        def pennant(u, v):
+            return np.array([.09+.13*u+.15*np.sin(u*6.2)*u+.08*v*u,
+                             9.79+v*(.96-.24*u)-.29*u*u,
+                             pz+.025-1.6*u])
+        cloth(L.panel,"f0" if side > 0 else "f1",pennant,7,2,True)
+        for sy in (9.83,10.69):
+            G.cyl(L.hi,[.09,sy-.033,pz+.02],[.09,sy+.033,pz+.02],.082,.082,iron,6,False)
+
+        # Cage vitrée suspendue sur ferrure. Réutilise les lots émissifs et un halo par pile.
+        lx, ly = .72, 3.31
+        G.box(L.near,[.58,ly+.49,pz],[.49,.094,.13],iron)
+        G.cyl(L.near,[lx,ly+.28,pz],[lx,ly+.49,pz],.065,.064,iron,6)
+        G.cyl(L.near,[lx,ly-.28,pz],[lx,ly-.22,pz],.202,.220,iron,8)
+        G.cyl(L.lit,[lx,ly-.21,pz],[lx,ly+.18,pz],.178,.207,AMBER2,8,False,
+              col_b=[253,220,147])
+        G.cyl(L.near,[lx,ly+.18,pz],[lx,ly+.32,pz],.248,.092,iron,8)
+        G.cyl(L.hi,[lx,ly+.218,pz],[lx-.012,ly+.348,pz],.189,.081,SNOW,8)
+        for dx,dz in ((-.143,0),(.143,0),(0,.143),(0,-.143)):
+            G.cyl(L.near,[lx+dx*1.32,ly-.24,pz+dz*1.32],[lx+dx*1.52,ly+.21,pz+dz*1.52],
+                  .022,.023,iron,5,False)
+        L.sprites.append([lx+.045,ly,pz,255,164,76,1.75,0])
+        fan(G,M["add"],x+2.55,z+pz,2.4,[44,22,8],gy)
+
+    # Traverse principale et suspentes de la grande plaque. Les bouts sciés débordent des poteaux.
+    timber_rings(L.near,[0,6.78,-7.42],[0,6.68,7.36],.455,.405,bark,rng,8,12,True,bark_axis=5)
+    timber_rings(L.near,[0,4.4,-7.12],[0,4.43,7.13],.244,.211,bark*.86,rng,7,10,True,bark_axis=5)
+    for zz in (-5.53,-2.72,2.72,5.53):
+        G.box(L.near,[0,5.56,zz],[.20,2.19,.172],iron*.88)
+    # Trois panneaux jointifs dans un cadre de bois. L'atlas titre est lu des deux côtés.
+    for j in range(3):
+        G.box(L.near,[0,4.90+j*.535,0],[.22,.526,12.10],bark*(.77+.065*j))
+    for j, edge in enumerate((4.59,6.30)):
+        for face in (-1,1):
+            G.box(L.near,[face*.147,edge,0],[.10,.10,12.31],LOG2*(1+.07*j))
+    for face in (-1,1):
+        a,b = np.array([face*.131,4.6,face*6.09]), np.array([face*.131,4.6,-face*6.09])
+        sign(L.panel,"titre",[a,b,b+[0,1.69,0],a+[0,1.69,0]])
+        for zz in (-5.81,-3.36,3.36,5.81):
+            for sy in (4.59,6.30):
+                fastener(G,fine,[face*.202,sy,zz],[face,0,0],.062,.033,galvanized)
+        for start,count in ((-6.92,4),(-4.3,5),(2.3,6),(5.85,4)):
+            icicles(G,fine,rng,[face*.36,6.97,start],[0,0,1],count,.36,.15)
+    crown = []
+    for i, zz in enumerate(np.linspace(-7.35,7.30,21)):
+        crest = 7.275+.10*np.sin(i*.65)+.050*np.sin(i*1.81)
+        w = rng.uniform(.38,.49)
+        crown.append([[-w,6.89,zz],[-w*.78,crest-.11,zz],
+                      [-.046,crest+.11,zz],[w*.67,crest-.14,zz],[w,6.91,zz]])
+    snow_strip(L.near,crown)
+
+    # Lisses rayées au même emplacement et à la même hauteur qu'avant, sur trois chevalets.
+    for sy in (.75,1.30):
+        for k in range(8):
+            c = np.array([175.,166,148]) if k % 2 else np.array([145.,66,42])
+            G.box(L.near,[0,sy,-4.9+k*1.4],[.14,.16,1.40],c,top=SNOW*.87)
+    for zz in (-5.4,0.,5.4):
+        for face in (-1,1):
+            G.cyl(L.near,[face*.32,-.13,zz],[face*.041,1.37,zz],.11,.084,LOG2,6)
+        G.box(L.hi,[0,.45,zz],[.44,.095,.134],LOG2)
+        for sy in (.75,1.30):
+            fastener(G,fine,[.080,sy,zz],[1,0,0],.034,.027)
+    L.put(M,x+1.3,y,z)
+    p,n,c,e,idx = fine.arrays()
+    M["gate_fine"].add(p+[x+1.3,y,z],n,c,idx,e)
 
 
 # Variante opaque 4. Le seuil des huit valeurs par couche est commun au refuge et au paddock.
@@ -613,7 +839,7 @@ def gorge_shelves(G, M):
                     last = section
 
 
-def bridge(G, M):
+def bridge(G, M, *, banks=True):
     """Pont à treillis du torrent. Toute la superstructure tient dans le garde-corps du plan."""
     bx, bz, hw, _ = P.BRIDGE
     x, z0, z1 = P.RAILS[0]
@@ -733,7 +959,8 @@ def bridge(G, M):
     for key, mesh in M.items():
         p, n, c, e, idx = mesh.arrays()
         world[key].add(p + [0, datum, 0], n, c, idx, e)
-    gorge_shelves(G, world)
+    if banks:
+        gorge_shelves(G, world)
 
 
 # Parc de secours. Les quatre couches sont additives ; un seul matériau
@@ -1174,6 +1401,29 @@ def person(G, M, gy, x, z, yaw, jacket, hi=True, arm=0.0):
     L.put(M, x, float(gy(np.array([x]), np.array([z]))[0])-.055, z, yaw, scale)
 
 
+def medical_table(G, L):
+    # Table à pieds métalliques, caisse de matériel et coffre de premiers secours.
+    G.box(L.hi, [.65, .92, .4], [1.25, .085, .75], PLANK*1.1)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            G.cyl(L.hi, [.65+sx*.52, .03, .4+sz*.29], [.65+sx*.52, .90, .4+sz*.29], .025, .025, STEEL, 5, False)
+    G.box(L.hi, [.65, 1.03, .4], [.48, .17, .30], np.array([146., 65, 53]))
+    for dx in (-.185, .185):
+        G.box(L.hi, [.65+dx, 1.104, .4], [.04,.032,.31], DARK)
+    sign(L.panel, "secours", [[.898,.958,.54],[.898,.958,.26],[.898,1.079,.26],[.898,1.079,.54]])
+
+
+def expedition_crates(G, L):
+    for zc in (-1.09, -.12, .89):
+        G.box(L.hi, [-.88,.27,zc], [.76,.53,.78], PLANK)
+        for t in (-.28,.28):
+            G.box(L.hi, [-.88,.292,zc+t], [.777,.57,.055], STEEL*.9)
+    G.box(L.hi, [-.83,.588,.54], [.65,.12,.88], [68,83,74])
+    for step in (0,1):
+        Z = -1.14 + .41*step
+        G.box(L.hi, [-.90,.57,Z], [.54,.10,.25], DARK)
+
+
 def tent(G, M, gy, x, z, yaw):
     """Tente des commissaires, ouverte vers la piste, éclairée de l'intérieur."""
     L = Local(G)
@@ -1240,23 +1490,8 @@ def tent(G, M, gy, x, z, yaw):
     for sx in (-1, 1):
         for rib_z in np.linspace(-d/2+.3, d/2-.3, 5):
             G.cyl(L.hi, [sx*(w/2+.035), .12, rib_z], [sx*(w/2+.075), wh-.12, rib_z+.12], .022, .022, cloth*.72, 5, False)
-    # Table à pieds métalliques, caisse de matériel et coffre de premiers secours.
-    G.box(L.hi, [.65, .92, .4], [1.25, .085, .75], PLANK*1.1)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            G.cyl(L.hi, [.65+sx*.52, .03, .4+sz*.29], [.65+sx*.52, .90, .4+sz*.29], .025, .025, STEEL, 5, False)
-    G.box(L.hi, [.65, 1.03, .4], [.48, .17, .30], np.array([146., 65, 53]))
-    for dx in (-.185, .185):
-        G.box(L.hi, [.65+dx, 1.104, .4], [.04,.032,.31], DARK)
-    sign(L.panel, "secours", [[.898,.958,.54],[.898,.958,.26],[.898,1.079,.26],[.898,1.079,.54]])
-    for zc in (-1.09, -.12, .89):
-        G.box(L.hi, [-.88,.27,zc], [.76,.53,.78], PLANK)
-        for t in (-.28,.28):
-            G.box(L.hi, [-.88,.292,zc+t], [.777,.57,.055], STEEL*.9)
-    G.box(L.hi, [-.83,.588,.54], [.65,.12,.88], [68,83,74])
-    for step in (0,1):
-        Z = -1.14 + .41*step
-        G.box(L.hi, [-.90,.57,Z], [.54,.10,.25], DARK)
+    medical_table(G, L)
+    expedition_crates(G, L)
     G.box(L.lit, [0, wh + .5, 0], [.2, .22, .2], AMBER)
     L.sprites.append([.6, wh + .2, 0, 255, 176, 96, 2.6, 0])
     y = float(gy(np.array([x]), np.array([z]))[0])
@@ -1329,16 +1564,22 @@ def quonset(G, L, r, ln, col, lit_win, rng):
                                [.86,2.71,front+.11],[-.86,2.71,front+.11]])
         L.sprites.append([.1,2.23,front+.55,255,158,76,2.35,0])
 
-def old_base(G, M, gy, rng):
+def old_base(G, M, gy, rng, *, models=None):
     """Ancienne station d'expédition : deux baraques, un pylône radio haubané, des cuves, un abri météo, un traîneau."""
+    def place(name, local, *pose):
+        # L’éditeur utilise les mêmes pièces séparément, avant leur rotation sur la rive.
+        if models is not None:
+            models[name] = local
+        local.put(M, *pose)
+
     x, z = P.BASE
     y = float(gy(np.array([x]), np.array([z]))[0]) - .1
     L = Local(G)
     quonset(G, L, 3.1, 10.5, np.array([122., 62, 52]), True, rng)
-    L.put(M, x, y, z, -1.9)
+    place("baraque", L, x, y, z, -1.9)
     L = Local(G)
     quonset(G, L, 2.5, 7.5, np.array([84., 100, 90]), False, rng)
-    L.put(M, x + 5.5, y, z + 9.5, -2.6)
+    place("hangar", L, x + 5.5, y, z + 9.5, -2.6)
     L = Local(G)
     # Pylône triangulaire. Les câbles les plus fins sont omis en Low.
     feet = np.array([[-.83,0,-.52],[.83,0,-.52],[0,0,.94]])
@@ -1364,7 +1605,7 @@ def old_base(G, M, gy, rng):
         G.box(L.near,[cx,.16,cz],[.65,.32,.51],STONE*.94,a,top=SNOW*.88)
     G.box(L.lit, [0, 19.1, 0], [.2, .24, .2], np.array([236., 60, 44]))
     L.sprites.append([0, 19.1, 0, 255, 60, 40, 1.8, 2])
-    L.put(M, x + 9.0, float(gy(np.array([x + 9.0]), np.array([z - 5.0]))[0]), z - 5.0)
+    place("antenne", L, x + 9.0, float(gy(np.array([x + 9.0]), np.array([z - 5.0]))[0]), z - 5.0)
     L = Local(G)
     for k in (0, 1):
         zc = k * 2.4
@@ -1379,7 +1620,7 @@ def old_base(G, M, gy, rng):
             a,b = np.pi/4+j*np.pi/8,np.pi/4+(j+1)*np.pi/8
             A,B = [1.266+np.sin(a),zc+np.cos(a)],[1.266+np.sin(b),zc+np.cos(b)]
             quad(L.near,[[-1.85,*A],[1.85,*A],[1.85,*B],[-1.85,*B]],SNOW*.92,[0,1,0])
-    L.put(M, x - 6.5, float(gy(np.array([x - 6.5]), np.array([z + 6.0]))[0]), z + 6.0, .5)
+    place("cuves", L, x - 6.5, float(gy(np.array([x - 6.5]), np.array([z + 6.0]))[0]), z + 6.0, .5)
     L = Local(G)
     G.box(L.near, [0,1.69,0],[.87,.79,.80], [134,147,146])
     for yy in (1.39,1.51,1.63,1.75,1.87):
@@ -1392,58 +1633,278 @@ def old_base(G, M, gy, rng):
     for sx in (-1, 1):
         for sz in (-1, 1):
             G.box(L.hi, [sx * .33, .68, sz * .33], [.07, 1.36, .07], PLANK)
-    L.put(M, x - 4.0, float(gy(np.array([x - 4.0]), np.array([z - 7.5]))[0]), z - 7.5, .4)
+    place("meteo", L, x - 4.0, float(gy(np.array([x - 4.0]), np.array([z - 7.5]))[0]), z - 7.5, .4)
     L = Local(G)
     for sx in (-1, 1):
         G.box(L.hi, [sx * .4, .12, 0], [.07, .1, 2.6], PLANK * .8)
     for k in range(4):
         G.box(L.hi, [0, .26, -1.0 + k * .66], [.95, .05, .16], PLANK)
     G.box(L.hi, [0, .5, -.2], [.7, .4, 1.2], np.array([70., 76, 70]), top=SNOW)
-    L.put(M, x - 7.0, float(gy(np.array([x - 7.0]), np.array([z - 2.0]))[0]), z - 2.0, 1.0)
+    place("traineau", L, x - 7.0, float(gy(np.array([x - 7.0]), np.array([z - 2.0]))[0]), z - 2.0, 1.0)
     R = G.rot_y(-1.9)
     f = np.array([0, 0, 9.0]) @ R.T
     fan(G, M["add"], x + f[0], z + f[2], 7.0, [80, 44, 18], gy)
 
 
+def floodlight(L, center, azimuth, tilt):
+    """Cuve emboutie et verre dans un même repère. La normale pointe vers la piste et le bas."""
+    right, up, forward = L.G.rot_y(azimuth).T
+    normal = forward*np.cos(tilt) - up*np.sin(tilt)
+    rise = forward*np.sin(tilt) + up*np.cos(tilt)
+
+    def rim(w, h, depth):
+        return [center + normal*depth + right*i*w + rise*j*h for i, j in
+                ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+    base = rim(.30, .21, -.29)
+    lip = rim(.47, .36, .12)
+    glass = rim(.397, .285, .142)
+    quad(L.near, base, DARK, -normal)
+    for k, side in enumerate((-rise, right, rise, -right)):
+        j = (k+1) % 4
+        quad(L.near, [base[k], base[j], lip[j], lip[k]], STEEL*(1.17 if k == 2 else .86), side)
+        quad(L.near, [lip[k], lip[j], glass[j], glass[k]], STEEL*1.72, normal)
+    # Le verre est incliné avec le boîtier. La visière porte le givre sur l'arête haute.
+    L.lit.add(glass, [normal]*4, [[175, 195, 220]]*2 + [WHITE]*2, [0, 1, 2, 0, 2, 3])
+    brim = rim(.48, .365, .25)
+    quad(L.hi, [lip[3], lip[2], brim[2], brim[3]], SNOW*1.12, rise)
+    quad(L.hi, np.array([glass[0], glass[1], glass[1]+rise*.04, glass[0]+rise*.04])+normal*.024,
+         STEEL*1.35, normal)
+
+
 def mast(G, M, gy, mx, mz, mh):
-    """Mât d'éclairage : fût d'acier, herse de huit projecteurs tournée vers l'aire, armoire au pied."""
+    """Fût galvanisé en tronçons, nacelle contreventée et deux rangs de quatre projecteurs."""
     L = Local(G)
-    G.cyl(L.near, [0, -.3, 0], [0, mh - .6, 0], .42, .2, STEEL, 6, cap=False)
-    G.box(L.near, [0, .9, -.7], [.9, 1.8, .6], np.array([74., 82, 80]), top=SNOW)
-    G.box(L.near, [0, mh, 0], [4.4, .18, .3], STEEL)
-    G.box(L.near, [0, mh - 1.05, 0], [4.4, .18, .3], STEEL)
-    for sx in (-1, 1):
-        G.box(L.near, [sx * 2.1, mh - .52, 0], [.16, 1.3, .26], STEEL)
+    zinc = np.array([98., 108., 118.])
+    oxide = np.array([95., 72., 57.])
+    for h0, h1, r0, r1 in ((-.36,.52,.71,.64), (.52,1.12,.51,.46),
+                           (1.12,10.6,.41,.30), (10.6,mh-.37,.32,.17)):
+        G.cyl(L.near, [0,h0,0], [0,h1,0], r0, r1, STONE if h0 < 0 else STEEL, 8,
+              col_b=SNOW if h0 < 0 else zinc)
+    for h, r in ((.54,.59), (1.1,.48), (10.55,.37), (mh-1.6,.28)):
+        G.cyl(L.hi, [0,h,0], [0,h+.115,0], r, r, oxide, 8, col_b=zinc*1.3)
+    # Coffret de pied, sa porte, son auvent et remontée de gaine, derrière le fût.
+    G.box(L.near, [0,.9,-.7], [.9,1.8,.6], STEEL*1.27, top=SNOW)
+    G.box(L.hi, [0,1.02,-1.02], [.76,1.29,.07], zinc)
+    G.box(L.hi, [0,1.84,-.74], [1.01,.12,.74], SNOW, pitch=.07)
+    G.box(L.hi, [.26,1,-1.08], [.06,.26,.07], oxide)
+    G.cyl(L.hi, [0,1.76,-.44], [0,mh-1.18,-.226], .047, .035, DARK, 5, False)
+    for side in (-1, 1):
+        G.cyl(L.near, [0,mh-2.65,0], [side*1.86,mh-1.05,0], .093,.071, zinc, 5, False)
+        G.box(L.near, [side*2.1,mh-.52,0], [.14,1.45,.21], STEEL)
+        G.cyl(L.hi, [side*1.83,mh-1.1,-.14], [0,mh-.04,-.14], .045,.045, zinc, 4, False)
+        # Descente de câble entre les projecteurs et le bornier central.
+        a = [0,mh-1.28,-.22]
+        for j in range(1, 5):
+            t = j/4
+            b = [side*1.86*t,mh-1.28+.18*t-.31*np.sin(t*np.pi),-.22]
+            G.cyl(L.hi, a, b, .033,.033, DARK, 4, False)
+            a = b
     for row in (0, 1):
+        y = mh-.02-row*1.05
+        G.box(L.near, [0,y,0], [4.4,.16,.22], STEEL, top=SNOW)
         for k in range(4):
-            c0 = np.array([-1.57 + k * 1.05, mh - .02 - row * 1.05, .3])
-            G.box(L.near, c0 + [0, 0, -.08], [.82, .7, .3], DARK, pitch=.5)
-            a = c0 + [-.36, -.3, .16]
-            quad(L.lit, [a, a + [.72, 0, 0], a + [.72, .5, -.28], a + [0, .5, -.28]], WHITE, [0, -.5, 1])
+            dx = k-1.5
+            floodlight(L, np.array([dx*1.05,y,.31]), dx*.126, .31+row*.23)
     L.sprites.append([0, mh - .5, .5, 225, 235, 255, 9.0, 1])
     tx, tz = mx * .3, mz * .3
     L.put(M, mx, float(gy(np.array([mx]), np.array([mz]))[0]), mz, float(np.arctan2(tx - mx, tz - mz)))
     fan(G, M["add"], mx - np.sign(mx) * 5.0, mz, 15.0, [34, 38, 48], gy)
 
 
-def small_house(G, M, gy, x, z, yaw, w, d, wh, rh, wall, win, rng, sprite=2.0, pool=5.0, scale=1.0):
-    """Petite cabane (trappeur, pêche sur la glace) : planches, toit enneigé, une fenêtre allumée devant (x local)."""
+def path_lamp(G, M, gy, x, z):
+    """Lanterne de chemin à verre ambré, sabot de fonte et chapeau enneigé."""
+    y = float(gy(np.array([x]), np.array([z]))[0])
     L = Local(G)
-    G.box(L.near, [0, wh / 2, 0], [w, wh, d], wall)
-    for sg in (-1, 1):
-        tri(L.near, [[-w / 2, wh, sg * d / 2], [w / 2, wh, sg * d / 2], [0, wh + rh, sg * d / 2]], wall * .9, [0, 0, sg])
-    gable_roof(G, L, w, d, wh, rh, .45, snow_t=.3)
-    window(G, L, [w / 2 + .02, wh * .58, d * .18], [1, 0, 0], [0, 0, 1], min(1.3, d * .3), wh * .36, win, bars=False)
-    G.box(L.near, [w / 2 + .03, wh * .4, -d * .22], [.06, wh * .8, .95], DARK)
-    L.sprites.append([w / 2 + .3, wh * .58, d * .18, 255, 168, 84, sprite, 0])
+    iron = np.array([62., 57., 53.])
+    for lo, hi, r, end, color in ((-.24,.41,.21,.15,STEEL), (.41,3.37,.13,.096,LOG2),
+                                  (3.37,3.49,.115,.22,iron), (3.49,3.54,.22,.21,STEEL),
+                                  (3.9,4.09,.31,.095,iron), (3.95,4.16,.286,.087,SNOW)):
+        G.cyl(L.near, [0,lo,0], [0,hi,0], r, end, color, 8, cap=hi in (.41,3.54,4.16), col_b=color*1.11)
+    G.cyl(L.lit, [0,3.54,0], [0,3.9,0], .154,.212, AMBER2, 8, False, col_b=[255,225,164])
+    for dx, dz in ((1,1), (1,-1), (-1,1), (-1,-1)):
+        G.cyl(L.near, [.118*dx,3.51,.118*dz], [.152*dx,3.92,.152*dz], .024,.023, iron, 4, False)
+    for h, r in ((.4,.163), (3.17,.113), (3.75,.202), (3.89,.25)):
+        G.cyl(L.hi, [0,h,0], [0,h+.045,0], r,r, STEEL, 8, False)
+    L.sprites.append([0,3.7,0,255,172,86,2.4,0])
+    L.put(M, x,y,z)
+    fan(G, M["add"], x, z, 6.5, [80, 46, 18], gy)
+
+
+def hut_roof(L, hw, hd, wh, rh, ridge, over, rng):
+    """Deux pans reliés par une même faîtière. Épaisseur et débord varient le long des rives."""
+    n = 8 if hw > 2 else 5
+    crest = wh + rh
+    zs = np.linspace(-hd-over, hd+over, n+1)
+    drift = rng.uniform(.26,.43,n+1)
+    for side in (-1, 1):
+        reach = hw - side*ridge
+        eave = wh - over*rh/reach
+        edge = side*(hw+over)
+        roof = np.array([[ridge,crest,zs[0]], [ridge,crest,zs[-1]],
+                         [edge,eave,zs[-1]], [edge,eave,zs[0]]])
+        quad(L.near, roof, DARK, [0,-1,0])
+        last = None
+        for j, z in enumerate(zs):
+            depth = .33+(.09 if side == 1 else 0)+rng.uniform(-.11,.12)
+            lip = rng.uniform(.09,.22)
+            row = np.array([[ridge,crest+drift[j],z], [edge,eave+depth,z],
+                            [edge+side*lip,eave+depth*.64,z], [edge+side*lip*.87,eave+.025,z],
+                            [edge,eave,z]])
+            if last is not None:
+                for k, tone in enumerate((1.13,1.06,.86,.61)):
+                    quad(L.near, [last[k],row[k],row[k+1],last[k+1]],
+                         SNOW*tone*(1+.035*np.sin(j*1.65)), [side*rh,reach,0] if k < 2 else [side,0,0])
+            if j in (0,n):
+                for i in range(3):
+                    tri(L.near, [row[0],row[i+1],row[i+2]], SNOW*.89, [0,0,z])
+                tri(L.near, [[ridge,crest,z],row[0],row[-1]], SNOW*.91, [0,0,z])
+                # Rive rapportée, en bois grisé sous la neige.
+                quad(L.near, [[ridge,crest,z],row[-1],row[-1]-[0,.13,0],[ridge,crest-.13,z]],
+                     LOG2, [0,0,z])
+            last = row
+        L.G.box(L.hi, [edge-side*.05,eave-.041,0], [.135,.14,2*(hd+over)], LOG)
+        for z in np.linspace(-hd,hd,5 if hw > 2 else 3):
+            L.G.box(L.hi, [side*(hw+over*.38),eave+.013,z], [over,.13,.134], LOG2,
+                    roll=-side*np.arctan2(rh,reach))
+        for j in (1, n-1):
+            for dz in (-.09,.03,.13):
+                a = np.array([edge+side*.082,eave+.11,zs[j]+dz])
+                L.G.cyl(L.hi, a, a-[0,rng.uniform(.18,.48),0], .053,.015, [82,112,149], 5, False,
+                        col_b=[163,188,216])
+
+
+def hut_glass(L, center, facing, width, height, win):
+    """Verre en retrait, reflets froids aux bords et petite croisée devant la lumière du poêle."""
+    up = np.array([0,1,0])
+    n = np.asarray(facing)
+    right = np.cross(up,n)
+    origin = np.array(center)
+    def pane(u, v, depth):
+        return origin + right*width*u + up*height*v + n*depth
+    frame = [pane(-.57,-.61,.045),pane(.57,-.61,.045),pane(.57,.61,.045),pane(-.57,.61,.045)]
+    quad(L.near, frame, LOG_END, n)
+    edge = np.array([172.,161.,144.])
+    for lo, hi, bottom, top in ((-.5,-.36,edge,win*.88),(-.36,.41,win*.88,win),(.41,.5,win,edge)):
+        L.lit.add([pane(-.5,lo,.068),pane(.5,lo,.068),pane(.5,hi,.068),pane(-.5,hi,.068)],
+                  [n]*4, [bottom,bottom,top,top], [0,1,2,0,2,3])
+    for w,h in ((.038,.55),(.535,.04)):
+        quad(L.near, [pane(-w,-h,.10),pane(w,-h,.10),pane(w,h,.10),pane(-w,h,.10)], LOG, n)
+    for s in (-1,1):
+        quad(L.hi, [pane(s*.5,-.49,.09),pane(s*.40,-.47,.09),pane(s*.47,.49,.09),pane(s*.5,.48,.09)],
+             [150,159,168], n)
+    L.G.box(L.hi, pane(0,-.58,.08), [width*1.24,.088,.24], LOG2, np.arctan2(n[0],n[2]), top=SNOW)
+
+
+def hut_gear(L, style, hw, hd):
+    """Réserve sous l'auvent du trappeur, luge de pêche ou casiers sur la glace."""
+    G = L.G
+    if style == "trappeur":
+        for row in range(4):
+            for j in range(6-row):
+                x = -.36 + .23*(j+.5*row)
+                z = hd+.53+.054*np.sin(row*3+j)
+                G.cyl(L.hi, [x,.25+row*.19,hd], [x,.25+row*.19,z], .12,.105,
+                      LOG, 7, col_b=LOG_END*(.82+.16*((j+row)%3)))
+        G.box(L.near, [.21,.155,hd+.24], [1.55,.15,.54], LOG*.73)
+        G.box(L.hi, [.20,1.01,hd+.23], [1.06,.13,.64], LOG, top=SNOW, roll=.06)
+    elif style == "rouge":
+        for z in (.03,.58):
+            G.cyl(L.near, [hw+.3,.15,z],[hw+1.85,.15,z], .055,.05, STEEL, 5, False)
+            G.cyl(L.hi, [hw+1.82,.15,z],[hw+2.07,.35,z], .05,.045, STEEL, 5)
+        G.box(L.near, [hw+1,.31,.30], [1.36,.15,.68], LOG2)
+        G.box(L.hi, [hw+.88,.57,.30], [.81,.42,.55], [86,96,98], top=SNOW)
+        for dx in (.62,1.14):
+            G.box(L.hi, [hw+dx,.57,.30], [.061,.46,.59], RUBBER)
+        G.cyl(L.hi, [hw+1.5,.38,.30],[hw+1.5,.86,.30], .16,.225, STEEL, 7, col_b=STONE)
+        G.cyl(L.hi, [hw+1.5,.85,.30],[hw+1.5,.89,.30], .238,.238, DARK, 7)
+    else:
+        for i in range(2):
+            c = [hw+.48,.36,.15+i*.60]
+            G.box(L.near, c, [.66,.47,.54], LOG2*(.9+.2*i), top=SNOW)
+            for h in (.265,.433):
+                G.box(L.hi, np.array(c)+[.332,h-.36,0], [.024,.028,.54], LOG*.66)
+            for x in (-.23,.23):
+                G.box(L.hi, np.array(c)+[x,0,0], [.066,.5,.56], STEEL)
+        G.cyl(L.hi, [hw+.28,.12,.91],[hw+.06,2.14,.65], .041,.022, LOG_END, 5)
+
+
+def small_house(G, M, gy, x, z, yaw, w, d, wh, rh, wall, win, style, sprite=2.0, pool=5.0, scale=1.0):
+    """Une cabane sur pierre et deux abris sur patins. Pose, halo et nappe viennent du plan initial."""
+    L = Local(G)
+    trapper = style == "trappeur"
+    rng = np.random.default_rng({"trappeur":451, "rouge":452, "bleue":453}[style])
+    hw, hd = w/2, d/2
+    ridge = -.28 if style == "bleue" else 0.
+    foot = .39 if trapper else .27
+    if trapper:
+        G.box(L.near, [0,.12,0], [w+.21,.58,d+.21], STONE*.89, top=SNOW)
+        for i in range(9):
+            G.box(L.hi, [(i-4)*.478,.245,hd+.11], [.45,.30,.15],
+                  STONE*rng.uniform(.77,1.15), top=SNOW, roll=rng.uniform(-.04,.04))
+    else:
+        for t in (-.78,.78):
+            G.box(L.near, [t,.155,0], [.19,.30,d+.49], LOG)
+            G.box(L.hi, [t,.21,hd+.30], [.19,.19,.41], LOG2, pitch=-.39)
+        G.box(L.near, [0,.29,0], [w+.15,.14,d+.12], LOG)
+    # Les quatre faces utilisent les cases de bardage réservées dans le bas de l'atlas.
+    for sg in (-1,1):
+        for normal, depth, width in ((np.array([sg,0,0]),hw,d), (np.array([0,0,sg]),hd,w)):
+            along = np.cross([0,1,0],normal)
+            a, b = [normal*depth+along*t*width/2+[0,foot,0] for t in (-1,1)]
+            rise = np.array([0,wh-foot,0])
+            sign(L.panel, style, [a,b,b+rise,a+rise])
+        tri(L.near, [[-hw,wh,sg*hd],[hw,wh,sg*hd],[ridge,wh+rh,sg*hd]], wall*.86, [0,0,sg])
+        for sx in (-1,1):
+            G.box(L.near,[sx*hw,(foot+wh)/2,sg*hd],[.14,wh-foot+.09,.14],LOG_END*.86)
+        G.box(L.near,[0,wh-.04,sg*hd],[w+.20,.17,.16],LOG)
+    hut_roof(L,hw,hd,wh,rh,ridge,.50 if trapper else .32,rng)
+    # Le vitrage principal fait face au +X local. Un second donne sur la piste depuis le pignon du trappeur.
+    hut_glass(L,[hw,wh*.58,d*.18],[1,0,0],min(1.3,d*.3),wh*.36,win)
+    if trapper:
+        hut_glass(L,[.22,1.65,hd],[0,0,1],1.28,.80,AMBER2)
+        G.box(L.near,[0,wh+.73,hd+.04],[.15,1.58,.15],LOG2)
+        for side in (-1, 1):
+            G.box(L.hi,[side*.6,wh+.38,hd+.08],[1.35,.116,.15],LOG2,roll=-side*.55)
+            G.box(L.hi,[side*.69+.22,1.65,hd+.11],[.09,1.08,.12],LOG2)
+    else:
+        # Petite grille de ventilation dans les pignons, sous le faîte.
+        for side in (-1, 1):
+            for j in range(3):
+                G.box(L.hi,[ridge,wh+.19+j*.095,side*(hd+.054)],[.48-j*.06,.07,.12],DARK,pitch=-side*.29)
+    door_z = -d*.22
+    G.box(L.near,[hw+.04,foot+.85,door_z],[.12,1.72,.92],LOG_END*.87)
+    G.box(L.near,[hw+.12,foot+.84,door_z],[.09,1.58,.76],wall*.74)
+    # Battant à écharpe et pentures. Même case que la façade, recadrée sur quelques lames.
+    sign(L.panel, style, [[hw+.18,foot+h,door_z+dz] for dz,h in
+                         ((.36,.07),(-.36,.07),(-.36,1.61),(.36,1.61))], .18,.46)
+    G.box(L.near,[hw+.2,foot+.84,door_z],[.05,1.25,.087],wall*.83,pitch=.48)
+    for h in (.28,1.4):
+        G.box(L.near,[hw+.2,foot+h,door_z],[.06,.104,.75],wall*.83)
+        G.box(L.hi,[hw+.244,foot+h,door_z-.23],[.038,.061,.36],STEEL)
+    G.cyl(L.hi,[hw+.16,foot+.76,door_z+.27],[hw+.28,foot+.76,door_z+.27], .052,.052, STEEL*1.7, 6)
+    G.box(L.near,[hw+.24,foot-.065,door_z],[.55,.15,1.02],LOG,top=SNOW)
+    # Cheminée en maçonnerie et tuyaux de poêles à chapeau pare-neige.
+    cx, cz = (hw*.46,-hd*.54) if trapper else (ridge-.48,hd*(.56 if style=="rouge" else -.59))
+    top = wh+rh+(.91 if trapper else 1.17)
+    if trapper:
+        G.box(L.near,[cx,(wh+top)/2,cz],[.58,top-wh,.59],STONE)
+        G.box(L.near,[cx,top,cz],[.73,.19,.74],DARK,top=SNOW)
+        for i in range(5):
+            G.box(L.hi,[cx,top-.24-i*.26,cz],[.61,.048,.62],STONE*.66)
+    else:
+        G.cyl(L.near,[cx,wh,cz],[cx,top,cz],.138,.118,STEEL,7)
+        G.cyl(L.near,[cx,top-.08,cz],[cx,top+.12,cz],.235,.07,STEEL,7,col_b=SNOW)
+        G.cyl(L.hi,[cx,top-.4,cz],[cx,top-.33,cz],.151,.151,LOG2,7,False)
+    hut_gear(L,style,hw,hd)
+    L.sprites.append([hw+.3,wh*.58,d*.18,255,168,84,sprite,0])
     y = float(gy(np.array([x]), np.array([z]))[0]) - .1
-    L.put(M, x, y, z, yaw, scale)
-    R = G.rot_y(yaw)
-    f = np.array([w / 2 + pool * .6, 0, 0]) * scale @ R.T
-    fan(G, M["add"], x + f[0], z + f[2], pool, [84, 46, 18], gy)
+    L.put(M,x,y,z,yaw,scale)
+    f = np.array([hw+pool*.6,0,0])*scale @ G.rot_y(yaw).T
+    fan(G,M["add"],x+f[0],z+f[2],pool,[84,46,18],gy)
 
 
-def station(G, M, gy, rng):
+def station(G, M, gy, rng, *, models=None):
     """Village en trois rangs sur le replat, éclairé par les matières du lointain."""
     sx, _, sz = P.STATION
     face = float(np.arctan2(sz, -sx))
@@ -1538,6 +1999,8 @@ def station(G, M, gy, rng):
         q = site(lx, lz)
         R = G.rot_y(face+bearing)
         p,n,c,e,idx = mesh.arrays()
+        if models is not None:
+            models.append((use, mesh, 1.25))
         village.add(p*1.25 @ R.T + q, n @ R.T, c, idx, e)
         if use == 'hotel':
             f = np.array([w/2+1.2,2.58,0])*1.25 @ R.T + q
@@ -1574,6 +2037,35 @@ def station(G, M, gy, rng):
             fan(G,M["add"], q[0],q[2],7.9,[49,30,15],gy,lift=.17,n=10)
 
 
+def supplies(G, M, gy, x, z, k):
+    """Fût ou caisse isolée du paddock, également disponible dans l’éditeur."""
+    y = float(gy(np.array([x]), np.array([z]))[0])
+    if k < 3:
+        G.cyl(M["hi"], [x, y, z], [x, y + 1.15, z], .38, .38, np.array([70., 84, 100]) if k % 2 else np.array([110., 70, 52]), 7, col_b=SNOW)
+        for yy in (.16, .55, 1.0):
+            G.cyl(M["hi"], [x,y+yy,z], [x,y+yy+.045,z], .39,.39, STEEL, 8, False)
+        G.cyl(M["hi"], [x+.12,y+1.15,z+.08], [x+.12,y+1.18,z+.08], .05,.05, STEEL, 6)
+
+    else:
+        G.box(M["hi"], [x, y + .55, z], [1.3, 1.1, 1.3], PLANK, .4, top=SNOW)
+        for dz in (-.43,.43):
+            G.box(M["hi"], [x, y+.55, z+dz], [1.31,1.12,.08], LOG2, .4)
+        G.box(M["hi"], [x, y+1.13, z], [1.1,.07,1.1], SNOW*.9, .4)
+
+
+MARSHALS = (
+    (-103.4, -6.0, 1.5, [168, 98, 48], False, 1),
+    (-103.6, 3.2, 1.7, [150, 150, 70], False, 0),
+    (-108.5, -28.5, 1.2, [168, 98, 48], True, 0),
+    (-110.6, -33.0, .6, [70, 96, 124], True, 0),
+    (-111.5, 21.5, 2.6, [150, 150, 70], True, 0),
+    (-121.0, -2.5, 1.4, [124, 60, 54], True, 0),
+    (105.2, 3.0, -1.5, [168, 98, 48], False, 1),
+    (103.5, 34.0, -1.6, [150, 150, 70], True, 0),
+    (-104.0, 20.5, 1.3, [70, 96, 124], True, 0),
+)
+
+
 def build(G, M):
     """Remplit M : near (toujours), hi (détails, à partir de Standard), lit (vitres et lampes), add (nappes de lumière
     ajoutées), panel (textes), far_b (lointain), sprites (halos : x, y, z, r, g, b, taille, nature)."""
@@ -1581,6 +2073,15 @@ def build(G, M):
     gy = G.out_h
     banners(G, M, gy)
     arch(G, M, gy)
+    # Les petits décors doivent garder une surface au pas AKD1 de leur lot.
+    for key in ("near", "hi", "gate_fine", "lit", "add", "panel"):
+        mesh = M[key]
+        p, n, c, e, idx = mesh.arrays()
+        tri = idx.reshape(-1, 3)
+        pa, pb, pc = np.moveaxis(np.rint(p[tri] * (32 if key == "add" else 64)), 1, 0)
+        valid = np.any(np.cross(pb-pa, pc-pa) != 0, axis=1)
+        M[key] = G.Mesh()
+        M[key].add(p, n, c, tri[valid], e)
     bridge(G, M)
     chalet(G, M, rng, gy)
     for mx, mz, mh in P.MASTS:
@@ -1593,36 +2094,19 @@ def build(G, M):
     snowmobile(G, M, gy, -106.2, 4.0, .58, np.array([54., 96, 123]), True)
     snowmobile(G, M, gy, -106.6, 19.5, 2.54, np.array([150., 70, 48]))
     tent(G, M, gy, -113.0, -31.0, 0.0)
-    for k, (x, z, yaw, col, hi, arm) in enumerate([(-103.4, -6.0, 1.5, [168, 98, 48], False, 1), (-103.6, 3.2, 1.7, [150, 150, 70], False, 0), (-108.5, -28.5, 1.2, [168, 98, 48], True, 0),
-                                                   (-110.6, -33.0, .6, [70, 96, 124], True, 0), (-111.5, 21.5, 2.6, [150, 150, 70], True, 0), (-121.0, -2.5, 1.4, [124, 60, 54], True, 0),
-                                                   (105.2, 3.0, -1.5, [168, 98, 48], False, 1), (103.5, 34.0, -1.6, [150, 150, 70], True, 0), (-104.0, 20.5, 1.3, [70, 96, 124], True, 0)]):
+    for x, z, yaw, col, hi, arm in MARSHALS:
         person(G, M, gy, x, z, yaw, np.array(col, np.float64), hi, arm)
     for k, (x, z) in enumerate([(-104.6, 2.5), (-104.6, 21.5), (-118.0, 8.0), (-118.0, 16.0), (-104.4, -18.0), (-104.4, -36.0)]):
         flag(G, M, gy, x, z, "f%d" % (k % 4), 6.6, .4 + k * .7)
-    for k, (x, z) in enumerate([(-108.0, 9.0), (-113.0, 14.5), (-119.0, 12.0)]):       # lampes du chemin
-        y = float(gy(np.array([x]), np.array([z]))[0])
-        G.cyl(M["near"], [x, y - .2, z], [x, y + 3.6, z], .09, .07, LOG, 5, cap=False)
-        G.box(M["lit"], [x, y + 3.7, z], [.3, .34, .3], AMBER)
-        M["sprites"].append([x, y + 3.7, z, 255, 172, 86, 2.4, 0])
-        fan(G, M["add"], x, z, 6.5, [80, 46, 18], gy)
+    for x, z in ((-108.0, 9.0), (-113.0, 14.5), (-119.0, 12.0)):
+        path_lamp(G, M, gy, x, z)
     for k, (x, z) in enumerate([(-109.5, -36.0), (-110.4, -36.6), (-109.8, -37.2), (-116.0, -27.0)]):   # fûts et caisses
-        y = float(gy(np.array([x]), np.array([z]))[0])
-        if k < 3:
-            G.cyl(M["hi"], [x, y, z], [x, y + 1.15, z], .38, .38, np.array([70., 84, 100]) if k % 2 else np.array([110., 70, 52]), 7, col_b=SNOW)
-            for yy in (.16, .55, 1.0):
-                G.cyl(M["hi"], [x,y+yy,z], [x,y+yy+.045,z], .39,.39, STEEL, 8, False)
-            G.cyl(M["hi"], [x+.12,y+1.15,z+.08], [x+.12,y+1.18,z+.08], .05,.05, STEEL, 6)
-
-        else:
-            G.box(M["hi"], [x, y + .55, z], [1.3, 1.1, 1.3], PLANK, .4, top=SNOW)
-            for dz in (-.43,.43):
-                G.box(M["hi"], [x, y+.55, z+dz], [1.31,1.12,.08], LOG2, .4)
-            G.box(M["hi"], [x, y+1.13, z], [1.1,.07,1.1], SNOW*.9, .4)
+        supplies(G, M, gy, x, z, k)
 
     old_base(G, M, gy, rng)
-    small_house(G, M, gy, -95.0, -62.0, .9, 4.2, 5.4, 2.6, 1.7, np.array([92., 70, 54]), AMBER, rng, 2.4, 5.5, 1.2)
-    small_house(G, M, gy, 38.0, 128.0, np.pi / 2, 2.4, 2.6, 2.3, .8, np.array([124., 60, 52]), AMBER2, rng, 1.8, 4.5, 1.2)
-    small_house(G, M, gy, -66.0, 152.0, np.pi / 2 + .5, 2.4, 2.6, 2.3, .8, np.array([70., 100, 110]), AMBER, rng, 1.8, 4.5, 1.2)
+    small_house(G, M, gy, *TRAPPER, .9, 4.2, 5.4, 2.6, 1.7, np.array([92., 70, 54]), AMBER, "trappeur", 2.4, 5.5, 1.2)
+    small_house(G, M, gy, 38.0, 128.0, np.pi / 2, 2.4, 2.6, 2.3, .8, np.array([124., 60, 52]), AMBER2, "rouge", 1.8, 4.5, 1.2)
+    small_house(G, M, gy, -66.0, 152.0, np.pi / 2 + .5, 2.4, 2.6, 2.3, .8, np.array([70., 100, 110]), AMBER, "bleue", 1.8, 4.5, 1.2)
     station(G, M, gy, rng)
 
 
@@ -1651,7 +2135,9 @@ def atlas(root):
     for k in range(6):
         dr.rectangle([x0 + 26 + k * 16, y0 + 70, x0 + 34 + k * 16, y0 + 90], fill=orange)
         dr.rectangle([x1 - 34 - k * 16, y0 + 70, x1 - 26 - k * 16, y0 + 90], fill=orange)
-    fit("DESTRUCTION FURY !", anton, (x0 + 130, y0 + 4, x1 - 130, y1 - 4), cream, 14)
+    fit("DESTRUCTION FURY !", anton, (x0 + 132, y0 + 6, x1 - 132, y0 + 111), cream, 8)
+    fit("ALASKA   ·   SOUS LES AURORES", barlow, (x0+172, y0+112, x1-172, y1-8), (234, 178, 126), 6)
+    dr.line([(x0+170,y0+113),(x1-170,y0+113)],fill=(109,79,61),width=1)
     for name, text, bg, fg, font in (("rafale", "PNEUS RAFALE", (40, 52, 70), cream, anton), ("boulon", "BOULON & FILS", (92, 44, 34), cream, anton),
                                     ("fracas", "RADIO FRACAS", (44, 70, 58), cream, anton), ("klaxon", "KLAXON SODA", (206, 196, 172), dark, anton),
                                     ("refuge", "REFUGE DES AURORES", (58, 40, 28), cream, barlow), ("secours", "SECOURS", (198, 190, 172), (120, 40, 34), anton),
@@ -1682,6 +2168,39 @@ def atlas(root):
     n = np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((AW, AH), Image.BICUBIC), np.float64) / 255
     k = np.clip((n - .55) * 1.6, 0, 1)[..., None] * .35
     a = a * (1 - k) + np.array([214, 224, 236]) * k
+    # Préserver les tirages de l’atlas des cabanes lorsque le tissage change.
+    weave_rng = np.random.default_rng(3)
+    weave_rng.bit_generator.state = rng.bit_generator.state
+    # Trame de toile et traces de ruissellement. Réservées aux partenaires et à l'enseigne.
+    for i, key in enumerate(("rafale", "boulon", "fracas", "klaxon", "titre")):
+        x0,y0,x1,y1 = REG[key]
+        yy,xx = np.mgrid[:y1-y0,:x1-x0]
+        u,v = xx/(x1-x0-1), yy/(y1-y0-1)
+        bottom = v**5
+        stain = np.clip((n[y0:y1,x0:x1]-.31)*1.25,0,.8) * (bottom+.30*(1-v)**8)
+        fold = np.sin(u*6*np.pi+.8*i+v*1.1) * np.sin(v*np.pi)
+        weave = np.sin(xx*np.pi*.5)*np.sin(yy*np.pi*.5)
+        grain = weave_rng.normal(0,.015,xx.shape)
+        tile = a[y0:y1,x0:x1]
+        tile *= (1+.075*fold+.022*weave+grain)[...,None]
+        tile[:] = tile*(1-.5*stain[...,None])+np.array([115,112,107])*.5*stain[...,None]
+        for j in (3,y1-y0-4):
+            tile[j,4:-4:5] = .64*tile[j,4:-4:5]+.36*np.array([189,169,143])
+    # Tuiles de bois dans le dernier demi-rang libre. Déborder de trois pixels pour les mipmaps.
+    for name, tint, step in (("trappeur", [115,79,53], 6), ("rouge", [142,65,49], 14), ("bleue", [62,102,116], 19)):
+        x0,y0,x1,y1 = REG[name]
+        y,x = np.mgrid[:y1-y0,:x1-x0]
+        u,v = (x,y) if name == "trappeur" else (y,x)
+        seams = v % step
+        grain = np.sin(v*2.81 + np.sin(u*.114+v*.63) + .28*np.sin(u*.41))
+        gain = rng.uniform(.81,1.15,1+v.max()//step)[v//step] + grain*.072 + rng.normal(0,.053,x.shape)
+        gain *= np.where(seams==0,.47,np.where(seams==1,1.2,1.))
+        coat = gain[...,None]*np.asarray(tint)
+        wear = np.clip((y/(y1-y0))**4*.54 + .25*(grain-.35) + rng.normal(0,.09,x.shape),0,.55)
+        coat = coat*(1-wear[...,None]) + np.array([148,136,121])*wear[...,None]
+        # Ombre de la rive et humidité au contact du soubassement.
+        coat *= (1-.46*np.exp(-y/6)-.28*np.exp((y-y1+y0)/4))[...,None]
+        a[y0-3:y1+3,x0-3:x1+3] = np.pad(coat,((3,3),(3,3),(0,0)),mode="edge")
     out = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     for p in (root / "assets" / "arenas" / "alaska_atlas.webp", root / "docs" / "maps" / "alaska_atlas.webp"):
         out.save(p, "WEBP", quality=90, method=6)

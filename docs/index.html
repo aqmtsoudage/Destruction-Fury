@@ -2035,7 +2035,10 @@ roughnessFactor=mix(roughnessFactor,.22,step(.99,hs2(floor(dP*140.)))*(1.-smooth
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 tn='+(SAT?'sTl(gD*uRG*mix(1.,-.8,dOut),dOut)':'gD*uRG*mix(1.,-.6,dOut)')+'-vec2(.866,.5)*dRsl+dPn*dPk;normal=normalize(normal+(viewMatrix*vec4(tn.x,0.,tn.y,0.)).xyz);}')}
 /* sand: tyres go down into the ground, below the plane of the contact shadow; ground, then shadow, then the cars, so that the shadow never crosses a wheel */if(SAT)dLive=true;if(A4||A10)Object.assign(BLOBM,{transparent:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
 const ground=(()=>{const g=new THREE.PlaneGeometry(CW,CH,Math.round(CW*(A10?1:1.5)),Math.round(CH*(A10?1:1.5)))/* Pacific Fury: gentle dunes, 1 m cells */,a=g.attributes.position.array,n=a.length/3,ta=new Float32Array(n);
- for(let i=0;i<n;i++){const x=a[i*3],z=-a[i*3+1];a[i*3+2]=A11?boSee(x,z,hgt(x,z)):hgt(x,z)-(A9?clamp((akSd(x,z)-1)*1.5,0,8)+.5*smooth(.4,1.6,akTh(x,z)):A10?.09*ctTar(x,z):0)/* sand below the terrace */;ta[i]=tarFn(x,z)}
+ for(let i=0;i<n;i++){const x=a[i*3],z=-a[i*3+1],s=A9?akSd(x,z):0;a[i*3+2]=A11?boSee(x,z,hgt(x,z)):hgt(x,z)-(A9?clamp((s-1)*1.5,0,8)+.5*smooth(.4,1.6,akTh(x,z)):A10?.09*ctTar(x,z):0)/* sand below the terrace */;
+  /* Alaska : aTar est libre. Même lisière que bank_margin dans gen_alaska.py. */
+  if(!A9)ta[i]=tarFn(x,z);else if(s>-2.6&&s<2){const sector=x<0?smooth(5.5,8,Math.abs(z-AK.AC[1]))*smooth(-54,-42,z):smooth(7,16,Math.abs(z-AK.BR[1]))*smooth(-14,-4,z);
+   ta[i]=sector*smooth(1,5,akLd(x,z))*smooth(-2.6,-.55,s)}}
  /* volcano: nothing beyond the edge, the scenery goes on from there (the lava gorge is below) */
  if(A12){const I=g.index.array,O=[],q=i=>voSd(a[i*3],-a[i*3+1])>.75;for(let i=0;i<I.length;i+=3)if(!(q(I[i])&&q(I[i+1])&&q(I[i+2])))O.push(I[i],I[i+1],I[i+2]);g.setIndex(O)}
  g.setAttribute('aTar',new THREE.BufferAttribute(ta,1));g.computeVertexNormals();
@@ -3121,9 +3124,28 @@ vec2 d = abs(p.xz - vec2(94.2, 6.0));
 	c = mix(c, oak, wood * 0.91);
 	return wood;
 }`;
+const AK_BANK=`// Neige repoussée. Les deux maillages échantillonnent le même carreau
+// en coordonnées monde. La coupure de l'azimut est dans la falaise sud.
+uniform sampler2D bank_tex;
+
+vec2 bank_uv(vec3 p) {
+	vec2 a = p.xz / vec2(100.0, 78.0);
+	return vec2(20.0 * atan(a.x, a.y), (0.87 * p.y + 0.59 * length(p.xz)) / 4.2);
+}
+
+// Lumière diffuse de la neige à l'abri du talus, en couleur affichée.
+// Le grain rompt le front du dépôt des deux côtés de la jonction.
+vec4 bank_powder(vec3 texel, float weight, float day, float detail) {
+	float light = texel.b - 0.52;
+	float edge = weight + (light * 1.65 + texel.g - 0.5) * detail * weight * (1.0 - weight);
+	vec3 sky = mix(vec3(0.47, 0.59, 0.74), vec3(0.70, 0.75, 0.85), day);
+	vec3 grain = vec3(1.0, 0.8, 0.54) * (light * 0.41 + (texel.g - 0.5) * 0.26);
+	return vec4(sky + grain * detail, smoothstep(0.0, 1.0, edge));
+}
+`;
 function akGround(sh){const W2=renderer.capabilities.isWebGL2,TG=(t)=>W2?`textureGrad(${t},dUv,gdx,gdy)`:`texture2D(${t},dUv)`;Object.assign(sh.uniforms,AKU,{tDep:{value:dTex},tDlo:{value:dLo},uGO:{value:new THREE.Vector2(OX,OZ)},uGS:{value:new THREE.Vector2(CW,CH)},uRS:{value:W2?[0,6,10,16][QL]:0},uCr:{value:QL>1&&!MOB?1:0},uKey:AKU.uMoon},SABU());
- sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.,gFoot=0.,gRim=0.,gShade=0.;vec2 gSlope;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\nfloat akCrystalHash(vec2 cell){vec3 q=fract(cell.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n'+AKN+AUR+AKUN+AKPOWDER+'\nuniform sampler2D cliff_color;\n'+AK_DECK+'\n'+(QL>1&&!MOB?AK_ICE+'\nvec3 iceDetail=vec3(0.);\n':'')+'\n'+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+SABF+(MACT?'#define GMAC\n'+SABM:''):''))
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aTar;varying float vBank;varying vec3 vWP,vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBank=aTar;vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;varying float vBank;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.,gFoot=0.,gRim=0.,gShade=0.;vec2 gSlope;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\nfloat akCrystalHash(vec2 cell){vec3 q=fract(cell.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n'+AKN+AUR+AKUN+AK_BANK+AKPOWDER+'\nuniform sampler2D cliff_color;\n'+AK_DECK+'\n'+(QL>1&&!MOB?AK_ICE+'\nvec3 iceDetail=vec3(0.);\n':'')+'\n'+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+SABF+(MACT?'#define GMAC\n'+SABM:''):''))
   .replace('#include <bumpmap_pars_fragment>',THREE.ShaderChunk.bumpmap_pars_fragment.replace(/bumpMap, vUv/g,'bumpMap, dUv'))
   .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 /* dug tracks: untouched snow (coarse map at 0) reads no depth; else short parallax (Standard and above), then the slope of the hollow */
@@ -3185,6 +3207,12 @@ if(uCr>.5&&sn>.05&&gFoot<2.61){
 }
 if(uQ>.5&&sn>.05&&dist<34.&&gFoot<1.5){vec2 pg=vWP.xz,cell=floor(pg*58.);if(akCrystalHash(cell)>.93){vec3 fn=normalize(vec3(akCrystalHash(cell+3.1)-.5,.45,akCrystalHash(cell+8.7)-.5));em+=uMoonC*pow(max(dot(reflect(-vw,fn),md),0.),64.)*2.4*sn*(1.-smoothstep(.75,1.5,gFoot))*(1.-smoothstep(16.,34.,dist))*step(.5,max(dot(nw,md),0.)+.5);}}
 if(uPoolK>0.){float pl=0.;for(int i=0;i<6;i++){float t=1.-smoothstep(0.,uPools[i].z,length(p-uPools[i].xy));pl+=t*t*uPools[i].w;}em+=gCd*vec3(.97,.98,1.)*min(pl,1.25)*.3*uPoolK;}
+if(vBank>0.&&sn>0.){
+ float detail=1.-smoothstep(25.,58.,dist);
+ vec3 texel=detail>0.?texture2D(bank_tex,bank_uv(vWP)).rgb:vec3(.5);
+ vec4 foot=bank_powder(texel,vBank,smoothstep(.12,.26,uSkLo.x),detail);
+ float k=foot.a*sn*(1.-smoothstep(0.,.035,gRd))*(1.-smoothstep(.04,.4,length(gRg)));
+ diffuseColor.rgb*=1.-k;em=mix(em,foot.rgb,k);}
 totalEmissiveRadiance+=akUn(min(em,vec3(.95)));}`)}
 const akTex=f=>{const t=new THREE.TextureLoader().load('maps/alaska_'+f+'.webp');t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};
 /* Alaska, limit of the safe ice and what happens beyond it (AlaskaThin in Godot, same elements, sizes and formulas; line of the tape: AK.TZ). Red and white tape on posts, four signs: it stops nobody, a crossed bay snaps, a post or a sign that is hit lies down. Thin ice (drawn by the far landscape, material 7): cracks open under the car as its countdown runs (car.wear) and stay on the ice. When it gives way: holes along the way of the car, slabs that tip and float, splash, bubbles; the car sinks (Car.sink). The same at every quality level */
@@ -3496,10 +3524,26 @@ const AK_FIR_WIND=`vec3 fir_wind(vec3 p, vec3 origin, float time_s, float snowfa
 	float bank = smoothstep(0.0, 0.22, min(st.y, 1.0 - st.y));
 	return mix(vec3(0.105, 0.145, 0.21), vec3(0.39, 0.44, 0.54), sky * (0.77 + 0.23 * bank)) * (0.91 + 0.16 * snowfall);
 }`;
-function akFir(){
+const AK_TIMBER=`vec3 alaska_timber(vec3 p, vec3 n, float part, vec3 base, float distance_m) {
+	float detail = 1.0 - smoothstep(13.0, 29.0, distance_m);
+	if (part < 0.5 || detail <= 0.0) return base;
+	vec2 radial = part < 4.5 ? p.xz : p.xy;
+	vec2 norm = part < 4.5 ? n.xz : n.xy;
+	float along = part < 4.5 ? p.y : p.z;
+	float blend = smoothstep(0.25, 0.75, abs(norm.x) / max(abs(norm.x) + abs(norm.y), 0.001));
+	float axis = along * 0.46;
+	vec2 u = vec2(radial.x * 1.23, axis);
+	vec2 v = vec2(radial.y * 1.23 + 0.27, axis + 0.37);
+	vec3 bark = mix(texture2D(fir_bark, u).rgb, texture2D(fir_bark, v).rgb, blend);
+	float furrows = smoothstep(0.19, 0.54, bark.g);
+	base *= mix(1.0, 0.62 + 0.68 * furrows, 0.85 * detail);
+	vec3 frost = mix(base * 1.19, vec3(0.32, 0.34, 0.37), 0.28);
+	return mix(base, frost, detail * smoothstep(0.50, 0.72, bark.g) * 0.48);
+}`;
+function akFir(bark){
  const load=channel=>{const done=LDT.add(),t=new THREE.TextureLoader().load('maps/alaska_fir_'+channel+'.webp',done,undefined,done);
   t.flipY=false;if(channel!=='twigs')t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
- const uniforms={fir_bark:{value:load('diff')},fir_grain:{value:load('nor_gl')},fir_twigs:{value:load('twigs')},uT:AKU.uT,uFresh:AKU.uFresh};
+ const uniforms={fir_bark:{value:bark},fir_grain:{value:load('nor_gl')},fir_twigs:{value:load('twigs')},uT:AKU.uT,uFresh:AKU.uFresh};
  const mat=new THREE.MeshStandardMaterial({roughness:.96,side:THREE.DoubleSide});
  const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
  const vary='varying vec3 fir_p;varying float fir_id;varying vec2 fir_uv;uniform float uFresh;\n';
@@ -3529,14 +3573,15 @@ transformed=fir_wind(position,instanceMatrix[3].xyz,uT,uFresh);
 }
 function akDecor(){const dn=LDT.add(),ql=QL,V3=THREE.Vector3,F32=(a,n)=>new THREE.BufferAttribute(a,n),
  scanned=ql>=2&&!MOB,
- detailMap=channel=>{const done=LDT.add(),t=new THREE.TextureLoader().load('maps/alaska_'+channel+'.webp',done,undefined,done);
+ detailMap=channel=>{const done=LDT.add(),t=new THREE.TextureLoader().load('maps/alaska_'+channel+'.webp'+(channel.startsWith('bank')?'?v=2':''),done,undefined,done);
   t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t},
- cliffColor=scanned?detailMap('cliff_color'):null;
+ cliffColor=scanned?detailMap('cliff_color'):null,bankTex=detailMap(scanned?'bank_hd':'bank');
+ AKU.bank_tex={value:bankTex};
  if(scanned){AKU.ice_depth_map={value:detailMap('depth')};AKU.cliff_color={value:cliffColor}}
  const LIGHT=[{uAmbS:[.44,.5,.7],uAmbG:[.26,.3,.46],uMoC:[.36,.4,.46],uTwi:[.62,.27,.25],uAurC:[0,0,0],hk:.0011,ak:.8,hz:[.4392,.4549,.6275],sl:[.3,.34,.52],sh:[.06,.1,.26]},{uAmbS:[.15,.21,.36],uAmbG:[.09,.12,.22],uMoC:[.34,.4,.5],uTwi:[0,0,0],uAurC:[.03,.1,.07],hk:.0012,ak:1,hz:[.102,.1569,.2824],sl:[.1,.15,.27],sh:[.02,.04,.12]}],
  FU={uT:AKU.uT,uFresh:AKU.uFresh,uQ:AKU.uQ,uMoon:AKU.uMoon,uAmbS:{value:new V3()},uAmbG:{value:new V3()},uMoC:{value:new V3()},uTwi:{value:new V3()},uAurC:{value:new V3()},uHaze:{value:new V3()},uHzK:{value:.0011},uFk:{value:.8},tIce:{value:akTex('glace')},ice_depth_map:scanned?AKU.ice_depth_map:{value:null}},
- farMat=sw=>new THREE.ShaderMaterial({fog:false,uniforms:Object.assign({uSway:{value:sw},cliff_color:{value:cliffColor}},FU),
-  vertexShader:`attribute vec4 aC;attribute float aE;uniform float uSway,uT;varying vec3 vW,vN,vC;varying float vTw,vVm,vMat;
+ farMat=sw=>new THREE.ShaderMaterial({fog:false,uniforms:Object.assign({uSway:{value:sw},cliff_color:{value:cliffColor},bank_tex:{value:bankTex}},FU),
+  vertexShader:`attribute vec4 aC;attribute float aE;uniform float uSway,uT;varying vec3 vW,vN,vC;varying float vTw,vVm,vMat,vFoot;
 void main(){vec3 p=position;
 #ifdef USE_INSTANCING
 mat4 mm=modelMatrix*instanceMatrix;
@@ -3544,14 +3589,27 @@ mat4 mm=modelMatrix*instanceMatrix;
 mat4 mm=modelMatrix;
 #endif
 if(uSway>0.){vec3 o=(mm*vec4(0.,0.,0.,1.)).xyz;float r=length(p.xz),ph=o.x*.37+o.z*.23+p.y*.5,k=uSway*r*.014*smoothstep(1.,6.,p.y+2.);p.y+=sin(uT*1.3+ph+r*1.7)*k;p.xz+=vec2(sin(uT*.8+ph),cos(uT*.67+ph*1.3))*k*.6+vec2(sin(uT*.5+o.x*.1),0.)*p.y*.0016*uSway;}
-vec4 w=mm*vec4(p,1.);vW=w.xyz;vN=normalize((mm*vec4(normal,0.)).xyz);vTw=floor(aE/16.+.01)/15.;vMat=aE-16.*floor(aE/16.+.01);vVm=aC.a;vC=aC.rgb;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`uniform vec3 uMoon,uAmbS,uAmbG,uMoC,uTwi,uAurC,uHaze;uniform float uHzK,uFk,uFresh,uQ,uT;varying vec3 vW,vN,vC;varying float vTw,vVm,vMat;uniform sampler2D tIce,cliff_color;
-`+AKN+AUR+(scanned?AK_ICE:"")+`
+vec4 w=mm*vec4(p,1.);vW=w.xyz;vN=normalize((mm*vec4(normal,0.)).xyz);vTw=floor(aE/16.+.01)/15.;vMat=aE-16.*floor(aE/16.+.01);vVm=aC.a;vC=aC.rgb;vFoot=0.;if(vMat==1.){float code=floor(aC.g*255.+.5);vFoot=floor(code/16.)/15.;vC.g=mod(code,16.)/15.;}gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`uniform vec3 uMoon,uAmbS,uAmbG,uMoC,uTwi,uAurC,uHaze;uniform float uHzK,uFk,uFresh,uQ,uT;varying vec3 vW,vN,vC;varying float vTw,vVm,vMat,vFoot;uniform sampler2D tIce,cliff_color;
+`+AKN+AK_BANK+AUR+(scanned?AK_ICE:"")+`
 void main(){vec3 alb=vC,n=normalize(vN),md=normalize(uMoon),c;float dcam=length(vW-cameraPosition);
-bool win=vMat>5.5&&vMat<6.5,lake=vMat>1.5&&vMat<2.5||vMat>6.5;if(win){c=alb*(.9+.1*sin(uT*1.7+vW.x*3.+vW.z*1.3));}else{
-float n1=vn2(vW.xz*.05+vW.y*.031),n2=vn2(vW.xz*.21+vW.y*.11+3.),n3=vn2(vW.xz*.83+vW.y*.37+7.),lk=1.;vec3 iceDetail=vec3(0.);
-if(vMat<.5){float steep=1.-n.y,rock=smoothstep(.3,.44,steep+(n2-.5)*.24+(n1-.5)*.14+(n3-.5)*.1*(1.-smoothstep(120.,420.,dcam))+(vC.r-.502)*2.),wind=vn2(vec2(dot(vW.xz,vec2(.21,.05)),dot(vW.xz,vec2(-.015,.06))));
-vec3 snow=vec3(.885,.912,.962)*(.84+.14*vC.g+.08*wind)*(1.-.3*vC.b);float st=vn2(vec2(vW.y*.31+n1*3.4,dot(vW.xz,vec2(.021,.013)))),run=vn2(vec2(dot(vW.xz,vec2(.61,.37)),vW.y*.035));
+bool win=vMat>5.5&&vMat<6.5,lake=vMat>1.5&&vMat<2.5||vMat>6.5&&vMat<7.5;if(win){c=alb*(.9+.1*sin(uT*1.7+vW.x*3.+vW.z*1.3));}else{
+float n1=vn2(vW.xz*.05+vW.y*.031),n2=vn2(vW.xz*.21+vW.y*.11+3.),n3=vn2(vW.xz*.83+vW.y*.37+7.),lk=1.,fallHoar=0.;vec3 iceDetail=vec3(0.);vec4 foot=vec4(0.);
+if(vMat<1.5){float steep=1.-n.y,rock=smoothstep(.3,.44,steep+(n2-.5)*.24+(n1-.5)*.14+(n3-.5)*.1*(1.-smoothstep(120.,420.,dcam))+(vC.r-.502)*2.),wind=vn2(vec2(dot(vW.xz,vec2(.21,.05)),dot(vW.xz,vec2(-.015,.06))));
+vec3 snow=vec3(.885,.912,.962)*(.84+.14*vC.g+.08*wind)*(1.-.3*vC.b);
+if(vMat>.5&&vTw>0.){
+ float detail=1.-smoothstep(25.,58.,dcam);vec3 texel=vec3(.5);
+ if(detail>0.){
+  vec2 uv=bank_uv(vW);texel=texture2D(bank_tex,uv).rgb;vec2 slope=2.*texel.rg-1.;
+  float crust=smoothstep(.22,.72,n2*.62+n3*.38+.15*steep);
+  float coat=vTw*detail*(1.-.43*uFresh)*(.42+.58*crust),tone=texel.b;
+  ${scanned?`if(dcam<31.){mat2 turn=mat2(.8,.6,-.6,.8);vec3 fine=texture2D(bank_tex,turn*uv*3.17+vec2(n2,n3)*.65).rgb;
+  float k=1.-smoothstep(10.,31.,dcam);slope+=((fine.rg*2.-1.)*turn)*(.39*k);tone+=(fine.b-.52)*(.37*k);}`:''}
+  vec3 u=vec3(vW.z,0.,-vW.x);u=normalize(u-n*dot(u,n));vec3 v=cross(u,n);
+  n=normalize(n-coat*(u*slope.x+v*slope.y)*.92);
+  vec3 tint=mix(vec3(.54,.65,.79),vec3(1.31,1.22,1.09),smoothstep(.17,.82,tone));snow*=mix(vec3(1.),tint,coat);}
+ foot=bank_powder(texel,vFoot,smoothstep(.2,.4,uAmbS.x),detail);}
+float st=vn2(vec2(vW.y*.31+n1*3.4,dot(vW.xz,vec2(.021,.013)))),run=vn2(vec2(dot(vW.xz,vec2(.61,.37)),vW.y*.035));
 vec3 rk=mix(vec3(.27,.255,.3),vec3(.42,.385,.395),st)*(.72+.34*run+.22*n2);
 ${scanned?`vec2 face=vec2(dot(vW.xz,vec2(.78,.63)),-vW.y)/32.;
 float tone=texture2D(cliff_color,face).g-.69;rk*=clamp(1.+tone*1.65,.4,1.42);rock=clamp(rock-tone*.64*rock,0.,1.);`:''}
@@ -3562,11 +3620,27 @@ float mo=(xg-20.-9.*sin(vW.z*.011))/(2.5+2.*n2),mor=exp(-mo*mo)*(1.-smoothstep(3
 float wall=smoothstep(.42,.66,1.-n.y),stri=vn2(vec2(dot(vW.xz,vec2(.9,.35)),vW.y*.06));alb=mix(alb,mix(vec3(.2,.47,.72),vec3(.62,.84,.97),stri)*(.8+.3*n2),wall*.85);${scanned?"alb=blue_wall(vW,n,alb);":""}lk=1.+.25*wall;}
 else if(vMat>1.5&&vMat<2.5){float sn=smoothstep(.5,.66,vn2(vW.xz*vec2(.05,.1)+vec2(9.1,2.7))*.62+n2*.38),ck=(1.-smoothstep(0.,.035,abs(vn2(vW.xz*.045+31.)-.5)))*(1.-smoothstep(60.,260.,dcam));alb=mix(alb,vec3(.74,.86,.92),ck*.5);sn=max(sn,uFresh*.8);alb=mix(alb,vec3(.84,.875,.93),sn);lk=sn;}
 /* thin ice: dark water shows through, big white cracks, bubbles held in the ice; a thread of snow marks its limit at the foot of the tape, fresh snow only holds in patches */
+/* Opaque frozen waterfall. Tint and crevices absorb light within the merged columns. */
+else if(vMat>7.5){
+float u=dot(vW.xz,vec2(-.692,.722)),lines=vn2(vec2(u*5.2+n1*1.7,vW.y*.36));
+float groove=u*1.62+(n1-.5)*.26+(n2-.5)*.13,breakline=abs(fract(groove)-(.25+.45*hs2(vec2(floor(groove),8.3))));
+float crack=(1.-smoothstep(.012,.083,breakline))*smoothstep(.31,.71,n2),hoar=smoothstep(.26,.77,alb.g+(lines-.5)*.29+uFresh*max(n.y,0.)*.24);
+fallHoar=hoar*(.5+.5*lines)*(1.-.55*crack);
+float fissure=max(alb.b*.71,crack*.72)*(1.-hoar*.63);
+vec3 glaze=mix(vec3(.55,.83,.93),vec3(.12,.35,.60),clamp(alb.r*.40+fissure*.88,0.,1.));
+float rim=1.-max(dot(n,normalize(cameraPosition-vW)),0.);
+alb=mix(glaze*(.77+.31*lines),vec3(.91,.95,.98),hoar);
+alb+=vec3(.12,.19,.22)*rim*rim*(1.-hoar)*(.45+.55*lines);
+${scanned?`if(dcam<66.){float detail=1.-smoothstep(20.,66.,dcam);vec3 trapped=texture2D(tIce,vec2(u*.39,vW.y*.17)).rgb;
+float dust=smoothstep(.31,.79,trapped.b*.66+n3*.34);
+alb*=mix(vec3(1.),mix(vec3(.63,.78,.94),vec3(1.09,1.14,1.16),dust),detail*(1.-.67*hoar));
+alb+=vec3(.31,.45,.57)*detail*(1.-hoar*.70)*(trapped.g*.24+trapped.r*crack*.38);}`:''}}
 else if(vMat>6.5){${scanned?"alb=ice_layers(vW.xz,normalize(cameraPosition-vW),.65+.35*vC.g,iceDetail);":`vec3 t1=texture2D(tIce,vW.xz/19.).rgb,t2=texture2D(tIce,vec2(vW.x*.8-vW.z*.6,vW.x*.6+vW.z*.8)/47.+.37).rgb;float op=vC.g;alb=mix(vec3(.115,.24,.35),vec3(.03,.075,.115)*(.6+.8*t1.b),op);alb=mix(alb,vec3(.8,.9,.96),clamp(max(t1.r*(.45+.75*t2.b),t2.r*.75)+t1.g*.5,0.,1.)*mix(.3,.92,op));
 `}
 float sn=max(1.-smoothstep(0.,.05,vC.r+(n3-.5)*.05-.012),smoothstep(.35,.8,vC.b+(n2-.5)*.4));sn=max(sn,smoothstep(.35,.75,n2*.65+n1*.35+uFresh*.42-.18)*uFresh*.8);alb=mix(alb,vec3(.84,.875,.93),sn);lk=sn;}
 else if(vMat>3.5&&vMat<4.5){alb=mix(alb,vec3(.885,.912,.962),uFresh*.45)*(.93+.12*n1);}
-float hem=n.y*.5+.5;vec3 L=mix(uAmbG,uAmbS,hem);L+=uMoC*max(dot(n,md),0.)*vVm*(vMat>2.5&&vMat<3.5?lk:1.);L+=uTwi*vTw;L+=uAurC*(.4+.6*max(n.z,0.))*hem;c=alb*L;
+float hem=n.y*.5+.5;vec3 L=mix(uAmbG,uAmbS,hem);L+=uMoC*max(dot(n,md),0.)*vVm*(vMat>2.5&&vMat<3.5?lk:1.);L+=uTwi*(vMat>.5&&vMat<1.5?0.:vTw);L+=uAurC*(.4+.6*max(n.z,0.))*hem;if(vMat>7.5){float skyL=dot(uAmbS,vec3(.25,.55,.20));L=mix(L,mix(uAmbS,vec3(skyL),.68),.88*fallHoar);}c=alb*L;
+if(vMat>.5&&vMat<1.5){c=mix(c,alb*vec3(.84,.87,.95)*(.42+uAmbS.x),.32*vTw);c=mix(c,foot.rgb,foot.a);}
 if(lake){vec3 vw=normalize(cameraPosition-vW),nn=normalize(vec3((n2-.5)*.05,1.,(n3-.5)*.05));${scanned?"nn=normalize(nn+vec3(iceDetail.x,0.,iceDetail.y));":""}vec3 rw=reflect(-vw,nn);float fr=pow(1.-clamp(dot(nn,vw),0.,1.),4.),lb=max(dot(rw,md),0.);vec3 sk=mix(uAmbS*.9,uAmbS*.3,smoothstep(0.,.6,rw.y));if(uQ>.5)sk+=akAur(normalize(vec3(rw.x,abs(rw.y)+.02,rw.z)),uT)*uFk*.8;${scanned?"sk=ice_sky(sk,vW,rw,iceDetail.z);":""}c+=(sk*(.05+.75*fr)+uMoC*2.6*(pow(lb,380.)*1.1+pow(lb,40.)*.1))*(1.-lk);}}
 float fg=1.-exp(-dcam*uHzK*mix(1.,.5,smoothstep(30.,260.,vW.y)));c=mix(c,uHaze,fg*(win?.5:1.));gl_FragColor=vec4(min(c,vec3(.95)),1.);}`}),
  far=farMat(0),farT=farMat(ql>=1?1:0),
@@ -3575,10 +3649,21 @@ float fg=1.-exp(-dcam*uHzK*mix(1.,.5,smoothstep(30.,260.,vW.y)));c=mix(c,uHaze,f
  rockM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0}),
  lit=new THREE.ShaderMaterial({fog:false,side:THREE.DoubleSide,vertexShader:'attribute vec4 aC;varying vec3 vC;void main(){vC=aC.rgb;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 vC;void main(){gl_FragColor=vec4(min(vC,vec3(.95)),1.);}'}),
  add=new THREE.ShaderMaterial({fog:false,side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'attribute vec4 aC;varying vec3 vC;void main(){vC=aC.rgb;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 vC;void main(){gl_FragColor=vec4(min(vC,vec3(.95)),1.);}'}),
- atlas=new THREE.TextureLoader().load('maps/alaska_atlas.webp');atlas.flipY=false;atlas.encoding=THREE.sRGBEncoding;atlas.anisotropy=4;
+ atlas=new THREE.TextureLoader().load('maps/alaska_atlas.webp?v=4');atlas.flipY=false;atlas.encoding=THREE.sRGBEncoding;atlas.anisotropy=4;
  const panel=new THREE.MeshStandardMaterial({map:atlas,roughness:.8,metalness:0,emissive:0xffffff,emissiveMap:atlas,emissiveIntensity:.12,side:THREE.DoubleSide}),
  /* firs of the area: engine light (Moon, shadows), display-colour sky fill, branches the wind barely moves (shaders/alaska_tree.gdshader) */
  tree=new THREE.MeshStandardMaterial({roughness:1,metalness:0});
+ const bark=scanned?detailMap('fir_diff'):null, worldMat=scanned?near.clone():near;
+ if(bark){
+  worldMat.onBeforeCompile=sh=>{
+   sh.uniforms.fir_bark={value:bark};
+   const vary='varying vec3 wood_p,wood_n;varying float wood_part;\n';
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aE;'+vary)
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nwood_p=position;wood_n=normal;wood_part=aE;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D fir_bark;'+vary+AK_TIMBER)
+    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=alaska_timber(wood_p,wood_n,wood_part,diffuseColor.rgb,length(vViewPosition));');
+  };
+ }
  const lodge=scanned?new THREE.MeshStandardMaterial({vertexColors:true}):near;
  if(scanned)lodge.onBeforeCompile=sh=>{
   sh.uniforms.uFresh=AKU.uFresh;
@@ -3640,13 +3725,14 @@ if(uSway>0.){vec3 o=instanceMatrix[3].xyz;float r=length(transformed.xz),ph=o.x*
 `);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTC;uniform float uFresh;'+AKUN+'\n').replace('#include <color_fragment>','diffuseColor.rgb=akSL(mix(vTC,vec3(.89,.91,.96),uFresh*.5))*.32;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=akUn(vTC*vec3(.07,.09,.14));')};
  AKT=akThin(FU,farMat);
- fetch('maps/alaska_decor.bin?v=10').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
+ fetch('maps/alaska_decor.bin?v=17').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
   const trees=[],treesF=[];let inst=null,spr=null,o=8;
-  for(let k=0,n=dv.getUint32(4,true);k<n;k++){let kind=u8[o],lod=u8[o+1],sc=1/(1<<u8[o+2]),vr=u8[o+3],nv=dv.getUint32(o+4,true),ni=dv.getUint32(o+8,true),op=o+16,on=op+nv*6,oc=on+nv*3+((nv*3)&1),oe=oc+nv*4,oi=oe+nv+(nv&1);o=oi+ni*2;if(lod>ql||MOB&&kind===0&&vr===1||MOB&&kind===3&&vr>3||kind===9&&(vr?MOB:ql>1&&!MOB))continue;/* firs with separate boughs (variants 4 to 7) and detailed rocks of the area (kind 9, variant 1; variant 0 otherwise): High and above, never on a phone */
+  for(let k=0,n=dv.getUint32(4,true);k<n;k++){let kind=u8[o],lod=u8[o+1],sc=1/(1<<u8[o+2]),vr=u8[o+3],nv=dv.getUint32(o+4,true),ni=dv.getUint32(o+8,true),op=o+16,on=op+nv*6,oc=on+nv*3+((nv*3)&1),oe=oc+nv*4,oi=oe+nv+(nv&1);o=oi+ni*2;if(lod>ql||MOB&&kind===0&&vr>0||MOB&&kind===3&&vr>3||kind===9&&(vr?MOB:ql>1&&!MOB))continue;/* firs with separate boughs (variants 4 to 7) and detailed rocks of the area (kind 9, variant 1; variant 0 otherwise): High and above, never on a phone */
    // Parc de secours, refuge et pont : e = niveau minimal × 8 + matière. Sommets et indices sont ordonnés par couche.
    const layered=kind===1&&(vr===2||vr===3||vr===4);
-   if(layered){
-    const limit=8*(1+(scanned?ql:Math.min(ql,1)));
+   const decorDetail=kind===1&&vr===0&&lod===1;
+   if(layered||decorDetail&&!scanned){
+    const limit=decorDetail?8:8*(1+(scanned?ql:Math.min(ql,1)));
     for(let j=0;j<ni;j+=3){const first=dv.getUint16(oi+j*2,true);if(u8[oe+first]>=limit){nv=first;ni=j;break}}
    }
    const P=new Float32Array(nv*3),pi=new Int16Array(buf,op,nv*3);for(let i=0;i<nv*3;i++)P[i]=pi[i]*sc;
@@ -3655,11 +3741,11 @@ if(uSway>0.){vec3 o=instanceMatrix[3].xyz;float r=length(transformed.xz),ph=o.x*
    if(kind===7||kind===3&&vr>=8){const uv=new Float32Array(nv*2);for(let i=0;i<nv;i++){uv[i*2]=(u8[oc+i*4]*256+u8[oc+i*4+1])/65535;uv[i*2+1]=(u8[oc+i*4+2]*256+u8[oc+i*4+3])/65535}g.setAttribute('uv',F32(uv,2));if(kind===3)g.setAttribute('aE',new THREE.BufferAttribute(u8.slice(oe,oe+nv),1))}
    else if(kind===1||kind===9){const c=new Float32Array(nv*3);for(let i=0;i<nv;i++)for(let j=0;j<3;j++){const v=u8[oc+i*4+j]/255;c[i*3+j]=v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}g.setAttribute('color',F32(c,3))}
    else{g.setAttribute('aC',new THREE.BufferAttribute(u8.slice(oc,oc+nv*4),4,true));const e=new Float32Array(nv);if(kind===0)for(let i=0;i<nv;i++)e[i]=u8[oe+i];else e.fill(4);g.setAttribute('aE',F32(e,1))}
-   if(layered&&scanned)g.setAttribute('aE',new THREE.BufferAttribute(u8.subarray(oe,oe+nv).map(e=>e&7),1));
+   if(kind===1&&scanned&&(layered||vr===0))g.setAttribute('aE',new THREE.BufferAttribute(u8.subarray(oe,oe+nv).map(e=>e&7),1));
    if(kind===3){trees[vr]=g;continue}if(kind===4){treesF[vr]=g;continue}
-   const m=new THREE.Mesh(g,[far,[near,wall,fleet,lodge,bridge][vr],lit,,,,,panel,add,vr?rockM:near][kind]);m.castShadow=m.receiveShadow=kind===1||kind===9;if(kind===8)m.renderOrder=2;G.add(m)}
+   const m=new THREE.Mesh(g,[far,[worldMat,wall,fleet,lodge,bridge][vr],lit,,,,,panel,add,vr?rockM:near][kind]);m.castShadow=m.receiveShadow=kind===1||kind===9;if(kind===8)m.renderOrder=2;G.add(m)}
   /* firs: those of the area (class 0) with the engine light and shadows; around, detailed near the edge, simplified beyond */
-  if(inst){const fir=trees[8]?akFir():null,NEAR=[14,35,60,200][ql],HERO=[0,0,14,35][ql],KEEP=[.62,.82,1,1][ql],L=[[],[],[],[],[],[],[],[],[],[],[],[],[],[]],o3=new THREE.Object3D();
+  if(inst){const fir=trees[8]?akFir(bark):null,NEAR=[14,35,60,200][ql],HERO=[0,0,14,35][ql],KEEP=[.62,.82,1,1][ql],L=[[],[],[],[],[],[],[],[],[],[],[],[],[],[]],o3=new THREE.Object3D();
    for(let i=0;i<inst.nv;i++){const vr=inst.n[i*3],rank=inst.n[i*3+2]/126,dist=inst.c[i*4+1]*.5,cls=inst.c[i*4+2];if(cls===0)L[vr&3].push(i);else if(cls===1&&dist<HERO&&trees[4+(vr&3)])L[10+(vr&3)].push(i);else if(cls===1&&dist<NEAR)L[4+(vr&3)].push(i);else if(cls===1||rank<KEEP)L[8+(vr&1)].push(i)}
    L.forEach((l,k)=>{const g=k<4?trees[8+k]||trees[4+k]||trees[k]:k<8?trees[k&3]:k<10?treesF[k-8]:trees[k-6];if(!l.length||!g)return;const im=new THREE.InstancedMesh(g,k<4?(fir?fir.mat:tree):farT,l.length);if(k<4&&fir)im.customDepthMaterial=fir.depth;l.forEach((i,j)=>{const sz=inst.c[i*4]/64;o3.position.set(inst.P[i*3],inst.P[i*3+1],inst.P[i*3+2]);o3.rotation.set(0,inst.n[i*3+1]/126*Math.PI*2,0);o3.scale.set(sz,sz,sz);o3.updateMatrix();im.setMatrixAt(j,o3.matrix)});im.frustumCulled=false;im.castShadow=k<4;G.add(im)})}
   /* halos: one camera-facing square per lamp (size in metres; kind 2: red beacon with a slow beat, 3 to 6: chimney); far away a halo keeps a visible size (the chalets of the station stay warm points of light) */
@@ -8326,6 +8412,90 @@ uniform sampler2D uAt;varying vec3 vBu;
    if(!(p.b>.9)){p.dx=c.vx/v;p.dz=c.vz/v}p.b=1.25}};
  const match=()=>{for(const p of B)if(p.b){p.a=p.b=0;ecrit(p)}};
  return{poser,troncs,ord,hit,match,L,B}})(),boisement=BSYL.poser;
+/* ---------- banque de bâtiments (batiments/, tools/blender/blend_batiments.py, catalogue guides/batiments.md) ; Batiments dans Godot ----------
+   batiments(id,P,o) pose toutes les copies d'un modèle : P=[[x,y,z,cap,échelle,{réglages}],…], rend une promesse de groupe à ajouter à la scène. Rien n'est lu avant le premier appel.
+   Réglages, par copie ou pour toutes (o) : mur [r,g,b] et volets [r,g,b] linéaires, usure 0 à 1, dq et pied 0 à 1 (neige ou sable sur le toit, au pied), allume 0 à 1 (part des fenêtres éclairées la nuit), graine.
+   o seul : depot [r,g,b] couleur du dépôt, q niveau, nuit {value} (sinon BAT.nuit, qui suit NIGHT).
+   Trois dessins au plus par modèle : murs et toit, menuiseries, version de loin. Copies hors champ ni lues ni dessinées ; l'ombre portée est un maillage à part, jamais dessiné à l'écran. */
+const BAT={g:{},t:{},L:[],nuit:{value:0},v:new THREE.Vector3(),f:new THREE.Frustum(),m:new THREE.Matrix4()},batQ=q=>Math.min(q==null?QL:q,MOB?1:3);
+function batJson(){return BAT.j||(BAT.j=fetch('batiments/batiments.json').then(r=>{if(!r.ok)throw Error('batiments.json : HTTP '+r.status);return r.json()}).catch(e=>{BAT.j=null;throw e}))}
+function batTex(f,rep){return BAT.t[f]||(BAT.t[f]=new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load('batiments/'+f+'.webp',()=>ok(t),undefined,()=>{delete BAT.t[f];ko(Error('batiments/'+f))});t.flipY=false;t.anisotropy=MOB?2:QL>2?8:QL>1?4:2;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping}))}
+function batGeo(id){return BAT.g[id]||(BAT.g[id]=fetch('batiments/'+id+'.glb').then(r=>{if(!r.ok){delete BAT.g[id];throw Error('bâtiment '+id+' : HTTP '+r.status)}return r.arrayBuffer()}).then(ab=>{
+ const dv=new DataView(ab),jl=dv.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,20,jl))),B=28+jl,K={},T={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array},N={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
+ const A=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],C=T[a.componentType],n=v.byteStride?v.byteStride/C.BYTES_PER_ELEMENT:N[a.type];return new THREE.BufferAttribute(new C(ab,B+(v.byteOffset||0),a.count*n),n,!!a.normalized)};
+ for(const nd of J.nodes){const p=J.meshes[nd.mesh].primitives[0],a=p.attributes,g=K[nd.name]=new THREE.BufferGeometry();g.setAttribute('position',A(a.POSITION));g.setAttribute('normal',A(a.NORMAL));g.setAttribute('uv',A(a.TEXCOORD_0));g.setAttribute('aK',A(a.TEXCOORD_1));g.setAttribute('aB',A(a.COLOR_0));g.setIndex(A(p.indices));K.p=nd.scale[0]}
+ return K}))}
+const BAT_GL=`varying vec4 vBu,vB,vBm,vBv,vBd;varying float vBf;uniform vec3 uBd;uniform float uBn;
+float bH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+vec3 bL(vec3 c){return c*(c*(c*.305306011+.682171111)+.012522878);}
+void bFondu(float s){if(vBf<=0.||vBf>=1.)return;float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if((n-vBf)*s<0.)discard;}
+vec3 bUse(vec3 b,vec4 k,float u,bool toit,vec3 mo){b*=1.+(k.a-.5)*(.55+.6*u);b*=1.-clamp(k.g*u*2.2,0.,.9)*(1.-(toit?vec3(.62,.60,.56):vec3(.50,.46,.40)));float s=clamp(k.b*(.3+1.3*u),0.,1.);return toit?mix(b,mo,s*.6):b*(1.-s*(1.-vec3(.56,.49,.40)));}
+float bDepot(vec3 w,float g,float t){return max(smoothstep(.0,.32,w.y-.30+(g-.5)*.35+(t-.5)*.5-(1.-vBd.x)*.95)*step(.001,vBd.x),smoothstep(-.12,.20,vBd.y*1.1-vBd.w*1.5+(t-.5)*.7+(g-.5)*.3+w.y*.1-.1)*step(.001,vBd.y));}
+`;
+function batMat(lot,q,u){const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:lot==='loin'||q<2?2:0}),hq=q>1,nm=q>0;
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aK;attribute vec4 aB,aM,aV,aD;varying vec4 vBu,vB,vBm,vBv,vBd;varying float vBf;uniform vec2 uBf;').replace('#include <begin_vertex>',`#include <begin_vertex>
+vBu=vec4(uv,aK);vB=aB;vBm=aM;vBv=aV;
+#ifdef USE_INSTANCING
+mat4 bM=modelMatrix*instanceMatrix;
+#else
+mat4 bM=modelMatrix;
+#endif
+vBd=vec4(aD.xyz,position.y*length(bM[0].xyz));vBf=clamp((distance(cameraPosition,bM[3].xyz)-uBf.x)*uBf.y+.5,0.,1.);`);
+  let f=sh.fragmentShader.replace('#include <common>','#include <common>\n'+BAT_GL+{gros:`uniform sampler2D uAc,uBc,uTc,uK;${nm?'uniform sampler2D uAn,uBnn,uTn;':''}uniform vec4 uM0,uP0;uniform vec3 uM12,uTb;uniform vec4 uSo;uniform vec3 uMo;uniform float uFa;`,menu:'uniform sampler2D uAc,uAn;uniform vec4 uI[4];',loin:'uniform sampler2D uAc;'}[lot]+'\nfloat bO,bG;');
+  const TBN=uv=>`vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition),a1=cross(q1,normal),a0=cross(normal,q0);vec2 s0=dFdx(${uv}),s1=dFdy(${uv});vec3 gu=a1*s0.x+a0*s1.x,gv=a1*s0.y+a0*s1.y;`;
+  const C={gros:`{bO=1.;bG=0.;vec3 N0=normal;int l=int(vB.x*255.+.5);bool sans=l>3;if(sans)l-=4;vec2 U=vec2(vBu.x,-vBu.y)*(l==0?uM12.x:l==1?uM12.y:uM12.z);vec4 c,n=vec4(.5,.5,.5,1.);vec3 tb=vec3(1.);
+if(l==0){c=texture2D(uAc,U);${nm?'n=texture2D(uAn,U);':''}}else if(l==1){c=texture2D(uBc,U);tb=uTb;${nm?'n=texture2D(uBnn,U);':''}}else{c=texture2D(uTc,U);${nm?'n=texture2D(uTn,U);':''}}
+vec4 k=sans?vec4(1.,0.,0.,.5):texture2D(uK,vBu.zw);vec3 b=bL(c.rgb)*tb;float u=vBm.w,ru=c.a;
+if(l==0&&uM0.x>0.){vec2 p=vec2(vBu.x*uP0.x+uM0.z,vBu.y*uP0.y+uM0.w);float r=floor(p.y);p.x-=uM0.y*mod(r,2.);vec2 i=floor(p);b*=1.+uM0.x*(bH(mod(i,512.)+vBd.z*37.)-.5)${nm?'*smoothstep(.35,.6,n.b)':''};}
+if(l==0&&uSo.w>0.){float t=k.a*.85+k.b*.30+k.g*.12+(n.b-.5)*.22*uSo.w,h=1.16-.52*u+(vBd.z-.5)*.06+(uM0.x>0.?.30*(bH(mod(floor(vec2(vBu.x*uP0.x+uM0.z,0.)),512.)+vBd.z*19.)-.5):0.),e=smoothstep(h,h+.02,t),d=smoothstep(h-.035,h,t)-e;b=mix(b*mix(vec3(1.),vBm.rgb,vB.z),uSo.rgb*(.75+.5*n.b),e)*(1.-.35*d);}else b*=mix(vec3(1.),vBm.rgb,vB.z);
+b=bUse(b,k,u,l==2,uMo);
+if(l==0&&uFa>.5&&c.a<.15){bG=1.;float h=bH(mod(floor(vBu.xy/3.3),64.)+vBd.z*41.);b*=.6+h;ru=.12;totalEmissiveRadiance+=mix(vec3(1.0,.72,.42),vec3(.85,.88,.92),step(.7,fract(h*29.)))*(.35+.6*fract(h*13.))*step(h,vBv.w)*uBn;}
+${nm?`{${TBN('vBu.xy')}vec2 t=(n.xy*2.-1.);float d=max(dot(gu,gu),dot(gv,gv));if(d>0.)normal=normalize((gu*t.x+gv*t.y)*inversesqrt(d)+normal*sqrt(max(1.-dot(t,t),.05)));}`:''}
+bO=k.r*vB.w*mix(1.,n.a,.85);vec3 w=(vec4(mix(normal,N0,vBd.x),0.)*viewMatrix).xyz;/* couche épaisse : elle comble le relief */float d=bDepot(w,mix(n.b,.5,vBd.x*.7),k.a);b=mix(b,uBd,d);bO=mix(bO,max(bO,.75*k.r+.2),d);normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,d*.35));
+diffuseColor.rgb=b;roughnessFactor=mix(clamp(ru+.1*k.g*u,.3,1.),.95,d);}`,
+  menu:`{vec4 c=texture2D(uAc,vBu.xy),n=texture2D(uAn,vBu.xy);vec2 fw=fwidth(vBu.xy);if(n.b<.17+.16*mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)*smoothstep(.0008,.003,max(fw.x,fw.y)))discard;/* pièces ajourées ; au loin, un pixel sur deux */float u=vBm.w,g=step(.8,n.a);vec3 N0=normal;bG=g;bO=vB.w*mix(1.,n.b,.8);vec3 b=bL(c.rgb);b*=mix(vec3(1.),vBv.rgb,smoothstep(.25,.5,n.a)*(1.-g)*vB.z);
+${nm?`{${TBN('vBu.xy*vec2(1.,-1.)')}vec2 t=(n.xy*2.-1.)*(1.-g);float d=max(dot(gu,gu),dot(gv,gv));if(d>0.)normal=normalize((gu*t.x+gv*t.y)*inversesqrt(d)+normal*sqrt(max(1.-dot(t,t),.05)));}`:''}
+roughnessFactor=c.a;
+if(g>.5){float i=floor(vB.y*255.+.5),h=bH(vec2(i,vBd.z*61.));vec4 R=h<.25?uI[0]:h<.5?uI[1]:h<.75?uI[2]:uI[3];vec2 L=vBu.zw;if(fract(h*7.)>.5)L.x=1.-L.x;float sm=fract(h*7.)>.5?-1.:1.;vec2 o=vec2(0.);
+${hq?`{${TBN('vBu.zw')}float d=dot(N0,cross(q0,q1));vec3 V=normalize(vViewPosition),t=-(V-N0*dot(V,N0))/max(dot(V,N0),.3);if(abs(d)>1e-12)o=vec2(dot(gu,t)*sm,dot(gv,t))/d;normal=normalize(N0+(gu/max(length(gu),1e-9)*(h-.5)+gv/max(length(gv),1e-9)*(fract(h*13.)-.5))*.035);}`:''}
+#define bI(z) texture2D(uAc,R.xy+R.zw*vec2(clamp(L.x+o.x*(z),.01,.99),1.-clamp(L.y+o.y*(z),.01,.99)))
+vec4 r=bI(.10);${hq?'if(r.a<.5){vec4 s=bI(.7);if(s.a<.5)r=s;}':''}float p=min(c.g*c.g*3.,1.);vec3 f=bL(r.rgb);b=f*mix(.03,.42,r.a)*(1.-p*.8)+b*.55;
+float on=step(bH(vec2(i+7.,vBd.z*83.)),vBv.w)*uBn;totalEmissiveRadiance+=f*mix(vec3(1.25,.98,.66),vec3(1.1,1.02,.9),step(.8,fract(h*29.)))*mix(3.2,2.,r.a)*(1.-p*.6)*on;roughnessFactor=min(c.a,.35);}
+vec3 w=(vec4(normal,0.)*viewMatrix).xyz;float d=bDepot(w,.5,.5)*(1.-g);b=mix(b,uBd,d);roughnessFactor=mix(roughnessFactor,.95,d);diffuseColor.rgb=b;}`,
+  loin:`{vec4 c=texture2D(uAc,vBu.xy);float a=texture2DLodEXT(uAc,(floor(vBu.xy*512.)+.5)/512.,0.).a*255.;bO=1.;bG=step(a,199.5);vec3 b=bL(c.rgb);b*=a>245.?vBm.rgb:a<225.&&a>205.?vBv.rgb:vec3(1.);roughnessFactor=mix(.9,.12,bG);
+if(bG>.5){b=min(b,vec3(.05));float i=floor(a+.5),h=bH(vec2(i,vBd.z*61.));totalEmissiveRadiance+=vec3(.9,.62,.33)*(.6+.6*h)*step(bH(vec2(i+7.,vBd.z*83.)),vBv.w)*uBn;}
+vec3 w=(vec4(normal,0.)*viewMatrix).xyz;float d=bDepot(w,.5,.5)*(1.-bG);b=mix(b,uBd,d);diffuseColor.rgb=b;}`}[lot];
+  f=f.replace('#include <map_fragment>',lot==='loin'?'bFondu(-1.);':'bFondu(1.);').replace('#include <normal_fragment_maps>',C)
+  .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nif(bG>.5)material.specularColor=vec3(.13);')
+  .replace('#include <aomap_fragment>',`reflectedLight.indirectDiffuse*=bO;reflectedLight.indirectSpecular*=mix(bO,1.,bG);reflectedLight.directDiffuse*=mix(1.,bO,.3);
+#if !defined(USE_ENVMAP)&&NUM_HEMI_LIGHTS>0
+#ifndef ltH /* le jeu regroupe ses lumières dans uLt */
+#define ltH(i) hemisphereLights[i]
+#endif
+if(bG>.5){vec3 r=reflect(-normalize(vViewPosition),normal);float y=(vec4(r,0.)*viewMatrix).y,e=.13+.87*pow(1.-max(dot(normal,normalize(vViewPosition)),0.),5.);reflectedLight.indirectSpecular+=mix(ltH(0).groundColor,ltH(0).skyColor,smoothstep(-.02,.06,y))*e*.5;}
+#endif`);
+  sh.fragmentShader=f};
+ m.customProgramCacheKey=()=>'bat_'+lot+(hq?2:nm?1:0);return m}
+function batiments(id,P,o={}){const q=batQ(o.q),z=q>1?'2k':q&&!(typeof QS!=='undefined'&&QS.tx===0)?'1k':'512',n=q>0;return Promise.all([batJson(),batGeo(id)]).then(([J,K])=>{const D=J.batiments[id],F=D.mat;
+ return Promise.all([...F.map(f=>batTex(f+'_c'+z,1)),...F.map(f=>n?batTex(f+'_n'+z,1):null),batTex('menu_c'+z),batTex('menu_n'+z),batTex(id+'_m'+(q>1?'1k':'512')),batTex(id+'_l')]).then(t=>{
+ const M=J.matieres,V=a=>({value:a}),p=M[F[0]].piece,nuit=o.nuit||BAT.nuit,W=(3+.9*D.h)*[3.2,4.2,5.6,7][q],uBd=V(new THREE.Vector3(...(o.depot||[.6,.66,.76]))),bf=V(new THREE.Vector2(W,MOB?1e3:.2)),com={uBd,uBn:nuit,uBf:bf},G=new THREE.Group(),E=new THREE.Object3D();
+ const mat={gros:batMat('gros',q,{...com,uAc:V(t[0]),uBc:V(t[1]),uTc:V(t[2]),uAn:V(t[3]),uBnn:V(t[4]),uTn:V(t[5]),uK:V(t[8]),uM0:V(new THREE.Vector4(M[F[0]].jeu,p[2],p[3]||0,p[4]||0)),uP0:V(new THREE.Vector4(p[0]?1/p[0]:0,p[1]?1/p[1]:0,0,0)),uM12:V(new THREE.Vector3(...F.map(f=>1/M[f].cote))),uTb:V(new THREE.Vector3(...D.pierre)),uSo:V(new THREE.Vector4(...D.sous,M[F[0]].ecaille)),uMo:V(new THREE.Vector3(...D.mousse)),uFa:V(M[F[0]].facade)}),
+  menu:batMat('menu',q,{...com,uAc:V(t[6]),uAn:V(t[7]),uI:V(J.interieurs.map(r=>new THREE.Vector4(...r)))}),loin:batMat('loin',q,{...com,uAc:V(t[9])})};
+ /* gros : uv en millimètres */mat.gros.onBeforeCompile=(f=>sh=>{f(sh);sh.vertexShader=sh.vertexShader.replace('vBu=vec4(uv,aK)','vBu=vec4(uv*.001,aK)')})(mat.gros.onBeforeCompile);
+ const R=P.map((a,i)=>{const s=a[4]||1,r={...o,...a[5]},g=r.graine==null?bat01(Math.round(a[0]*1e3)*.37+Math.round(a[2]*1e3)*.73+i*110):r.graine;E.position.set(a[0],a[1],a[2]);E.rotation.y=a[3]||0;E.scale.setScalar(K.p*s);E.updateMatrix();
+  return{M:E.matrix.clone(),d:[...(r.mur||D.mur),r.usure==null?D.usure:r.usure,...(r.volets||D.volets),r.allume==null?.25:r.allume,r.dq||0,r.pied||0,g,0],c:new THREE.Sphere(new THREE.Vector3(a[0],a[1]+D.h*s/2,a[2]),Math.hypot(D.dim[0],D.h,D.dim[2])/2*s),p:E.position.clone()}});
+ const lots={},fait=(g,m)=>{const e=new THREE.BufferGeometry();for(const k in g.attributes)e.setAttribute(k,g.attributes[k]);e.setIndex(g.index);['aM','aV','aD'].forEach(k=>e.setAttribute(k,new THREE.InstancedBufferAttribute(new Float32Array(P.length*4),4)));const x=new THREE.InstancedMesh(e,m,P.length);x.frustumCulled=false;x.receiveShadow=true;x.count=0;x.visible=false;G.add(x);return x};
+ const pose=(x,L)=>{const a=x.geometry.attributes;L.forEach((r,i)=>{x.setMatrixAt(i,r.M);a.aM.array.set(r.d.slice(0,4),i*4);a.aV.array.set(r.d.slice(4,8),i*4);a.aD.array.set(r.d.slice(8),i*4)});x.count=L.length;x.visible=L.length>0;x.instanceMatrix.needsUpdate=a.aM.needsUpdate=a.aV.needsUpdate=a.aD.needsUpdate=true};
+ const gr=fait(K['g'+q],mat.gros),me=fait(K['m'+q],mat.menu),lo=fait(K.l,mat.loin);
+ {const g=K['g'+Math.min(q,2)/* le maillage percé : en Standard les pignons ne le sont pas */],e=new THREE.BufferGeometry(),c=g.index.count;e.setAttribute('position',g.attributes.position);e.setIndex(g.index);e.setDrawRange(0,0);const x=new THREE.InstancedMesh(e,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,shadowSide:THREE.DoubleSide}),P.length);R.forEach((r,i)=>x.setMatrixAt(i,r.M));x.castShadow=true;x.frustumCulled=false;
+  x.onBeforeRender=()=>e.setDrawRange(0,0);Object.defineProperty(x,'customDepthMaterial',{get(){e.setDrawRange(0,c)}});G.add(x)}
+ let cle='';G.userData.tri=(cam,f)=>{let a=[],b=[],s='';const h=MOB?0:3;R.forEach((r,i)=>{if(!f.intersectsSphere(r.c))return;const d=cam.distanceTo(r.p);if(d<W+h){a.push(r);s+=i+'a'}if(d>W-h){b.push(r);s+=i+'b'}});if(s===cle)return;cle=s;pose(gr,a);pose(me,a);pose(lo,b)};
+ G.userData.R=R;G.userData.loin=W;BAT.L.push(G);batSuit();return G})})}
+/* graine tirée de la place, en millimètres entiers : la même dans Godot, qui garde les positions en simple précision */
+const bat01=x=>{x=Math.sin((Math.round(x*100)%1e6)*.0129898)*43758.5453;return Math.round((x-Math.floor(x))*1e3)/1e3};
+/* tri par champ et distance, pour chaque caméra, juste avant le rendu de la scène */
+function batSuit(){if(BAT.ok)return;BAT.ok=1;const f=scene.onBeforeRender;scene.onBeforeRender=function(r,s,c,t){if(f)f.apply(this,arguments);if(typeof NIGHT!=='undefined')BAT.nuit.value=NIGHT?1:0;BAT.f.setFromProjectionMatrix(BAT.m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));BAT.v.setFromMatrixPosition(c.matrixWorld);for(const g of BAT.L)if(g.parent)g.userData.tri(BAT.v,BAT.f)}}
 /* Pacific Fury : roches et pins posés par tools/poses/cote.json (tools/cote_plan.py), forêt de pins derrière la ville et jusqu'au camp. Teintes : les trois familles de roche ramenées au même grès beige, plus gris que le sable */
 if(A10){const dn=LDT.add(),dp=[.40,.30,.18],TR={gres:[.84,1,1.12],claire:[1.3,1.1,.8],commune:[1.36,1.14,.84]},PI_=[1,.98,.92];
  Promise.all([...CT.RC.map(([n,P])=>roches(n,P,{q:n===12?Math.max(0,QL-1):QL/* galets de 20 cm */,teinte:TR[rocF(n)],depot:dp,dq:.45,pied:.75,hum:.25})),boisement(1,CT.PN,{teinte:PI_,depot:dp,pied:.8}),boisement(11,CT.FR,{teinte:PI_,depot:dp,pied:.8,sol:ctFo})]).then(L=>{for(const m of L){if(m.isInstancedMesh)m.renderOrder=-1.45;/* avant le sol de cette arène (-1) */scene.add(m)}}).catch(e=>console.warn('roches et pins',e)).then(dn)}

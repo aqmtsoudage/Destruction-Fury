@@ -17,13 +17,14 @@ Contenu (mêmes données pour Godot et le Web, voir scripts/arena/alaska_decor.g
     - constructions (lumière du moteur) : barrière de rondins et bourrelet de neige, arche de l'épreuve, pont de
       rondins, grand chalet de l'expédition, paddock (chasse-neige, dameuse de secours, 4x4 des commissaires,
       motoneiges, tentes), ancienne station d'expédition, mâts d'éclairage, chalets de la station d'altitude ;
+    - cascade au fond du ravin : rideaux, corniches gelées et fragments groupés par qualité ;
     - fenêtres et lampes allumées (couleur affichée), halos, panneaux à texte (atlas alaska_atlas.webp).
 
 Format du fichier (AKD1, petit-boutiste) : « AKD1 », nombre de blocs, puis par bloc un en-tête de 16 octets (nature,
 niveau de qualité minimal, décalage de l'échelle, variante, nombre de sommets, nombre d'indices, réservé) suivi des
 tables de sommets (x, y, z en int16 / 2^décalage ; normales int8 ; r, g, b, a ; e ; chaque table alignée sur
 deux octets) et des indices uint16.
-Natures : 0 lointain (a : ombre de la Lune ; e : crépuscule × 16 + matière), 1 construction (couleur = albédo, variantes 2 à 4 du paddock, du refuge et du pont : e = 8 × niveau + matière),
+Natures : 0 lointain (a : ombre de la Lune ; e : intensité × 16 + matière ; intensité = crépuscule ou masque de croûte pour la matière 1), 1 construction (couleur = albédo, variantes 2 à 4 du paddock, du refuge et du pont : e = 8 × niveau + matière),
 2 lumière pleine (couleur affichée), 3 sapin proche, 4 sapin lointain, 5 table d'instances (normale : variante,
 cap, rang ; r : taille × 64 ; g : distance à la barrière, par 0,5 m ; b : classe), 6 halos (a : taille × 8 ; e : nature), 7 panneaux à texte (r, g : u sur
 16 bits ; b, a : v), 8 nappes de lumière ajoutées à l'image.
@@ -130,7 +131,50 @@ def glacier(x, z):
     return hg, k, d / w
 
 
-def outside(x, z):
+def peripheral_snow(x, z, s, th, dry, cliff, gate, paddock, open_):
+    """Hauteur et compaction des dépôts visibles au-delà du contour physique."""
+    # Échantillonner le bruit sur une boucle fermée, dans le sens du bord.
+    t = np.radians(th)
+    u, v = 94.0 * np.sin(t), 73.0 * np.cos(t)
+    broad = vnoise(u / 16.4 + 8.7, v / 16.4 - 2.8)
+    lobe = vnoise(u / 5.3 - 4.1, v / 5.3 + 7.6)
+    lump = vnoise(u / 3.8 + .17*s, v / 3.8 - .23*s)
+    seam = vnoise(u / 24.0 - 6.3, v / 24.0 + 1.1)
+
+    # Le chasse-neige laisse des fronts plus serrés à l'ouest. Côté lac, les
+    # petits dépôts ont un pied étalé. Les replats rocheux retiennent quelques poches.
+    east = smooth(73.0, 100.0, x)
+    plowed = np.clip(.18 + .45 * paddock + .36 * east, 0, 1)
+    toe = .08 + .44 * smooth(.48, .82, lump*.45 + seam*.55)
+    lip = lerp(2.11, 1.44, plowed) + .83 * (lobe - .5) + .41 * (seam - .5) + .43 * toe
+    width = lerp(7.5, 5.2, plowed) + 1.9 * (broad - .5) + 1.3 * (lobe - .5)
+    # Trois mètres sur le bord sec. Les masques de passage et de rive
+    # portent les baisses de hauteur, les lobes font onduler la crête.
+    above = lerp(1.05, 2.98 + .24 * (lobe - .5), dry)
+    profile = smooth(toe, lip, s) * (1.0 - smooth(lip + .08, width, s))
+    apron = smooth(.10, 2.15 + broad, s) * (1.0 - smooth(2.75, 4.85 + broad, s))
+    apron *= .08 + .23 * lump
+    ridge = np.exp(-((s - lip - .02) / (.47 + .38 * broad))**2) * smooth(.48, .81, lobe)
+    # Poches sous le vent, décalées en profondeur par rapport au front compacté.
+    drift_lobe = vnoise(u / 10.1 + 11.8, v / 10.1 - 4.5)
+    back = smooth(.70, 4.05 + seam, s) * (1.0 - smooth(4.5 + lobe, 9.5 + lobe, s))
+    back *= .62 * smooth(.43, .81, drift_lobe) * lerp(.40, 1.0, dry)
+    pocket = (1.0 - smooth(1.5, 3.8, P.creek_d(x, z))) * east
+    crossing = 1.0 - .96 * east * (1.0 - smooth(7.0, 16.0, np.abs(z - P.BRIDGE[1])))
+    access = (1.0 - gate) * crossing * (1.0 - pocket)
+    # Les masques décroissent avant les bâtiments et la zone du gouffre.
+    apron_limit = 1.0 - paddock * (1.0 - smooth(-108.5, -103.8, x))
+    rim = access * apron_limit * (1.0 - cliff) * open_
+    bank = np.minimum(above * profile + apron + .16 * ridge + back, above + .04) * rim
+    # Le canal de teinte oppose le haut balayé, le front glacé et les creux.
+    # Les bandes suivent chaque lobe et disparaissent quand le front s'efface.
+    melt = smooth(.14, .71, profile) * (1.0 - smooth(lip, lip + 1.1, s))
+    packed = melt * (.53 + .47 * plowed)
+    cavities = smooth(.12, .43, apron + back) * (1.0 - smooth(.46, .93, profile))
+    return bank, packed * rim, cavities * rim
+
+
+def outside(x, z, *, perimeter=False):
     """Relief hors de l'enceinte (m), raccordé au sol de l'aire le long de la barrière. Renvoie aussi les matières."""
     x, z = np.asarray(x, np.float64), np.asarray(z, np.float64)
     s = P.sdf(x, z)
@@ -169,9 +213,27 @@ def outside(x, z):
     # Derrière la rubalise, rien sur la glace : le lac reste ouvert jusqu'au glacier, les talus s'arrêtent à la rive.
     open_ = lerp(1.0, dryk, smooth(-1.0, 5.0, P.thin_d(x, z)))
     bank = hb * smooth(0.0, 1.25, s) * (1 - smooth(.42 * wb, wb, s)) * (1 - gate) * (1 - cliff) * (s > -.5) * open_
+    cd, cu = seg_d(x, z, GULLY)
+    packed = np.zeros_like(h)
+    hollows = np.zeros_like(h)
+    if perimeter:
+        bank = np.array(bank, copy=True)
+        # Garder le relief de référence pour les ancrages des accessoires et
+        # la distribution des sapins, et traiter ici le seul maillage visible.
+        creek = lerp(1.0, smooth(2.5 + 1.5 * cu, 5.0 + 1.5 * cu, cd), smooth(97.0, 100.0, x))
+        shore = smooth(-.25, 3.0, lk) * creek
+        select = (s > 0) & (s < 12.0) & (cliff < 1.0) & (shore > 0)
+        # Le bord du sol jouable arrive à base + 3 cm. Descendre le pied
+        # visuel à cette cote avant que le dépôt prenne du volume.
+        h = h - .22 * (1.0 - smooth(0.0, .74, s)) * dryk * shore * (1.0 - cliff) * (s >= 0)
+        snow, packed[select], hollows[select] = peripheral_snow(
+            x[select], z[select], s[select], th[select], dryk[select], cliff[select],
+            gate[select], padk[select], open_[select])
+        bank[select] = lerp(bank[select], snow, shore[select])
+        packed *= shore
+        hollows *= shore
     h = h + bank + cliff * (11.0 + 7.0 * fbm(x / 23.0 + 4.0, z / 23.0 + 8.0)) * smooth(3.0, 8.0, s)   # le pied : cliff_wall
     # Torrent gelé de l'est : ravine qui prolonge celle de l'aire.
-    cd, cu = seg_d(x, z, GULLY)
     dig = (1.2 + 5.0 * cu) * (1 - smooth(2.0, 7.0 + 8.0 * cu, cd)) * (x > 100)
     h = h - dig
     # Terrasses : chalet, ancienne station, station d'altitude.
@@ -188,7 +250,8 @@ def outside(x, z):
     h = np.where(gk > 0, np.maximum(h, h * (1 - gk) + (hg + LAKE_Y) * gk), h)
     # Au ras de la barrière : exactement le sol de l'aire, à peine relevé.
     h = np.where(s < 0, base + .03, h)
-    return h, dict(s=s, r=r, th=th, lk=lk, lake=lake, gk=gk, ge=ge, cd=cd, cu=cu, pad=pad, k=k, land=land, bank=bank, cliff=cliff)
+    return h, dict(s=s, r=r, th=th, lk=lk, lake=lake, gk=gk, ge=ge, cd=cd, cu=cu, pad=pad, k=k, land=land, bank=bank, cliff=cliff, packed=packed * (1-pad) * (1-lake),
+                   hollows=hollows * (1-pad) * (1-lake))
 
 
 _PAD_CACHE = {}
@@ -210,19 +273,19 @@ def out_h(x, z):
     return outside(x, z)[0]
 
 
-def normals(x, z, e=1.5):
-    hx = out_h(x + e, z) - out_h(x - e, z)
-    hz = out_h(x, z + e) - out_h(x, z - e)
+def normals(x, z, e=1.5, *, perimeter=False):
+    hx = outside(x + e, z, perimeter=perimeter)[0] - outside(x - e, z, perimeter=perimeter)[0]
+    hz = outside(x, z + e, perimeter=perimeter)[0] - outside(x, z - e, perimeter=perimeter)[0]
     n = np.stack([-hx, np.full_like(hx, 2 * e), -hz], -1)
     return n / np.linalg.norm(n, axis=-1, keepdims=True)
 
 
-def visible(x, y, z, d, far, steps=44):
+def visible(x, y, z, d, far, steps=44, *, perimeter=False):
     """Part de lumière qui arrive de la direction d (lancer de rayons sur le relief, pénombre douce)."""
     v = np.ones_like(x)
     for i in range(1, steps + 1):
         t = far * (i / steps) ** 1.6
-        hh = out_h(x + d[0] * t, z + d[2] * t)
+        hh = outside(x + d[0] * t, z + d[2] * t, perimeter=perimeter)[0]
         v = np.minimum(v, np.clip(1 - (hh - (y + 1.2 + d[1] * t)) / (2.0 + .06 * t), 0, 1))
     return v
 
@@ -695,6 +758,13 @@ def forest_k(x, z, h, ny, info):
     return np.clip(k, 0, 1) * ~road * ~paddock * (info["s"] > 8.5) * (P.gorge_d(x, z) > 5.0)
 
 
+def bank_margin(x, z):
+    """Secteurs du raccord de poudreuse. Même masque sur le sol Web et Godot."""
+    west = smooth(5.5, 8., abs(z - P.ARCH[1])) * smooth(-54., -42., z)
+    east = smooth(7., 16., abs(z - P.BRIDGE[1])) * smooth(-14., -4., z)
+    return np.where(x < 0, west, east) * smooth(1., 5., P.lake_d(x, z))
+
+
 def far_terrain(m, contacts):
     """Maillage en anneaux autour de la barrière."""
     NA, NK = 360, 70
@@ -702,10 +772,30 @@ def far_terrain(m, contacts):
     rw = wall_radius(th)
     kk = np.arange(NK)
     tk = 1.0 * kk + (R_FAR - 1.0 * (NK - 1)) / (NK - 1) ** 2.15 * kk ** 2.15
-    x = np.sin(th)[None, :] * (rw[None, :] + tk[:, None])
-    z = np.cos(th)[None, :] * (rw[None, :] + tk[:, None])
-    h, info = outside(x, z)
+    # Resserrement radial sur les accumulations. Garder les anneaux du lac,
+    # de la falaise et du fond de vallée à leur place.
+    radius = np.degrees(th)
+    local_cliff = smooth(88.0, 97.0, radius) * (1.0 - smooth(224.0, 232.0, radius))
+    close = np.array([0., .34, .71, 1.12, 1.59, 2.10, 2.69, 3.38, 4.21,
+                      5.20, 6.38, 7.78, 9.45, 11.45, 13.85, 16.75])
+    radii = tk[:, None] + rw[None, :]
+    strip = radii[:len(close)]
+    strip_x, strip_z = np.sin(th)[None, :] * strip, np.cos(th)[None, :] * strip
+    shore = smooth(3.0, 9.0, lake2_d(strip_x, strip_z).min(axis=0))
+    creek = seg_d(strip_x, strip_z, GULLY)[0].min(axis=0)
+    crossings = smooth(4.8, 12.0, creek)
+    alter = (1.0 - local_cliff) * shore * crossings
+    radii[:len(close)] += (close - tk[:len(close)])[:, None] * alter[None, :]
+    x = np.sin(th)[None, :] * radii
+    z = np.cos(th)[None, :] * radii
+    h, info = outside(x, z, perimeter=True)
     n = normals(x, z, 1.5)
+    sample = (info["s"] > -.38) & (info["s"] < 11.0) & (info["cliff"] < .94) & (info["lk"] > -1.0)
+    shore = smooth(-.25, 3.0, info["lk"][sample])
+    blend = (1.0 - smooth(7.5, 11.0, info["s"][sample])) * shore * (1.0 - info["cliff"][sample])
+    local = normals(x[sample], z[sample], .52, perimeter=True)
+    n[sample] = lerp(n[sample], local, blend[:, None])
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
     # Matières. Terrain (0) : le shader décide neige ou roche au pixel (pente, bruit) ; les sommets ne portent que
     # des réglages : r = penchant pour la roche (128 = neutre), g = teinte de la neige, b = ombre du sous-bois.
     slope = 1 - n[..., 1]
@@ -714,6 +804,9 @@ def far_terrain(m, contacts):
     # le talus reste de la neige, même sur sa face raide ; la paroi de la montagne et celles du gouffre sont de la roche
     bias = bias - 1.2 * smooth(.1, .5, info["bank"]) + .5 * info["cliff"] * (1 - smooth(6.0, 14.0, info["s"])) + .5 * (1 - smooth(0.0, 4.0, P.gorge_d(x, z)))
     col = np.stack([128 + 127 * np.clip(bias, -1, 1), 255 * fbm(x / 46.0 + 9.0, z / 46.0 + 3.0), 255 * smooth(.2, .7, fk)], -1)
+    # Teinte cuite dans les sommets : aucune lecture ni branche de shader en jeu.
+    col[..., 1] = lerp(col[..., 1], 194.0 - 173.0 * info["packed"], smooth(.05, .86, info["bank"]))
+    col[..., 2] = np.maximum(col[..., 2], 255 * np.clip(.51 * info["hollows"] + .39 * info["packed"], 0, 1))
     # Occlusion sous le refuge et les engins du paddock : même canal que les sous-bois,
     # uniquement sur le sol extérieur. Aucune passe ou projection dynamique.
     for cx, cz, angle, width, length in contacts:
@@ -739,7 +832,7 @@ def far_terrain(m, contacts):
     g_c = g_c * (.92 + .16 * fbm(x / 30.0 + 1.0, z / 30.0 + 4.0))[..., None]
     mat = np.where(gk > .5, 3, mat)
     # Lumière calculée : ombre portée de la Lune, dernier soleil du crépuscule sur les hauteurs.
-    vm = visible(x, h, z, MOON, 520.0)
+    vm = visible(x, h, z, MOON, 520.0, perimeter=True)
     tw = np.array([TWI[0], .12, TWI[2]])
     tw = tw / np.linalg.norm(tw)
     vt = visible(x, h, z, tw, 620.0, 36) * smooth(55.0, 190.0, h) * np.clip((n @ tw) * 1.6 + .25, 0, 1)
@@ -753,11 +846,25 @@ def far_terrain(m, contacts):
     # partagé par deux matières est dédoublé : chaque copie porte la couleur de la sienne, rien ne se mélange.
     vmat = mat.reshape(-1)[tri]
     tmat = np.where((vmat == 3).any(1), 3, np.where((vmat == 2).all(1), 2, 0))
+    # Matière 1 : le canal de crépuscule est libre sur ces fronts bas.
+    # Il reçoit le fondu de matière, à zéro aux raccords de l'anneau.
+    cover = smooth(.02, .44, info["bank"]) * (1 - smooth(6.5, 9.0, info["s"])) * (1 - info["pad"]) * (1 - info["lake"])
+    # Les premiers anneaux recouvrent le sol sur 30 cm. La poudreuse
+    # se fond dans la croûte plus ou moins haut selon les dépôts.
+    reach = .82 + .74 * vnoise(x*.54 + 8.3, z*.54)
+    foot = bank_margin(x, z) * (1 - smooth(.02, reach, info["s"]))
+    cover = np.round(np.maximum(cover, foot) * 15).reshape(-1)
+    tmat = np.where((tmat == 0) & (cover[tri] > 0).any(1), 1, tmat)
     uniq, inv = np.unique(tri * 4 + tmat[:, None], return_inverse=True)
     vid, um = uniq // 4, uniq % 4
     csel = np.where((um == 3)[:, None], g_c.reshape(-1, 3)[vid], np.where((um == 2)[:, None], ice_c.reshape(-1, 3)[vid], col.reshape(-1, 3)[vid]))
+    # Sur la matière 1 uniquement, G contient deux poids sur quatre bits.
+    # Les séparer avant interpolation, sans attribut ni dessin en plus.
+    banks = um == 1
+    csel[banks, 1] = np.round(csel[banks, 1]/17) + 16*np.round(15*foot.ravel()[vid[banks]])
     rgba = np.concatenate([np.clip(csel, 0, 255), (vm.reshape(-1)[vid] * 255)[:, None]], 1)
-    e = np.clip(np.round(vt.reshape(-1)[vid] * 15), 0, 15) * 16 + um
+    light = np.clip(np.round(vt.reshape(-1)[vid] * 15), 0, 15)
+    e = np.where(um == 1, cover[vid], light) * 16 + um
     m.add(np.stack([x, h, z], -1).reshape(-1, 3)[vid], n.reshape(-1, 3)[vid], rgba, inv.reshape(-1), e)
     return dict(x=x, z=z, h=h, n=n, info=info, fk=fk)
 
@@ -914,33 +1021,139 @@ def calving_front(m):
             block(x + rng.uniform(-6., 6.), z + rng.uniform(-3., 3.), w, w * .85, w * rng.uniform(.35, 1.24))
 
 
-def icefall(m):
-    """Cascade gelée : elle descend de la montagne dans la tête du gouffre, derrière la paroi sud (glace, matière 3)."""
-    g = np.array(P.GORGE)
-    d = g[-1] - g[-2]
-    d = d / np.hypot(*d)
-    nr = np.array([d[1], -d[0]])
-    t = np.linspace(1.0, 34.0, 18)
-    w = np.interp(t, [1.0, 12.0, 34.0], [3.6, 2.6, 1.3])
-    p, c = [], []
-    for i, tt in enumerate(t):
-        for j, sd in enumerate((-1.0, 0.0, 1.0)):
-            x, z = g[-1] + d * tt + nr * w[i] * sd
-            p.append([x, float(out_h(np.array([x]), np.array([z]))[0]) + (.75 if sd == 0 else .2), z])
-            c.append(list(C(150, 198, 232) * (.9 + .16 * ((i * 7 + j * 3) % 5) / 4)) + [255])
-    idx = []
-    for i in range(len(t) - 1):
-        for j in range(2):
-            a = i * 3 + j
-            idx += [a, a + 3, a + 1, a + 3, a + 4, a + 1]
-    p = np.array(p)
-    tri = np.array(idx).reshape(-1, 3)
-    fn = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
-    vn = np.zeros_like(p)
-    for k in range(3):
-        np.add.at(vn, tri[:, k], fn)
-    vn = vn / np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9)
-    m.add(p, vn, np.array(c), np.array(idx), np.full(len(p), 3))
+def icefall(m, details):
+    """Deux ressauts gelés du ravin. Les formes suivent la pente du rocher.
+
+    Matière 8 : rouge épaisseur, vert croûte et neige, bleu occlusion interne.
+    Le profil et les ancrages sont communs aux deux qualités. Aucun collider.
+    """
+    g = np.asarray(P.GORGE)
+    origin = g[-1]
+    flow = g[-1] - g[-2]
+    flow /= np.linalg.norm(flow)
+    bank = np.array([flow[1], -flow[0]])
+    rng = np.random.default_rng(7053)
+    # Profils échantillonnés sur le vrai terrain extérieur, avec une marge de
+    # 1,25 m au-delà du contour pour les pointes des blocs après quantification.
+    widths = np.linspace(-7., 7., 57)
+    distances = np.linspace(-32., 30., 249)
+    ray = origin + widths[:, None, None] * bank + distances[None, :, None] * flow
+    terrain = out_h(*np.moveaxis(ray, -1, 0))
+    clearance = P.sdf(*np.moveaxis(ray, -1, 0))
+    first = distances[np.argmax(clearance > 1.25, axis=1)]
+
+    def world(u, t):
+        return origin + np.asarray(u)[..., None] * bank + np.asarray(t)[..., None] * flow
+
+    def depth_at(u, y, upper):
+        col = int(np.clip(np.round((u + 7.) * 4.), 0, len(widths) - 1))
+        start = -1.5 if upper else first[col]
+        use = (distances >= start) & (distances < (10. if upper else -2.))
+        # La pente extérieure est irrégulière sur les côtés. Garder la première
+        # rencontre avec le rocher quand la profondeur augmente.
+        prof = np.maximum.accumulate(terrain[col, use])
+        return np.interp(y, prof, distances[use])
+
+    def surface(mesh, p, colors, alpha):
+        rows, cols = p.shape[:2]
+        n = np.cross(np.gradient(p, axis=0), np.gradient(p, axis=1))
+        n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-8)
+        q = np.arange(rows * cols).reshape(rows, cols)
+        a, b, c, d = q[:-1, :-1], q[1:, :-1], q[1:, 1:], q[:-1, 1:]
+        idx = np.stack((a, b, d, b, c, d), -1).reshape(-1)
+        mesh.add(p.reshape(-1, 3), n.reshape(-1, 3),
+                 np.dstack((colors, np.broadcast_to(alpha, (rows, cols)))).reshape(-1, 4), idx, 8)
+
+    # Chaque rideau partage son maillage entre plusieurs veines qui se
+    # rejoignent par endroits. Les intervalles plus larges laissent voir la roche.
+    veins = np.array([[-.95, .20, .79], [-.65, .25, .97], [-.28, .18, .64],
+                      [-.03, .23, .86], [.26, .17, .61], [.53, .24, 1.03], [.92, .16, .69]])
+
+    def curtain(center, half, base, crest, upper, phase):
+        h, s = np.meshgrid(np.linspace(0., 1., 15), np.linspace(-1., 1., 21), indexing="ij")
+        u = center + half * s * (1.0 + .22 * (1.-h)**2 + .09*np.sin(9.*h+phase)) + .37 * (1-h)**2
+        y = lerp(base + .54 * np.sin(s*6.7+phase), crest + 1.18*np.sin(s*3.1+phase), h)
+        rib = np.zeros_like(u)
+        for cx, w, strength in veins:
+            spine = cx + .12 * np.sin(h*3.6 + cx*3.1 + phase) + .08 * (1-h)**2
+            r = (s-spine) / (w*(.77+.22*np.sin(h*4.6 + cx*6.)))
+            rib += strength * np.exp(-2.9 * r*r)
+        rib *= (1. - .43*h**4) * np.clip(1.16-abs(s)*.36, 0., 1.)
+        fold = vnoise(s*8.+phase, h*5.7+12.)
+        roche = np.array([depth_at(a, b, upper) for a,b in zip(u.flat, y.flat)]).reshape(u.shape)
+        margin = np.interp(u, widths, first)
+        t = np.maximum(roche - .28 - .78*rib - .29*fold - .34*(1.-h)**3, margin)
+        x, z = np.moveaxis(world(u, t), -1, 0)
+        frost = np.clip(.24 + .43*rib + .24*h**3 + .24*(fold-.5), 0., .94)
+        opacity = np.clip(.27 + .44*rib + .2*(1.-h)**2, .17, .99)
+        hollow = np.clip(.78-.66*rib + .22*(1.-h)**3, .04, .94)
+        surface(m, np.stack((x,y,z),-1), 255*np.stack((opacity,frost,hollow),-1), 112 if upper else 74)
+
+    curtain(-.48, 2.26, 3.2, 20.25, True, 2.5)
+    curtain(2.49, .85, 5.2, 17.65, True, .8)
+    curtain(-.1, 2.8, -11.15, 2.8, False, 6.7)
+    curtain(-3.23, .72, -10.3, .4, False, 1.7)
+
+    # Replat de transition et petite langue au-dessus de la lèvre principale.
+    for a, b, w, center in [(-6.0, 2.05, 2.45, -.25), (5.8, 24.0, 2.15, -.65)]:
+        t, s = np.meshgrid(np.linspace(a,b,13), np.linspace(-1.,1.,9), indexing="ij")
+        u = center + (w - .73*smooth(a,b,t)) * s + .22*np.sin(t*.61)
+        x,z = np.moveaxis(world(u,t), -1, 0)
+        ridge = (1-s*s) * (.21 + .31*vnoise(u*2.7+4.,t*.38))
+        y = out_h(x,z) + .11 + ridge
+        shade = 255*np.stack((.64+.31*ridge, .48+.66*ridge, .20+.39*(1-s*s)), -1)
+        surface(m, np.stack((x,y,z),-1), shade, 160)
+
+    def fragment(mesh, u, t, y, w, length, reach, hanging):
+        # Couronnes décentrées et resserrées. Pointes décalées vers le surplomb,
+        # faces brisées et neige sur le haut des blocs au pied de la chute.
+        sides = int(rng.integers(5, 8))
+        angles = (np.arange(sides) + rng.uniform(-.26,.26,sides)) * (2*np.pi/sides)
+        co, si = np.cos(angles), np.sin(angles)
+        radii = rng.uniform(.72,1.24,sides)
+        rows = []
+        for f, k in ([(0.,.14),(.29,.64),(.76,1.),(1.,.79)] if hanging else [(0.,.62),(.37,1.),(.78,.82),(1.,.22)]):
+            ru = u + w*(co*radii*k+.27*(f-.5))
+            rt = t + reach*(si*radii*k+.22*f)
+            rt = np.maximum(rt, np.interp(ru,widths,first))
+            x,z = world(ru,rt).T
+            rows.append(np.column_stack((x, y+length*(f+.075*k*si), z)))
+        tris = []
+        colors = []
+        for j in range(3):
+            for i in range(sides):
+                k = (i+1) % sides
+                face = [rows[j][i],rows[j+1][i],rows[j+1][k],rows[j][k]]
+                peak = 30 if hanging else 83*j
+                tris.extend([[face[0],face[1],face[3]],[face[1],face[2],face[3]]])
+                shade = C(rng.uniform(83,211), rng.uniform(55,93)+peak, rng.uniform(41,120))
+                colors.extend((shade,shade))
+        tris.extend([[rows[-1][0],rows[-1][i+1],rows[-1][i]] for i in range(1,sides-1)])
+        colors.extend([C(210,179 if hanging else 248,60)]*(sides-2))
+        mesh.flat(tris, np.column_stack((colors,np.full(len(colors),86))), 8)
+
+    for _ in range(17):
+        u = rng.uniform(-3.6, 3.8)
+        t = np.interp(u, widths, first) + rng.uniform(1.,4.8)
+        x,z = world(u,t)
+        y = float(out_h(x,z)) - .18
+        fragment(m,u,t,y,rng.uniform(.25,.76),rng.uniform(.32,1.28),rng.uniform(.28,.65),False)
+
+    for i in range(33):
+        upper = i < 24
+        u = rng.uniform(-2.35,2.97) if upper else rng.uniform(-2.67,2.56)
+        root = rng.uniform(9.2,18.3) if upper else rng.uniform(-3.8,1.6)
+        t = depth_at(u, root, upper) - rng.uniform(.7,1.4)
+        l = rng.uniform(.42,2.48)
+        fragment(details,u,t,root-l,rng.uniform(.07,.24),l,rng.uniform(.07,.29),True)
+
+    # Contrôler aussi les milieux d'arêtes après la quantification AKD1.
+    for mesh, scale in ((m, 32), (details, 64)):
+        p, _, _, _, idx = mesh.arrays()
+        tri = (np.round(p * scale) / scale)[idx.reshape(-1, 3)]
+        samples = np.concatenate((tri.reshape(-1, 3), tri.mean(1), (tri + np.roll(tri, 1, axis=1)).reshape(-1, 3) * .5))
+        assert np.min(P.sdf(samples[:, 0], samples[:, 2])) > 1.20, "cascade trop près du contour"
+
 
 
 # ---------------------------------------------------------------- écriture
@@ -991,7 +1204,7 @@ def main():
     rng = np.random.default_rng(1907)
     chunks, stats = [], {}
     import alaska_build as B                    # constructions (tools/alaska_build.py)
-    M = dict(near=Mesh(), hi=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[], contacts=[])
+    M = dict(near=Mesh(), hi=Mesh(), gate_fine=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[], contacts=[])
     fleet = ("fleet", "trim", "fine", "micro")
     M.update({key: Mesh() for key in fleet + B.Refuge.LAYERS + B.BRIDGE_LAYERS})
     B.build(sys.modules[__name__], M)
@@ -1017,7 +1230,10 @@ def main():
         rock(M["near" if i % 2 else "hi"], x, float(hh[0]), z, rr, rr * rng.uniform(.6, 1.1), 20 + i, 1)
     cliff = Mesh()
     cliff_wall(cliff)
-    icefall(M["far_b"])
+    cascade, spray = Mesh(), Mesh()
+    icefall(cascade, spray)
+    p, n, c, e, idx = cascade.arrays()
+    M["far_b"].add(p, n, c, idx, e)
     p, n, c, e, idx = M["far_b"].arrays()
     if len(p):
         far.add(p, n, c, idx, e)
@@ -1025,8 +1241,14 @@ def main():
     seracs = Mesh()
     calving_front(seracs)
     chunks += split(seracs, FAR, 2, 5, 1)
+    chunks += split(spray, FAR, 2, 6, 2)
+    stats["cascade"] = (cascade.nv, sum(len(i) for i in cascade.i) // 3)
+    stats["cascade détaillée"] = (spray.nv, sum(len(i) for i in spray.i) // 3)
     stats["front glaciaire"] = (seracs.nv, sum(len(i) for i in seracs.i) // 3)
     chunks += split(M["near"], NEAR, 0, 6)
+    # La fin du lot Standard reçoit la quincaillerie fine et les glaçons (High sur ordinateur).
+    p, n, c, _, idx = M["gate_fine"].arrays()
+    M["hi"].add(p, n, c, idx, 8)
     chunks += split(M["hi"], NEAR, 1, 6)
     # Un dessin par ensemble. split numérote les sommets dans l'ordre de
     # première apparition. e interdit le partage entre niveaux, ce qui
@@ -1063,7 +1285,10 @@ def main():
         tm, H = conifer(v, True)
         chunks += split(tm, TREE_FAR, 0, 8, v)
         stats["sapin lointain %d" % v] = (tm.nv, sum(len(i) for i in tm.i) // 3)
-    inst = np.array(scatter(rng))
+    # Après le tirage pour ne décaler aucune autre instance. Garde libre le toit et le
+    # perron du trappeur, uniquement dans la forêt ornementale hors de la piste.
+    tx, tz = B.TRAPPER
+    inst = np.array([t for t in scatter(rng) if t[6] != 1 or np.hypot(t[0]-tx, t[2]-tz) > 5.1])
     ip = inst[:, :3]
     ic = np.stack([np.clip(inst[:, 3] * 64, 0, 255), np.clip(inst[:, 8] * 2, 0, 255), inst[:, 6], np.zeros(len(inst))], 1)
     inn = np.stack([inst[:, 5] / 127.0, inst[:, 4] / 6.2832 * 126 / 127.0, inst[:, 7] * 126 / 127.0], 1)
