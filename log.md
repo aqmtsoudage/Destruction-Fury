@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque de bâtiments : les maisons, et la mécanique commune
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · départ `04c9e01c` · Web · accord du propriétaire sur les deux essais, styles par carte : landais (Pacific Fury), haussmannien (City), vieux New York (Skatepark). Suite de « deux modèles d'essai »
+
+- **Avant.** Deux modèles sur dix-neuf. En Low, dalles et débords sans dessous : on voyait au travers.
+- **`tools/blender/batiments_modeles.py` (nouveau).** `Corps`, `toiture`, `colombage`, `rondins`, `neige`… et un modèle par bâtiment ; ici maison2 à maison5, cabane, trappeur, maison6. `blend_batiments.py` garde les outils, maison1 et la liste.
+- **`tools/blender/post_batiments.py`.** Réglages de tous les modèles, échelle propre aux tours, écaillage planche par planche, rouille des toits, 1K plus compressé (`leger`), couleurs moyennes pour l'éditeur (`couleurs`), verrou du catalogue quand deux lancements tournent ensemble. `KHR_mesh_quantization` déclarée mais non exigée : Godot 4.7 refuse sinon le fichier.
+- **`docs/index.html`, `batMat`, `batiments`.** Les deux côtés des faces en Low et Standard ; pièces ajourées tramées au loin ; fenêtres allumées plus lumineuses ; graine tirée de la place en millimètres entiers, pour être la même dans Godot.
+- **`tools/regression/batiments_controle.py` (nouveau).** Budgets, poids, dimensions, pivot, pied, collision, trous, faces confondues, échelle des matières, silhouette de loin, poids téléphone, fichiers web et Godot identiques. `batiments_web.js` : rue de douze, cinq réglages, table des réglages, vignettes.
+- **Trouvé par le contrôle, corrigé.** Neige ouverte au faîtage du trappeur et mur arrière noir en Low et Standard ; tableaux de porte qui dépassaient du mur de 3 cm ; retours de fenêtre confondus avec le colombage.
+- **Testé, rendu logiciel.** `batiments_controle.py` : 0 écart sur les 22 ; pire groupe de six sur téléphone 7,84 Mo ; brique 23,3 cm. Planches web de Low à xHigh, jour, nuit, neige : 0 erreur.
+- **Limites.** Dépôt Patina toujours inaccessible (403) : usure écrite d'après les recettes déjà décrites dans le dépôt. Le catalogue nomme aussi les immeubles et la ferme, dont les fichiers arrivent dans les deux commits suivants.
+
 ## 1er janvier 2027 — Banque de bâtiments : deux modèles d'essai (maison1, ville3)
 
 Claude Code · `claude/optimistic-mayer-1p0mql` · départ `77221abc` · Web seulement · demandé par le propriétaire, en attente de son accord avant les dix-sept autres

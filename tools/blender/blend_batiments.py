@@ -13,6 +13,7 @@ données (matière ; numéro de fenêtre ou de pièce ; part de la teinte ; ombr
 import math
 import os
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -27,23 +28,28 @@ GROS, MENU = "gros", "menu"
 
 # ---------------------------------------------------------------- atlas des menuiseries : nom -> (largeur m, hauteur m, pixels par mètre)
 CASES = {
-    "fen_a": (1.10, 1.30, 400), "pf_a": (1.50, 2.15, 300), "fen_b": (1.15, 1.90, 320), "porte_a": (.95, 2.15, 300), "porte_b": (1.30, 2.80, 230),
-    "volet_a": (.55, 1.30, 400), "volet_pf": (.75, 2.15, 300), "rideau": (3.0, 1.5, 220), "int0": (1, 1.25, 256), "int1": (1, 1.25, 256), "int2": (1, 1.25, 256),
-    "int3": (1, 1.25, 256), "bois": (2.5, .25, 400), "bois_brun": (2.5, .25, 400), "voliges": (2.5, .7, 300), "zinc": (2.5, .16, 400), "fer": (2.5, .08, 400),
-    "bouts": (11 * PAS_TUILE, .16, 400), "grille": (.3, .3, 300), "gravier": (1.6, 1.6, 240), "blanc": (2.5, .12, 400), "enseigne": (2.5, .55, 300),
+    "fen_a": (1.10, 1.30, 320), "pf_a": (1.50, 2.15, 235), "fen_b": (1.15, 1.90, 270), "porte_a": (.95, 2.15, 250), "porte_b": (1.30, 2.80, 190),
+    "volet_a": (.55, 1.30, 340), "volet_pf": (.75, 2.15, 250), "rideau": (3.0, 1.5, 150), "int0": (1, 1.25, 192), "int1": (1, 1.25, 192), "int2": (1, 1.25, 192),
+    "int3": (1, 1.25, 192), "bois": (2.5, .25, 340), "bois_brun": (2.5, .25, 340), "voliges": (2.5, .7, 260), "zinc": (2.5, .16, 340), "fer": (2.5, .08, 340),
+    "bouts": (11 * PAS_TUILE, .16, 340), "grille": (.3, .3, 300), "blanc": (2.5, .12, 340), "enseigne": (2.5, .55, 260),
+    "baie": (2.40, 2.20, 180), "fen_c": (1.50, 1.35, 200), "pf_h": (1.20, 2.40, 210), "pers": (.60, 2.40, 210), "garage": (2.40, 2.10, 155), "verriere": (3.0, 2.6, 150),
+    "p_bois": (1.5, 2.4, 190), "vitrine": (2.6, 2.7, 148), "g_fer": (3.2, .95, 135), "g_bar": (3.2, .95, 110), "g_bois": (3.2, .95, 110), "verre": (1.6, .9, 110),
+    "fen_a+": (2.24, 1.30, 90), "pf_a+": (3.04, 2.15, 64), "pf_h+": (2.44, 2.40, 64),
+    "store": (1.6, .6, 150), "barreaux": (.7, 2.8, 110),
 }
+AJOURE = ("g_fer", "g_bar", "g_bois", "barreaux")                    # cases percées : le fond n'est pas dessiné
 
 
 def range_cases(n=ATLAS, marge=6):
-    """Rangement par étagères, du plus haut au plus bas ; rend {nom: (x, y, l, h)} en pixels."""
-    R, x, y, e = {}, marge, marge, 0
-    for k in sorted(CASES, key=lambda k: (-CASES[k][1] * CASES[k][2], k)):
+    """Rangement des cases, de la plus haute à la plus basse, chacune au point le plus haut possible ; rend {nom: (x, y, l, h)} en pixels."""
+    R, ciel = {}, np.zeros(n + 1, int)
+    for k in sorted(CASES, key=lambda k: (-CASES[k][1] * CASES[k][2], -CASES[k][0] * CASES[k][2], k)):
         w, h = round(CASES[k][0] * CASES[k][2]), round(CASES[k][1] * CASES[k][2])
-        if x + w + marge > n:
-            x, y, e = marge, y + e + 2 * marge, 0
-        R[k] = (x, y, w, h)
-        x, e = x + w + 2 * marge, max(e, h)
-    assert y + e + marge <= n, "atlas plein : %d" % (y + e)
+        W, H = w + 2 * marge, h + 2 * marge
+        y, x = min((int(ciel[x:x + W].max()), x) for x in range(0, n - W + 1, 2))
+        R[k] = (x + marge, y + marge, w, h)
+        ciel[x:x + W] = y + H
+    assert ciel.max() <= n, "atlas plein : %d" % ciel.max()
     return R
 
 
@@ -111,8 +117,22 @@ def triangule(contour, trous=()):
 
 class Bat:
     def __init__(s, nom, L):
+        s.eco = False
         s.nom, s.L, s.lot = nom, L, {GROS: Lot(), MENU: Lot()}
         s.charts, s.eau, s.num, s.rng, s.loin = [], [], 0, np.random.default_rng(sum(map(ord, nom))), []
+
+    @contextmanager
+    def place(s, x=0.0, z=0.0, cap=0.0, y=0.0):
+        """Tout ce qui est posé dans le bloc est tourné de cap puis déplacé : faces, planches et version de loin."""
+        n, nc, nl = {k: len(l.P) for k, l in s.lot.items()}, len(s.charts), len(s.loin)
+        yield
+        c, d = math.cos(cap), math.sin(cap)
+        R, t = np.array([[c, 0, d], [0, 1, 0], [-d, 0, c]]).T, np.array([x, y, z], float)
+        for k, l in s.lot.items():
+            for i in range(n[k], len(l.P)):
+                l.P[i], l.N[i] = l.P[i] @ R + t, l.N[i] @ R
+        for P in {id(q): q for q in [c_[4] for c_ in s.charts[nc:]] + [q[0] for q in s.loin[nl:]]}.values():
+            P.o, P.u, P.v, P.n = P.o @ R + t, P.u @ R, P.v @ R, P.n @ R
 
     # -- planches de masque
     def chart(s, P, x0, y0, x1, y1):
@@ -159,7 +179,7 @@ class Bat:
         projete : (case, a, b, l, h), image d'une ouverture projetée telle quelle."""
         lot = s.lot[MENU if case or projete else GROS]
         lo, hi = np.array([a0, b0, d0], float), np.array([a1, b1, d1], float)
-        bis = min(bis, .45 * (hi - lo).min()) if s.L == 3 else 0
+        bis = min(bis, .45 * (hi - lo).min()) if s.L == 3 and b0 < 30 else 0    # plus haut : arêtes vives, et matière recalée face par face
         Q = np.stack([P.u, P.v, P.n])
         F = {"d": (0, 1), "g": (0, 0), "h": (1, 1), "b": (1, 0), "v": (2, 1), "r": (2, 0)}
         faces = [k for k in F if k not in sans]
@@ -230,7 +250,7 @@ class Bat:
         w = P.o + pos @ Q
         lot.pose(w, nor @ Q, uv, -1, [m, num, teinte, -1], tri)
 
-    def tube(s, p0, p1, r0, r1, haut, nseg, lot=GROS, m=T, case=None, arc=(0, math.pi), teinte=1.0, uvo=None, bouche=0.0, num=0, dehors=True, large=None, retourne=False):
+    def tube(s, p0, p1, r0, r1, haut, nseg, lot=GROS, m=T, case=None, arc=(0, math.pi), teinte=1.0, uvo=None, bouche=0.0, num=0, dehors=True, large=None, fin=None):
         """Tuile, gouttière ou tuyau : arc de cercle balayé de p0 à p1 ; haut : direction du sommet de l'arc. bouche : épaisseur visible au bout p1."""
         p0, p1, haut = (np.asarray(q, float) for q in (p0, p1, haut))
         L = np.linalg.norm(p1 - p0)
@@ -267,7 +287,7 @@ class Bat:
             tr = []
             for i in range(nseg):
                 tr += [[i, i + 1, k + i], [i + 1, k + i + 1, k + i]]
-            if s.L < 3:                                                    # bout plein : l'épaisseur ne se lit que de près
+            if (s.L if fin is None else fin) < 3:                          # bout plein : l'épaisseur ne se lit que de près
                 tr = [[0, i, i + 1] for i in range(1, nseg)]
             tr = np.array(tr)
             v = np.cross(q[tr[0, 1]] - q[tr[0, 0]], q[tr[0, 2]] - q[tr[0, 0]])
@@ -285,7 +305,7 @@ class Bat:
 class Face:
     """Mur d'un plan, avec ses ouvertures : rassemble les trous, puis mur()."""
     def __init__(s, b, P, chart):
-        s.b, s.P, s.trous = b, P, []
+        s.b, s.P, s.trous, s.plat, s.so = b, P, [], False, 99.0           # plat : fenêtres à fleur du mur en Standard ; so : haut du soubassement, qui dépasse du mur
         b.chart(P, *chart)
 
     def mur(s, contour, d=0.0, m=A, teinte=1.0):
@@ -296,9 +316,12 @@ class Face:
 
     def trou(s, a, b, w, h, prof, m=A, teinte=1.0, bas=True, d=0.0, mb=None):
         """Percement : tableau et voussure (les quatre retours). d : nu du mur à cet endroit."""
+        if s.b.L == 1 and s.plat:
+            return
         s.trous.append((a, b, a + w, b + h))
         if not s.b.L:
             return
+        d = 0.0 if b + h > s.so else d                                         # le tableau d'une porte s'arrête au mur, pas au nu du soubassement
         P, u = s.P, s.P.du
         cotes = [((a, b), (a, b + h)), ((a + w, b + h), (a + w, b)), ((a, b + h), (a + w, b + h))] + ([((a + w, b), (a, b))] if bas else [])
         for (x0, y0), (x1, y1) in cotes:
@@ -319,15 +342,16 @@ class Face:
 
     def ouverture(s, a, b, w, h, case, prof=.18, cadre=.055, vantaux=2, barres=(), traverse=(), m=A, teinte=1.0, d=0.0, bas=True, tv=0.0, mb=None, menu=True):
         """Fenêtre ou porte vitrée en retrait : image de l'atlas au fond, bois en volume par-dessus dès High. Coordonnées du mur, en mètres.
-        barres : hauteurs relatives des petits bois ; traverse : hauteurs relatives des traverses larges."""
+        barres : hauteurs relatives des petits bois ; traverse : hauteurs relatives des traverses larges. menu : niveau de détail le plus fin du bois, ou « dos » : un niveau de moins."""
         bt, P = s.b, s.P
+        creux, lv = bt.L and not (bt.L == 1 and s.plat), bt.L if menu is True else bt.L - 1 if menu == "dos" else min(bt.L, menu)
         n = bt.numero()
         if bt.L:
             s.trou(a, b, w, h, prof, m, teinte, bas and bt.L > 1 or mb is not None, d, mb)
-        z = -prof if bt.L else d + .015
+        z = -prof if creux else d + .015
         q = [(0, 0), (1, 0), (1, 1), (0, 1)]
         bt.quad([P.p(a + x * w, b + y * h, z) for x, y in q], dans(case, [x for x, _ in q], [y for _, y in q]), 0, tv, P.n, MENU, np.array(q, float), n)
-        if bt.L < 2 or not menu:
+        if lv < 2:
             return n
         pr = (case, a, b, w, h)
         e1, e2 = .035, .055                                                # dormant, ouvrants
@@ -341,7 +365,7 @@ class Face:
             bt.pave(P, a + w / 2 - .05, b + c, z, a + w / 2 + .05, b + h - c, z + e2, sans="rhb", bis=.008, **kw)
         for t in traverse:
             bt.pave(P, a + c, b + t * h - .035, z, a + w - c, b + t * h + .035, z + e2, sans="rdg", bis=.008, **kw)
-        if bt.L == 3:
+        if lv == 3:
             k = .05                                                        # montants et traverses des ouvrants
             L_ = [(a + c, a + w / 2 - .05), (a + w / 2 + .05, a + w - c)] if vantaux == 2 else [(a + c, a + w - c)]
             for x0, x1 in L_:
@@ -353,18 +377,18 @@ class Face:
                     bt.pave(P, x0 + k, b + t * h - .0125, z, x1 - k, b + t * h + .0125, z + .018, sans="rdg", **kw)
         return n
 
-    def appui(s, a, b, w, sail=.06, deb=.06, ep=.055, prof=.18, m=B, teinte=0.0, d=0.0, eau=1.0):
+    def appui(s, a, b, w, sail=.06, deb=.06, ep=.055, prof=.18, m=B, teinte=0.0, d=0.0, eau=1.0, dos=False):
         """Appui de fenêtre saillant ; l'eau coule dessous, surtout aux deux bouts."""
         bt = s.b
         bt.coule(s.P, a - deb, a + w + deb, b - ep, eau)
         bt.coule(s.P, a - deb, a + w + deb, b - ep, 1.1 * eau, 1.5, True)
-        if bt.L == 1:
-            bt.pave(s.P, a - deb, b - ep, -prof, a + w + deb, b + .012, d + sail, m, teinte, "rdgb")
+        if bt.L == 1 or dos and bt.L == 2:
+            bt.pave(s.P, a - deb, b - ep, 0 if s.plat else -prof, a + w + deb, b + .012, d + sail, m, teinte, "rdghb" if s.plat and bt.L == 1 else "rdgb" if bt.L == 1 else "rb")
         elif bt.L:
-            bt.pave(s.P, a - deb, b - ep, d, a + w + deb, b + .012, d + sail, m, teinte, "r", .012)
+            bt.pave(s.P, a - deb, b - ep, d, a + w + deb, b + .012, d + sail, m, teinte, "r", 0 if dos else .012)
             bt.quad([s.P.p(a, b + .012, d), s.P.p(a + w, b + .012, d), s.P.p(a + w, b + .02, -prof), s.P.p(a, b + .02, -prof)], [(a, 0), (a + w, 0), (a + w, prof), (a, prof)], m, teinte)
 
-    def volets(s, a, b, w, h, case="volet_a", d=0.0, ecart=.02):
+    def volets(s, a, b, w, h, case="volet_a", d=0.0, ecart=.02, dos=False):
         """Deux volets battants ouverts, plaqués au mur."""
         bt, v = s.b, w / 2
         for sg, x in ((-1, a - v - ecart), (1, a + w + ecart)):
@@ -375,12 +399,12 @@ class Face:
                 q = [(0, 0), (1, 0), (1, 1), (0, 1)]
                 bt.quad([s.P.p(x + i * v, b + j * h, z1) for i, j in q], dans(case, [i for i, _ in q], [j for _, j in q]), 0, 1.0, s.P.n, MENU, None, n)
                 continue
-            bt.pave(s.P, x, b, z0 if bt.L > 1 else d, x + v, b + h, z1, sans="r" if bt.L != 2 else "rb", bis=.006, **kw)
+            bt.pave(s.P, x, b, z0 if bt.L > 1 else d, x + v, b + h, z1, sans={1: "rdghb" if dos else "rhb", 2: "rhb" if dos else "rb", 3: "r"}[bt.L], bis=0 if dos else .006, **kw)
             bt.coule(s.P, x, x + v, b, .35, .7)
-            if bt.L > 1:
+            if bt.L > (3 if dos > 1 else 2 if dos else 1):
                 for t in (.13, .87) if h < 1.6 else (.1, .5, .9):                # barres
                     bt.pave(s.P, x + .03, b + t * h - .045, z1, x + v - .03, b + t * h + .045, z1 + .025, sans="rdg", **kw)
-            if bt.L > 2:
+            if bt.L > 2 and not dos:
                 for t in (.13, .87):                                             # pentures et gonds
                     bt.pave(s.P, (x + v if sg < 0 else x) - .02, b + t * h - .03, d, (x + v if sg < 0 else x) + .02, b + t * h + .03, z1 + .03, case="fer", sans="rb")
 
@@ -399,8 +423,8 @@ def angles(b, R, lx, lz, y0, y1, m, teinte, d=0.0, c=.015, quels=(0, 1, 2, 3)):
 
 # ---------------------------------------------------------------- toits
 
-def toit_deux_pans(b, lx, lz, y0, yf, deb_x, deb_z, ep=.09):
-    """Toit de tuiles à deux pans, faîtage selon x. y0 : dessus des murs gouttereaux ; yf : faîtage ; deb : débords. Le nu des murs est à lx/2, lz/2."""
+def toit_deux_pans(b, lx, lz, y0, yf, deb_x, deb_z, ep=.09, cache=None, bouts=(1, -1)):
+    """Toit de tuiles à deux pans, faîtage selon x. bouts : pignons dont la rive se voit. cache : (x0, x1) du versant avant pris sous un autre toit. y0 : dessus des murs gouttereaux ; yf : faîtage ; deb : débords. Le nu des murs est à lx/2, lz/2."""
     L = b.L
     p = (yf - y0) / (lz / 2)                                                  # pente, au droit du mur
     X, Z = lx / 2 + deb_x, lz / 2 + deb_z
@@ -408,6 +432,7 @@ def toit_deux_pans(b, lx, lz, y0, yf, deb_x, deb_z, ep=.09):
     ln = math.hypot(Z, p * Z)
     c, sn = Z / ln, p * Z / ln
     for sg in (1, -1):
+        L = b.L - 1 if b.L > 1 and b.eco and sg < 0 else b.L                 # eco : le versant arrière perd un niveau
         nf = int(2 * X / PAS_TUILE)
         xf = (2 * X - (nf - 1) * PAS_TUILE) / 2                               # première file, calée sur l'image
         P = Plan((-X * sg, ys + ep / c, Z * sg), (sg, 0, 0), (0, sn, -c * sg), FILE0 * PAS_TUILE - xf)
@@ -428,9 +453,11 @@ def toit_deux_pans(b, lx, lz, y0, yf, deb_x, deb_z, ep=.09):
         if L > 1:
             for i in range(nf):
                 x = xf + i * PAS_TUILE
+                if cache and sg > 0 and cache[0] < x - X < cache[1]:
+                    continue
                 j = b.rng.uniform(-.012, .012)
                 lg = .30
-                b.tube(P.p(x, lg, .0), P.p(x + j, -.07 + j, .006), .084, .098, P.n, 3 if L > 2 else 2, uvo=((i - .5 + FILE0) * PAS_TUILE, .0), bouche=.016, teinte=0, large=PAS_TUILE * .95)
+                b.tube(P.p(x, lg, .0), P.p(x + j, -.07 + j, .006), .084, .098, P.n, 3 if L > 2 and sg > 0 and lx < 20 else 2, uvo=((i - .5 + FILE0) * PAS_TUILE, .0), bouche=.016, teinte=0, large=PAS_TUILE * .95, fin=2 if b.eco else L)
         # dessous du débord : voliges et chevrons
         k = 5 if L > 1 else 2 if L else 1
         for i in range(k):
@@ -438,12 +465,13 @@ def toit_deux_pans(b, lx, lz, y0, yf, deb_x, deb_z, ep=.09):
             r = deb_z / c + .02
             b.quad([P.p(x1, 0, -ep), P.p(x0, 0, -ep), P.p(x0, r, -ep), P.p(x1, r, -ep)], dans("voliges", [1, 0, 0, 1], [.02, .02, .95, .95]), 0, 0, None, MENU)
         if L > 1:
-            n = round(lx / .6) if L > 2 else round(lx / 1.8)
+            n = round(lx / (.6 if lx < 20 else .9)) if L > 2 else round(lx / 1.8)
             for i in range(n + 1):
                 x = deb_x + lx * i / n
                 b.pave(P, x - .04, .03, -ep - .11, x + .04, deb_z / c + .03, -ep, case="bois_brun", sans="vh", bis=0)
+    L = b.L
     # rives : tranche, planche de rive, file de tuiles
-    for sx in (1, -1):
+    for sx in bouts:
         for sg in (1, -1):
             lo, hi = np.array([sx * X, ys, sg * Z]), np.array([sx * X, yf, 0])
             e = np.array([0, ep / c, 0])
@@ -452,14 +480,15 @@ def toit_deux_pans(b, lx, lz, y0, yf, deb_x, deb_z, ep=.09):
             b.quad(q, dans("bois_brun", [0, 1, 1, 0], [.05, .05, .95, .95]), 0, 0, None, MENU, vers=(sx, 0, 0))
             dx = sx * (deb_x + .02)
             q = [lo, lo - [dx, 0, 0], hi - [dx, 0, 0], hi]
-            b.quad(q, dans("voliges", [0, 0, 1, 1], [.02, .5, .5, .02]), 0, 0, None, MENU, vers=(0, -1, 0))
+            if L:
+                b.quad(q, dans("voliges", [0, 0, 1, 1], [.02, .5, .5, .02]), 0, 0, None, MENU, vers=(0, -1, 0))
             n = round(ln / .40)
             nb = np.array([0, c, sn * sg])
             t = (hi - lo) / np.linalg.norm(hi - lo)
             if L > 1:
                 for i in range(n):
                     a = lo + t * (i * ln / n) + e + [-sx * .05, 0, 0]
-                    b.tube(a + t * (ln / n + .05) + nb * .006, a + nb * .03, .085, .104, nb, 2, uvo=(3 * PAS_TUILE * (i % 5), .4 * i), teinte=0, bouche=.016 if L > 2 else 0, large=PAS_TUILE * .95)
+                    b.tube(a + t * (ln / n + .05) + nb * .006, a + nb * .03, .085, .104, nb, 2, uvo=(3 * PAS_TUILE * (i % 5), .4 * i), teinte=0, bouche=.016 if L > 2 and not b.eco else 0, large=PAS_TUILE * .95)
             elif L:
                 b.tube(hi + e - [sx * .05, 0, 0], lo + e - [sx * .05, 0, 0], .09, .09, nb, 2, uvo=(0, 0), teinte=0, large=PAS_TUILE * .95)
     # faîtage
@@ -468,11 +497,11 @@ def toit_deux_pans(b, lx, lz, y0, yf, deb_x, deb_z, ep=.09):
     if L > 1:
         for i in range(n):
             x0 = -X + i * 2 * X / n
-            b.tube([x0 - .0, yh + .02, 0], [x0 + 2 * X / n + .05, yh + .035, 0], .105, .125, (0, 1, 0), 3 if L > 2 else 2, uvo=(5 * PAS_TUILE * (i % 4), .4 * i), teinte=0, bouche=.016 if L > 2 else 0, arc=(-.25, math.pi + .25), large=PAS_TUILE * .95)
+            b.tube([x0 - .0, yh + .02, 0], [x0 + 2 * X / n + .05, yh + .035, 0], .105, .125, (0, 1, 0), 3 if L > 2 and lx < 20 else 2, uvo=(5 * PAS_TUILE * (i % 4), .4 * i), teinte=0, bouche=.016 if L > 2 else 0, arc=(-.25, math.pi + .25), large=PAS_TUILE * .95)
     else:
         b.tube([-X, yh + .02, 0], [X, yh + .02, 0], .12, .12, (0, 1, 0), 3 if L else 2, uvo=(0, 0), teinte=0, arc=(-.25, math.pi + .25), large=PAS_TUILE * .95)
     if L > 1:                                                                 # bouts du faîtage, fermés
-        for sx in (1, -1):
+        for sx in bouts:
             b.pave(Plan((sx * (X - .03), yh, 0), (0, 0, -sx), (0, 1, 0)), -.09, -.05, -.02, .09, .09, 0, case="bois_brun", sans="r")
     return dict(X=X, Z=Z, ys=ys, ln=ln, c=c, sn=sn, p=p, ep=ep)
 
@@ -512,11 +541,12 @@ def gouttiere(b, P, a0, a1, y, d, descente=None, r=.065):
 def cheminee(b, x, z, w, d, y0, y1, m=A, teinte=1.0, mc=B):
     """Souche, couronnement et mitrons."""
     P = Plan((x, 0, z), (1, 0, 0), (0, 1, 0))
-    b.pave(P, -w / 2, y0, -d / 2, w / 2, y1 - .28, d / 2, m, teinte, "bh", .015)
-    b.pave(P, -w / 2 - .05, y1 - .28, -d / 2 - .05, w / 2 + .05, y1 - .2, d / 2 + .05, mc, 0, "" if b.L else "b", .012)
-    for i in (-1, 1) if b.L else ():
+    b.pave(P, -w / 2, y0, -d / 2, w / 2, y1 - .28 if b.L else y1 - .1, d / 2, m, teinte, "bh" if b.L else "b", .015)
+    if b.L:
+        b.pave(P, -w / 2 - .05, y1 - .28, -d / 2 - .05, w / 2 + .05, y1 - .2 if b.L else y1 - .05, d / 2 + .05, mc, 0, "" if b.L else "b", .012)
+    for i in (-1, 1) if b.L > b.eco else ():
         if b.L > 1:
-            b.tube([x + i * w * .22, y1 - .2, z], [x + i * w * .22, y1, z], .1, .085, (0, 0, 1), 8 if b.L > 2 else 5, arc=(0, 2 * math.pi), teinte=0, bouche=.02, large=PAS_TUILE * .95)
+            b.tube([x + i * w * .22, y1 - .2, z], [x + i * w * .22, y1, z], .1, .085, (0, 0, 1), (6 if b.eco else 8) if b.L > 2 else 5, arc=(0, 2 * math.pi), teinte=0, bouche=.02, large=PAS_TUILE * .95)
             k = .083
             b.quad([[x + i * w * .22 + a * k, y1 - .05, z + c * k] for a, c in ((-1, 1), (1, 1), (1, -1), (-1, -1))], dans("fer", [.1, .12, .12, .1], [.3, .3, .5, .5]), 0, 0, (0, 1, 0), MENU)
         else:
@@ -538,6 +568,8 @@ def maison1(b):
     R = quatre_plans(lx, lz)
     ch = .015 if L > 2 else 0
     F = {k: Face(b, P, (0, PIED, lx if k in ("av", "ar") else lz, h if k in ("av", "ar") else yf + .1)) for k, P in R.items()}
+    for f in F.values():
+        f.so = so
 
     def fenetre(f, a, y=1.02, w=1.10, hh=1.30):
         f.ouverture(a, y, w, hh, "fen_a", barres=(.37, .66))
@@ -657,13 +689,15 @@ def ville3(b):
     F = {k: Face(b, P, (0, PIED, lx if k in ("av", "ar") else lz, yp)) for k, P in R.items()}
     so, sd = .55, .05
     fw, fh = 1.15, 1.90
+    for k in ("ar", "dr", "ga") if b.eco else ():
+        F[k].plat = True
 
     def fenetre(f, a, y, w=fw, hh=fh):
-        f.ouverture(a, y, w, hh, "fen_b", prof=.20, vantaux=1, traverse=(.5,), barres=(.25, .75), cadre=.06)
-        f.appui(a, y, w, .07, .09, .10, .20)
+        f.ouverture(a, y, w, hh, "fen_b", prof=.20, vantaux=1, traverse=(.5,), barres=(.25, .75), cadre=.06, menu=True if f is F["av"] else "dos")
+        f.appui(a, y, w, .07, .09, .10, 0 if L == 1 and f.plat else .20)
         if L:                                                                 # linteau de pierre
             b.pave(f.P, a - .14, y + hh, 0, a + w + .14, y + hh + .26, .03, B, 0, "r" if L > 1 else "rbdgh", .012)
-        else:
+        elif f is F["av"]:
             b.quad([f.P.p(x, z, .02) for x, z in ((a - .14, y + hh), (a + w + .14, y + hh), (a + w + .14, y + hh + .26), (a - .14, y + hh + .26))], [(a, 0), (a + w, 0), (a + w, .26), (a, .26)], B, 0)
         b.coule(f.P, a - .14, a + w + .14, y + hh, .35, .3, True)
 
@@ -680,6 +714,8 @@ def ville3(b):
         fenetre(F["ga"], travees(lz, 2, 1.6)[1], y)
     # rez-de-chaussée, avant : deux rideaux baissés, la porte de l'immeuble
     bas = {k: [] for k in F}
+    for f in F.values():
+        f.plat = False
 
     def rideau(f, a, w, hh):
         nn = b.numero()
@@ -717,7 +753,8 @@ def ville3(b):
             b.pave(f.P, a + .07, y + hh - .07, z, a + w - .07, y + hh, z + .06, sans="rdgh", **kw)
             b.pave(f.P, a + .07, y + hh * .785 - .05, z, a + w - .07, y + hh * .785 + .05, z + .07, sans="rdg", bis=.01, **kw)
             b.pave(f.P, a + w * .5 + .06, y + .95, z, a + w * .5 + .09, y + 1.35, z + .07, case="fer", sans="r")
-        b.pave(f.P, a - .18, PIED, 0, a + w + .18, y - .01, .42, B, 0, "rb" if L > 1 else "rbdg", .02)
+        if L:
+            b.pave(f.P, a - .18, PIED, 0, a + w + .18, y - .01, .42, B, 0, "rb" if L > 1 else "rbdg", .02)
         bas[next(k for k in F if F[k] is f)].append(f.trous[-1])
 
     rideau(F["av"], .85, 5.0, 3.1)
@@ -766,7 +803,7 @@ def ville3(b):
         c1, c2 = .10, .22
         if L > 1:
             b.pave(f.P, -c1, H, 0, w + c1, H + .2, c1, B, 0, "rdgh", .012)
-        b.pave(f.P, -c2, H + .2 if L > 1 else H, 0, w + c2, H + .45, c2, B, 0, "rdg", .015)
+        b.pave(f.P, -c2, H + .2 if L > 1 else H, 0, w + c2, H + .45 + (.004 if k in ("av", "ar") else 0), c2, B, 0, "rdg", .015)
         b.coule(f.P, 0, w, H, .8, 1.5)
         if L > 1:
             m = round(w / (.45 if L > 2 else .9))
@@ -778,7 +815,7 @@ def ville3(b):
         b.coule(f.P, 0, w, yp, .8, .5)
         if not L:
             continue
-        b.pave(f.P, -.05, yp, -.35, w + .05, yp + .07, .05, B, 0, "dg" if L > 1 else "dgrb", .012)
+        b.pave(f.P, -.05, yp, -.35, w + .05, yp + .07 + (.004 if k in ("av", "ar") else 0), .05, B, 0, "dg" if L > 1 else "rb", .012)
         # acrotère, côté toit
         q = Plan(f.P.p(w, 0, -.30), -f.P.u, f.P.v)
         b.quad([q.p(.3, H + .3), q.p(w - .3, H + .3), q.p(w - .3, yp), q.p(.3, yp)], [(0, H + .3), (w, H + .3), (w, yp), (0, yp)], A, 1)
@@ -796,7 +833,8 @@ def ville3(b):
     b.plaque(P, [(-k, -k), (lx - .6 + k, -k), (lx - .6 + k, lz - .6 + k), (-k, lz - .6 + k)], m=T, teinte=0)
     E = Plan((2.2, 0, -.6), (1, 0, 0), (0, 1, 0))
     b.pave(E, -1.7, yt, -1.4, 1.7, 16.55, 1.4, A, 1, "bh", .012)
-    b.pave(E, -1.85, 16.55, -1.55, 1.85, 16.69, 1.55, B, 0, "" if L else "bvrdg", .015)
+    o = .15 if L else 0
+    b.pave(E, -1.7 - o, 16.55, -1.4 - o, 1.7 + o, 16.69, 1.4 + o, B, 0, "" if L else "bvrdg", .015)
     q = [(0, 0), (1, 0), (1, 1), (0, 1)]
     if L:
         b.quad([E.p(-1.2 + i * .9, yt + .05 + j * 1.55, 1.415) for i, j in q], dans("porte_a", [i for i, _ in q], [j for _, j in q]), 0, 1.0, None, MENU)
@@ -928,7 +966,7 @@ def ombre(G, M, uv, n):
     on = K[T_[:, 0], 0] >= 0
     cible = maille("cible", P, T_[on], uv)
     maille("reste", P, T_[~on])
-    maille("menu", M[0], M[5])
+    maille("menu", M[0], M[5][~ajoure(M)])
     s = 60.0
     maille("sol", np.array([[-s, 0, s], [s, 0, s], [s, 0, -s], [-s, 0, -s]]), np.array([[0, 1, 2], [0, 2, 3]]))
     im = bpy.data.images.new("ao", n, n, float_buffer=True)
@@ -948,13 +986,23 @@ def ombre(G, M, uv, n):
     return a.reshape(n, n, 4)[::-1]                                          # ligne 0 en haut
 
 
+def ajoure(M):
+    """Triangles des cases percées : ils ne cachent ni le ciel ni le mur."""
+    c = M[2][M[5]].mean(1) * ATLAS
+    r = np.zeros(len(c), bool)
+    for k in AJOURE:
+        x, y, w, h = RANG[k]
+        r |= (c[:, 0] > x) & (c[:, 0] < x + w) & (c[:, 1] > y) & (c[:, 1] < y + h)
+    return r
+
+
 def ombre_sommets(G, M, lot, sel, n=48):
     """Ombre aux sommets des pièces : rayons en cosinus contre tout le bâtiment et le sol.
     Le point de mesure rentre d'un tiers dans la face : au coin même, collé au mur, tout serait noir."""
     from mathutils.bvhtree import BVHTree
     V = np.concatenate([G[0], M[0], [[-90, 0, 90], [90, 0, 90], [90, 0, -90], [-90, 0, -90]]])
     k = len(G[0])
-    F = np.concatenate([G[5], M[5] + k, np.array([[0, 1, 2], [0, 2, 3]]) + k + len(M[0])])
+    F = np.concatenate([G[5], M[5][~ajoure(M)] + k, np.array([[0, 1, 2], [0, 2, 3]]) + k + len(M[0])])
     t = BVHTree.FromPolygons(V.tolist(), F.tolist())
     i = np.arange(n) + .5
     r, a = np.sqrt(i / n), i * 2.399963
@@ -984,7 +1032,8 @@ def releve(G, M, loin, n=512):
     """Images de loin : pour chaque point des plans simples, la première surface du modèle xHigh rencontrée."""
     from mathutils.bvhtree import BVHTree
     k = len(G[0])
-    t = BVHTree.FromPolygons(np.concatenate([G[0], M[0]]).tolist(), np.concatenate([G[5], M[5] + k]).tolist())
+    f = np.nonzero(np.r_[np.ones(len(G[5]), bool), ~ajoure(M)])[0]
+    t = BVHTree.FromPolygons(np.concatenate([G[0], M[0]]).tolist(), np.concatenate([G[5], M[5] + k])[f].tolist())
     dims = [(max(x for x, _ in c) - min(x for x, _ in c), max(y for _, y in c) - min(y for _, y in c)) for _, c, _ in loin]
     e, R = plus_grande(dims, n)
     I, H, Q = np.full((n, n), -1, int), np.zeros((n, n, 3)), []
@@ -996,12 +1045,18 @@ def releve(G, M, loin, n=512):
                 a, b = min(max((i + .5) / e, .01), w - .01) + x0, h - min(max((j + .5) / e, .01), h - .01) + y0
                 r = t.ray_cast(tuple(P.p(a, b, d)), tuple(-P.n), 8.0)
                 if r[0] is not None and 0 <= y + j < n and 0 <= x + i < n:
-                    I[y + j, x + i], H[y + j, x + i] = r[2], r[0]
+                    I[y + j, x + i], H[y + j, x + i] = f[r[2]], r[0]
     return e, Q, I, H
 
 
+def modeles():
+    """Tous les bâtiments : les deux d'ici et ceux de batiments_modeles.py."""
+    import batiments_modeles
+    return {**BATIMENTS, **batiments_modeles.BATIMENTS}
+
+
 def construit(nom):
-    f = BATIMENTS[nom]
+    f = modeles()[nom]
     N, D = [], {}
     for L in range(4):
         b = Bat(nom, L)
@@ -1009,7 +1064,7 @@ def construit(nom):
         N.append(b)
     b = N[3]
     assert all(x.num == b.num and len(x.charts) == len(b.charts) for x in N), "numéros ou planches différents d'un niveau à l'autre"
-    assert b.num < 256
+    assert b.num < 200, b.num
     n = 1024
     ech, R = plus_grande([(c[2] - c[0], c[3] - c[1]) for c in b.charts], n)
     for L, x in enumerate(N):
@@ -1050,6 +1105,7 @@ def construit(nom):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     import bpy  # noqa: F401  (donne mathutils)
-    for k in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or BATIMENTS:
+    for k in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or modeles():
         construit(k)
