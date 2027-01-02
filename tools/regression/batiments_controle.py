@@ -29,7 +29,9 @@ BUDGETS = {"maisons": (150, 600, 2500, 6000), "immeubles": (250, 1200, 5000, 120
 INDUSTRIE = dict(halle=((33.1, 14.9, 36.2), 0), pylone=((7.2, 34.5, 8.4), 1), halle_haute=((22.6, 20.2, 20), 0), entrepot=((33.1, 11.6, 42.3), 0), bureaux=((11.1, 8.6, 26.3), 0),
                  voute=((28.2, 13.7, 24.2), 0), cheminee=((5.1, 44, 5.1), 1), cheminee_tole=((9.1, 22.4, 13.1), 1), silo=((6.4, 23.1, 6.5), 1), cuve=((9.7, 9.5, 9.2), 1), sphere=((12.8, 14.2, 13.6), 1),
                  refroidissement=((28, 34.8, 28), 1), chateau_eau=((16, 36.6, 16), 1), gazometre=((32.5, 24.2, 32.5), 1), portique=((23.2, 12.4, 24), 1), conteneur=((6.1, 2.6, 2.4), 3),
-                 remorque=((13.2, 4, 2.5), 2), hangar=((38, 7, 18), 0), mirador_mil=((4.5, 11.3, 4.3), 1), camion_mil=((2.5, 3.1, 7.8), 2))
+                 remorque=((13.2, 4, 2.5), 2), hangar=((38, 7, 18), 0), mirador_mil=((4.5, 11.3, 4.3), 1), camion_mil=((2.5, 3.1, 7.8), 2),
+                 reacteur=((28.5, 31.6, 29), 0), machines=((33.5, 17.7, 21.9), 0), chaufferie=((28.9, 39.1, 21), 0), cheminee_beton=((6.9, 59.8, 7.2), 1), convoyeur=((30.8, 19.4, 20.1), 1),
+                 station=((18.5, 6.9, 21.1), 0), restaurant=((14.8, 9.5, 17), 0), magasin=((10.9, 6, 12.8), 0), hypermarche=((33.2, 9.8, 33.3), 0), galerie=((31.2, 5.8, 11.7), 0), totem=((6.5, 12.9, 1.6), 1))
 AU_SOL = ("conteneur", "remorque", "camion_mil")                              # posés sur le sol : pas de pied enterré
 BUDGETS_I = ((200, 900, 3500, 8000), (200, 800, 3000, 7000), (150, 600, 2500, 5000), (50, 200, 800, 2000))
 COTES.update({k: v[0] for k, v in INDUSTRIE.items()})

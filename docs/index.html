@@ -8417,7 +8417,7 @@ uniform sampler2D uAt;varying vec3 vBu;
    Réglages, par copie ou pour toutes (o) : mur [r,g,b] et volets [r,g,b] linéaires, usure 0 à 1, dq et pied 0 à 1 (neige ou sable sur le toit, au pied), allume 0 à 1 (part des fenêtres éclairées la nuit), graine.
    o seul : depot [r,g,b] couleur du dépôt, q niveau, nuit {value} (sinon BAT.nuit, qui suit NIGHT).
    Trois dessins au plus par modèle : murs et toit, menuiseries, version de loin. Copies hors champ ni lues ni dessinées ; l'ombre portée est un maillage à part, jamais dessiné à l'écran. */
-const BAT={g:{},t:{},L:[],nuit:{value:0},v:new THREE.Vector3(),f:new THREE.Frustum(),m:new THREE.Matrix4()},batQ=q=>Math.min(q==null?QL:q,MOB?1:3);
+const BAT={g:{},t:{},L:[],nuit:{value:0},temps:{value:0},v:new THREE.Vector3(),f:new THREE.Frustum(),m:new THREE.Matrix4()},batQ=q=>Math.min(q==null?QL:q,MOB?1:3);
 /* bq : dossier et nom de la banque, « batiments » ou « industrie » (guides/industrie.md) ; une matière peut venir de l'autre (clé dossier) */
 function batJson(bq='batiments'){const k='j_'+bq;return BAT[k]||(BAT[k]=fetch(bq+'/'+bq+'.json').then(r=>{if(!r.ok)throw Error(bq+'.json : HTTP '+r.status);return r.json()}).catch(e=>{BAT[k]=null;throw e}))}
 function batTex(f,rep,bq='batiments'){f=bq+'/'+f;return BAT.t[f]||(BAT.t[f]=new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load(f+'.webp',()=>ok(t),undefined,()=>{delete BAT.t[f];ko(Error(f))});t.flipY=false;t.anisotropy=MOB?2:QL>2?8:QL>1?4:2;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping}))}
@@ -8524,6 +8524,21 @@ varying vec2 vBu;varying vec3 vBm,vBv;varying float vBf;uniform sampler2D uAc;un
 /* teintes cuites par défaut dans l'image, échangées contre celles de la copie là où la couleur leur ressemble */vec3 bEch(vec3 b){vec3 n=normalize(b+1e-4);return mix(mix(b,b*vBv/uT1,smoothstep(.975,.992,dot(n,normalize(uT1)))),b*vBm/uT0,smoothstep(.975,.992,dot(n,normalize(uT0))));}
 vec3 bL(vec3 c){return c*(c*(c*.305306011+.682171111)+.012522878);}`).replace('#include <map_fragment>',`vec4 c=texture2D(uAc,vBu);float bA=min(c.a*1.2,1.)*vBf;if(bA<.004)discard;vec3 b=bL(c.rgb);float ro=smoothstep(.10,.30,b.r-2.5*b.g);totalEmissiveRadiance+=b*ro*uBn*4.;diffuseColor=vec4(mix(bEch(b),b,ro),bA);`)};
  m.customProgramCacheKey=()=>'bat_treillis';return m}
+/* panache : vapeur ou fumée d'une bouche (clé fumee du catalogue). Un seul dessin pour toutes les copies : bouffées face à la caméra, éclairées comme des boules, mouvement calculé dans le shader. Mêmes formules que shaders/batiment_panache.gdshader */
+function batFum(f,L,q,vent){const n=MOB?[9,13][Math.min(q,1)]:[10,18,30,42][q],g=new THREE.InstancedBufferGeometry(),A=(k,a,s)=>g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(a),s)),O=[],H=[],b=new THREE.Box3(),v=new THREE.Vector3();
+ A('position',[-1,-1,0,1,-1,0,1,1,0,-1,1,0],3);A('normal',[0,0,1,0,0,1,0,0,1,0,0,1],3);g.setIndex([0,1,2,0,2,3]);
+ L.forEach(([p,s],i)=>{for(let j=0;j<n;j++){O.push(p.x,p.y+f.y*s,p.z,s);H.push(n-1-j,bat01(i*11+3.7))}const D=f.h*f.derive+f.r[1]*2;b.expandByPoint(v.set(p.x-D*s,p.y+f.y*s-f.r[1]*s,p.z-D*s)).expandByPoint(v.set(p.x+D*s,p.y+(f.y+f.h*1.1+f.r[1]*2)*s,p.z+D*s))});
+ g.setAttribute('aO',new THREE.InstancedBufferAttribute(new Float32Array(O),4));g.setAttribute('aH',new THREE.InstancedBufferAttribute(new Float32Array(H),2));g.instanceCount=n*L.length;g.boundingSphere=b.getBoundingSphere(new THREE.Sphere());
+ const V=a=>({value:a}),U={uFt:BAT.temps,uFf:V(new THREE.Vector4(...f.r,f.h,f.h*f.derive)),uFa:V(new THREE.Vector4(f.duree,f.a,...vent)),uFc:V(new THREE.Vector3(...f.c)),uFp:V(null),uFn:V(n)},m=new THREE.MeshStandardMaterial({roughness:1,metalness:0,transparent:true,depthWrite:false});
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aO;attribute vec2 aH;uniform float uFt,uFn;uniform vec4 uFf,uFa;varying vec2 vFu,vFq;varying float vFa;').replace('#include <project_vertex>',`/* une place par âge, la plus vieille dessinée d'abord : une vieille bouffée ne passe jamais devant les neuves ; le hasard suit la bouffée */
+float fT=uFt/uFa.x*uFn+aH.y*7.,hs=fract(sin((mod(aH.x-floor(fT),64.)+aH.y*91.)*12.9898)*43758.5453),an=hs*43.98,fu=(aH.x+fract(fT))/uFn,fr=mix(uFf.x,uFf.y,pow(fu,.8))*(.8+.4*hs);vec3 fp=aO.xyz;
+fp.y+=aO.w*uFf.z*(1.-exp(-fu*.9))/.5934*(.92+.16*hs);fp.xz+=aO.w*(uFa.zw*uFf.w*pow(fu,1.25)+vec2(cos(an),sin(an))*sqrt(fract(hs*57.31))*fr*.9);fr*=aO.w;
+vec4 mvPosition=modelViewMatrix*vec4(fp,1.);vFa=uFa.y*smoothstep(0.,.07,fu)*(1.-smoothstep(.2,1.,fu))*smoothstep(.4*fr,1.6*fr,-mvPosition.z);vFq=position.xy;
+float fo=(hs-.5)*5.+(hs>.5?.8:-.8)*fu,fc=cos(fo),fs=sin(fo),ce=floor(fract(hs*7.31)*7.99);vec2 fe=vec2(vFq.x*fc-vFq.y*fs,vFq.x*fs+vFq.y*fc)*.69;
+vFu=(vec2(mod(ce,4.),floor(ce/4.))+clamp(vec2(.5+.5*fe.x,.5-.5*fe.y),.01,.99))*vec2(.25,.5);mvPosition.xy+=vFq*fr*1.35;gl_Position=projectionMatrix*mvPosition;`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uFp;uniform vec3 uFc;varying vec2 vFu,vFq;varying float vFa;').replace('#include <map_fragment>','vec4 fs=texture2D(uFp,vFu);float fd=dot(vFq,vFq);diffuseColor=vec4(uFc*(.6+.6*fs.r),fs.a*vFa*(1.-smoothstep(.6,1.,fd)));if(diffuseColor.a<.004)discard;')
+  .replace('#include <normal_fragment_maps>','normal=normalize(vec3(vFq*1.1+(fs.r-.5)*.9,.15+sqrt(max(1.-fd,.05)))+(viewMatrix*vec4(0.,.5,0.,0.)).xyz);')};
+ m.customProgramCacheKey=()=>'bat_panache';return batTex('volcan_puff',0,'maps').then(t=>{U.uFp.value=t;const x=new THREE.Mesh(g,m);x.name='panache';return x})}
 /* banque d'usine : même appel et mêmes réglages (mur : teinte principale, volets : teinte secondaire) */
 const industrie=(id,P,o={})=>batiments(id,P,{...o,banque:'industrie'});
 function batiments(id,P,o={}){const bq=o.banque||'batiments',ind=bq!=='batiments',q=batQ(o.q),z=q>1?'2k':q&&!(typeof QS!=='undefined'&&QS.tx===0)?'1k':'512',n=q>0;return Promise.all([batJson(bq),batGeo(id,bq)]).then(([J,K])=>{const D=J[bq][id],F=D.mat,dos=f=>J.matieres[f].dossier||bq;
@@ -8540,11 +8555,14 @@ function batiments(id,P,o={}){const bq=o.banque||'batiments',ind=bq!=='batiments
  {const g=K['g'+Math.min(q,2)/* le maillage percé : en Standard les pignons ne le sont pas */],e=new THREE.BufferGeometry(),c=g.index.count;e.setAttribute('position',g.attributes.position);e.setIndex(g.index);e.setDrawRange(0,0);const x=new THREE.InstancedMesh(e,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,shadowSide:THREE.DoubleSide}),P.length);R.forEach((r,i)=>x.setMatrixAt(i,r.M));x.castShadow=true;x.frustumCulled=false;
   x.onBeforeRender=()=>e.setDrawRange(0,0);Object.defineProperty(x,'customDepthMaterial',{get(){e.setDrawRange(0,c)}});G.add(x)}
  let cle='';G.userData.tri=(cam,f)=>{let a=[],b=[],s='';const h=MOB?0:3;R.forEach((r,i)=>{if(!f.intersectsSphere(r.c))return;const d=cam.distanceTo(r.p);if(d<W+h){a.push(r);s+=i+'a'}if(d>W-h){b.push(r);s+=i+'b'}});if(s===cle)return;cle=s;pose(gr,a);pose(me,a);pose(lo,b)};
- G.userData.R=R;G.userData.loin=W;BAT.L.push(G);batSuit();return G})})}
+ G.userData.R=R;G.userData.loin=W;BAT.L.push(G);batSuit();
+ /* fumee : true, false ou {réglages} ; sans rien dire, selon le catalogue (auto) ; par copie : true ou false */
+ if(D.fumee){const f={...D.fumee,...(typeof o.fumee==='object'?o.fumee:{})},L=P.map((a,i)=>[R[i].p,a[4]||1,{...o,...a[5]}.fumee]).filter(r=>r[2]==null?f.auto:r[2]);if(L.length)return batFum(f,L,q,o.vent||[.94,-.34]).then(x=>{G.add(x);return G})}
+ return G})})}
 /* graine tirée de la place, en millimètres entiers : la même dans Godot, qui garde les positions en simple précision */
 const bat01=x=>{x=Math.sin((Math.round(x*100)%1e6)*.0129898)*43758.5453;return Math.round((x-Math.floor(x))*1e3)/1e3};
 /* tri par champ et distance, pour chaque caméra, juste avant le rendu de la scène */
-function batSuit(){if(BAT.ok)return;BAT.ok=1;const f=scene.onBeforeRender;scene.onBeforeRender=function(r,s,c,t){if(f)f.apply(this,arguments);if(typeof NIGHT!=='undefined')BAT.nuit.value=NIGHT?1:0;BAT.f.setFromProjectionMatrix(BAT.m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));BAT.v.setFromMatrixPosition(c.matrixWorld);for(const g of BAT.L)if(g.parent)g.userData.tri(BAT.v,BAT.f)}}
+function batSuit(){if(BAT.ok)return;BAT.ok=1;const f=scene.onBeforeRender;scene.onBeforeRender=function(r,s,c,t){if(f)f.apply(this,arguments);if(typeof NIGHT!=='undefined')BAT.nuit.value=NIGHT?1:0;if(!BAT.fige)BAT.temps.value=performance.now()/1e3;BAT.f.setFromProjectionMatrix(BAT.m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));BAT.v.setFromMatrixPosition(c.matrixWorld);for(const g of BAT.L)if(g.parent)g.userData.tri(BAT.v,BAT.f)}}
 /* Pacific Fury : roches et pins posés par tools/poses/cote.json (tools/cote_plan.py), forêt de pins derrière la ville et jusqu'au camp. Teintes : les trois familles de roche ramenées au même grès beige, plus gris que le sable */
 if(A10){const dn=LDT.add(),dp=[.40,.30,.18],TR={gres:[.84,1,1.12],claire:[1.3,1.1,.8],commune:[1.36,1.14,.84]},PI_=[1,.98,.92];
  Promise.all([...CT.RC.map(([n,P])=>roches(n,P,{q:n===12?Math.max(0,QL-1):QL/* galets de 20 cm */,teinte:TR[rocF(n)],depot:dp,dq:.45,pied:.75,hum:.25})),boisement(1,CT.PN,{teinte:PI_,depot:dp,pied:.8}),boisement(11,CT.FR,{teinte:PI_,depot:dp,pied:.8,sol:ctFo})]).then(L=>{for(const m of L){if(m.isInstancedMesh)m.renderOrder=-1.45;/* avant le sol de cette arène (-1) */scene.add(m)}}).catch(e=>console.warn('roches et pins',e)).then(dn)}

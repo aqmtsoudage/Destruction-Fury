@@ -8,6 +8,7 @@ extends RefCounted
 
 static var nuit := -1.0                        ## 0 jour, 1 nuit ; -1 : suit Weather.night
 static var ciel := Vector3(0.45, 0.55, 0.72)   ## reflet du ciel dans les vitres (linéaire)
+static var horloge := -1.0                     ## essais : instant figé des panaches, en secondes ; -1 : horloge du jeu
 static var _cat: Dictionary = {}               # banque -> catalogue
 static var _geo: Dictionary = {}               # modèle -> {g0…g3, m0…m3, l}
 static var _tex: Dictionary = {}
@@ -95,7 +96,9 @@ static func hasard(x: float) -> float:
 ## Pose toutes les copies du modèle id. places : Transform3D (échelle uniforme), ou [Transform3D, {réglages}].
 ## Réglages, par copie ou pour toutes (o) : mur et volets (Vector3 linéaires), usure (0 à 1), dq et pied (0 à 1 : neige ou
 ## sable sur le toit, au pied), allume (0 à 1 : part des fenêtres éclairées la nuit), graine (0 à 1).
-## o seul : depot (Vector3 linéaire), couleur du dépôt ; banque (« batiments » ou « industrie »).
+## fumee (true ou false) : panache des modèles qui en ont un au catalogue ; sans rien dire, selon le catalogue (auto).
+## o seul : fumee ({r, h, c, a, derive, duree}) : panache réglé ; vent (Vector2) : sa direction ;
+## depot (Vector3 linéaire), couleur du dépôt ; banque (« batiments » ou « industrie »).
 static func poser(id: String, places: Array, o: Dictionary = {}, q: int = -1) -> Node3D:
 	var n := Copies.new()
 	n.name = "Batiments_" + id
@@ -206,7 +209,57 @@ class Copies extends Node3D:
 			om.multimesh.set_instance_transform(i, _l[i]["t"])
 		om.multimesh.visible_instance_count = -1
 		om.visible = true
+		if d.has("fumee"):
+			var fu: Dictionary = d["fumee"].duplicate()
+			if o.get("fumee") is Dictionary:
+				fu.merge(o["fumee"], true)
+			var bouches: Array[Transform3D] = []
+			for i in places.size():
+				var r: Variant = o.get("fumee")
+				if places[i] is Array and places[i].size() > 1:
+					r = places[i][1].get("fumee", r)
+				if fu["auto"] if r == null else (r is Dictionary or r == true):
+					bouches.append(_l[i]["t"])
+			if not bouches.is_empty():
+				_panache(fu, bouches, [9, 13][mini(q, 1)] if tel else [10, 18, 30, 42][q], o.get("vent", Vector2(0.94, -0.34)))
 		_process(0.0)
+
+	## Vapeur ou fumée : un seul dessin pour toutes les copies (shaders/batiment_panache.gdshader) ; même règle que batFum dans docs/index.html.
+	func _panache(f: Dictionary, bouches: Array[Transform3D], n: int, vent: Vector2) -> void:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		var carre := QuadMesh.new()
+		mm.mesh = carre
+		mm.instance_count = n * bouches.size()
+		var boite := AABB()
+		var haut: float = f["h"]
+		var gros: float = f["r"][1]
+		for i in bouches.size():
+			var t := bouches[i]
+			var s := t.basis.get_scale().x
+			var p := t.origin + Vector3(0, f["y"] * s, 0)
+			for j in n:
+				mm.set_instance_transform(i * n + j, Transform3D(Basis(), p))
+				mm.set_instance_custom_data(i * n + j, Color(n - 1 - j, Batiments.hasard(i * 11 + 3.7), s, 0.0))
+			var l: float = (haut * f["derive"] + gros * 2.0) * s
+			var b := AABB(p - Vector3(l, gros * s, l), Vector3(l * 2.0, (haut * 1.1 + gros * 3.0) * s, l * 2.0))
+			boite = b if i == 0 else boite.merge(b)
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/batiment_panache.gdshader")
+		m.set_shader_parameter("bouffees", load("res://assets/arenas/volcan_puff.webp"))
+		m.set_shader_parameter("couleur", Batiments._v3(f["c"]))
+		m.set_shader_parameter("forme", Vector4(f["r"][0], gros, haut, haut * f["derive"]))
+		m.set_shader_parameter("allure", Vector4(f["duree"], f["a"], vent.x, vent.y))
+		m.set_shader_parameter("nombre", float(n))
+		m.set_shader_parameter("temps", Batiments.horloge)
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Panache"
+		mi.multimesh = mm
+		mi.custom_aabb = boite
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
 
 	func _lot(mesh: Mesh, m: Material, boite: AABB) -> MultiMeshInstance3D:
 		var mm := MultiMesh.new()
