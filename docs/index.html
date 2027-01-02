@@ -8404,9 +8404,10 @@ uniform sampler2D uAt;varying vec3 vBu;
    o seul : depot [r,g,b] couleur du dépôt, q niveau, nuit {value} (sinon BAT.nuit, qui suit NIGHT).
    Trois dessins au plus par modèle : murs et toit, menuiseries, version de loin. Copies hors champ ni lues ni dessinées ; l'ombre portée est un maillage à part, jamais dessiné à l'écran. */
 const BAT={g:{},t:{},L:[],nuit:{value:0},v:new THREE.Vector3(),f:new THREE.Frustum(),m:new THREE.Matrix4()},batQ=q=>Math.min(q==null?QL:q,MOB?1:3);
-function batJson(){return BAT.j||(BAT.j=fetch('batiments/batiments.json').then(r=>{if(!r.ok)throw Error('batiments.json : HTTP '+r.status);return r.json()}).catch(e=>{BAT.j=null;throw e}))}
-function batTex(f,rep){return BAT.t[f]||(BAT.t[f]=new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load('batiments/'+f+'.webp',()=>ok(t),undefined,()=>{delete BAT.t[f];ko(Error('batiments/'+f))});t.flipY=false;t.anisotropy=MOB?2:QL>2?8:QL>1?4:2;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping}))}
-function batGeo(id){return BAT.g[id]||(BAT.g[id]=fetch('batiments/'+id+'.glb').then(r=>{if(!r.ok){delete BAT.g[id];throw Error('bâtiment '+id+' : HTTP '+r.status)}return r.arrayBuffer()}).then(ab=>{
+/* bq : dossier et nom de la banque, « batiments » ou « industrie » (guides/industrie.md) ; une matière peut venir de l'autre (clé dossier) */
+function batJson(bq='batiments'){const k='j_'+bq;return BAT[k]||(BAT[k]=fetch(bq+'/'+bq+'.json').then(r=>{if(!r.ok)throw Error(bq+'.json : HTTP '+r.status);return r.json()}).catch(e=>{BAT[k]=null;throw e}))}
+function batTex(f,rep,bq='batiments'){f=bq+'/'+f;return BAT.t[f]||(BAT.t[f]=new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load(f+'.webp',()=>ok(t),undefined,()=>{delete BAT.t[f];ko(Error(f))});t.flipY=false;t.anisotropy=MOB?2:QL>2?8:QL>1?4:2;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping}))}
+function batGeo(id,bq='batiments'){const f=bq+'/'+id;return BAT.g[f]||(BAT.g[f]=fetch(f+'.glb').then(r=>{if(!r.ok){delete BAT.g[f];throw Error('modèle '+f+' : HTTP '+r.status)}return r.arrayBuffer()}).then(ab=>{
  const dv=new DataView(ab),jl=dv.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,20,jl))),B=28+jl,K={},T={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array},N={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
  const A=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],C=T[a.componentType],n=v.byteStride?v.byteStride/C.BYTES_PER_ELEMENT:N[a.type];return new THREE.BufferAttribute(new C(ab,B+(v.byteOffset||0),a.count*n),n,!!a.normalized)};
  for(const nd of J.nodes){const p=J.meshes[nd.mesh].primitives[0],a=p.attributes,g=K[nd.name]=new THREE.BufferGeometry();g.setAttribute('position',A(a.POSITION));g.setAttribute('normal',A(a.NORMAL));g.setAttribute('uv',A(a.TEXCOORD_0));g.setAttribute('aK',A(a.TEXCOORD_1));g.setAttribute('aB',A(a.COLOR_0));g.setIndex(A(p.indices));K.p=nd.scale[0]}
@@ -8418,7 +8419,22 @@ void bFondu(float s){if(vBf<=0.||vBf>=1.)return;float n=fract(52.9829189*fract(d
 vec3 bUse(vec3 b,vec4 k,float u,bool toit,vec3 mo){b*=1.+(k.a-.5)*(.55+.6*u);b*=1.-clamp(k.g*u*2.2,0.,.9)*(1.-(toit?vec3(.62,.60,.56):vec3(.50,.46,.40)));float s=clamp(k.b*(.3+1.3*u),0.,1.);return toit?mix(b,mo,s*.6):b*(1.-s*(1.-vec3(.56,.49,.40)));}
 float bDepot(vec3 w,float g,float t){return max(smoothstep(.0,.32,w.y-.30+(g-.5)*.35+(t-.5)*.5-(1.-vBd.x)*.95)*step(.001,vBd.x),smoothstep(-.12,.20,vBd.y*1.1-vBd.w*1.5+(t-.5)*.7+(g-.5)*.3+w.y*.1-.1)*step(.001,vBd.y));}
 `;
-function batMat(lot,q,u){const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:lot==='loin'||q<2?2:0}),hq=q>1,nm=q>0;
+/* usine : métal nu qui reflète le ciel, rouille vraie découverte sous la peinture et le zinc, lampes, treillis au loin. Ajouté au shader de la seule banque « industrie ». */
+const BAT_IN=`uniform sampler2D uRc;uniform vec4 uMe,uRo;float bX,bMe;
+float bNo(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bH(i),bH(i+vec2(1.,0.)),f.x),mix(bH(i+vec2(0.,1.)),bH(i+vec2(1.,1.)),f.x),f.y);}
+void bRou(inout vec3 b,vec4 k,float u,float ro,float hn,vec2 U){if(ro<=0.)return;vec4 r=texture2D(uRc,U);vec3 c=bL(r.rgb);float t=(k.a-.5)*1.1+k.g*.55+k.b*.42+(c.r*3.-.5)*.35+(.5-hn)*.15,h=.82-.67*u+(1.-ro)*.35,e=smoothstep(h,h+.10,t),a=smoothstep(h-.45,h,t)*(1.-e);
+b=mix(b*mix(vec3(1.),vec3(.86,.72,.58),a*.7),c,e);bX=mix(mix(bX,.7,a*.5),max(r.a,.8),e);bMe*=(1.-e)*(1.-.5*a);}
+/* peinture passée du côté où le soleil tape */vec3 bPas(vec3 b,vec3 w,float u){float l=dot(b,vec3(.3,.59,.11));return mix(b,mix(b,vec3(l),.45)*1.12+.025,clamp(dot(w,vec3(-.48,.60,.64)),0.,1.)*u*.75);}
+`,BAT_RE=`
+#if NUM_HEMI_LIGHTS>0
+#ifndef ltH
+#define ltH(i) hemisphereLights[i]
+#endif
+{vec3 V=normalize(vViewPosition),r=reflect(-V,normal);float y=(vec4(r,0.)*viewMatrix).y,s=.03+.55*bX*bX,f=pow(1.-max(dot(normal,V),0.),5.);vec3 F=mix(vec3(.04),bF0,bMe);F+=(max(vec3(1.-bX),F)-F)*f;
+vec3 sk=ltH(0).skyColor,e=mix(ltH(0).groundColor,mix(sk*1.35,sk*.75,smoothstep(0.,.75,y)),smoothstep(-s,s,y-.02));reflectedLight.indirectSpecular+=e*F*bO*(1.-bG)*(1.-.6*bX*(1.-bMe));}
+#endif
+`;
+function batMat(lot,q,u,ind){if(lot==='treillis')return batTre(u);const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:lot==='loin'||q<2?2:0}),hq=q>1,nm=q>0;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aK;attribute vec4 aB,aM,aV,aD;varying vec4 vBu,vB,vBm,vBv,vBd;varying float vBf;uniform vec2 uBf;').replace('#include <begin_vertex>',`#include <begin_vertex>
 vBu=vec4(uv,aK);vB=aB;vBm=aM;vBv=aV;
@@ -8428,9 +8444,9 @@ mat4 bM=modelMatrix*instanceMatrix;
 mat4 bM=modelMatrix;
 #endif
 vBd=vec4(aD.xyz,position.y*length(bM[0].xyz));vBf=clamp((distance(cameraPosition,bM[3].xyz)-uBf.x)*uBf.y+.5,0.,1.);`);
-  let f=sh.fragmentShader.replace('#include <common>','#include <common>\n'+BAT_GL+{gros:`uniform sampler2D uAc,uBc,uTc,uK;${nm?'uniform sampler2D uAn,uBnn,uTn;':''}uniform vec4 uM0,uP0;uniform vec3 uM12,uTb;uniform vec4 uSo;uniform vec3 uMo;uniform float uFa;`,menu:'uniform sampler2D uAc,uAn;uniform vec4 uI[4];',loin:'uniform sampler2D uAc;'}[lot]+'\nfloat bO,bG;');
+  let f=sh.fragmentShader.replace('#include <common>','#include <common>\n'+BAT_GL+{gros:`uniform sampler2D uAc,uBc,uTc,uK;${nm?'uniform sampler2D uAn,uBnn,uTn;':''}uniform vec4 uM0,uP0;uniform vec3 uM12,uTb;uniform vec4 uSo;uniform vec3 uMo;uniform float uFa;`,menu:'uniform sampler2D uAc,uAn;uniform vec4 uI[4];',loin:'uniform sampler2D uAc;'}[lot]+'\nfloat bO,bG;'+(ind?'vec3 bF0;'+BAT_IN+(lot==='gros'?'uniform sampler2D uDc;uniform float uMq;'+(nm?'uniform sampler2D uDn;':''):''):''));
   const TBN=uv=>`vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition),a1=cross(q1,normal),a0=cross(normal,q0);vec2 s0=dFdx(${uv}),s1=dFdy(${uv});vec3 gu=a1*s0.x+a0*s1.x,gv=a1*s0.y+a0*s1.y;`;
-  const C={gros:`{bO=1.;bG=0.;vec3 N0=normal;int l=int(vB.x*255.+.5);bool sans=l>3;if(sans)l-=4;vec2 U=vec2(vBu.x,-vBu.y)*(l==0?uM12.x:l==1?uM12.y:uM12.z);vec4 c,n=vec4(.5,.5,.5,1.);vec3 tb=vec3(1.);
+  let C={gros:`{bO=1.;bG=0.;vec3 N0=normal;int l=int(vB.x*255.+.5);bool sans=l>3;if(sans)l-=4;vec2 U=vec2(vBu.x,-vBu.y)*(l==0?uM12.x:l==1?uM12.y:uM12.z);vec4 c,n=vec4(.5,.5,.5,1.);vec3 tb=vec3(1.);
 if(l==0){c=texture2D(uAc,U);${nm?'n=texture2D(uAn,U);':''}}else if(l==1){c=texture2D(uBc,U);tb=uTb;${nm?'n=texture2D(uBnn,U);':''}}else{c=texture2D(uTc,U);${nm?'n=texture2D(uTn,U);':''}}
 vec4 k=sans?vec4(1.,0.,0.,.5):texture2D(uK,vBu.zw);vec3 b=bL(c.rgb)*tb;float u=vBm.w,ru=c.a;
 if(l==0&&uM0.x>0.){vec2 p=vec2(vBu.x*uP0.x+uM0.z,vBu.y*uP0.y+uM0.w);float r=floor(p.y);p.x-=uM0.y*mod(r,2.);vec2 i=floor(p);b*=1.+uM0.x*(bH(mod(i,512.)+vBd.z*37.)-.5)${nm?'*smoothstep(.35,.6,n.b)':''};}
@@ -8452,6 +8468,7 @@ vec3 w=(vec4(normal,0.)*viewMatrix).xyz;float d=bDepot(w,.5,.5)*(1.-g);b=mix(b,u
   loin:`{vec4 c=texture2D(uAc,vBu.xy);float a=texture2DLodEXT(uAc,(floor(vBu.xy*512.)+.5)/512.,0.).a*255.;bO=1.;bG=step(a,199.5);vec3 b=bL(c.rgb);b*=a>245.?vBm.rgb:a<225.&&a>205.?vBv.rgb:vec3(1.);roughnessFactor=mix(.9,.12,bG);
 if(bG>.5){b=min(b,vec3(.05));float i=floor(a+.5),h=bH(vec2(i,vBd.z*61.));totalEmissiveRadiance+=vec3(.9,.62,.33)*(.6+.6*h)*step(bH(vec2(i+7.,vBd.z*83.)),vBv.w)*uBn;}
 vec3 w=(vec4(normal,0.)*viewMatrix).xyz;float d=bDepot(w,.5,.5)*(1.-bG);b=mix(b,uBd,d);diffuseColor.rgb=b;}`}[lot];
+  if(ind)C=batInd(C,lot,nm);
   f=f.replace('#include <map_fragment>',lot==='loin'?'bFondu(-1.);':'bFondu(1.);').replace('#include <normal_fragment_maps>',C)
   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nif(bG>.5)material.specularColor=vec3(.13);')
   .replace('#include <aomap_fragment>',`reflectedLight.indirectDiffuse*=bO;reflectedLight.indirectSpecular*=mix(bO,1.,bG);reflectedLight.directDiffuse*=mix(1.,bO,.3);
@@ -8461,19 +8478,48 @@ vec3 w=(vec4(normal,0.)*viewMatrix).xyz;float d=bDepot(w,.5,.5)*(1.-bG);b=mix(b,
 #endif
 if(bG>.5){vec3 r=reflect(-normalize(vViewPosition),normal);float y=(vec4(r,0.)*viewMatrix).y,e=.13+.87*pow(1.-max(dot(normal,normalize(vViewPosition)),0.),5.);reflectedLight.indirectSpecular+=mix(ltH(0).groundColor,ltH(0).skyColor,smoothstep(-.02,.06,y))*e*.5;}
 #endif`);
+  if(ind&&lot!=='loin')f=f.replace('if(bG>.5)material.specularColor=vec3(.13);','if(bG>.5)material.specularColor=vec3(.13);else material.specularColor=mix(vec3(.04),bF0,bMe);').replace('reflectedLight.indirectDiffuse*=bO;',BAT_RE+'reflectedLight.indirectDiffuse*=bO;');
   sh.fragmentShader=f};
- m.customProgramCacheKey=()=>'bat_'+lot+(hq?2:nm?1:0);return m}
-function batiments(id,P,o={}){const q=batQ(o.q),z=q>1?'2k':q&&!(typeof QS!=='undefined'&&QS.tx===0)?'1k':'512',n=q>0;return Promise.all([batJson(),batGeo(id)]).then(([J,K])=>{const D=J.batiments[id],F=D.mat;
- return Promise.all([...F.map(f=>batTex(f+'_c'+z,1)),...F.map(f=>n?batTex(f+'_n'+z,1):null),batTex('menu_c'+z),batTex('menu_n'+z),batTex(id+'_m'+(q>1?'1k':'512')),batTex(id+'_l')]).then(t=>{
- const M=J.matieres,V=a=>({value:a}),p=M[F[0]].piece,nuit=o.nuit||BAT.nuit,W=(3+.9*D.h)*[3.2,4.2,5.6,7][q],uBd=V(new THREE.Vector3(...(o.depot||[.6,.66,.76]))),bf=V(new THREE.Vector2(W,MOB?1e3:.2)),com={uBd,uBn:nuit,uBf:bf},G=new THREE.Group(),E=new THREE.Object3D();
- const mat={gros:batMat('gros',q,{...com,uAc:V(t[0]),uBc:V(t[1]),uTc:V(t[2]),uAn:V(t[3]),uBnn:V(t[4]),uTn:V(t[5]),uK:V(t[8]),uM0:V(new THREE.Vector4(M[F[0]].jeu,p[2],p[3]||0,p[4]||0)),uP0:V(new THREE.Vector4(p[0]?1/p[0]:0,p[1]?1/p[1]:0,0,0)),uM12:V(new THREE.Vector3(...F.map(f=>1/M[f].cote))),uTb:V(new THREE.Vector3(...D.pierre)),uSo:V(new THREE.Vector4(...D.sous,M[F[0]].ecaille)),uMo:V(new THREE.Vector3(...D.mousse)),uFa:V(M[F[0]].facade)}),
-  menu:batMat('menu',q,{...com,uAc:V(t[6]),uAn:V(t[7]),uI:V(J.interieurs.map(r=>new THREE.Vector4(...r)))}),loin:batMat('loin',q,{...com,uAc:V(t[9])})};
+ m.customProgramCacheKey=()=>'bat_'+lot+(hq?2:nm?1:0)+(ind?'i':'');return m}
+/* le shader des bâtiments, complété pour l'usine : quatrième matière, teinte secondaire (vB.y), rouille, métal, lampes */
+function batInd(c,lot,nm){const r=(a,b)=>{if(!c.includes(a))throw Error('batInd : '+a);c=c.replace(a,b)};
+ if(lot==='gros'){
+  r('(l==0?uM12.x:l==1?uM12.y:uM12.z)','(l==0?uM12.x:l==1?uM12.y:l==2?uM12.z:uMq)');
+  r('}else{c=texture2D(uTc,U);','}else if(l==2){c=texture2D(uTc,U);');r('}\nvec4 k=sans?vec4(1.,0.,0.,.5)',`}else{c=texture2D(uDc,U);${nm?'n=texture2D(uDn,U);':''}}
+float ro=l==0?uRo.x:l==1?uRo.y:l==2?uRo.z:uRo.w;bMe=l==0?uMe.x:l==1?uMe.y:l==2?uMe.z:uMe.w;bX=c.a;
+vec4 k=sans?vec4(1.,0.,.6*exp(-max(vBd.w,0.)/.35),.12+.76*(.62*bNo(vBu.xy*1.7+vBd.z*31.)+.38*bNo(vBu.xy*vec2(13.,5.)+vBd.z*17.)))`);
+  r('float r=floor(p.y);p.x-=uM0.y*mod(r,2.);','');
+  c=c.replace(/if\(l==0&&uSo\.w>0\.\)\{[^\n]*?\}else b\*=mix\(vec3\(1\.\),vBm\.rgb,vB\.z\);/,'');
+  r('b=bUse(b,k,u,l==2,uMo);',`vec3 wn=(vec4(N0,0.)*viewMatrix).xyz;b*=mix(vec3(1.),vB.y>.5?vBv.rgb:vBm.rgb,vB.z);if(bMe<.01&&vB.z>.5)b=bPas(b,wn,u);{vec4 kk=k;if(ro>0.)kk.gb*=vec2(.45,.35);b=bUse(b,kk,u,false,uMo);}
+bRou(b,k,u,ro,n.b,vBu.xy/2.2+vBd.z*3.);ru=bX;`);
+  r('roughnessFactor=mix(clamp(ru+.1*k.g*u,.3,1.),.95,d);','bMe*=1.-d;bF0=b*1.2;bX=roughnessFactor=mix(clamp(ru+.1*k.g*u,.2,1.),.95,d);diffuseColor.rgb*=1.-.88*bMe;');
+ }else if(lot==='menu'){
+  r('g=step(.8,n.a)','g=step(.85,n.a),la=step(.62,n.a)*(1.-g)*step(vB.y,.002)/* lampe : sans numéro ; sinon le bord filtré des vitres brillerait */');
+  r('roughnessFactor=c.a;',`bX=c.a;bMe=(1.-smoothstep(.06,.14,n.a))*(1.-smoothstep(.48,.62,c.a))*.85;if(g<.5&&la<.5){vec2 P=vBu.xy*9.;bRou(b,vec4(1.,0.,.5*exp(-max(vBd.w,0.)/.3),.12+.7*(.6*bNo(P*2.1+vB.y*99.+vBd.z*31.)+.4*bNo(P*9.))),u*.9,.85,.5,P/2.2);}roughnessFactor=bX;
+totalEmissiveRadiance+=bL(c.rgb)*la*uBn*(bL(c.rgb).r>.4&&c.g<.3?4.:2.6);/* feu rouge de balisage */`);
+  r('diffuseColor.rgb=b;}','bMe*=1.-d;bF0=b*1.35;bX=roughnessFactor;diffuseColor.rgb=b*(1.-.88*bMe);}');
+ }else r('bG=step(a,199.5);','bG=step(a,199.5);if(a>199.5&&a<207.)totalEmissiveRadiance+=bL(c.rgb)*uBn*2.6;');
+ return c}
+/* treillis de loin : l'opacité de l'image est la part du pixel couverte ; mêlée au fond, la densité ne change pas avec la distance et rien ne clignote */
+function batTre(u){const m=new THREE.MeshStandardMaterial({roughness:.62,metalness:0,side:2,transparent:true,depthWrite:false});
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aK;attribute vec4 aB,aM,aV,aD;varying vec2 vBu;varying vec3 vBm;varying float vBf;uniform vec2 uBf;').replace('#include <begin_vertex>',`#include <begin_vertex>
+vBu=uv;vBm=aM.rgb;vBf=clamp((distance(cameraPosition,(modelMatrix*instanceMatrix)[3].xyz)-uBf.x)*uBf.y+.5,0.,1.);`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vBu;varying vec3 vBm;varying float vBf;uniform sampler2D uAc;uniform float uBn;vec3 bL(vec3 c){return c*(c*(c*.305306011+.682171111)+.012522878);}`).replace('#include <map_fragment>',`vec4 c=texture2D(uAc,vBu);float bA=min(c.a*1.2,1.)*vBf;if(bA<.004)discard;vec3 b=bL(c.rgb);float ro=smoothstep(.10,.30,b.r-2.5*b.g);totalEmissiveRadiance+=b*ro*uBn*4.;diffuseColor=vec4(b*mix(vBm,vec3(1.),ro),bA);`)};
+ m.customProgramCacheKey=()=>'bat_treillis';return m}
+/* banque d'usine : même appel et mêmes réglages (mur : teinte principale, volets : teinte secondaire) */
+const industrie=(id,P,o={})=>batiments(id,P,{...o,banque:'industrie'});
+function batiments(id,P,o={}){const bq=o.banque||'batiments',ind=bq!=='batiments',q=batQ(o.q),z=q>1?'2k':q&&!(typeof QS!=='undefined'&&QS.tx===0)?'1k':'512',n=q>0;return Promise.all([batJson(bq),batGeo(id,bq)]).then(([J,K])=>{const D=J[bq][id],F=D.mat,dos=f=>J.matieres[f].dossier||bq;
+ return Promise.all([...F.slice(0,3).map(f=>batTex(f+'_c'+z,1,dos(f))),...F.slice(0,3).map(f=>n?batTex(f+'_n'+z,1,dos(f)):null),batTex('menu_c'+z,0,bq),batTex('menu_n'+z,0,bq),batTex(id+'_m'+(q>1?'1k':'512'),0,bq),batTex(id+'_l',0,bq),...(ind?[batTex('rouille_c'+z,1,bq),batTex(F[3]+'_c'+z,1,dos(F[3])),n?batTex(F[3]+'_n'+z,1,dos(F[3])):null]:[])]).then(t=>{
+ const M=J.matieres,V=a=>({value:a}),p=M[F[0]].piece,nuit=o.nuit||BAT.nuit,W=D.dist?D.dist[q]:(3+.9*D.h)*[3.2,4.2,5.6,7][q],uBd=V(new THREE.Vector3(...(o.depot||[.6,.66,.76]))),bf=V(new THREE.Vector2(W,MOB?1e3:.2)),com={uBd,uBn:nuit,uBf:bf,...(ind?{uRc:V(t[10]),uDc:V(t[11]),uDn:V(t[12]),uMq:V(1/M[F[3]].cote),uMe:V(new THREE.Vector4(...F.map(f=>M[f].metal))),uRo:V(new THREE.Vector4(...F.map(f=>M[f].rouille)))}:{})},G=new THREE.Group(),E=new THREE.Object3D();
+ const mat={gros:batMat('gros',q,{...com,uAc:V(t[0]),uBc:V(t[1]),uTc:V(t[2]),uAn:V(t[3]),uBnn:V(t[4]),uTn:V(t[5]),uK:V(t[8]),uM0:V(new THREE.Vector4(M[F[0]].jeu,p[2],p[3]||0,p[4]||0)),uP0:V(new THREE.Vector4(p[0]?1/p[0]:0,p[1]?1/p[1]:0,0,0)),uM12:V(new THREE.Vector3(...F.slice(0,3).map(f=>1/M[f].cote))),uTb:V(new THREE.Vector3(...D.pierre)),uSo:V(new THREE.Vector4(...D.sous,M[F[0]].ecaille)),uMo:V(new THREE.Vector3(...D.mousse)),uFa:V(M[F[0]].facade)},ind),
+  menu:batMat('menu',q,{...com,uAc:V(t[6]),uAn:V(t[7]),uI:V(J.interieurs.map(r=>new THREE.Vector4(...r)))},ind),loin:batMat(D.treillis?'treillis':'loin',q,{...com,uAc:V(t[9])},ind)};
  /* gros : uv en millimètres */mat.gros.onBeforeCompile=(f=>sh=>{f(sh);sh.vertexShader=sh.vertexShader.replace('vBu=vec4(uv,aK)','vBu=vec4(uv*.001,aK)')})(mat.gros.onBeforeCompile);
  const R=P.map((a,i)=>{const s=a[4]||1,r={...o,...a[5]},g=r.graine==null?bat01(Math.round(a[0]*1e3)*.37+Math.round(a[2]*1e3)*.73+i*110):r.graine;E.position.set(a[0],a[1],a[2]);E.rotation.y=a[3]||0;E.scale.setScalar(K.p*s);E.updateMatrix();
   return{M:E.matrix.clone(),d:[...(r.mur||D.mur),r.usure==null?D.usure:r.usure,...(r.volets||D.volets),r.allume==null?.25:r.allume,r.dq||0,r.pied||0,g,0],c:new THREE.Sphere(new THREE.Vector3(a[0],a[1]+D.h*s/2,a[2]),Math.hypot(D.dim[0],D.h,D.dim[2])/2*s),p:E.position.clone()}});
  const lots={},fait=(g,m)=>{const e=new THREE.BufferGeometry();for(const k in g.attributes)e.setAttribute(k,g.attributes[k]);e.setIndex(g.index);['aM','aV','aD'].forEach(k=>e.setAttribute(k,new THREE.InstancedBufferAttribute(new Float32Array(P.length*4),4)));const x=new THREE.InstancedMesh(e,m,P.length);x.frustumCulled=false;x.receiveShadow=true;x.count=0;x.visible=false;G.add(x);return x};
  const pose=(x,L)=>{const a=x.geometry.attributes;L.forEach((r,i)=>{x.setMatrixAt(i,r.M);a.aM.array.set(r.d.slice(0,4),i*4);a.aV.array.set(r.d.slice(4,8),i*4);a.aD.array.set(r.d.slice(8),i*4)});x.count=L.length;x.visible=L.length>0;x.instanceMatrix.needsUpdate=a.aM.needsUpdate=a.aV.needsUpdate=a.aD.needsUpdate=true};
- const gr=fait(K['g'+q],mat.gros),me=fait(K['m'+q],mat.menu),lo=fait(K.l,mat.loin);
+ const gr=fait(K['g'+q],mat.gros),me=fait(K['m'+q],mat.menu),lo=fait(K.l,mat.loin);if(D.treillis)lo.receiveShadow=false;/* ses panneaux sont dans l'épaisseur des vraies barres, qui portent l'ombre */
  {const g=K['g'+Math.min(q,2)/* le maillage percé : en Standard les pignons ne le sont pas */],e=new THREE.BufferGeometry(),c=g.index.count;e.setAttribute('position',g.attributes.position);e.setIndex(g.index);e.setDrawRange(0,0);const x=new THREE.InstancedMesh(e,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,shadowSide:THREE.DoubleSide}),P.length);R.forEach((r,i)=>x.setMatrixAt(i,r.M));x.castShadow=true;x.frustumCulled=false;
   x.onBeforeRender=()=>e.setDrawRange(0,0);Object.defineProperty(x,'customDepthMaterial',{get(){e.setDrawRange(0,c)}});G.add(x)}
  let cle='';G.userData.tri=(cam,f)=>{let a=[],b=[],s='';const h=MOB?0:3;R.forEach((r,i)=>{if(!f.intersectsSphere(r.c))return;const d=cam.distanceTo(r.p);if(d<W+h){a.push(r);s+=i+'a'}if(d>W-h){b.push(r);s+=i+'b'}});if(s===cle)return;cle=s;pose(gr,a);pose(me,a);pose(lo,b)};

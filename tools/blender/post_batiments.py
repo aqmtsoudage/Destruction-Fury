@@ -189,6 +189,8 @@ def matiere(nom):
         r = np.clip(r * .55 + .12, .3, .8)
     if M.get("facade"):
         c, r, p, h, a = facade(M, c, r, p, h, a)
+    if M.get("suite"):                                                    # finition propre à une autre banque (industrie_modeles.py)
+        c, r, p, h, a = M["suite"](M, c, r, p, h, a)
     C = np.concatenate([srgb(c), r[..., None]], 2)
     N = np.concatenate([p * .5 + .5, h[..., None], a[..., None]], 2)
     print("matière", nom, "couleur", (srgb(c).mean((0, 1)) * 255).round(), "rugosité %.2f" % r.mean(), flush=True)
@@ -741,6 +743,8 @@ def menuiseries():
         for A, z in zip((C, N), F[k]):
             A[y - m:y + h + m, x - m:x + w + m] = np.pad(z, ((m, m), (m, m), (0, 0)), mode="edge")
     for k, v in (("fen_a+", "volet_a"), ("pf_a+", "volet_pf"), ("pf_h+", "pers")):      # Low : fenêtre et volets ouverts d'un seul tenant
+        if k not in B.RANG:                                               # atlas d'une autre banque
+            continue
         x, y, w, h = B.RANG[k]
         W = B.CASES[k][0]
         lv, lf = B.CASES[v][0], W - 2 * B.CASES[v][0]

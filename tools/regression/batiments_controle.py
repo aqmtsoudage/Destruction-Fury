@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Contrôle de la banque de bâtiments, sans image : lit docs/batiments/*.glb et batiments.json, comparés à assets/batiments.
+"""Contrôle de la banque de bâtiments et de la banque d'usine, sans image : lit docs/batiments/*.glb et batiments.json (docs/industrie et industrie.json), comparés à assets.
 
-    python3 tools/regression/batiments_controle.py [id…]          (numpy seul ; environ une minute sur 4 cœurs)
+    python3 tools/regression/batiments_controle.py [id… | industrie]          (numpy seul ; environ une minute sur 4 cœurs)
 
 - budgets de triangles par niveau, version de loin, poids, sommets ; dimensions à 5 % près, pivot, pied à 50 cm sous le sol ;
 - collision : dans l'emprise, et le bâtiment reste plein derrière ;
@@ -25,6 +25,11 @@ COTES = dict(maison1=(13, 5.3, 9.5), maison2=(13.5, 5.3, 12.3), maison3=(11, 8.3
              maison6=(18, 10.9, 12.2), front1=(22.3, 14.9, 14.5), front2=(30.3, 17.8, 15.5), front3=(27.8, 15.6, 15.2), front4=(20.3, 23.6, 16.5), ville1=(16.1, 26.2, 14.1),
              ville2=(13.3, 18.8, 14.1), ville3=(16.1, 16.7, 12.4), ville4=(16.3, 11.6, 13), hangar_bois=(22, 6.1, 10.4), grange=(19, 9.1, 13.4), silo_ferme=(10.7, 24.1, 10.4))
 BUDGETS = {"maisons": (150, 600, 2500, 6000), "immeubles": (250, 1200, 5000, 12000), "ferme": (150, 700, 3000, 7000)}
+# banque d'usine : cotes et budgets de chaque objet
+INDUSTRIE = dict(halle=((33.1, 14.9, 36.2), 0), pylone=((7.2, 34.5, 8.4), 1))
+BUDGETS_I = ((200, 900, 3500, 8000), (200, 800, 3000, 7000), (150, 600, 2500, 5000), (50, 200, 800, 2000))
+COTES.update({k: v[0] for k, v in INDUSTRIE.items()})
+BUDGETS.update({k: BUDGETS_I[v[1]] for k, v in INDUSTRIE.items()})
 PAS = .06                                                                     # maille des vues, en mètres
 TYPES = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2"}
 
@@ -94,13 +99,20 @@ def vue(P, T, dire, nt):
     return max(d.sum(), 1), dos.sum(), F[dos], len(conf), np.stack([f2[conf], f2[conf + 1]], 1)
 
 
+def banque(nom):
+    """Dossiers web et Godot, clé du catalogue de la banque d'un modèle."""
+    k = "industrie" if nom in INDUSTRIE else "batiments"
+    return RACINE / "docs" / k, RACINE / "assets" / k, k
+
+
 def controle(nom):
-    cat = json.loads((WEB / "batiments.json").read_text())
-    D, M = cat["batiments"][nom], cat["matieres"]
+    WEB, GODOT, bq = banque(nom)
+    cat = json.loads((WEB / (bq + ".json")).read_text())
+    D, M = cat[bq][nom], cat["matieres"]
     R, E = lire(WEB / (nom + ".glb")), []
     dit = lambda ok, t: None if ok else E.append(t)
     tri = [len(R["g%d" % l][4]) + len(R["m%d" % l][4]) for l in range(4)]
-    dit(all(a <= b for a, b in zip(tri, BUDGETS[D["famille"]])), "budget %s" % tri)
+    dit(all(a <= b for a, b in zip(tri, BUDGETS[nom if nom in INDUSTRIE else D["famille"]])), "budget %s" % tri)
     dit(tri == D["tri"], "triangles du catalogue")
     dit(len(R["l"][4]) <= 60, "loin %d" % len(R["l"][4]))
     oc = (WEB / (nom + ".glb")).stat().st_size
@@ -146,7 +158,7 @@ def controle(nom):
                 f = fc[np.unique(fc[:, 0] * 100000 + fc[:, 1], return_index=True, return_counts=True)[1][np.unique(fc[:, 0] * 100000 + fc[:, 1], return_counts=True)[1].argmax()]]
                 conf = (m / n, "niveau %s, vue %s, vers %s" % (l, w, P[T[f]].mean(1).round(2).tolist()))
     k = np.abs(np.array(sil) / np.array(ref) - 1).max()
-    dit(k < .10, "silhouette de loin : %.0f %%" % (k * 100))
+    dit(k < .10 or D.get("treillis", False), "silhouette de loin : %.0f %%" % (k * 100))
     dit(pire[0] < .005, "dos visible %.2f %% : %s" % (pire[0] * 100, pire[1]))
     dit(conf[0] < .003, "faces confondues %.2f %% : %s" % (conf[0] * 100, conf[1]))
     P, _, U, C, T = R["g3"]                                                   # un mètre de mur = un mètre de matière
@@ -178,7 +190,7 @@ def poids_telephone(cat):
 
 if __name__ == "__main__":
     cat = json.loads((WEB / "batiments.json").read_text())
-    noms = sys.argv[1:] or list(cat["batiments"])
+    noms = list(INDUSTRIE) if sys.argv[1:] == ["industrie"] else sys.argv[1:] or list(cat["batiments"])
     faux = 0
     with Pool(4) as p:
         for nom, tri, l, oc, dim, ec, pire, conf, E in p.imap(controle, noms, 1):

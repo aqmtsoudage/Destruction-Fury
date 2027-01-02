@@ -1090,12 +1090,12 @@ def construit(nom):
     e, Q, I, H = releve(G, M, b.loin)
     D.update(le=e, lI=I, lH=H)
     P, No, U, T_, nb = [], [], [], [], 0
-    for (pl, c, d), (x0, y0, x, y) in zip(b.loin, Q):
+    for (pl, c, *_), (x0, y0, x, y) in zip(b.loin, Q):
         q, t = triangule(c)
         h = max(v for _, v in c) - min(v for _, v in c)
         P.append(pl.p(q[:, 0], q[:, 1]))
         No.append(np.tile(pl.n, (len(q), 1)))
-        U.append(np.stack([x + (q[:, 0] - x0) * e, y + (h - (q[:, 1] - y0)) * e], 1) / 512)
+        U.append(np.stack([x + (q[:, 0] - x0) * e, y + (h - (q[:, 1] - y0)) * e], 1) / I.shape[0])
         T_.append(t + nb)
         nb += len(q)
     D.update(lP=np.concatenate(P), lN=np.concatenate(No), lU=np.concatenate(U), lT=np.concatenate(T_))

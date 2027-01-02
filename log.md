@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque d'usine : la halle et le pylône, en web (étape soumise au propriétaire)
+
+- **Agent / branche / départ :** Claude Code, `claude/awesome-ramanujan-vsqntf`, depuis `9fd43f84`. Suite des entrées « Banque de bâtiments ». Portée : **web** ; les fichiers sont aussi déposés dans `assets/industrie`, mais Godot ne les lit pas encore.
+- **Avant :** `halle` et `pylone` de l'éditeur étaient des volumes à couleurs unies, sans texture ; le pylône était une pyramide pleine.
+- **Changements :**
+  - `tools/blender/industrie_modeles.py` (nouveau) : modèles `halle` et `pylone`, pièces communes, matières (bardage, acier, galva, béton coffré, rouille), atlas, relevé des treillis à opacité mesurée, catalogue. Réutilise `blend_batiments.py` et `post_batiments.py`.
+  - `blend_batiments.py` (`construit`) : panneaux de loin à champs supplémentaires, taille d'image libre. `post_batiments.py` : retouche propre à une matière (`suite` dans `matiere`), case absente ignorée (`menuiseries`).
+  - `docs/index.html` : `batJson`, `batTex`, `batGeo` prennent une banque ; `industrie()` appelle `batiments()` ; `BAT_IN`, `BAT_RE`, `batInd` (métal nu qui reflète le ciel, rouille mate, peinture passée au soleil, lampes), `batTre` (treillis de loin en transparence). Aucune arène n'appelle `industrie()`.
+  - `batiments_web.js` (objets d'usine, `cap`, `avec`, `INDEX`), `batiments_controle.py` (`industrie`), `batiments_jeu_web.js` (épreuve `usine`).
+- **Sources (CC0) :** Poly Haven, https://polyhaven.com/a/ suivi de `box_profile_metal_sheet`, `green_metal_rust`, `blue_metal_plate`, `concrete_slab_wall_02`, `rust_coarse_01`, `rusty_metal_05`. Aucun scan brut dans le dépôt.
+- **Vérifié :** halle 160/898/3500/7844 triangles, pylône 198/588/3000/6156, loin 38 et 60, .glb 579 et 471 Ko, cotes à 2,9 % au plus, ni trou ni faces confondues (`batiments_controle.py industrie`, 0 écart) ; trois dessins de plus pour les deux objets dans le vrai jeu, au Stade, en Low téléphone textures « Simples », Standard téléphone, High et xHigh de nuit, sans erreur ; banque de bâtiments : six vues identiques à l'octet avant et après, en Standard et en xHigh.
+- **Limites :** rendu logiciel seulement, aucun essai sur iPhone ni sur Mac. Écart de contraste du pylône entre les deux versions au passage de loin : 11 à 15 % (mesuré à 36 et 46 m). Restent à faire : dix-huit objets, Godot, éditeur, guide. Les deux objets et leurs matières pèsent 12,2 Mo dans `docs/` : à surveiller pour tenir 30 Mo au total.
+
 ## 2 janvier 2027 — Banque de bâtiments : réunion avec main, essai en jeu, guide
 
 Claude Code · `claude/optimistic-mayer-1p0mql` · fusion de `main` `6bda727c` · Web, éditeur et consignes ; aucune arène ne change. Suite de « pose dans Godot, éditeur de plan »
