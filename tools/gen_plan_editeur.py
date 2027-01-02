@@ -84,13 +84,8 @@ def propre_a(arn):
         return dict(reperes=[], zones=[])
     import cote_ville
     import cote_village
-    R, B, L = cote.REFUGES, cote.BIG, cote.BIG[5]
+    B, L = cote.BIG, cote.BIG[5]
     bande = lambda u0, u1: [cote.on_dune(u, v) for u, v in ((u0, -cote.TRACK[1]), (u1, -cote.TRACK[1]), (u1, cote.TRACK[1]), (u0, cote.TRACK[1]))]
-    def refuge(q):
-        a = np.arange(48) / 48 * 2 * np.pi
-        c, s = np.cos(q[4]), np.sin(q[4])
-        ux, uz = (r * np.sign(t) * np.abs(t) ** (2 / q[5]) for r, t in ((q[2], np.cos(a)), (q[3], np.sin(a))))
-        return [[q[0] + i * c - j * s, q[1] + i * s + j * c] for i, j in zip(ux, uz)]
     mx, mz = cote.DUNES[1][:2]
     return dict(
         reperes=[["Océan", 0, -98, 2], ["Ville", 0, cote_ville.STREETS[0][0] - 30, 2], ["Zone militaire", (cote.ZONE[0] + cote.ENDS[1]) / 2, 0, 1], ["Base militaire", cote.LAUNCH[0][0] + 12, 33, 1],
@@ -99,8 +94,7 @@ def propre_a(arn):
                  ["Ravin", -150, cote.RAVIN[0], 0], ["Rivage", 40, float(cote.shore_z(40.0)) + 7, 0]],
         zones=[["militaire", "Zone militaire", rect(cote.ZONE[0], cote.ENDS[1], -cote.AZ, cote.AZ)],
                ["roches", "Enrochement du ravin", rect(cote.ENDS[0], cote.RAVIN[3], cote.ROCKS[0], -5)],
-               ["elan", "Élan de la Grande Dune", bande(-L, 0)], ["reception", "Réception de la Grande Dune", bande(0, L)]]
-              + [["refuge", n, refuge(q)] for n, q in zip(("Refuge de la dune verte", "Refuge de l'hôtel"), R)],
+               ["elan", "Élan de la Grande Dune", bande(-L, 0)], ["reception", "Réception de la Grande Dune", bande(0, L)]],
         # volumes : x, z du centre, demi-côtés, hauteurs basse et haute (ceux qui portent ombre au sol dans le jeu)
         volumes=[list(v) for v in cote_village.SHADE])
 
@@ -146,8 +140,6 @@ def plan(arn, tmp):
               bord=grille(brut("bord"), -lx, -lz, 1, 1), libre=grille(brut("libre"), -lx, -lz, 1, 1), depart=grille(brut("depart"), -lx, -lz, 1))
     gr["bord"]["q"] = gr["libre"]["q"] = .01      # relevés en centimètres
     if arn == 10:
-        x0, z0, _nx, _nz, st = cote.FLOOD_E
-        gr["noye"] = grille(cote.flood_maps()[0], x0, z0, st, .01)
         g["noeuds"], g["liaisons"] = cote.nav()[:2]
     im = Image.open(vue).convert("RGB")
     x0, x1, z0, z1 = CADRES.get(arn, (-g["ax"] - 40, g["ax"] + 40, -g["az"] - 40, g["az"] + 40))

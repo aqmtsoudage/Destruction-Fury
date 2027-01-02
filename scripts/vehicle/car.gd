@@ -107,9 +107,9 @@ var last_by_t := -99.0
 var fell := false          # Alaska : tombé dans le gouffre ; volcan : englouti par la lave (main.gd, _rules)
 var fell_t := -1.0         # heure de cette chute (sim_t), épave poussée comprise ; -1 : pas tombé
 var thin := 0.0            # Alaska : usure de la glace fragile sous la voiture, 0 à 1 (elle cède ; main.gd, _rules)
-var drowned := false       # passé sous la glace en Alaska, ou emporté par le tsunami de Pacific Fury (drown)
+var drowned := false       # passé sous la glace en Alaska (drown)
 var zoned := false         # Pacific Fury : abattu par le missile de la zone militaire (CoteZone)
-var swept := false         # emporté par le tsunami : Tsunami déplace la voiture à la place de _sink
+var water := 0.0           # Pacific Fury : épaisseur d'eau sous les roues (m, CoteEau)
 var _dr_t := 0.0           # date de la noyade (sim_t)
 var _dr_r := 0.0           # côté où elle donne de la bande en coulant
 var sunk := -1             # volcan : effondrement qui l'a englouti (VolcanPits), -1 sinon
@@ -198,7 +198,7 @@ var _nt_ok := false
 var cold := false
 var asleep := false
 ## Téléphone (Quality.mobile) : épave éteinte et au repos, endormie pour de bon (c.fin du jeu web). Obstacle fixe : aucun choc ne
-## la déplace, ne l'abîme ni ne la réveille. Seuls la libèrent le sol qui s'ouvre (glace, lave, vague) et son propre ordinateur (réseau).
+## la déplace, ne l'abîme ni ne la réveille. Seuls la libèrent le sol qui s'ouvre (glace, lave) et son propre ordinateur (réseau).
 var figee := false
 var wreck: CarWreck                # sa version légère (car_wreck.gd), sur téléphone
 var _rest := 0.0
@@ -848,6 +848,15 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	mud = (m_f + m_r) * 0.5
 	tar = (t_f + t_r) * 0.5
 	ice = (i_f + i_r) * 0.5
+	# Pacific Fury : l'eau freine et fait perdre de l'adhérence, d'autant plus qu'elle est profonde (ctWa du jeu web).
+	var w_f := 0.0
+	var w_r := 0.0
+	if arena and arena.kind == Arena.COTE:
+		w_f = clampf(CoteEau.depth(p_f.x, p_f.z, arena.height_at(p_f.x, p_f.z)), 0.0, 0.8)
+		w_r = clampf(CoteEau.depth(p_r.x, p_r.z, arena.height_at(p_r.x, p_r.z)), 0.0, 0.8)
+	water = (w_f + w_r) * 0.5
+	var eau_k := minf(1.0, spd / 4.0)          # à l'arrêt, presque rien : une voiture privée d'une roue doit pouvoir repartir
+	var eau_g := 0.15 + 0.25 * eau_k
 	var tfk: Array = VehicleTypes.TFK
 	# Flaque d'huile (Nawak) : la voiture part en glissade en y entrant.
 	wet = Nawak.inst.wet_at(origin.x, origin.z) if (nawak and Nawak.inst) else 0.0
@@ -859,8 +868,8 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	elif wet < 0.1:
 		_in_pud = false
 	var oil := 1.0 - 0.72 * wet
-	var mu_f: float = oil * _surf(m_f, t_f) * (1.0 - ICE_SLIP * i_f) * (0.5 if (lost[0] or lost[1]) else 1.0) * (tfk[tf[0]] + tfk[tf[1]]) * 0.5
-	var mu_r: float = oil * _surf(m_r, t_r) * (1.0 - ICE_SLIP * i_r) * (0.5 if (lost[2] or lost[3]) else 1.0) * (tfk[tf[2]] + tfk[tf[3]]) * 0.5
+	var mu_f: float = oil * (1.0 - eau_g * smoothstep(0.02, 0.3, w_f)) * _surf(m_f, t_f) * (1.0 - ICE_SLIP * i_f) * (0.5 if (lost[0] or lost[1]) else 1.0) * (tfk[tf[0]] + tfk[tf[1]]) * 0.5
+	var mu_r: float = oil * (1.0 - eau_g * smoothstep(0.02, 0.3, w_r)) * _surf(m_r, t_r) * (1.0 - ICE_SLIP * i_r) * (0.5 if (lost[2] or lost[3]) else 1.0) * (tfk[tf[2]] + tfk[tf[3]]) * 0.5
 	var n_tot := nf + nr
 
 	# ---------------------------------------------------------- moteur et boîte automatique
@@ -960,8 +969,8 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	for l in lost:
 		if l:
 			lost_n += 1
-	var crr := 0.016 + 0.055 * mud + wd_sum / 400.0 * 0.04 + lost_n * 0.16 + tfr_sum
-	var f_l := -crr * n_tot * clampf(vf / 0.6, -1.0, 1.0) + f_a
+	var crr := 0.016 + 0.055 * mud + wd_sum / 400.0 * 0.04 + lost_n * 0.16 + tfr_sum + 0.12 * water * eau_k
+	var f_l := -crr * n_tot * clampf(vf / 0.6, -1.0, 1.0) - 0.058 * water * m * minf(1.0, gnd) * vf * spd + f_a
 	if act and drive < 0.05:
 		f_l += -vf * m * 0.3 * gnd * (1.0 - ice * ICE_BRAKE)   # frein moteur
 	var f_o := f_l - cd * vf * spd
@@ -1651,7 +1660,7 @@ func die(dq := false) -> void:
 	alive = false
 	hp = 0.0
 	# Sous la glace, celui qui a poussé garde le crédit le temps que la glace cède.
-	var by: Car = last_by if (last_by and last_by != self and sim_t - last_by_t < (9.0 if drowned and not swept else 5.0)) else null
+	var by: Car = last_by if (last_by and last_by != self and sim_t - last_by_t < (9.0 if drowned else 5.0)) else null
 	if by and not dq:
 		by.kills += 1
 	# Épave : les vitres éclatent, puis elle brûle et noircit (car_damage.gd).
@@ -1694,25 +1703,6 @@ func drown() -> void:
 
 func drown_time() -> float:
 	return sim_t - _dr_t
-
-
-## Pacific Fury : la vague l'emporte (Tsunami.sweep). Même noyade que sous la glace, mais figée pour le moteur physique :
-## Tsunami la déplace jusqu'à ce qu'elle s'endorme. Éliminée si elle roulait encore.
-func sweep() -> void:
-	if drowned:
-		return
-	drown()
-	swept = true
-	contacts.clear()
-	_body_gnd = false
-	gnd = 0.0
-	mud = 0.0
-	speed = 0.0
-	linear_velocity = Vector3.ZERO
-	angular_velocity = Vector3.ZERO
-	freeze = true
-	if alive:
-		die()
 
 
 func _sink(st: PhysicsDirectBodyState3D) -> void:
@@ -1765,7 +1755,7 @@ func net_state() -> PackedFloat32Array:
 		| (8 if in_hb else 0) | (16 if (damage and sim_t < damage._ef_t) else 0)
 	return PackedFloat32Array([xf.origin.x, xf.origin.y, xf.origin.z, q.x, q.y, q.z, q.w, lv.x, lv.y, lv.z, av.x, av.y, av.z,
 		hp, 1.0 if alive else 0.0, zd[0], zd[1], zd[2], zd[3], lb, tc, rpm, engine_load, delta, gear, fl,
-		last_by.net_idx if (last_by and sim_t - last_by_t < (9.0 if drowned and not swept else 5.0)) else -1, kills, dealt, dirt])
+		last_by.net_idx if (last_by and sim_t - last_by_t < (9.0 if drowned else 5.0)) else -1, kills, dealt, dirt])
 
 
 ## Applique l'état reçu d'une voiture calculée par un autre ordinateur.

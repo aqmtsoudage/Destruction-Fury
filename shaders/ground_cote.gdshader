@@ -250,9 +250,9 @@ void fragment() {
 	}
 
 	// ---- rivage : sable humide, film d'eau, fond sous la mer
-	float lvl = sea_level(p0.x, TIME) + tsu_at(shore_z(p0.x) - p0.y).x;       // tsunami : le film d'eau suit la vague
+	float lvl = sea_level(p0.x, shore_z(p0.x) - p0.y);
 	float up = wp.y - d - lvl;                               // hauteur au-dessus de l'eau (le fond d'une trace se noie d'abord)
-	float damp = (1.0 - smoothstep(0.03, 0.34, wp.y)) * (1.0 - rock * 0.5);
+	float damp = (1.0 - smoothstep(0.04, 0.5, wp.y)) * (1.0 - rock * 0.5);
 	float film = 1.0 - smoothstep(0.0, 0.085, up);          // nappe qui vient de se retirer
 	c *= mix(vec3(1.0), vec3(0.80, 0.78, 0.75), damp);
 	c *= mix(vec3(1.0), vec3(0.86, 0.89, 0.91), film);
@@ -275,12 +275,6 @@ void fragment() {
 		c *= 1.0 - (rut_steps > 0 ? 0.14 : 0.3) * smoothstep(0.0, 0.08, dm);
 		c *= 1.0 - 0.65 * sh;
 	}
-	if (tsu_h > 0.0) {
-		// Ombre de la grande vague, couchée sur le sable devant elle (soleil bas, derrière l'eau).
-		float q = tsu.z - shore_z(p0.x) + p0.y;
-		c *= mix(vec3(1.0), vec3(0.46, 0.53, 0.62), smoothstep(-6.0, 0.0, q) * (1.0 - smoothstep(0.55 * tsu_h, 1.7 * tsu_h, q)) * (1.0 - smoothstep(40.0, 76.0, p0.x)));
-	}
-
 	c *= grains ? mix(tint, vec3(0.95, 0.93, 0.90), max(ks, rock) * (1.0 - damp)) : tint;
 	float rf = mix(rt.r, 0.7, damp * 0.75);
 	rf = mix(rf, 0.72, pack * 0.5 * (1.0 - damp));

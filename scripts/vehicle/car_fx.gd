@@ -102,7 +102,9 @@ func _physics_process(dt: float) -> void:
 		rate = spin * 55.0 + spd * mud * 1.6 + absf(slip) * mud * 4.0 \
 			+ (maxf(0.0, absf(slip) - 2.5) * 2.5 if tar > 0.5 else 0.0) + (spd * 3.0 if lost_n > 0 and spd > 1.0 else 0.0)
 		if _coast:
-			_wet = car.arena.height_at(xf.origin.x, xf.origin.z) < 0.03      # les roues dans la nappe : embruns
+			var gc := car.arena.height_at(xf.origin.x, xf.origin.z)
+			_wd = CoteEau.depth(xf.origin.x, xf.origin.z, gc)                # les roues dans la nappe : embruns
+			_wet = _wd > 0.03 and gy < gc + 1.2
 			if _wet:
 				rate += spd * 1.6
 		elif _wood:
@@ -129,7 +131,7 @@ func _physics_process(dt: float) -> void:
 			if _wet:
 				# Pacific Fury, au bord de l'eau : gerbe d'embruns clairs, vite retombée.
 				var e := randf_range(0.82, 1.0)
-				fx.mud.emit(Vector3(p.x + randf_range(-0.15, 0.15), (gy + _wd if _wood else maxf(gy, 0.0)) + 0.12, p.z + randf_range(-0.15, 0.15)),
+				fx.mud.emit(Vector3(p.x + randf_range(-0.15, 0.15), gy + _wd + 0.12, p.z + randf_range(-0.15, 0.15)),
 					Vector3(vel.x * 1.1, randf_range(2.0, 4.2) + spin * 3.0, vel.z * 1.1),
 					randf_range(0.6, 1.0), randf_range(0.04, 0.1), 0.0, Color(0.88 * e, 0.94 * e, 0.97 * e, 1.0), 9.8)
 				continue

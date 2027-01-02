@@ -2,6 +2,18 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque de bâtiments : réunion avec main, essai en jeu, guide
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · fusion de `main` `6bda727c` · Web, éditeur et consignes ; aucune arène ne change. Suite de « pose dans Godot, éditeur de plan »
+
+- **Avant.** `main` avait ajouté seize décors d'Alaska (refuge, abris de pêche, station) aux anciens fichiers `banque/batiment.*`, retirés ici.
+- **Réunion.** Ces seize décors passent dans `docs/editeur/banque/batiment_alaska.*` (`batiments_alaska()` de `tools/gen_banque_editeur.py`), mêmes triangles. L'éditeur les lit en second fichier de la famille (clé `suite` du catalogue) : 38 bâtiments. `trappeur` garde son identifiant et prend le modèle de la banque, dans Maisons, posé en obstacle.
+- **`docs/index.html`, `batMat` : corrigé.** En High et xHigh ordinateur, les vitres lisaient `hemisphereLights[0]`, que le jeu n'a plus (lumières regroupées dans `uLt`) : bâtiments invisibles. `ltH(0)` à la place. Le banc isolé ne pouvait pas le voir.
+- **`tools/regression/batiments_jeu_web.js` (nouveau).** Dans le vrai jeu : rue de douze (erreurs, dessins, temps avec et sans) ; dessins et triangles de chaque arène contre une version de référence.
+- **`tools/regression/editeur_web.js`.** Ancien plan des dix-neuf, hangar ouvert, silo rond, toit plus large que la collision.
+- **Consignes.** `guides/batiments.md` (catalogue, style par carte, pose, réglages, contrôles) ; liens dans `AGENTS.md` et `architecture.md` ; clés `suite`, `liste`, `collision`, `couleurs` dans `guides/editeur.md` ; `docs/licences/patina.txt`.
+- **Testé, rendu logiciel.** Rue de douze dans les arènes 0 et 2, Low à xHigh, téléphone, textures « Simples », nuit : aucune erreur, 12 à 15 dessins de plus. `editeur_web.js` : tout est bon. Le diff de `docs/index.html` contre `main` n'a que des ajouts.
+
 ## 2 janvier 2027 — Banque de bâtiments : pose dans Godot, éditeur de plan
 
 Claude Code · `claude/optimistic-mayer-1p0mql` · suite de l'entrée « la ferme » · Godot et éditeur web ; aucune arène ne change
@@ -56,6 +68,188 @@ Claude Code · `claude/optimistic-mayer-1p0mql` · départ `77221abc` · Web seu
 - **Testé, rendu logiciel.** Triangles 150 / 566 / 2 329 / 5 648 et 250 / 1 184 / 4 011 / 7 956 ; de loin 30 et 48 ; `.glb` 405 et 598 Ko ; dimensions à moins de 5 % ; brique 23,4 cm joint compris, assise 7 cm, 36 cm visibles par tuile. Banc en Low, Standard, High et xHigh, jour, nuit, neige et sable : aucune erreur.
 - **Limites.** Données générées (`docs/batiments/`, `assets/batiments/`, 30 Mo chacun) versionnées avant l'accord du propriétaire : à régénérer si le rendu change. Dépôt Patina inaccessible depuis cette machine : usure écrite d'après les recettes déjà décrites dans le dépôt. Pas essayé dans une arène, ni sous Godot, ni en profil téléphone ; temps d'image et fermeture des faces non mesurés.
 
+## 2 janvier 2027 — Alaska · Banque de l’éditeur et vérifications de la fusion complète
+
+Codex · `feat/banque-alaska` · départ `7907735a` · Web et Godot
+
+- Suite de l’éditeur de plan, des PR #327 et #349 et des intégrations #354, #355, #363, #364 consignées ci-dessous. Le propriétaire demande la fusion de l’ensemble. La base distante contrôlée avant réunion est `957fb78b`. Les quatre commits de fusion conservent les branches d’origine. La banque repose maintenant sur les sources réunies du dépôt.
+- Avant, seule une cabane simplifiée et trois engins étaient proposés. `tools/alaska_build.py` donne accès aux pièces de `station` et `old_base` avant placement, permet d’omettre les rives rocheuses dans `bridge` et partage les composants de `tent` et `build` via `medical_table`, `expedition_crates`, `supplies` et `MARSHALS`. Comparaison avant/après extraction des 21 lots et listes de `build` avec NumPy, à tirage identique. Géométrie, normales, couleurs, matériaux, indices, points de contact et halos identiques.
+- `tools/banque_alaska.py` assemble les pièces par modèle dans `ajouter`, extrait cabanes, éclairage, portail et neige, transpose les UV en couleurs et rejette les triangles aplatis au centimètre. `tools/gen_banque_editeur.py` appelle ces fonctions depuis les trois familles existantes et la nouvelle famille `glace`. `main` conserve le champ `decor`. Le catalogue de `docs/editeur` et les paires JSON/BIN.GZ de `banque/{batiment,industrie,campement,glace}` exposent 66 modèles, dont 62 nouveaux. Conservation des quatre anciens identifiants. Aucun ajout de sapin ni de rocher à la banque. Procédure et limites des aperçus statiques dans `guides/editeur.md`.
+- Deux générations identiques par SHA-256. Les 55 autres modèles des familles régénérées sont inchangés hors décalage. 107 637 triangles de prévisualisation Alaska, environ 508 Kio compressés supplémentaires répartis entre quatre fichiers, sans chargement par le jeu.
+- `tools/regression/editeur_web.js`, groupe `alaska` et exécution séquentielle facultative. Après des délais dépassés sur deux cœurs et un retard des événements tactiles, dessin 2D logiciel et groupes en série sans modifier les seuils. 81 contrôles réussis sous Chromium avec `SERIE=1`, dont cap, échelle, anciens obstacles, volume et toucher simulé. Contrôle visuel des 66 vignettes dans la palette, correction des blocs de glace, des supports et des appuis.
+- Départs vérifiés avec `departs.gd` et `departs_web.js`, y compris les places de l’hôte simulé. Le premier tirage Web aléatoire a signalé un dégât sur `aq`. Nouveau passage du test standard sans écart. Comparaison instrumentée hors dépôt des pages avant et après réunion avec les mêmes graines. 600 tirages concordants, puis deux séries de 20 décomptes de huit voitures, dont une avec `aq` au volant. Les 320 positions initiales et points de vie finaux concordent, aucune perte. Sept choix de rivaux diffèrent par série. Écart de position final inférieur à 2,4 mm. Le tirage du premier incident n’était pas enregistré, sa cause reste indéterminée.
+- Parcours en Low avec `jp`. Grille Web contrôlée sur 14 659 points de relief, franchissement et chocs contre les garde-corps. Traversée du pont en 1,9 s sans perte de points de vie. Gouffre testé dans les deux moteurs. Bancs physiques Web sans dessin et Godot sans affichage avec trois rivaux, sans captures, dérivés de `alaska_web.js` et `alaska.gd`. Un avertissement de ressources à la fermeture de l’essai de glace Godot ne revient pas après réimport et relance détaillée. Le lancement direct après remise des .import du dépôt manquait d’une texture de maïs. Relancer `godot --headless --import` avant tout nouveau test local. Aucun .import livré.
+- Retour, rupture, épave et remise en état sur la glace fragile vérifiés dans les deux moteurs. Le test Web se termine avec zéro échec. Pas d’essai sur iPhone physique, de partie en réseau réel ou de nouveau relevé de performances sur GPU dédié. Les captures des reflets vérifient le rendu combiné, les comparatifs de conduite détaillés restent ceux des quatre PR.
+
+## 2 janvier 2027 — Alaska · Cabanes, mâts et reflets du décor complet (#364)
+
+Codex · `feat/banque-alaska` · départ `0363f3f6` · Web et Godot
+
+- Reprise de `d67aff60`. L’atlas de `tools/alaska_build.py` garde la trame des bannières et les trois bardages, avec tirages indépendants. Les tests de `tools/regression/alaska_paddock.js` des deux branches sont réunis, comme les entrées de validation et du journal. Dans `docs/index.html`, `akDecor` demande l’atlas v4 et le décor v17.
+- Reconstruction par `tools/gen_alaska.py` des fichiers `alaska_atlas.webp` et du décor AKD1 dans `docs/maps` et `assets/arenas`. Sur les 29 lots de la base `957fb78b`, 21 sont identiques. Un lot supplémentaire pour la cascade détaillée. Les 17 sapins physiques sont identiques. La liste des instances reprend exactement celle de #364, avec les quatre sapins décoratifs gênants écartés. Aucun changement de plan.
+- Nouvelles bandes `cenv_9_0.jpg` et `cenv_9_1.jpg` dans `docs/tex` et `assets/textures/env`. Même méthode que pour les cabanes, scripts de capture dérivés de `gen_cenv_web.js` et `gen_cenv.gd` hors dépôt, sans voitures ni phares devant la sonde. Contrôle visuel des 24 faces sous Chromium SwiftShader et Godot 4.7.2 Compatibility llvmpipe puis réimport Godot sans erreur.
+- Contrôles réussis sur le résultat réuni avant extraction pour l’éditeur. `alaska_bank.py` (324 sommets), `alaska_paddock.js` (y compris dix halos et quatre mâts), `alaska_sapins.js`, `alaska_falaise.js`, `alaska_glace.js`. Les contrôles de départ et de conduite sont consignés avec la banque.
+
+## 2 janvier 2027 — Alaska · Portail sur le terrain réuni (#363)
+
+Codex · `feat/banque-alaska` · départ `64d082a0` · Web et Godot
+
+- Reprise de `46dc5e13`, de son atlas et de ses contrôles. Le portail et ses toiles rejoignent le décor contenant déjà la cascade et les congères. Régénération des deux fichiers AKD1 par `gen_alaska.py`. Les reflets seront capturés avec les cabanes.
+- `alaska_bank.py` passe (324 sommets, 58 937 triangles lointains). `alaska_paddock.js` confirme la parité, les lots du paddock, du refuge, du pont et le détail du portail.
+
+## 2 janvier 2027 — Alaska · Cascade et pied de congère (#355)
+
+Codex · `feat/banque-alaska` · départ `e7d49ddd` · Web et Godot
+
+- Intégration de `5ce5ed65`, issue du même travail de congères que #354. `farMat` dans `docs/index.html` réserve la matière 8 à la cascade et conserve le mélange de poudreuse au sol de la matière 1. Les guides de performances et validation gardent les consignes récentes de la neige et ajoutent la cascade.
+- `gen_alaska.py` a reconstruit les données AKD1 des deux jeux à partir des sources réunies. Les bandes de reflets restent provisoires jusqu’au dernier décor.
+
+## 2 janvier 2027 — Alaska · Réunion des congères avec main (#354)
+
+Codex · `feat/banque-alaska` · départ `957fb78b` · Web et Godot
+
+- Reprise des trois commits jusqu’à `3f88bab3` et de leurs entrées de journal. Dans `docs/index.html`, le constructeur `ground` conserve le pas et l’abaissement du sable de Pacific Fury en plus du masque de raccord `aTar` d’Alaska. Les deux historiques de `log.md` sont conservés.
+- `python3 tools/regression/alaska_bank.py` passe avec 324 sommets au raccord et 55 757 triangles lointains. Contrôle combiné et nouvelles captures de reflets après les trois autres branches.
+
+## 2 janvier 2027 — Pacific Fury : océan agité réuni avec `main`, éditeur de plan sans tsunami
+
+Claude Code · `claude/kind-bell-jmdyqs` · départ `ab2f6e52`, `main` à `77221abc` · Web, Godot, éditeur · suite des deux entrées suivantes
+
+- **Fusion.** Conflits de `docs/index.html` (`__derby`), `architecture.md` et `log.md` résolus en gardant les deux côtés.
+- **Avant.** L'éditeur de plan et son générateur lisaient encore les cartes d'inondation et les refuges, retirés avec le tsunami : `gen_plan_editeur.py 10` aurait planté.
+- **Modifié.** `tools/gen_plan_editeur.py` (`propre_a`, grilles), `docs/editeur/index.html` (calque « Tsunami et refuges », alerte d'accès aux refuges), `docs/editeur/plans/cote.{json,webp}` refaits avec l'anse. `tools/regression/editeur_web.js` : contrôle des refuges retiré ; l'essai « sous le niveau de la mer » part d'un point au sec (le premier point libre tombe maintenant dans l'anse).
+- **Essais après fusion.** `editeur_web` : tout est bon ; règles de la zone sans échec dans les deux jeux ; `cote_regles` 38 sur 38 ; Web High sans erreur, 11 textures ; 2 parties d'IA web sans blocage. Godot, 4 parties : aucune sortie de carte ni entrée sans choc, 2 sans blocage ; dans les 2 autres, deux arrêts hors de l'eau, une voiture à 3 points de vie au pied d'une dune (-80 ; 50), une contre la ligne militaire (148 ; 2), 7 à 14 s avant de repartir.
+- **Seconde fusion** (`main` à `a6c07c66`, banque d'arbres). Mêmes contrôles refaits : `editeur_web` bon, règles de la zone Godot sans échec, `cote_regles_web` 39 sur 39, 2 parties web sans blocage, Web High sans erreur.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image après fusion ; éditeur sur un vrai téléphone.
+
+## 1er janvier 2027 — Pacific Fury : océan agité allégé
+
+Claude Code · `claude/kind-bell-jmdyqs` · départ `d9260962` · Web et Godot · suite de l'entrée suivante
+
+- **Avant.** Image +51 % au ras du rivage en High (ordinateur) : mailles plus fines qu'un pixel au loin, vagues cachées calculées, rangs refaits à chaque pixel.
+- **Maillage** (`docs/index.html`, bloc « ocean » ; `cote_decor.gd` : `_sheet`, `_build_sea`). Mailles de 5 m sur 1,5 à 17 m, rangées de la plage au large, profondeur écrite.
+- **Shader** (`ctWr`, `ctRk`, `ctHo`, `ctFlo` ; `errance`, `rangs`, `houle` de `cote_mer.gdshader`, `sea_floor` de `inc/cote_mer.gdshaderinc`). Errance des rangs, trait de côte et anse aux sommets ; bruits du front remplacés par des sinus croisés ; fond lu seulement là où la carte le couvre et où il se voit ; image d'écume sautée quand elle passe sous le pixel. Le front des vagues s'élargit au large (3 à 9 m), sinon les crêtes sortaient en dents de scie.
+- **Temps d'image, Web, rendu logiciel, contre la version avec tsunami.** Ordinateur High : 0 % face au large et dos à la mer, +2 % de haut, +15 % dans l'anse, +21 % au ras du rivage, là où l'eau couvre du sable autrefois sec. Téléphone xHigh : −6 à +6 %. La cible de +3 % n'est pas tenue près de l'eau en High sur ordinateur. Ce rendu exécute aussi les branches sautées : leur gain n'y paraît pas.
+- **Essais.** `cote` et `cote_web`, « sable » : 25,2 et 25,0 m/s après 5 s sur le rivage (Web, Godot), 14,8 et 14,6 dans l'eau de l'anse ; « parcours » : 36 points sur 36 dans les deux jeux, sans arrêt. `cote_regles` 38 sur 38, `cote_regles_web` 39 sur 39. Captures sans erreur : Web High et xHigh ordinateur, Low et Standard téléphone ; Godot Low et High.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image sous Godot.
+
+## 1er janvier 2027 — Pacific Fury : plus de tsunami, un océan agité qui freine les voitures
+
+Claude Code · `claude/kind-bell-jmdyqs` · départ `9a6b6ba3` · Web et Godot
+
+- **Demandes du propriétaire.** « Ok supprime le tsunami », « un océan agité comme sur la vidéo », des vagues qui cassent « presque au pied de l'hôtel et les maisons jumelles », « des vagues un peu plus grosses, des fois moins, donc l'eau va plus loin sur la plage », « rouler dans l'eau ralentit les véhicules et l'adhérence ». Remplace les entrées précédentes sur le tsunami, gardées comme historique.
+- **Avant.** Un tsunami par match (alerte à 30 s, vague à 45 s, 81 % de l'aire inondée) ; mer de rouleaux peinte sur une nappe presque plate, rivage à 30 m et plus de l'hôtel ; l'eau n'avait aucun effet sur les voitures.
+- **Retiré.** `scripts/arena/{tsunami,cote_vague}.gd`, `shaders/cote_{vague,embrun,decor_arrache,decor_arrache_ds}.gdshader`, `shaders/inc/cote_vague.gdshaderinc`, `tools/cote_vague.py`, son `wave` ; `TSU`, `REFUGES`, cartes d'inondation, pièces arrachées, fuite des IA, annonces, HUD et noyade associés, dans les deux jeux et dans les bancs.
+- **`tools/cote_plan.py`.** `COVE`, `cove()`, `shore_b()` : anse devant l'hôtel, rivage reculé de 40 m, fond à 33 cm, sable ferme ; le relief des dunes garde l'ancien rivage. Données, sol, décor, aperçu du menu refaits.
+- **`docs/index.html`.** `ctSh`, `ctSb`, `ctCv`, `ctRk`, `ctHo`, `ctLvl`, `ctWa` : vagues par séries de tailles inégales, houle dressée par le maillage jusqu'à 420 m, peinte au-delà ; fronts qui s'écroulent, traînes, eau laiteuse. `Car.step` : profondeur par essieu (`wat`), jusqu'à 40 % d'adhérence en moins, résistance en 0,12 × profondeur, freinage en v² (0,058 × profondeur × masse), effet entier à 4 m/s. Gerbes selon la profondeur.
+- **Godot.** `scripts/arena/cote_eau.gd` (nouveau, `CoteEau`) : même horloge et même niveau que les shaders ; `cote_decor.gd` (`_sheet`, `_build_sea`, `_sea_params`, `_process`) ; `car.gd` (`water`, même physique) ; `car_fx.gd` ; shaders `cote_mer`, `inc/cote_mer`, `inc/cote_decor`, `ground_cote`, `cote_sable`.
+- **IA (deux jeux).** Une cible dans la mer coûte 14 points ; après 5 s dans l'eau, retour au sable en biais (`seaT`, `sea_t`). Une sortie engagée continue 4 m après la ligne militaire, 6 m après l'enrochement (`lnOn`, `ftOn` ; `outing`).
+- **Trouvés par les bancs et corrigés.** Voiture privée d'une roue incapable de repartir dans l'eau (résistance trop forte à l'arrêt) ; IA collées à la ligne des bouées ; IA hésitant devant la ligne militaire ; compteur web nommé comme un minuteur existant (`wt`), qui envoyait des IA dans le mur ; nappe Godot dessinée à l'envers.
+- **Aussi corrigé (Web).** Cuvette au bord de la ville : les voitures longues y restaient posées sur le ventre, déjà avant ce travail ; le ventre y glisse à basse vitesse, comme au pied du ravin.
+- **Essais, rendu logiciel.** Même départ arrêté sur 5 s (`ji`) : 24,8 et 24,0 m/s sur le rivage (Web, Godot), 14,7 dans l'eau de l'anse (Web ; 14,6 sous Godot avant le dernier réglage de la résistance, non remesuré). Zone militaire : 22 contrôles sur 22 dans les deux jeux, 64 IA sur 64 ressortent, 105 sur 105 quittent le pied du ravin. Parties d'IA avec le code final : 9 web et 4 Godot, aucun blocage, aucune entrée sans choc, aucune sortie de carte ; 12 à 19 s de suite dans l'eau au plus. Pendant la mise au point, une voiture de Nawak est restée appuyée contre le mur côté mer sous Godot, non revue depuis. Web en six profils, Godot en Low, Standard, High et xHigh : aucune erreur, 11 textures au plus.
+- **Temps d'image.** Web, ordinateur High, rendu logiciel : d'abord +51 % au ras du rivage (vagues cachées dessinées pour rien, bruits par pixel), ramené à +24 %, +20 % dans l'anse, +12 % de haut ; allègement en cours, suite dans l'entrée suivante.
+- **Non vérifié.** iPhone, Mac M1 et carte graphique réelle ; temps d'image sous Godot ; partie en ligne (chaque ordinateur a sa propre mer, les vagues n'y sont pas synchronisées).
+
+## 2 janvier 2027 — Banque d'arbres et d'arbustes : forêt de pins pour les lointains (Web, Godot, éditeur)
+
+- **Agent** : Claude Code. **Branche** : `claude/festive-archimedes-wr4wv8`, départ `223e95ea`. Demande du propriétaire : un modèle de forêt de pins landaise pour le décor lointain, qui entourera la ville de Pacific Fury. Suite de l'entrée suivante.
+- **Avant.** La pinède derrière la ville est une nappe de cimes précédée de pins simplifiés (`tools/cote_ville.py`), propre à cette arène. Elle ne change pas ici.
+- **`tools/blender/post_boisement.py`, `foret`.** Modèle 11 : trois semis (lisière, courbe, bosquet) de 84, 84 et 40 pins, et les quatre cartes de loin du pin (87 Ko). Un volume simplifié par semis sert à l'éditeur.
+- **`docs/index.html`, `BSYL`** (`poser`, `ord`, `troncs`) **et `scripts/arena/boisement.gd`** (`poser`, `_semis`, `_batir`, `_lot`, `trier`). Une place devient un semis : carte de loin seule, sans ombre ni collision, lots de 256 m ; `sol` pose chaque pin sur le relief.
+- **Éditeur.** Groupe « Forêt lointaine », posée en décor (`decor` dans `boisement.json`, `obstacleDe`).
+- **Essais, rendu logiciel.** Godot `controle` : tout est bon, quatre contrôles de plus pour la forêt ; même image que le web au banc. Web : derrière la ville de Pacific Fury, 46 semis, High et téléphone Low, sans erreur, environ 10 000 triangles de plus par image. `choc` (pin, chêne, ajonc), `passe` et `editeur_web.js` : bons.
+- **Limites.** Posée dans aucune arène. Temps d'image non mesuré ; iPhone, Mac M1 et PC réels non testés.
+
+## 2 janvier 2027 — Banque d'arbres et d'arbustes : les dix modèles, Godot, éditeur et catalogue
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `4487e82d` · Web, Godot et éditeur · suite de l'entrée « pin à 1 Mo »
+
+- **Décisions du propriétaire.** Pin validé ; sept autres modèles, Godot, éditeur, catalogue et pull request demandés ; plafond porté à 800 Ko par modèle au profit du xHigh sur ordinateur (le pin garde 1 Mo).
+- **Avant.** Banque web de trois modèles ; famille « Arbres » provisoire dans l'éditeur ; rien dans Godot.
+- **`tools/blender/blend_boisement.py`.** Ajout de `chene`, `sequoia`, `tilleul`, `bouleau`, `charme`, `noisetier`, `laurier` (troisième forme : haie de 2 m), de leurs feuilles et de l'écorce calculée du bouleau ; ajonc plus dressé. xHigh : jusqu'à 5 000 triangles par arbre (6 000 pour le séquoia), 3 500 par arbuste.
+- **`tools/blender/post_boisement.py`.** Écrit `docs/boisement/` et `assets/boisement/` (mêmes octets, `.bin`) ; rayons des troncs et reflet dans les `extras`. Atlas des arbres plein : écorce du sapin à 384 pixels au lieu de 512, forme inchangée.
+- **`docs/index.html`, `BSYL`.** `luit`, `troncs`. Ombre : `ombre` lit l'image sans filtrage ; au loin, une seule couche tournée vers le soleil au lieu du feuillage complet. Filtrage oblique 4 réservé au xHigh.
+- **Défaut corrigé.** Tous les modèles partageaient le programme d'ombre du premier chargé, donc son échelle : ombres de mauvaise taille. La clé du programme porte maintenant le modèle.
+- **Godot, nouveau.** `scripts/arena/boisement.gd` (`poser`, `troncs`, `collision`, `passer`, `match_neuf`, `trier`), `shaders/boisement.gdshader`, `shaders/boisement_ombre.gdshader`, `shaders/inc/boisement.gdshaderinc` ; `export_presets.cfg` embarque `assets/boisement/*.bin`.
+- **Éditeur.** Famille `boisement` (groupes Arbres et Arbustes, choix de la forme, champ `variante`) ; ancienne famille `arbre` hors palette, toujours lue.
+- **Bancs.** `boisement_web.js` : `choc`, `cotes`, lots de plusieurs modèles et minimum par lot dans `temps`. `boisement.gd` : `controle`, `vues`, `arene`. `editeur_web.js` : contrôle de la famille.
+- **Consignes.** `guides/boisement.md` et vignettes, `guides/editeur.md`, `guides/agents/architecture.md`, `AGENTS.md`.
+- **Essai annulé.** Passe de découpe préalable du feuillage sur ordinateur : 20,9 % contre 22,0 %, aucun gain net.
+- **Mesuré, rendu logiciel, 60 arbres contre 60 actuels à la Clairière.** Places de la lisière (55 à 75 m) : High +2,2 %, téléphone xHigh +1,4 %. Bosquet serré (14 à 110 m) : +19 % et +9 % ; c'était +43 % et +21 % avant l'allègement de l'ombre.
+- **Neige et sable.** Le dépôt suit la clarté relative au modèle (`cg` dans les `extras`) : avant, les feuillus clairs blanchissaient entièrement de loin et le sapin restait vert.
+- **Testé, web, rendu logiciel.** Low à xHigh et téléphone, sur herbe, sable et neige ; « Simples » en Alaska ; scènes de Pacific Fury, Alaska et Clairière en xHigh : aucune erreur. `choc` : les sept arbres arrêtent la voiture entre 0 et 12 cm de l'écorce, les trois arbustes la laissent passer. `passe` : plié, à moitié redressé, entier au match suivant. Carte de loin contre maillage : luminance à 6 % près. `editeur_web.js` complet, ancien plan compris : tout est bon.
+- **Arènes web inchangées.** Inventaire de la scène au lancement (objets, triangles, exemplaires, ombres), hors voitures, `main` contre la branche : identique dans les douze arènes. Le nombre de dessins par image varie d'un lancement à l'autre sur `main` même, à cause des voitures : non comparable.
+- **Testé, Godot 4.7.2, rendu logiciel.** `controle` : mêmes tailles et triangles que le web pour les dix modèles. `arene` à la Clairière : huit essais contre un tronc, trois arbustes traversés. Images comparées au web en Mobile et Compatibility. Pinède de Pacific Fury et sapinière d'Alaska en High, en Compatibility, comparées au web : mêmes arbres, mêmes places.
+- **Non vérifié.** iPhone, Mac M1 et PC réels ; passage de niveau et scintillement en roulant ; temps d'image dans Godot ; comparaison chiffrée des arènes Godot (aucun de leurs fichiers n'est modifié).
+- **Limites.** Trame de points visible pendant le passage vers 50 m. Atlas des arbres plein. Aucune arène n'utilise encore la banque.
+
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin à 1 Mo, planche à valider
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `0f1e2539` · Web seulement · suite de l'entrée « houppier du pin plus dense »
+
+- **Décision du propriétaire.** Plafond du pin à 1 Mo, High à 2 500 triangles et xHigh à environ 5 700 ; qualité du téléphone relevée si elle ne coûte que du chargement.
+- **`tools/blender/blend_boisement.py`.** `pin` : 27 rameaux plus petits par bouquet, branches prolongées jusqu'au feuillage ; troisième dessin de rameau `r2`, aiguilles plus fines. Clés par modèle : `tri`, `fut` (côtés et anneaux du tronc), `tuiles`, `px` (case de 384 pixels au lieu de 256).
+- **`tools/blender/post_boisement.py`.** Lit ces clés.
+- **`docs/index.html`, `BSYL`.** Téléphone : atlas 2K dès High (1K avant), maillage inchangé à 300 triangles.
+- **`tools/regression/boisement_web.js`, `temps`.** Temps d'image de plusieurs lots d'arbres, en alternance dans la même page.
+- **Mesuré.** Pin 60 / 300 / 2 498 / 5 588 triangles, 922 Ko, hauteur libre 6,9 m au moins.
+- **Temps d'image, rendu logiciel, 20 pins à la Clairière, contre le pin de 602 Ko.** Ordinateur High +1,3 % en vue de route et +3,3 % sous les couronnes ; xHigh +2,7 % et +4,4 % ; téléphone xHigh +0,6 % et +1,8 %. **Au-delà de +3 % sous les couronnes sur ordinateur.** Essayés et écartés au téléphone : 600 triangles (+3,1 % et +9,9 %), 2 500 (+7,0 % et +21,3 %).
+- **Testé, rendu logiciel.** Banc en Low, Standard, High, xHigh et téléphone ; Clairière et Pacific Fury en High, Clairière au téléphone xHigh : aucune erreur.
+- **Non testé.** Passage de niveau en roulant, scintillement, comparaison avec les arbres actuels du jeu (60 contre 60), textures « Simples », Godot, éditeur, appareils réels.
+- **Limites.** Trame de points visible pendant le passage du maillage à la carte de loin, vers 50 m. Atlas 2K des arbres : les cases du pin laissent juste la place aux cinq autres arbres en 256 pixels, avec des écorces plus petites.
+- **Prochaine action.** Attendre l'accord du propriétaire sur le pin, puis les sept autres modèles.
+
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : houppier du pin plus dense (en cours)
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `9c77f520` · Web seulement · suite de l'entrée « pin refait, quatre ports »
+
+- **Décision du propriétaire.** Plafond du pin porté de 500 à 650 Ko.
+- **`tools/blender/blend_boisement.py`.** `pin` : 17 rameaux par bouquet (12), un bouquet sur quatre garnit le coeur de la couronne. Clé `poids` : plafond du `.glb` par modèle. Bois du pin en High ramené à 460 triangles au profit du feuillage. Carte de loin réglée à nouveau (`loin`).
+- **`tools/blender/post_boisement.py`, `ecrire`.** Lit la clé `poids`.
+- **Mesuré.** Pin 60 / 300 / 1 500 / 3 506 triangles, 602 Ko. Maillage contre carte de loin à 50 m : 6 niveaux d'écart moyen au plus.
+- **Testé, rendu logiciel.** Banc en Low, Standard, High, xHigh et téléphone xHigh : aucune erreur.
+- **Non testé.** Vues en arène lancées, non relues ; temps d'image jamais mesuré.
+- **Prochaine action.** Le propriétaire veut plus de réalisme : plafond de 1 Mo et budgets de triangles proposés, réponse attendue.
+
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin refait, quatre ports (en cours)
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `3b36cd21` · Web seulement · suite de l'entrée « planche web »
+
+- **Avis du propriétaire.** Sapin validé. Pin refusé : il veut plusieurs formes (droit, tordu, penché, très penché) et un houppier plus dense, en parasol ou en boule.
+- **`tools/blender/blend_boisement.py`, `pin`.** Réécrit : quatre ports ; la couronne part de son enveloppe, avec des bouquets répartis dessus et une branche jusqu'à chacun. Clé `nv` : nombre de variantes d'un modèle (3 sinon), lue par `mailles`, `loin` et `post_boisement.py`.
+- **`docs/index.html`, `BSYL`.** Le nombre de variantes est lu dans le modèle.
+- **Mesuré.** Pin 60 / 300 / 1 498 / 2 886 triangles, 498 Ko, hauteur libre 6,7 m au moins. Un premier essai plus fourni pesait 639 Ko, au-delà des 500 Ko demandés.
+- **Testé.** Banc en High, rendu logiciel : aucune erreur.
+- **Non testé.** Autres niveaux, arènes, écart entre maillage et carte de loin pour ce nouveau pin (réglages `loin` de l'ancien).
+- **Limites.** Trouées visibles dans le houppier vu d'en dessous.
+- **Prochaine action.** Limite de poids du pin à trancher par le propriétaire, puis densité, mesures et nouvelle planche.
+
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin maritime des Landes et sapin, planche web
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `5dfd0b07` · Web seulement · suite de l'entrée « pin maritime et ajonc, essai web » ; nouvelle liste de modèles donnée par le propriétaire
+
+- **Avant.** Pin de 12 m, ajonc au numéro 7, pas de sapin. Le commit `4ad4a32b` déclarait une constante `BSM` déjà prise dans `docs/index.html` : le jeu web ne démarrait plus sur cette branche (`main` non touché). C'était la cause de l'essai d'arène sans image.
+- **`docs/index.html`.** Bloc renommé `BSYL`. `matiere` : clarté de la carte de loin selon le soleil (`loin`), lumière traversante (`trans`), épaisseur au loin (`gras`), revers argenté, neige sur le dessus des rameaux, mousse limitée au bas du tronc. Carte de loin inclinée comme l'arbre. `ord` : un arbuste couché à fond restait couché, corrigé.
+- **`tools/blender/blend_boisement.py`.** `pin` : pin des Landes de 16 m (droit, penché, couché par le vent) ; `sapin` (nouveau) : jeune de 5 m, adulte de 15 m, vieux aux étages troués ; `racines` : côtes qui s'enterrent ; `mailles` : axe du tronc ramené sur le pivot à 1 m du sol ; `tuile_pin`, `tuile_sapin` : rameaux plus ajourés, car à 15 m ils se lisaient comme de larges feuilles. Ajonc renuméroté 8, `bois_07.glb` retiré.
+- **`tools/blender/post_boisement.py`.** Nouvelles clés et carte de loin inclinée. Écorces Poly Haven, CC0 : `pine_bark`, `chinese_hackberry_bark`, `bark_brown_02`.
+- **`tools/regression/boisement_web.js`.** Vues `_dos` et `_contre`, `CARTES` (arbres actuels à côté), arrêt immédiat sur erreur de page, `passe` sans rendu.
+- **Testé, rendu logiciel.** Triangles Low / Standard / High / xHigh : pin 60 / 300 / 1 498 / 2 778, 344 Ko ; sapin 60 / 300 / 1 496 / 3 600, 410 Ko. Hauteur libre du pin : 9,8 m, 8,2 m et 3,8 m. Banc en Low, Standard, High, xHigh et téléphone xHigh ; Pacific Fury, Clairière et Alaska en High : aucune erreur. Maillage contre carte de loin à 50 m, avant les dernières retouches de neige : 5 niveaux d'écart moyen au plus en rouge et vert, 8 en bleu. Ajonc : plie, se redresse à moitié, entier au match suivant.
+- **Non testé.** Passage de niveau en roulant, scintillement, textures « Simples », collision du tronc, arènes inchangées, temps d'image, Godot, éditeur, appareils réels.
+- **Limites.** En Low, houppiers clairsemés. Dépôt de neige plus discret en High qu'en Standard.
+- **Prochaine action.** Attendre l'accord du propriétaire sur la planche avant les huit autres modèles.
+
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin maritime et ajonc, essai web (en pause)
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `0255a403` · Web seulement, travail en cours mis en pause par le propriétaire
+
+- **Avant.** Chaque arène a ses propres arbres ; aucune banque commune.
+- **`tools/blender/blend_boisement.py`, `post_boisement.py` (nouveaux).** Croissance calculée, rameaux rendus en tuiles, trois variantes, quatre niveaux et une vue de loin ; atlas, `.glb` et `boisement.json` dans `docs/boisement/`. Écorces : Poly Haven `pine_bark` et `bark_brown_02`, CC0.
+- **`docs/index.html`.** Bloc `BSM` et `boisement(n, P, o)` ; appels dans `tuftOrd`, la boucle des voitures, `newMatch` et `__derby`. Aucune arène ne l'appelle.
+- **`tools/regression/boisement_web.js` (nouveau).** Modes `banc` (sans arène), `vues` et `passe`.
+- **Testé.** Mode `banc` en High, rendu logiciel : aucune erreur. Pin 60 / 300 / 1 496 / 3 600 triangles, 475 Ko ; ajonc 30 / 150 / 600 / 1 500, 228 Ko.
+- **Non testé.** Vraie arène (un essai sur Pacific Fury coupé à 5 minutes, sans image), modes `vues` et `passe`, Low, Standard, xHigh, téléphone, arènes inchangées, temps d'image.
+- **Défauts connus.** Carte de loin plus claire que le maillage, soleil dans le dos ; racines du pin en griffes ; ajonc à 1,58 m au lieu de 1,4 m, pin à 12,58 m au lieu de 12 m.
+- **Prochaine action.** À la reprise : corriger ces défauts, puis planche des deux modèles à soumettre au propriétaire avant les huit autres.
 ## 1er janvier 2027 — Banque d'herbes : pelouse plus fournie
 
 Claude Code · `claude/relaxed-thompson-02yc4e` · départ : tête de la PR 362 · Web et Godot · demandé par le propriétaire, suite de « les dix autres plantes »
@@ -741,7 +935,6 @@ Départ `60a5aed` sur `feat/classics-golf-1979`. Relevé manuel sur la planche n
 Le dessin noir et blanc donne une longueur de 1 006 px pour 661 à 662 px d’empattement, soit environ 3 650 mm portés à l'échelle de 2 400 mm. Les pare-chocs affleurent la coque sur ce dessin. Conservation des 3 815 mm et des pare-chocs enveloppants de l’évolution FIA 5731. Pavillon resserré, pare-brise redressé, raccord du hayon, baies et rétroviseurs repris. Pose des insignes arrière sur la surface, feux abaissés de 36 mm, clignotants arrière moins larges, joncs de calandre et bandes de flanc ajustés. Ces choix de forme restent des estimations.
 
 Blender 4.5.18 Linux, `ORTHO=1 PPM=400 SPP=1`, alpha > 127, intersection divisée par union, contours pleins sans antenne, rétros et échappement inclus. Caméras du guide avec profil gauche en miroir de caméra (y = 300) et dessus strictement vertical (0, 0, 10) pour éliminer le décalage d’environ 20 px observé en visée quasi verticale. Mêmes masques pour toutes les passes. Brut à échelle uniforme par empattement ou largeur nominale du dessin (1 610 mm retenus par analogie avec 17647). Recalé par essieux et porte-à-faux 655 / 760 mm en longueur, 1 630 mm en largeur et 1 395 mm en hauteur. Faces centrées sur l’axe, alignées au sol. Les voies de série du modèle restent inchangées.
-
 
 | Vue | Brut 60a5aed | Brut actuel | Recalé 60a5aed | Recalé actuel |
 |---|---:|---:|---:|---:|
@@ -9993,7 +10186,6 @@ Branche `feat/alaska-paddock-personnages`, départ `2c031d57`. Suite du décor f
 | Godot Low | 557 446 → 564 202 | 46 → 46 | 179,4 → 170,9 ms |
 | Godot xHigh | 1 385 783 → 1 404 607 | 60 → 60 | 832,4 → 1384,2 ms |
 
-
 Les mesures Web et Godot proviennent de rendus logiciels synchronisés. Aucun résultat de FPS sur iPhone physique.
 
 ## 1 janvier 2027 — Alaska · Le village d’altitude et la base polaire (Codex)
@@ -10012,12 +10204,127 @@ Branche `feat/alaska-paddock-personnages`, après la refonte du poste du paddock
 | Godot Low | 554 048 → 559 931 | 44 → 44 | 252,5 → 257,6 ms |
 | Godot xHigh | 1 385 425 → 1 392 684 | 57 → 57 | 1601,4 → 1562,8 ms |
 
-
 Rendu logiciel sur les deux moteurs. Les mesures dépendent de la charge du serveur et ne valident pas les FPS sur iPhone.
 
 Les mesures du panorama alternent ancien et nouveau dans la même scène. Les séries séparées du premier lancement contenaient des rendus simultanés. Elles servent aux captures, tandis que le tableau privilégie les paires dans la même session. Le premier banc Godot alterné a été annulé après une erreur de lecture de la variante 4 dans le chargeur de comparaison. Le banc a ensuite été recalé sur le chargeur de l’arène. Les fichiers du jeu n’ont pas été concernés.
 
 Les deux rapports livrés hors dépôt donnent les séries alternées, dont le contrôle complémentaire du paddock. Après quantification, les modifications restent à au moins 4,27 m du contour pour les commissaires et à 33,52 m pour le panorama. Les compteurs et mesures concernent le rendu logiciel de la scène, sans extrapolation sur iPhone.
+
+## 1 janvier 2027 — Alaska · Accumulations de neige périphériques (Codex)
+
+Branche `feat/alaska-congeres-peripheriques`, départ `8df25d2f` sur `main`, après la PR #349.
+
+- `tools/gen_alaska.py` : `outside(perimeter=True)` et `peripheral_snow` remplacent la crête et le front presque continus du bord. Les andains ont un front court et un dos étalé. Le pied, la corniche, les lobes sous le vent et les poches basses varient ensemble. Les masques abaissent les dépôts vers l’arche, le pont, la rive et le torrent, puis rejoignent le relief de référence au pied des falaises. `outside` garde son profil historique pour les ancrages et la distribution des sapins. Hauteur médiane maximale du dépôt par rayon de 2,12 à 0,84 m à l’ouest et de 3,01 à 0,65 m à l’est, sur les premiers 10 m du relief.
+- `far_terrain` redistribue les 16 premiers anneaux sur le bord sec. Les normales échantillonnent les creux à 0,52 m près du front, avec retour progressif au pas lointain. Compaction, teintes froides et creux sont inscrits dans les couleurs des sommets. `visible` reprojette l’ombre de la Lune sur le relief. Une première passe déplaçait des sommets au raccord du torrent. Les masques de rive et de répartition radiale ont été repris avant la génération définitive.
+- `docs/index.html` et `shaders/alaska_far.gdshader`. Deux bruits ancrés dans le monde rendent la croûte et les mottes sur les fronts proches dès High sur ordinateur. Le grain s’atténue entre 21 et 46 m et avec la neige fraîche. Le Low utilise les données précalculées. Le Web renouvelle la clé de cache du décor à 11. Les deux sorties AKD1 et les bandes de reflets `9:0 9:1` ont été régénérées. Les guides arènes, performances et validation décrivent les réglages et contrôles.
+- Contrôle en comparant avec `main` : 34 589 sommets et 55 757 triangles pour le lot lointain. Géométrie des matières de glace et sommets côté piste identiques, autres lots AKD1 identiques octet pour octet. Les appels sans l’option périphérique renvoient le même relief de référence sur la grille relevée. Collision, trajectoires IA, crêtes jouables et plan de piste proviennent des mêmes sources.
+
+**Validation**
+
+- Départs de l’arène 9 réussis sur les deux moteurs. Empreinte Godot en Low `d5ca8779`. Web, `alaska_web.js 0 … grille,conduite,fragile,gouffre jp`, zéro échec. Contrôle de 14 659 points de relief et de 8 160 cases, traversée du pont en 1,9 s avec 3 cm d’écart et aucun dégât.
+- Godot Low, retour sur la glace, immersion d’un rival et d’une épave, remise à zéro, roulage en bordure, poussée avec élimination et chute testés en parties indépendantes. Les scénarios partagent le code du banc `alaska.gd`, avec trois rivaux pour le contrôle sans affichage. Traversée ciblée du pont avec 3,94 cm d’écart et aucun dégât. Le premier lancement groupé réutilisait des voitures heurtées ou éliminées entre les scénarios. Le pilote llvmpipe signalait aussi sa limite d’instances avec onze rivaux.
+- Relecture des quatre bandes 1 536 × 256. Sur le Web, la première génération capturait des traces de la démonstration du menu. Reprise avec remise à zéro du sol avant la capture. Planche interactive de jour et de nuit en poursuite et cockpit dans les deux jeux, avec vues supplémentaires vers le pont et la rive.
+- Les deux essais du tour automatisé Godot livrent 33 points sur 45, un choc au même endroit et le même nombre de marches arrière sur le décor de référence et sur le décor final.
+
+**Mesures**
+
+| Profil | Triangles dessinés | Appels de dessin | Temps d’image médian |
+|---|---:|---:|---:|
+| Godot Low | 581 277 → 581 277 | 62 → 62 | 317,6 → 300,1 ms |
+| Godot xHigh | 1 450 350 → 1 450 350 | 81 → 81 | 3 245,7 → 3 169,7 ms |
+| Web Low | 409 627 → 409 627 | 50 → 50 | 754,0 → 778,7 ms |
+| Web xHigh | 1 213 392 → 1 213 392 | 68 → 68 | 10 001,9 → 8 103,9 ms |
+
+Poursuite à l’ouest après 35 pas, même scène figée par moteur. Godot 4.7.2 Compatibilité, llvmpipe, sortie 1 152 × 648, six paires alternées et quatre paires témoin. Web Three.js r128 dans Chromium, SwiftShader, huit paires en Low (384 × 216 internes en profil téléphone simulé) et cinq paires en xHigh (960 × 540). Lecture synchrone. Les compteurs Godot couvrent toutes les passes et le Web mesure la vue principale. Les temps de rendu logiciel fluctuent selon la charge. L’iPhone physique et le rendu Mobile de Godot restent à mesurer.
+
+Témoin Godot avec deux copies de la version de référence. Médianes de 489,2 à 416,4 ms en Low et 2886,4 à 2774,4 ms en xHigh. Les écarts logiciels sont à lire avec cette variabilité.
+
+Sur les prises les plus proches du bord ouest, la différence de teinte entre la piste et le pied du talus reste perceptible. Les rétroviseurs Web restent noirs sur les prises du banc qui isole la vue principale.
+
+## 1 janvier 2027 — Alaska · Congères de trois mètres et croûte en relief (Codex)
+
+Branche `feat/alaska-congeres-peripheriques`, reprise de `902dba13` dans la PR #354 après retour du propriétaire sur la hauteur et le lissage.
+
+- `tools/gen_alaska.py` : crête nominale de 3 m dans `peripheral_snow`, variation de part et d’autre de la crête et face arrière étalée. Hauteur médiane maximale du dépôt par rayon de 2,87 m à l’ouest et de 2,98 m à l’est. Les masques abaissent les dépôts vers l’arche, le pont et le glacier. `far_terrain` encode le fondu de surface dans la matière 1 d’AKD1.
+- `tools/gen_alaska_bank.py` compose une croûte stratifiée et des mottes irrégulières avec le grain des scans CC0 Snow010A et snow_floor déjà présents. La même texture de données `alaska_bank.webp` est écrite dans les deux jeux. Rouge et vert portent les pentes signées, bleu la clarté des mottes, des fractures et des creux.
+- `alaska_decor.gd`, `alaska_far.gdshader` et `docs/index.html` chargent et projettent la croûte le long des fronts. Le relief modifie la normale et l’éclairage. Low lit une fois le carreau, High et xHigh sur ordinateur une seconde fois pour le grain fin. Le cache AKD1 passe à 12. Reflets jour et nuit régénérés dans chaque moteur.
+- Contrôles binaires sur `902dba13` : 55 757 triangles, 301 copies de sommets aux raccords de matière, 34 890 sommets au total. Positions côté piste, géométrie des matières de glace et autres lots AKD1 identiques. La texture et AKD1 sont identiques entre Web et Godot. Le plan, les collisions et la neige de conduite gardent les données validées lors du premier commit de la PR.
+- Captures à hauteur de voiture en poursuite et cockpit de jour et de nuit, Low et xHigh. Relecture des quatre bandes 1 536 × 256 et de la planche avant/après.
+
+| Profil | Triangles dessinés | Appels de dessin | Temps d’image médian |
+|---|---:|---:|---:|
+| Godot Low | 581 277 → 581 277 | 62 → 62 | 493,8 → 466,5 ms |
+| Godot xHigh | 1 450 350 → 1 450 350 | 81 → 81 | 2 142,8 → 2 649,1 ms |
+| Web Low | 409 627 → 409 627 | 49 → 49 | 591,3 → 571,7 ms |
+| Web xHigh | 1 136 173 → 1 136 173 | 59 → 59 | 10 356,0 → 11 365,4 ms |
+
+Mesures au crépuscule dans la même scène par moteur, variantes alternées, lecture synchrone. Godot 4.7.2 Compatibilité et llvmpipe, cinq paires par qualité. Chromium, Three.js r128 et SwiftShader, sept paires Low en profil téléphone simulé à 384 × 216 internes et trois paires xHigh à 960 × 540. Les FPS sur iPhone physique restent à mesurer.
+
+En xHigh, le temps logiciel augmente sur la scène. Le témoin Godot entre deux copies de la référence mesure 2592,9 et 2515,7 ms, sur trois paires. Ces mesures n’incluent aucun GPU matériel.
+
+## 1 janvier 2027 — Alaska · Cascade gelée du ravin (Codex)
+
+Branche `feat/alaska-cascade-ravin`, départ `51907e8f`, dernier état des congères sur la PR #354.
+
+- `tools/gen_alaska.py`, `icefall`. Le ruban de 68 triangles est remplacé par deux ressauts sur les pentes extérieures existantes, un replat gelé, quatre rideaux de veines fusionnées et un amas de blocs au pied. Les stalactites du lot détaillé s’ancrent sur les deux ressauts. Les fenêtres entre rideaux laissent la roche apparaître. L’implantation suit les ressauts du terrain. Les piliers et replats des cascades de Keystone Canyon ont servi de référence de composition. [Bridalveil Falls, Valdez](https://www.faucherphotography.com/photo/bridalveil-falls/)
+- `alaska_far.gdshader` et `docs/index.html`, matière 8. Épaisseur, givre et creux dans les couleurs de sommets. Fissures verticales, éclats d’arêtes et diffusion plus blanche du givre. Profondeur optique simulée dans la passe opaque. Une lecture du carreau de glace existant apporte les bulles au niveau détaillé.
+- Le volume principal de 3 248 triangles rejoint le lot lointain. `alaska_decor.gd` et le chargeur Web activent la variante FAR 2 de 1 313 triangles dès High sur ordinateur. Cache Web AKD1 à 13. Les deux données AKD1 et les bandes de reflets `9:0 9:1` ont été régénérées. Les guides arènes, performances et validation décrivent les réglages et contrôles.
+- Positions, normales, couleurs, matériaux et indices des congères, du glacier, de la glace fragile et des autres maillages comparés au binaire de départ. Le contrôle par sommets, arêtes et centres après quantification place les nouvelles formes à plus de 1,20 m du contour. Les sources de collision et de physique ne changent pas.
+- Gouffre en Low sur les deux moteurs, roulage en bordure, poussée avec élimination et chute mortelle contrôlés. `alaska_web.js 0 … grille,gouffre jp` donne zéro échec. `alaska_glace.js` confirme la montée d’usure et 7 448 triangles de séracs hors piste.
+
+**Rendu et mesures**
+
+- Prises dans les deux moteurs, en poursuite et en gros plan, de jour et de nuit. Les quatre bandes 1 536 × 256 ont été relues. La première caméra du fond butait sur des éperons rocheux. Une partie des blocs de pied reste occultée depuis la piste. La planche livrée retient la poursuite et un gros plan depuis le ravin.
+
+| Profil | Triangles dessinés | Appels de dessin | Temps d’image médian |
+|---|---:|---:|---:|
+| Godot Low | 574 893 → 578 073 | 56 → 56 | 211,9 → 212,2 ms |
+| Godot xHigh | 1 413 618 → 1 418 111 | 73 → 74 | 2 174,4 → 2 008,6 ms |
+| Web Low | 406 482 → 409 662 | 49 → 49 | 461,8 → 474,2 ms |
+| Web xHigh | 1 241 249 → 1 245 742 | 67 → 68 | 4 406,4 → 4 493,4 ms |
+
+Variantes alternées dans la même scène figée en poursuite. Godot 4.7.2 Compatibilité, llvmpipe, sortie 1 152 × 648, cinq paires Low et quatre en xHigh. Three.js r128 dans Chromium, SwiftShader, 384 × 216 internes en Low et 960 × 540 en xHigh, six et trois paires respectivement. Lecture synchronisée. Les séries Low retenues ont été reprises sans rendu concurrent. FPS sur iPhone physique à mesurer.
+## 1er janvier 2027 — Alaska · Portail des Aurores et toiles périphériques (Codex)
+
+Branche `feat/alaska-arche-panneaux`, démarrée sur `9a6b6ba3`. Reprise du décor commun Web et Godot après les remaniements du refuge, des engins, des sapins, de la glace et du panorama. Les piles en boîtes formaient des colonnes sombres. Les grandes toiles étaient planes et tenaient visuellement à deux piquets. Les nouvelles congères de la PR #354 étaient encore en revue.
+
+- `tools/alaska_build.py`, `arch`, `timber_rings`, `snow_strip`, `fastener` et `cloth`. Piles à deux fûts légèrement courbes, sabots ancrés, poutres à bouts sciés, assemblages avec brides et écrous. Les jambes de force reprennent la traverse basse en laissant l’enseigne visible des deux côtés. Lisses rayées à leur cote d’origine, lanternes en cage, pavillons à deux faces, couronnement enneigé et stalactites en groupes.
+- Même fichier, `banners`, `atlas` et `build`. Les huit centres, dimensions 6,4 × 1,05 m et azimuts d’origine guident les toiles à faible flèche, avec barres de tension, coutures, givre, fixations et poudreuse entassée au pied des supports. Les textes gardent les familles de la charte et les partenaires fictifs. L’enseigne reçoit le sous-titre Alaska. Quantification AKD1 à 1/64 m sur les lots proches et à 1/32 m sur les nappes. Le filtre supprime les triangles ajoutés qui s’aplatiraient à l’export.
+- `tools/gen_alaska.py` et chargeurs `akDecor`, `AlaskaDecor._ready`. Deux lots opaques de construction existants. La dernière couche du lot Standard, marquée `e = 8`, se charge en High et xHigh sur ordinateur. Les champs 4 et 5 du lot de base orientent l’écorce des poteaux et des traverses. `akFir`, `AK_TIMBER` et `shaders/alaska_ouvrage.gdshader`. Deux projections du scan CC0 [Fir Tree 01](https://polyhaven.com/a/fir_tree_01), partagé avec les sapins, sans lecture au-delà de 29 m. Low conserve les couleurs par sommet. Atlas et AKD1 régénérés, seuil de cache Web v15.
+- `docs/maps/alaska_atlas.webp`, `assets/arenas/alaska_atlas.webp`, `docs/maps/alaska_decor.bin` et `assets/arenas/alaska_decor_data.gd`. Identité Web/Godot. Vingt-trois lots hors chantier identiques à la référence octet pour octet, dont terrain lointain, falaise, glace, sapins, pont, refuge et paddock. Le plan, les collisions, l’IA et les positions de départ restent ceux de la référence. Les quatre bandes 1 536 × 256 `cenv_9_0.jpg` et `cenv_9_1.jpg` ont été régénérées dans `docs/tex` et `assets/textures/env`, relues et importées.
+- `tools/regression/alaska_paddock.js` vérifie maintenant aussi le préfixe Standard des constructions, l’atlas groupé et la fonction d’écorce commune. Contrôles `alaska_paddock.js`, `alaska_glace.js`, `alaska_falaise.js`, `alaska_sapins.js`, syntaxe de la page, import Godot et diff passés. La première compilation Compatibilité a exposé une déclaration de deux `varying` sur la même ligne. Déclarations séparées et shader repris dans les captures finales.
+- Chocs au portail et près de la toile sud-ouest avec `jp` à 12 m/s. La voiture reste à l’intérieur dans les deux moteurs. En axe à z = 12 m, x minimal −96,47 m dans Godot et −96,19 m sur Web. Près de la toile à z = −18,54 m, −93,47 m dans Godot et −93,20 m sur Web. Les chocs définitifs ont été isolés avec une voiture neuve par pose.
+- Captures au crépuscule et de nuit, Low et xHigh. Poursuite, cockpit, paddock, assemblage et toile documentés. Les réglages de chaque paire sont identiques. Une copie Web avec le terrain et les matériaux de la PR #354 a contrôlé la vue depuis le paddock, la piste et le pied d’un panneau, avec un cache distinct. La PR de l’arche porte seulement sur ce chantier. Pour intégrer les deux chantiers, conserver les deux traitements, renouveler le cache AKD1 puis refaire le décor et les bandes de reflets pour la scène intégrée.
+
+| Profil | Triangles dessinés | Appels de dessin | Temps médian | Écart |
+|---|---:|---:|---:|---:|
+| Web Low | 409 627 → 412 608 | 49 | 676,8 → 642,2 ms | -5,1 % |
+| Web xHigh | 1 128 731 → 1 136 115 | 57 | 4 397,6 → 4 236,1 ms | -3,7 % |
+| Godot Low | 575 615 → 580 965 | 54 | 376,8 → 373,1 ms | -1,0 % |
+| Godot xHigh | 1 437 058 → 1 451 214 | 69 | 2 108,7 → 1 999,2 ms | -5,2 % |
+
+Comparaison à pose fixe, `jp` à 8 m/s vers le portail depuis (−79,5, 11,3), cap −1,62 rad, 35 pas. Paires alternées avec lecture synchrone. Les compteurs diffèrent selon les passes propres aux deux moteurs. Web Three.js r128 sur Chromium SwiftShader, Low 384 × 216 en simulation téléphone et xHigh 1 440 × 810. Godot 4.7.2 Compatibilité, OpenGL llvmpipe à 960 × 540. Les médianes proviennent de neuf paires en Low et cinq en xHigh. Des rendus ont partagé la machine pendant les relevés. Les écarts de temps peuvent refléter cette charge. Pas de relevé sur iPhone physique ni sur Godot Mobile avec GPU matériel. Guides arènes, performances et validation mis à jour.
+## 1er janvier 2027 — Alaska · Cabanes isolées et éclairage du chemin (Codex)
+
+Branche `feat/alaska-cabanes-mats` depuis `main` à `0255a403`, après le village d’altitude et la base polaire. Web et Godot.
+
+- Les trois abris avaient les mêmes parois unies, une ouverture pleine et un toit régulier. Dans `tools/alaska_build.py`, `build` appelle `small_house` aux coordonnées d’origine. `hut_roof` fait varier la neige et la rive, `hut_glass` insère des croisées à bords givrés et `hut_gear` distingue le bûcher, le traîneau et les casiers. Porte à écharpe, cheminée maçonnée et pierre au sol chez le trappeur, patins et conduits de poêle pour les deux cabanes du lac. `REG` et `atlas` utilisent trois cases libres pour les lames vieillies.
+- Les vitres des anciennes herses étaient inclinées vers le ciel. Dans `mast` et `floodlight`, cuve et verre partagent désormais un repère orienté vers la piste. Fûts étagés, contreventements, visières givrées, ferrures et gaines. `path_lamp` remplace les trois lanternes du chemin par du verre enserré dans une armature sous chapeau enneigé. Les 51 halos et les nappes restent identiques octet pour octet, sans source supplémentaire.
+- Le contrôle rapproché a révélé quatre sapins décoratifs dans l’emprise du toit et de l’accès du trappeur. `tools/gen_alaska.py`, `main`, écarte les instances de classe 1 dans un rayon de 5,1 m autour de `TRAPPER` après tirage. Les 3 114 autres instances, dont les 17 sapins physiques, sont intactes. Aucune modification du plan. Tous les sommets de construction modifiés restent à au moins 7,33 m hors du contour.
+- `docs/maps/alaska_decor.bin` et `assets/arenas/alaska_decor_data.gd` régénérés, `alaska_atlas.webp` commun dans les deux dossiers, versions de cache dans `docs/index.html`. Les deux bandes de reflets `cenv_9_0.jpg` et `cenv_9_1.jpg` sont régénérées dans `docs/tex` et `assets/textures/env`. Guides `guides/agents/arenes.md`, `performances.md` et `validation.md` complétés.
+- `tools/regression/alaska_paddock.js` contrôle les atlas, la clairière, les dix halos, les vitrages et l’orientation des 32 projecteurs. Tests du paddock, refuge, pont, sapins, glace et falaise réussis. 24 des 29 lots AKD1 restent identiques. Aucun triangle nul supplémentaire après quantification. Départs Alaska sans écart dans les deux moteurs. Web et Godot ont aussi passé les essais de glace fragile et de chute dans le gouffre avec la voiture `jp`. Le parcours Web et les 14 659 points de relief ont été contrôlés, avec un écart maximal de hauteur de 0,113 mm.
+- Comparatifs en partie en poursuite et cockpit, puis six angles d’inspection, au crépuscule et sous les aurores, en Low et xHigh. Mesures de jour à pose figée avec `jp`, un rival, neuf paires alternées en Low et six en xHigh. Les compteurs incluent les passes propres à chaque moteur.
+
+| Profil | Triangles dessinés | Appels de dessin | Temps médian | Écart |
+|---|---:|---:|---:|---:|
+| Web Low | 412 417 → 414 263 | 51 | 1 707,9 → 1 409,1 ms | -17,5 % |
+| Web xHigh | 1 131 491 → 1 133 020 | 58 | 6 578,9 → 5 527,0 ms | -16,0 % |
+| Godot Low | 604 836 → 608 648 | 57 | 695,5 → 636,9 ms | -8,4 % |
+| Godot xHigh | 1 522 673 → 1 529 307 | 72 | 1 782,6 → 1 811,6 ms | 1,6 % |
+
+En poursuite, le nombre d’appels reste constant. En inspection hors piste devant la cabane bleue, le lot d’atlas entre dans le champ Web. On relève un appel supplémentaire dans ce seul cadrage, de 36 à 37 en Low et de 43 à 44 en xHigh au crépuscule.
+
+Rendu logiciel sur processeur partagé et lecture synchrone. Les écarts ne prédisent pas le débit sur appareil. Web SwiftShader en 384 × 216 mobile simulé et 960 × 540 xHigh. Godot 4.7.2 Compatibility sur llvmpipe en fenêtre 960 × 540. Aucun test matériel sur iPhone, Mac M1, GPU dédié ou moteur Godot Mobile. Les rétroviseurs Web sont noirs dans les captures du banc, non vérifiés en conduite normale. Pas de partie en réseau réel. PR #354, #355 et #363 séparées de la base testée. Régénérer les données et reflets après regroupement éventuel des sources.
 
 ## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
 
@@ -11176,3 +11483,26 @@ Claude Code · `claude/dreamy-brown-bb5c3e` · suite de « deux pilotes d'essai 
 - **Après fusion de `main` (PR 356 et 357)** : sans conflit ; `mains`, `pilote`, `cockpit_match`, `crush_box` q=1, `enfoncement`, `echappement`, paquets, `veh_mur` et étanchéité q=1 graine 4242 (13 états) rejoués : OK.
 - **Limites** : au plus gros choc arrière, un éclat de la tôle ou de la plaque peut percer la doublure du hayon arraché ; le capot moteur se lève avec le hayon au lieu de s'ouvrir à part ; pièces estimées listées dans [guides/s5.md](guides/s5.md). En Low, le web ne construit pas l'habitacle (code commun, non modifié).
 - **Non vérifié** : vrai GPU, téléphone, partie jouée à la main, recouvrement du plan (caisse inchangée).
+## 1er janvier 2027 — Alaska · Poudreuse au pied des congères (Codex)
+
+Web et Godot, branche `feat/alaska-congeres-peripheriques`, reprise de `51907e8f` dans la PR #354. Suite de « Congères de trois mètres et croûte en relief ». Les mottes arrondies se répétaient et le shader du décor laissait une bande bleue unie au contact du sol éclairé du jeu. Demande du propriétaire de conserver la crête et de reprendre la texture et la jonction.
+
+- `tools/gen_alaska_bank.py`, fonctions `scan`, `blur`, `bake`. Relief et occlusion des scans de neige [Snow 02](https://polyhaven.com/a/snow_02) et [Snow 03](https://polyhaven.com/a/snow_03) de Rob Tuytel (Poly Haven, CC0), grain déjà utilisé sur la piste, sans la couleur de la terre. Pentes calculées après filtrage à chaque résolution. `alaska_bank.webp` et `alaska_bank_hd.webp` identiques entre `docs/maps` et `assets/arenas`.
+- `tools/gen_alaska.py`, `bank_margin` et `far_terrain`. Sur les premiers anneaux du bord sec, le vert de la matière 1 code deux poids sur quatre bits, séparés avant interpolation. `docs/maps/alaska_decor.bin` et `assets/arenas/alaska_decor_data.gd` régénérés. Comparaison avec la référence après dépliage des indices, mêmes coordonnées pour chaque triangle, 34 890 → 34 816 sommets dans le bloc, 55 757 triangles, autres lots inchangés octet pour octet. La crête reste à environ 3 m, avec ses ouvertures. Aucun changement de hauteur jouable, de collision, d’IA ni de règle de conduite.
+- `docs/index.html`, création du sol, `AK_BANK`, `akGround`, `akDecor` et `farMat`. Godot, `scripts/arena/arena.gd` (`_build_ground`), `scripts/arena/alaska_decor.gd` (`_ready`), `shaders/inc/alaska_bank.gdshaderinc` (`bank_uv`, `bank_powder`), `shaders/alaska_far.gdshader` et `shaders/ground_snow.gdshader`. Projection et lumière communes, transition sur les 2,6 derniers mètres côté piste et sur 0,82 à 1,56 m côté extérieur. Fondu réduit dans les ornières. Le sol réutilise aTar sur Web et reçoit UV2.x sur Godot. Cache Web AKD1 v14, carreaux v2. Quatre bandes `cenv_9_0.jpg` et `cenv_9_1.jpg` dans `docs/tex` et `assets/textures/env` régénérées, relues et réimportées.
+- Guides `guides/agents/arenes.md`, `performances.md`, `validation.md` et nouveau banc `python3 tools/regression/alaska_bank.py <ancien.bin>`. Parité du code commun et des textures, 324 sommets de raccord et exclusions vérifiés. `alaska_paddock.js`, `alaska_glace.js`, `alaska_falaise.js`, `alaska_sapins.js` réussis. Imports Godot sans erreur de script. 28 paires de captures examinées en poursuite, cockpit, détail, pont et rive, Low et xHigh, crépuscule et nuit. Planche interactive vérifiée à 390 et 1 280 px.
+- Départs arène 9 réussis sur les deux moteurs, empreinte Godot Low `d5ca8779`. Web, `alaska_web.js 0 … grille,conduite,fragile,gouffre jp`, zéro échec, 14 659 points de relief, 8 160 cases, pont franchi en 1,9 s avec 3 cm d’écart et sans perte de vie. Godot, scénarios isolés de `alaska.gd` en Low avec trois rivaux, sans capture pendant la simulation. Bord, poussée créditée et chute au gouffre, retour de la glace fragile, rupture sous un rival, une épave et le joueur, remise à zéro conformes. Aucun essai réseau en direct.
+- Mesure locale du raccord en poursuite ouest, xHigh jour. Médiane des écarts absolus RVB moyens à ±3 lignes de l’ancienne jonction, entre 74 et 96 % de la largeur. Godot 38,7 → 5,7 et Web 26,3 → 6,3 sur 255. Protocole et autres vues dans le rapport livré avec la planche.
+
+| Profil | Triangles dessinés | Appels de dessin | Temps médian | Écart |
+|---|---:|---:|---:|---:|
+| Web Low | 409 627 | 50 | 477,0 → 482,2 ms | +1,1 % |
+| Web xHigh | 1 136 167 | 59 | 3 500,7 → 3 493,7 ms | -0,2 % |
+| Godot Low | 581 277 | 62 | 261,0 → 228,2 ms | -12,6 % |
+| Godot xHigh | 1 450 350 | 81 | 1 304,4 → 1 371,4 ms | +5,1 % |
+
+Comparaison à pose fixe, départ (−90, −26), cap −0,82 rad, 4×4 jp, 8 m/s et 35 pas, variantes alternées dans la même scène avec lecture synchrone. Triangles et appels identiques avant/après. Godot 4.7.2 Compatibilité llvmpipe à 1 152 × 648, Chromium Three.js r128 SwiftShader à 960 × 540 en xHigh et 384 × 216 en Low téléphone simulé. Quinze paires Low par moteur sans rendu concurrent, cinq paires xHigh Godot et trois Web. Mesure logicielle sensible à la charge. La texture Low reste à 512 × 256 et la version détaillée sur ordinateur à 1 024 × 1 024. FPS iPhone et GPU matériel non mesurés.
+
+Reprise et limites. Le banc Web a dépassé son délai de navigation de 30 s lors des rendus concurrents. Il a abouti avec un délai de navigation de 180 s. La première capture des reflets montrait des phares et une ombre parasite. Reprise hors dépôt en masquant le calque 2, les deux projecteurs des voitures et les traces pour Godot, avec effacement des traces et sans la démo pour la bande Web de nuit. Les essais temporaires de comparaison ont été corrigés pour retrouver le matériau de surface de Sol et éviter la résolution anticipée des autoloads.
+
+La PR #355 de la cascade part de `51907e8f`. Un essai hors branche a confirmé les coordonnées des 58 937 triangles lointains de cette variante et tous ses autres lots. Les deux PR restent distinctes et ouvertes. Pour reprendre #355 après #354, conserver les deux traitements d’éclairage du Web (`foot` et `fallHoar`, matériaux de lac 2 et 7), renouveler la version du cache, régénérer AKD1 et les reflets des deux jeux puis contrôler la scène combinée.

@@ -2,10 +2,11 @@
 // glacier, montagnes, sapins des alentours, chalets de la station. Tout est calculé en couleur affichée, sans les
 // lumières du moteur : même image dans Godot et dans le jeu web (AKF dans docs/index.html), scan de roche sur ordinateur
 // en High et xHigh. COLOR.a : ombre portée de la Lune (calculée) ; UV.x : dernier soleil du crépuscule sur les hauteurs
-// (calculé) ; UV.y : matière. 0 terrain : neige ou roche décidée ici, au pixel, selon la pente (COLOR.r : penchant
+// (calculé), ou fondu de la croûte pour la matière 1 ; UV.y : matière. 0 terrain, 1 congère : neige ou roche selon la pente (COLOR.r : penchant
 // pour la roche, g : teinte de la neige, b : ombre du sous-bois) ; 2 glace du lac ; 3 glacier ; 4 sapin ;
 // 5 construction ; 6 fenêtre allumée (pour 2 à 6, COLOR.rgb est la couleur de la matière) ; 7 glace fragile du lac,
 // derrière la rubalise (COLOR.r : distance à la rubalise, 16 m ; g : 1 au large, 0 où elle rejoint le lac ; b : rive).
+// Matière 8, cascade : COLOR.rgb = épaisseur, givre, creux entre les veines.
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 #include "res://shaders/inc/rendu.gdshaderinc"
@@ -27,6 +28,8 @@ uniform int q_lv = 3;
 uniform sampler2D ice_tex : filter_linear_mipmap_anisotropic, repeat_enable;      // fissures de la glace fragile (alaska_glace.webp)
 uniform bool scan_rock = false;
 uniform sampler2D cliff_color : filter_linear_mipmap, repeat_enable;
+#include "res://shaders/inc/alaska_bank.gdshaderinc"
+varying float v_foot;
 uniform float sway = 0.0;                             // sapins : branches que le vent fait à peine bouger (0 : immobile)
 global uniform vec4 df_sky;
 
@@ -58,6 +61,12 @@ void vertex() {
 	v_tw = UV.x;
 	v_mat = UV.y;
 	v_vm = COLOR.a;
+	v_foot = 0.0;
+	if (UV.y == 1.0) {
+		float code = floor(COLOR.g * 255.0 + 0.5);
+		v_foot = floor(code / 16.0) / 15.0;
+		COLOR.g = mod(code, 16.0) / 15.0;
+	}
 }
 
 void fragment() {
@@ -67,7 +76,7 @@ void fragment() {
 	float dcam = length(v_w - CAMERA_POSITION_WORLD);
 	vec3 c;
 	bool win = v_mat > 5.5 && v_mat < 6.5;
-	bool lake = v_mat > 1.5 && v_mat < 2.5 || v_mat > 6.5;
+	bool lake = v_mat > 1.5 && v_mat < 2.5 || v_mat > 6.5 && v_mat < 7.5;
 	if (win) {
 		// Fenêtre allumée : sa propre lumière, un peu vivante (feu de cheminée).
 		c = alb * (0.9 + 0.1 * sin(df_sky.y * 1.7 + v_w.x * 3.0 + v_w.z * 1.3));
@@ -75,15 +84,45 @@ void fragment() {
 		float n1 = vn2(v_w.xz * 0.05 + v_w.y * 0.031);
 		float n2 = vn2(v_w.xz * 0.21 + v_w.y * 0.11 + 3.0);
 		float n3 = vn2(v_w.xz * 0.83 + v_w.y * 0.37 + 7.0);
+		vec4 foot = vec4(0.0);
 		float lit_k = 1.0;
+		float fall_hoar = 0.0;
 		vec3 ice_detail = vec3(0.0);
-		if (v_mat < 0.5) {
+		if (v_mat < 1.5) {
 			// Neige : croûte striée par le vent, plus sombre sous les arbres. Roche : où la pente est forte, strates
 			// et coulures, neige retenue sur les vires.
 			float steep = 1.0 - n.y;
 			float rock = smoothstep(0.30, 0.44, steep + (n2 - 0.5) * 0.24 + (n1 - 0.5) * 0.14 + (n3 - 0.5) * 0.1 * smoothstep(420.0, 120.0, dcam) + (COLOR.r - 0.502) * 2.0);
 			float wind = vn2(vec2(dot(v_w.xz, vec2(0.21, 0.05)), dot(v_w.xz, vec2(-0.015, 0.06))));
 			vec3 snow = vec3(0.885, 0.912, 0.962) * (0.84 + 0.14 * COLOR.g + 0.08 * wind) * (1.0 - 0.3 * COLOR.b);
+			if (v_mat > 0.5 && v_tw > 0.0) {
+				float detail = 1.0 - smoothstep(25.0, 58.0, dcam);
+				vec3 texel = vec3(0.5);
+				if (detail > 0.0) {
+					vec2 uv = bank_uv(v_w);
+					texel = texture(bank_tex, uv).rgb;
+					vec2 slope = 2.0 * texel.rg - 1.0;
+					float crust = smoothstep(0.22, 0.72, n2 * 0.62 + n3 * 0.38 + 0.15 * steep);
+					float coat = v_tw * detail * (1.0 - 0.43 * fresh) * (0.42 + 0.58 * crust);
+					float tone = texel.b;
+					if (scan_rock && dcam < 31.0) {
+						// Seconde échelle tournée, décalée suivant les plaques de neige.
+						mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+						vec3 fine = texture(bank_tex, turn * uv * 3.17 + vec2(n2, n3) * 0.65).rgb;
+						float k = 1.0 - smoothstep(10.0, 31.0, dcam);
+						slope += ((fine.rg * 2.0 - 1.0) * turn) * (0.39 * k);
+						tone += (fine.b - 0.52) * (0.37 * k);
+					}
+					vec3 u = vec3(v_w.z, 0.0, -v_w.x);
+					u = normalize(u - n * dot(u, n));
+					vec3 v = cross(u, n);
+					n = normalize(n - coat * (u * slope.x + v * slope.y) * 0.92);
+					vec3 tint = mix(vec3(0.54, 0.65, 0.79), vec3(1.31, 1.22, 1.09),
+						smoothstep(0.17, 0.82, tone));
+					snow *= mix(vec3(1.0), tint, coat);
+				}
+				foot = bank_powder(texel, v_foot, smoothstep(0.2, 0.4, amb_sky.x), detail);
+			}
 			float st = vn2(vec2(v_w.y * 0.31 + n1 * 3.4, dot(v_w.xz, vec2(0.021, 0.013))));
 			float run = vn2(vec2(dot(v_w.xz, vec2(0.61, 0.37)), v_w.y * 0.035));
 			vec3 rk = mix(vec3(0.27, 0.255, 0.30), vec3(0.42, 0.385, 0.395), st) * (0.72 + 0.34 * run + 0.22 * n2);
@@ -126,6 +165,33 @@ void fragment() {
 			sn = max(sn, fresh * 0.8);
 			alb = mix(alb, vec3(0.84, 0.875, 0.93), sn);
 			lit_k = sn;                     // dessous : part de neige (le reflet ne vaut que pour la glace vive)
+		} else if (v_mat > 7.5) {
+			// Cascade opaque. Des joints à l'intérieur des veines et un peu de
+			// lumière au bord simulent l'épaisseur sans réfraction d'écran.
+			float u = dot(v_w.xz, vec2(-0.692, 0.722));
+			float lines = vn2(vec2(u * 5.2 + n1 * 1.7, v_w.y * 0.36));
+			float groove = u * 1.62 + (n1 - 0.5) * 0.26 + (n2 - 0.5) * 0.13;
+			float breakline = abs(fract(groove) - (0.25 + 0.45 * hs2(vec2(floor(groove), 8.3))));
+			float crack = (1.0 - smoothstep(0.012, 0.083, breakline)) * smoothstep(0.31, 0.71, n2);
+			float hoar = smoothstep(0.26, 0.77, alb.g + (lines - 0.5) * 0.29 + fresh * max(n.y, 0.0) * 0.24);
+			fall_hoar = hoar * (0.50 + 0.50 * lines) * (1.0 - 0.55 * crack);
+			float fissure = max(alb.b * 0.71, crack * 0.72) * (1.0 - hoar * 0.63);
+			vec3 glaze = mix(vec3(0.55, 0.83, 0.93), vec3(0.12, 0.35, 0.60),
+				clamp(alb.r * 0.40 + fissure * 0.88, 0.0, 1.0));
+			vec3 view = normalize(CAMERA_POSITION_WORLD - v_w);
+			float rim = 1.0 - max(dot(n, view), 0.0);
+			alb = mix(glaze * (0.77 + 0.31 * lines), vec3(0.91, 0.95, 0.98), hoar);
+			alb += vec3(0.12, 0.19, 0.22) * rim * rim * (1.0 - hoar) * (0.45 + 0.55 * lines);
+			if (scan_rock && dcam < 66.0) {
+				float detail = 1.0 - smoothstep(20.0, 66.0, dcam);
+				vec3 trapped = texture(ice_tex, vec2(u * 0.39, v_w.y * 0.17)).rgb;
+				float dust = smoothstep(0.31, 0.79, trapped.b * 0.66 + n3 * 0.34);
+				alb *= mix(vec3(1.0), mix(vec3(0.63, 0.78, 0.94), vec3(1.09, 1.14, 1.16), dust),
+					detail * (1.0 - 0.67 * hoar));
+				// Double trait bref autour des cassures et bulles compactées au fond.
+				alb += vec3(0.31, 0.45, 0.57) * detail * (1.0 - hoar * 0.70)
+					* (trapped.g * 0.24 + trapped.r * crack * 0.38);
+			}
 		} else if (v_mat > 6.5) {
 			// Glace fragile : mince, on voit l'eau noire dessous ; grandes fissures blanches, bulles prises dans la glace.
 			// Un filet de neige marque sa limite, au pied de la rubalise. La neige fraîche n'y tient que par plaques.
@@ -149,9 +215,20 @@ void fragment() {
 		float hem = n.y * 0.5 + 0.5;
 		vec3 L = mix(amb_gnd, amb_sky, hem);
 		L += moon_c * max(dot(n, md), 0.0) * v_vm * (v_mat > 2.5 && v_mat < 3.5 ? lit_k : 1.0);
-		L += twi_c * v_tw;
+		L += twi_c * (v_mat > 0.5 && v_mat < 1.5 ? 0.0 : v_tw);
 		L += aur_c * (0.4 + 0.6 * max(n.z, 0.0)) * hem;
+		// Le givre reçoit une lumière plus diffuse que la glace compacte.
+		if (v_mat > 7.5) {
+			float sky_luma = dot(amb_sky, vec3(0.25, 0.55, 0.20));
+			L = mix(L, mix(amb_sky, vec3(sky_luma), 0.68), 0.88 * fall_hoar);
+		}
 		c = alb * L;
+		if (v_mat > 0.5 && v_mat < 1.5) {
+			// Diffusion sous la surface, même sur les pentes tournées vers l'ombre.
+			float fill = 0.32 * v_tw;
+			c = mix(c, alb * vec3(0.84, 0.87, 0.95) * (0.42 + amb_sky.x), fill);
+			c = mix(c, foot.rgb, foot.a);
+		}
 		if (lake) {
 			// Glace du lac : reflet du ciel selon l'angle, chemin de Lune, reflet de l'aurore.
 			vec3 vw = normalize(CAMERA_POSITION_WORLD - v_w);

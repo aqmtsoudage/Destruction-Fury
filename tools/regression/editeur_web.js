@@ -1,5 +1,6 @@
 // Contrôle de l'éditeur de plan (docs/editeur/) : lectures, cap, fichier, alertes, tracés, banques, volume, souris et toucher simulé.
 // Usage (racine du projet) : THREE_JS=/chemin/three.min.js node tools/regression/editeur_web.js [dossier de captures hors dépôt]
+// SERIE=1 : lancer les groupes à tour de rôle sur un poste à peu de cœurs, sans changer les seuils.
 // Une ligne par contrôle ; code de sortie 1 au premier écart. Environ une minute. Le toucher est simulé par Chromium : ce n'est pas un essai sur iPhone.
 const { chromium, devices } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const RAC = path.join(__dirname, '..', '..'), DOCS = path.join(RAC, 'docs'), THREE_JS = process.env.THREE_JS || '/tmp/furycheck/three.min.js', CAP = process.argv[2];
@@ -8,7 +9,7 @@ const arr4 = v => Math.round(Math.atan2(Math.sin(v), Math.cos(v)) * 1e4) / 1e4; 
 (async () => {
   const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(DOCS, u); if (!f.startsWith(DOCS) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
-  const U = `http://127.0.0.1:${srv.address().port}/editeur/`, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), err = [], externe = new Set();
+  const U = `http://127.0.0.1:${srv.address().port}/editeur/`, b = await chromium.launch({ args: ['--disable-accelerated-2d-canvas', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), err = [], externe = new Set();
   const ouvre = async (o, q = '') => {
     const c = await b.newContext(o), p = await c.newPage(); p.on('pageerror', e => err.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) err.push(m.text()); });
     await p.route(/^(?!http:\/\/127|blob:|data:)/, r => { const u = r.request().url(); externe.add(new URL(u).hostname); return u.includes('three.min.js') ? r.fulfill({ path: THREE_JS, contentType: 'text/javascript' }) : r.abort(); });
@@ -67,13 +68,12 @@ print(json.dumps([x.tolist(),z.tolist(),np.asarray(C.height(x,z)).tolist(),G.sol
     const R = await p.evaluate(async () => {
       await Promise.all([1, 3, 5, 12].map(n => forme('roche', n).p)); const S = {}, mets = (...L) => { P = L.map((q, i) => ({ id: i + 1, type: 'roche', modele: 5, cap: 0, echelle: 1, obstacle: true, ...q })); }, al = (...L) => { mets(...L); return alertes(); }, a = (n, L, re) => { S[n] = al(...L).some(a => re.test(a.t)); };
       const G = A.grilles.hauteur, tous = []; for (let x = -190; x < 190; x += 3) for (let z = -66; z < 66; z += 3) if (bordD(x, z) < -4) tous.push([x, z]); const ou = f => { const q = tous.find(q => f(...q)); return q && { x: q[0], z: q[1] }; };
-      P = []; S['plan vide : aucune alerte'] = alertes().length === 0; const calme = tous.map(([x, z]) => ({ x, z })).find(q => !al(q).length); S['une roche bien placée : aucune alerte'] = !!calme;
+      P = []; S['plan vide : aucune alerte'] = alertes().length === 0; const calme = tous.map(([x, z]) => ({ x, z })).find(q => hauteur(q.x, q.z) > 0 && !al(q).length); S['une roche bien placée : aucune alerte'] = !!calme;
       a('hors de l\'arène', [{ x: 0, z: 120 }], /^hors de l'arène/); a('eau profonde', [{ x: -174, z: -70.5 }], /eau profonde/); a('dans un bâtiment', [{ x: -119.5, z: 27 }], /dans un bâtiment/);
       a('sur un objet du jeu', [{ x: A.objets[0][1], z: A.objets[0][2] }], /sur un autre objet/); a('sur une autre roche', [calme, { x: calme.x + 1, z: calme.z }], /sur un autre objet : /);
       const c = A.circuits[0], m = c[10]; a('sur un trajet des IA', [{ x: m[0], z: m[1] }], /sur un trajet des IA/); const n = c[11], l = Math.hypot(n[0] - m[0], n[1] - m[1]), ux = -(n[1] - m[1]) / l, uz = (n[0] - m[0]) / l; a('passage de moins de 5 m', [-1, 1].map(s => ({ x: m[0] + ux * s * 4.4, z: m[1] + uz * s * 4.4 })), /passage réduit/);
       a('zone de départ, avec le reste en %', [ou((x, z) => proche(A.grilles.depart, x, z) === 1)], /il en reste \d+ %/); const mi = k => { const q = A.zones.find(z => z[0] === k)[2]; return { x: q.reduce((a, b) => a + b[0], 0) / q.length, z: q.reduce((a, b) => a + b[1], 0) / q.length }; };
       a('élan de la Grande Dune', [mi('elan')], /l'élan/); a('réception de la Grande Dune', [mi('reception')], /la réception/);
-      for (const z of A.zones.filter(z => z[0] === 'refuge')) { const q = z[2], M = [mi('refuge')], cx = q.reduce((a, b) => a + b[0], 0) / q.length, cz = q.reduce((a, b) => a + b[1], 0) / q.length; M.length = 0; for (let i = 0; i < 160; i++) { const t = i / 160 * 6.2832; let r = 1; while (dPoly(q, cx + r * Math.sin(t), cz + r * Math.cos(t)) < 3) r++; M.push({ x: cx + r * Math.sin(t), z: cz + r * Math.cos(t) }); } a('accès fermé : ' + z[1].toLowerCase(), M, /ferme l'accès/); }
       let raide = [0]; for (const [x, z] of tous) { const d = Math.hypot(hauteur(x + 1, z) - hauteur(x - 1, z), hauteur(x, z + 1) - hauteur(x, z - 1)); if (d > raide[0]) raide = [d, x, z]; } a('pente trop forte', [{ x: raide[1], z: raide[2], type: 'batiment', modele: 'maison1' }], /pente trop forte/);
       a('décor haut là où l\'on roule', [{ ...calme, obstacle: false }], /les voitures passent au travers/); S['un immeuble hors de l\'arène ne déclenche rien'] = !al({ type: 'batiment', modele: 'front1', x: 30, z: 160 }).some(a => /hors/.test(a.t));
       P = []; TR = [{ id: 9, type: 'contour', courbe: false, points: [[-60, -40], [60, 40], [60, -40], [-60, 40]] }]; applique(); S['tracé croisé, trajets hors du contour'] = [/se croise/, /trajets des IA/].every(r => alertes().some(a => r.test(a.t))); TR = [{ id: 8, type: 'relief', dh: 8, fondu: 3, courbe: true, points: [[-12, -12], [12, -12], [12, 12], [-12, 12]].map(([x, z]) => [x + c[5][0], z + c[5][1]]) }]; applique(); S['relief : pente forte sur un trajet des IA'] = alertes().some(a => /pente de \d+ %/.test(a.t)); TR[0] = { ...TR[0], dh: -14, points: TR[0].points.map(([x, z]) => [x + calme.x - c[5][0], z + calme.z - c[5][1]]) }; applique(); S['relief : sous le niveau de la mer'] = alertes().some(a => /niveau de la mer/.test(a.t)); TR = []; applique(); S['relief d\'origine rendu'] = A.grilles.hauteur.V === A.grilles.hauteur.V0;
@@ -101,6 +101,43 @@ print(json.dumps([x.tolist(),z.tolist(),np.asarray(C.height(x,z)).tolist(),G.sol
     for (const a of await p.evaluate(() => LISTE.map(a => a.nom))) { const r = await p.evaluate(async n => { await va(n); P = [{ id: 1, type: 'roche', modele: 5, x: 0, z: 0, cap: 0, echelle: 1, obstacle: true }]; prendContour(); const q = leContour(), h = hauteur(0, 0); TR.push({ id: 99, type: 'relief', dh: 2, fondu: 2, courbe: true, points: [[-9, -9], [9, -9], [9, 9], [-9, 9]] }); applique(); alertes(); if (Math.abs(hauteur(0, 0) - h - 2) > .01) throw Error(n + ' : relief inchangé'); return [A.titre, q.points.length, hauteur(0, 0) !== null && solNo(0, 0) !== null, aireP(courbe(q))]; }, a); ok(`arène ${r[0]} : sol, hauteur, relief modifiable, contour (${r[1]} points, ${Math.abs(r[3]).toFixed(0)} m²)`, r[2] && r[1] > 7 && Math.abs(r[3]) > 2000); }
   }
 
+  async function alaska() {
+    const p = await ouvre(PC, '?arene=alaska');
+    const polar = await p.evaluate(() => {
+      const anciens = ['trappeur', 'deneigeuse', 'dameuse', 'motoneige'];
+      for (const f of CATA) for (const [n, m] of Object.entries(f.objets)) {
+        if (!f.groupes[m.famille]?.startsWith('Alaska') && n !== 'trappeur') continue;   // trappeur : modelé depuis, rangé dans Maisons
+        const i = P.length, o = pose(f.type, n, (i % 10 - 5) * 15, (Math.floor(i / 10) - 3) * 12);
+        if (o.obstacle !== (n === 'trappeur')) throw Error(n + ' : mauvais choix de départ, décor ou obstacle');
+        o.cap = .42; o.echelle = 1.1;
+        if (anciens.includes(n)) o.obstacle = true;
+      }
+      const q = analyse(texte()).P;
+      return [q.length, q.length === P.length && q.every((o, i) => o.type === P[i].type && o.modele === P[i].modele && o.cap === .42 && o.echelle === 1.1 && o.obstacle === P[i].obstacle),
+        anciens.every(n => q.some(o => o.modele === n && o.obstacle)) && ['refuge_aurores', 'exp_baraque', 'arche_alaska', 'cascade_gelee'].every(n => q.some(o => o.modele === n))];
+    });
+    ok('Alaska : ' + polar[0] + ' décors, cap, échelle et anciens obstacles relus', polar[1] && polar[2]);
+    await p.click('#bIso'); await p.waitForFunction('isoOn && I && P.every(p => isoGeo(p))', null, { timeout: 30000 });
+    ok('Alaska : modèles entiers en volume', await p.evaluate(() => P.every(p => modele(p).n ? isoGeo(p).attributes.position.count === 3 * modele(p).n : isoGeo(p).attributes.position.count > 300)));
+    await p.click('#bIso');
+    await p.context().close();
+  }
+
+  async function boisement() {
+    const p = await ouvre(PC, '?arene=cote'), cv = await p.locator('#cv').boundingBox(), at = async (x, z) => { const e = await p.evaluate(([x, z]) => ecran(x, z), [x, z]); return [cv.x + e[0], cv.y + e[1]]; };
+    ok('palette : dix modèles et la forêt, anciens arbres absents', await p.evaluate(() => { famOuverte = 'boisement'; palette(); return document.querySelectorAll('.carte[data-k^=boisement]').length === 11 && ![...document.querySelectorAll('.fams button')].some(b => /anciens/.test(b.textContent)) && Object.keys(FAM.arbre.objets).length > 10; }));
+    await p.click('.carte[data-k=boisement1]'); await p.mouse.click(...await at(-60, -40)); await p.click('#fiche >> text="Très penché"'); await p.click('.fams >> text=Arbres et arbustes'); await p.click('.carte[data-k=boisement8]'); await p.mouse.click(...await at(-30, 20));
+    const r = await p.evaluate(() => [P.map(p => [p.modele, p.obstacle, p.variante || 0, rayon(p), haut(p)]), alertes().filter(a => a.id === P[1].id).map(a => a.t), $('fiche').textContent, FAM.boisement.objets[1]]);
+    ok('pin : obstacle, rayon du tronc et hauteur de la forme choisie', r[0][0][1] && r[0][0][2] === 3 && r[0][0][3] === r[3].rv[3] && r[0][0][4] === r[3].hv[3]); ok('ajonc : décor qui plie, sans alerte de traversée', !r[0][1][1] && /Plie au passage/.test(r[2]) && !r[1].some(t => /passent au travers/.test(t)));
+    if (CAP) { await p.evaluate(() => { famOuverte = 'boisement'; palette(); P[0].variante = 0; for (const [i, n] of [2, 3, 4, 5, 6, 7, 9, 10].entries()) P.push({ id: 100 + i, type: 'boisement', modele: n, x: -75 + i * 12, z: -10, cap: 0, echelle: 1, obstacle: n < 8 }); V.x = -35; V.z = -12; V.s = 11; dessine(); }); await p.waitForTimeout(3500); await p.screenshot({ path: path.join(CAP, 'editeur_boisement.png') }); await p.evaluate(() => { P = P.slice(0, 2); P[0].variante = 3; }); }
+    const t = await p.evaluate(() => texte()); await p.click('#importer'); await p.fill('#txt', t); await p.click('text=Importer le texte'); ok('forme exportée puis relue', /"variante":3/.test(t) && await p.evaluate(t => texte() === t, t));
+    // plan d'avant la banque : tous les arbres provisoires
+    const v = await p.evaluate(() => JSON.stringify({ version: 1, arene: 'cote', plan: A.empreinte, objets: Object.keys(FAM.arbre.objets).map((n, i) => ({ type: 'arbre', modele: n, x: -80 + i * 6, z: -20, cap: .5, echelle: 1.6, obstacle: i % 2 === 0 })) }));
+    await p.click('#importer'); await p.fill('#txt', v); await p.click('text=Importer le texte'); const a = await p.evaluate(async () => { await Promise.all(P.map(p => forme(p.type, p.modele).p)); trace(); return texte(); });
+    ok(`ancien plan : ${JSON.parse(v).objets.length} arbres provisoires relus et dessinés sans rien perdre`, JSON.stringify(JSON.parse(a).objets) === JSON.stringify(JSON.parse(v).objets));
+    const mv = await p.evaluate(x => { try { analyse(x); return ''; } catch (e) { return e.message; } }, t.replace('"variante":3', '"variante":9')); ok('forme inconnue refusée', /forme 9 inconnue/.test(mv));
+  }
+
   async function tel() {
     const m = await ouvre({ ...devices['iPhone 14 Pro'], defaultBrowserType: undefined }, '?arene=cote'), c = await m.context().newCDPSession(m), tp = (type, ...a) => c.send('Input.dispatchTouchEvent', { type, touchPoints: a.map(([x, y], id) => ({ x, y, id })) });
     const at = async (x, z) => { const e = await m.evaluate(([x, z]) => ecran(x, z), [x, z]), b = await m.locator('#cv').boundingBox(); return [b.x + e[0], b.y + e[1]]; };
@@ -113,7 +150,10 @@ print(json.dumps([x.tolist(),z.tolist(),np.asarray(C.height(x,z)).tolist(),G.sol
     ok('aucun débord ni défilement de la page', await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth && !scrollY));
     if (CAP) { await m.evaluate(() => panneau('traces')); await m.waitForTimeout(300); await m.screenshot({ path: path.join(CAP, 'editeur_tel.png') }); }
   }
-  const F = { lectures, fichier, signale, banques, tel }; await Promise.all(Object.entries(F).map(([n, f]) => f().catch(e => ok(n + ' interrompu : ' + e.message.split('\n')[0], false))));
+  const groupes = Object.entries({ lectures, fichier, signale, banques, boisement, tel, alaska });
+  const controle = ([n, f]) => f().catch(e => ok(n + ' interrompu : ' + e.message.split('\n')[0], false));
+  if (process.env.SERIE === '1') { for (const g of groupes) await controle(g); }
+  else await Promise.all(groupes.map(controle));
   const jeu = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8'); ok('le jeu ne charge rien de l\'éditeur', !/["'`(]editeur\//.test(jeu)); ok('hôtes demandés : ' + [...externe].join(', '), [...externe].every(h => ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'].includes(h)));
   ok('aucune erreur de page' + (err.length ? ' : ' + [...new Set(err)].join(' | ') : ''), !err.length); await b.close(); srv.close(); console.log(ecarts ? ecarts + ' écart(s)' : 'TOUT EST BON'); process.exit(ecarts ? 1 : 0);
 })().catch(e => { console.error('ECHEC', e.message); process.exit(1); });
