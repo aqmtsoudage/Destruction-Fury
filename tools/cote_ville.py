@@ -5,14 +5,15 @@ Usage : appelé par tools/gen_cote_decor.py (build, write_sol) ; rien à lancer 
 
 D'après une photo aérienne du propriétaire (référence d'ambiance, hors dépôt) ; tout est procédural, sans nom ni enseigne ni
 bâtiment reconnaissable. Aucune collision : tout est hors de l'aire. Un seul plan (layout) pour le sol peint et les volumes :
-    front de mer : immeubles blancs de 3 à 5 niveaux, place ronde pavée, pelouse, parkings ;
-    quartiers    : maisons basses à tuiles orange le long des rues, en modèles répétés (fenêtres calculées au pixel) ;
+    front de mer : place ronde pavée, pelouse, parkings, voitures garées ;
+    bâtiments    : immeubles et maisons de la banque (guides/batiments.md), posés par tools/poses/cote.json ; leur cour et leur
+                   ombre sont peintes dans le sol ;
     au-delà      : sable nu et herbes (tools/herbes_plan.py), puis la pinède, une nappe de cimes ; les pins et la forêt qui la
                    précède viennent de la banque (tools/poses/cote.json).
 Le terrain y est plat (TOWN_Y) : le sol est une dalle texturée par une seule image (SOL), docs/maps/cote_ville.webp.
-En Low, un seul bloc simple porte tous les volumes. Matières propres : 13 façade (fenêtres et volets au pixel, étages comptés
-depuis TOWN_Y), 14 cimes de la pinède, 15 sol peint (r, v = coordonnées dans l'image).
+Matières propres : 14 cimes de la pinède, 15 sol peint (r, v = coordonnées dans l'image).
 """
+import json
 import math
 
 import numpy as np
@@ -26,9 +27,6 @@ CROSS = [-418, -352, -297, -236, -184, -120, -66, -12, 46, 101, 150]            
 PLAZA = (62.0, 137.0, 14.0)                    # place ronde pavée : centre, rayon
 LAWN = [(84, 120), (176, 120), (184, 150), (172, 192), (120, 196), (84, 152)]               # pelouse, de la dune verte à la ville
 PARKS = [(-238, 122, 30, 16), (28, 120, 20, 30), (88, 208, 40, 22), (-300, 128, 44, 20)]    # parkings : coin x, z, largeur, profondeur
-# Front de mer : centre x, z, longueur, profondeur, niveaux, toit de tuiles.
-FRONT = [(-187, 139, 30, 14, 4, 0), (-147, 142, 22, 13, 3, 1), (-112, 138, 32, 14, 5, 0), (-73, 142, 23, 13, 3, 1), (-38, 138, 30, 14, 4, 0),
-         (4, 142, 22, 13, 3, 1), (206, 142, 26, 13, 4, 0)]
 
 
 def street_z(k, x):
@@ -62,7 +60,7 @@ def layout(D):
     if _L:
         return _L
     r = np.random.default_rng(4040)
-    houses = []                                 # x, z, cap, modèle, échelle, clarté
+    houses = []                                 # ancien semis : tirages gardés pour que voitures, pins et buissons ne bougent pas
     for k in range(len(STREETS)):
         w = STREETS[k][1]
         for side in ((1,) if k == 0 else (-1, 1)):
@@ -114,7 +112,15 @@ def layout(D):
         if a - 8 < x < b + 10 or z > front_z(D, x) - 4 or D.fbm(x * .02 + 4, z * .02, 3, 92) < .47 or z < 205 and 80 < x < 200:
             continue
         bushes.append((x, z, r.uniform(.8, 2.4), r.uniform(150, 255)))
-    _L.update(houses=houses, cars=cars, pines=pines, bushes=bushes)
+    # Bâtiments : places de tools/poses/cote.json, dessinés par la banque (guides/batiments.md) ; ici, leur cour et leur ombre peintes.
+    J = json.loads((D.ROOT / "docs/batiments/batiments.json").read_text(encoding="utf-8"))["batiments"]
+    bat = [o for o in D.P.objets() if o["type"] == "batiment" and o["z"] > 130]
+    murs = [D.P.emprise(o, J, .9) for o in bat]
+    bloque = lambda x, z: any(abs(o["x"] - x) + abs(o["z"] - z) < 40 and len({(b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]) > 0 for a, b in zip(q, np.roll(q, -1, 0))}) == 1 for o, q in zip(bat, murs))
+    cars = [c for c in cars if not bloque(c[0], c[1])]
+    houses = [(o["x"], o["z"], o["cap"]) for o in bat if o["modele"].startswith("maison")]
+    fronts = [(o["x"], o["z"], J[o["modele"]]["dim"][0], J[o["modele"]]["dim"][2]) for o in bat if o["modele"].startswith("front")]
+    _L.update(houses=houses, fronts=fronts, cars=cars, pines=pines, bushes=bushes)
     return _L
 
 
@@ -177,124 +183,11 @@ def write_sol(D):
     sx, sz = 87.9 / 97, 41.0 / 97
     sh = mask(lambda d: [d.polygon(P([(h[0] + a_ + sx * q, h[1] + b_ + sz * q) for a_, b_, q in ((-4, -4, 0), (4, -4, 0), (4, -4, 9), (4, 4, 9), (-4, 4, 9), (-4, 4, 0))]), fill=150) for h in lay["houses"]], 1.5)
     sh = np.maximum(sh, mask(lambda d: [d.ellipse([*P([(x + 3 - 4 * s, z + 1.4 - 3 * s)])[0], *P([(x + 3 + 4 * s, z + 1.4 + 3 * s)])[0]], fill=140) for x, z, s, _t in lay["pines"]], 1.5))
-    sh = np.maximum(sh, mask(lambda d: [d.polygon(P([(x - lx / 2, z), (x + lx / 2, z), (x + lx / 2 + 16, z + 8 + lz / 2), (x - lx / 2 + 16, z + 8 + lz / 2)]), fill=150) for x, z, lx, lz, _f, _r in FRONT], 1.5))
+    sh = np.maximum(sh, mask(lambda d: [d.polygon(P([(x - lx / 2, z), (x + lx / 2, z), (x + lx / 2 + 16, z + 8 + lz / 2), (x - lx / 2 + 16, z + 8 + lz / 2)]), fill=150) for x, z, lx, lz in lay["fronts"]], 1.5))
     col = col * (1 - sh * .62 * np.array([1, .94, .84]))
     im = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8))
     for p in ("docs/maps/cote_ville.webp", "assets/arenas/cote_ville.webp"):
         im.save(D.ROOT / p, quality=72, method=6)
-
-
-WHITE, CREAM = (240, 237, 230), (234, 222, 198)
-TILES = [(238, 142, 92), (226, 128, 82), (244, 156, 108), (222, 134, 96), (236, 138, 84)]
-
-
-def pan(a, q, col, k, out=(0, 1, 0)):
-    """Quadrilatère dont la face visible regarde vers out, dans le repère local."""
-    p = np.array(q, float)
-    a.quad(*(q if np.cross(p[1] - p[0], p[2] - p[0]) @ np.array(out, float) > 0 else q[::-1]), col, k)
-
-
-def roof2(a, cx, cz, lx, lz, y, rise, col, wall, over=.5, across=False, k=FACADE):
-    """Toit à deux pentes, faîte le long de x (de z si across), et ses deux pignons."""
-    M = (lambda u, h, v: (cx + v, h, cz + u)) if across else (lambda u, h, v: (cx + u, h, cz + v))
-    x, z, e = lx / 2 + over, lz / 2 + over, y - over * rise / (lz / 2)
-    for s in (-1, 1):
-        pan(a, (M(-x, e, s * z), M(x, e, s * z), M(x, y + rise, 0), M(-x, y + rise, 0)), col, TILE)
-        b, c, t = M(s * lx / 2, y, -lz / 2), M(s * lx / 2, y, lz / 2), M(s * lx / 2, y + rise, 0)
-        o = (0, 0, s) if across else (s, 0, 0)
-        b, c = (b, c) if np.cross(np.subtract(c, b), np.subtract(t, b)) @ np.array(o, float) > 0 else (c, b)
-        a.quad(b, c, t, t, wall)
-
-
-def roof4(a, cx, cz, lx, lz, y, rise, col, over=.5):
-    """Toit à quatre pentes, faîte le long de x."""
-    x, z, r = lx / 2 + over, lz / 2 + over, max(lx - lz, 1) / 2
-    A, B, E, F, P, Q = (cx - x, y, cz + z), (cx + x, y, cz + z), (cx + x, y, cz - z), (cx - x, y, cz - z), (cx - r, y + rise, cz), (cx + r, y + rise, cz)
-    for q in ((A, B, Q, P), (E, F, P, Q), (B, E, Q, Q), (F, A, P, P)):
-        if q[2] == q[3]:
-            a.quad(*q, col, TILE)
-        else:
-            pan(a, q, col, TILE)
-
-
-def walls(D, a, cx, cz, lx, lz, h, col, k=FACADE):
-    """Quatre murs. Matière façade : l'octet de prise au vent porte la place le long du mur (0 à 1), d'où viennent les fenêtres."""
-    x, z = lx / 2, lz / 2
-    for p, q in (((-x, z), (x, z)), ((x, z), (x, -z)), ((x, -z), (-x, -z)), ((-x, -z), (-x, z))):
-        a.quad((cx + p[0], -.3, cz + p[1]), (cx + q[0], -.3, cz + q[1]), (cx + q[0], h, cz + q[1]), (cx + p[0], h, cz + p[1]), col, k, [0, 1, 1, 0])
-
-
-def house(D, a, t, fine=True):
-    """Maison du modèle t, au sol en (0, 0, 0)."""
-    w, tl = np.array(WHITE if t % 2 == 0 else CREAM, float), np.array(TILES[min(t, 4)], float)
-    if t == 5:                                  # petit immeuble à toit plat
-        walls(D, a, 0, 0, 18, 11, 9.3, np.array(WHITE, float))
-        a.box(0, 9.2, 0, 17.6, .2, 10.6, D.C(178, 172, 164))
-        if fine:
-            for f in (1, 2):
-                a.box(0, f * 2.9 + .05, 6.1, 15, .18, 1.2, w)
-                a.box(0, f * 2.9 + .6, 6.65, 15, .9, .06, D.C(206, 212, 214))
-            a.box(4, 9.9, -2, 3, 1.3, 3, w * .96)
-        return
-    if t == 0:
-        walls(D, a, 0, 0, 12, 8.5, 2.9, w)
-        roof2(a, 0, 0, 12, 8.5, 2.9, 1.9, tl, w)
-    elif t == 1:                                # en L
-        walls(D, a, 0, -1, 12.5, 7.5, 2.9, w)
-        roof2(a, 0, -1, 12.5, 7.5, 2.9, 1.8, tl, w)
-        walls(D, a, 3.2, 4, 5.4, 5, 2.9, w)
-        roof2(a, 3.2, 3, 7, 5.4, 2.9, 1.5, tl * 1.03, w, across=True)
-    elif t == 2:
-        walls(D, a, 0, 0, 10, 8.5, 5.8, w)
-        roof4(a, 0, 0, 10, 8.5, 5.8, 1.9, tl)
-    elif t == 3:                                # étage et garage bas
-        walls(D, a, -2.5, 0, 8.5, 8, 5.8, w)
-        roof2(a, -2.5, 0, 8.5, 8, 5.8, 1.8, tl, w)
-        walls(D, a, 5, .8, 6.5, 6.5, 2.7, w)
-        roof2(a, 5, .8, 6.5, 6.5, 2.7, 1.3, tl * .97, w)
-    else:
-        walls(D, a, 0, 0, 9, 11, 2.9, w)
-        roof2(a, 0, 0, 11, 9, 2.9, 2.6, tl, w, across=True)
-    if fine:
-        a.box(-2.6, {2: 7.3, 3: 7.0}.get(t, 4.3), -1.4, .7, 1.3, .6, w * .93)
-
-
-def front(D, m, fine, i, x, z, lx, lz, fl, tiles):
-    """Immeuble du front de mer, balcons filants vers l'océan."""
-    C = D.C
-    a = D.At(m, x, z, 0, TOWN_Y)
-    H, w = fl * 2.9 + .4, np.array(WHITE, float) * (1.0 if i % 2 else .985)
-    glass, blind = C(52, 62, 70), C(222, 218, 208)
-    a.box(0, H / 2 - .3, 0, lx, H + .6, lz, w, WALL)
-    n = int(lx // 3.6)
-    for s in (-1, 1):
-        for f in range(fl):
-            y = f * 2.9 + .3
-            if not fine:
-                a.box(0, y + 1.3, s * lz / 2, lx - 2, 1.5, .1, glass, D.METAL)
-                continue
-            for b in range(n):
-                cx = (b + .5) / n * (lx - 1) - (lx - 1) / 2
-                hs = (b * 7 + f * 5 + i * 3) % 6
-                a.box(cx, y + (1.2 if s < 0 else 1.5), s * (lz / 2 + .02), 2.3 if s < 0 else 1.2, 2.3 if s < 0 else 1.3, .08, glass if hs else blind, D.METAL if hs else D.MAT)
-                if hs == 2:
-                    a.box(cx + .7, y + 1.2, s * (lz / 2 + .05), .8, 2.3, .08, blind)
-            if s < 0 and f:
-                a.box(0, y - .1, -lz / 2 - .8, lx - .6, .2, 1.6, w)
-                a.box(0, y + .55, -lz / 2 - 1.56, lx - .6, .9, .05, C(176, 196, 200) if i % 2 == 0 else w * .97)
-                for b in range(0, n + 1, 2):
-                    a.box(b / n * (lx - 1) - (lx - 1) / 2, y + 1.3, -lz / 2 - .8, .12, 2.6, 1.5, w)
-    if fine:
-        for b in range(n):                      # rez-de-chaussée : stores de toile, sans enseigne
-            cx = (b + .5) / n * (lx - 1) - (lx - 1) / 2
-            if (b + i) % 3:
-                a.quad((cx - 1.6, 2.5, -lz / 2 - 2.3), (cx + 1.6, 2.5, -lz / 2 - 2.3), (cx + 1.6, 3.0, -lz / 2 - .1), (cx - 1.6, 3.0, -lz / 2 - .1), (C(206, 92, 62), C(60, 110, 140), C(232, 222, 196))[(b + i) % 3])
-    if tiles:
-        roof4(a, 0, 0, lx, lz, H, 3.0, np.array(TILES[i % 5], float), .9)
-    else:
-        a.box(0, H + .1, 0, lx + .3, .5, lz + .3, w)
-        a.box(lx * .2, H + 1.2, 1, 5, 2.2, 4, w * .97)
-        a.box(-lx * .22, H + .9, 1.5, 2.4, 1.4, 2.4, C(150, 152, 152))
 
 
 def canopy(D):
@@ -336,22 +229,6 @@ def build(D):
     for p, q in (((x0, z0), (x1, z0)), ((x0, z0), (x0, z1)), ((x1, z0), (x1, z1))):
         s.quad((p[0], TOWN_Y + .05, p[1]), (q[0], TOWN_Y + .05, q[1]), (q[0], TOWN_Y - 2, q[1]), (p[0], TOWN_Y - 2, p[1]), D.SAND_DRY, D.SAND)
     out += [s, canopy(D)]
-    # Low : un seul bloc, maisons sans détail (la moitié au fond), immeubles compris.
-    lo = D.Mesh(shift=5, qmax=0)
-    for i, (x, z, yaw, t, sc, _c) in enumerate(lay["houses"]):
-        if z < 300 or i % 2:
-            house(D, D.At(lo, x, z, yaw, TOWN_Y), t, False)
-    hi = D.Mesh(shift=6, qmin=1)
-    for i, f in enumerate(FRONT):
-        front(D, lo, False, i, *f)
-        front(D, hi, True, i, *f)
-    out += [lo, hi]
-    # Modèles répétés.
-    for t in range(6):
-        p = D.Mesh(shift=7, kind=1, qmin=1)
-        house(D, D.At(p, 0, 0, 0, 0), t)
-        p.inst = [(x, TOWN_Y, z, yaw, sc, sc, c, 1) for x, z, yaw, q, sc, c in lay["houses"] if q == t]
-        out.append(p)
     cols = [D.C(232, 232, 230), D.C(96, 104, 116), D.C(150, 44, 36)]
     for t in range(3):
         p = D.Mesh(shift=7, kind=1, qmin=1)

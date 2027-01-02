@@ -50,15 +50,15 @@ def beam(b, p0, p1, e, case="fer", teinte=0.0, m=None, seg=4):
 
 class Corps:
     """Volume à quatre murs : façades percées, soubassement ou rez-de-chaussée d'une autre matière, pignons."""
-    def __init__(s, b, lx, lz, h, pignon=None, so=.48, sd=.035, m=A, mb=B, tm=1.0, tb=0.0, top=None, face="av", plat=""):
-        """pignon : contour du haut des murs dr et ga, de (0, h) à (lz, h) sans ces deux points ; top : haut des planches ; face : façade principale, la plus détaillée ; plat : façades à fenêtres sans retrait en Standard."""
+    def __init__(s, b, lx, lz, h, pignon=None, so=.48, sd=.035, m=A, mb=B, tm=1.0, tb=0.0, top=None, face="av", plat="", app=(B, 0.0)):
+        """app : matière et teinte des appuis ; pignon : contour du haut des murs dr et ga, de (0, h) à (lz, h) sans ces deux points ; top : haut des planches ; face : façade principale, la plus détaillée ; plat : façades à fenêtres sans retrait en Standard."""
         s.b, s.lx, s.lz, s.h, s.pignon, s.so, s.sd, s.m, s.mb, s.tm, s.tb = b, lx, lz, h, pignon or [], so, sd, m, mb, tm, tb
         s.R = quatre_plans(lx, lz)
         yt = top or max([h] + [y for _, y in s.pignon]) + .1
         s.F = {k: Face(b, P, (0, PIED, s.w(k), h if k in ("av", "ar") and not top else yt)) for k, P in s.R.items()}
         for f in s.F.values():
             f.so = so
-        s.face = face
+        s.face, s.app = face, app
         for k in plat.split():
             s.F[k].plat = True
 
@@ -78,13 +78,13 @@ class Corps:
             s.b.num += 2
             f.trou(a, y, w, h, 0)
             panneau(s.b, f.P, a - v, y, w + 2 * v, h, case + "+", (s.sd if bas else 0) + .03, 1.0, n, pv=True)
-            f.appui(a, y, w)
+            f.appui(a, y, w, m=s.app[0], teinte=s.app[1])
             return
         if dos:
             kw = dict(menu="dos") | kw
         f.ouverture(a, y, w, h, case, d=s.sd if bas else 0, m=s.mb if bas and y + h <= s.so else s.m, teinte=s.tb if bas and y + h <= s.so else s.tm, **kw)
         if appui:
-            f.appui(a, y, w, d=s.sd if bas else 0, prof=0 if f.plat and s.b.L == 1 else kw.get("prof", .18), dos=dos and s.b.eco)
+            f.appui(a, y, w, d=s.sd if bas else 0, prof=0 if f.plat and s.b.L == 1 else kw.get("prof", .18), dos=dos and s.b.eco, m=s.app[0], teinte=s.app[1])
         if volets:
             f.volets(a, y, w, h, volets, d=s.sd if bas else 0, dos=2 if dos and s.lx > 20 else int(dos))
 
@@ -225,8 +225,9 @@ def poteau(b, x, z, y0, y1, e=.16, case="bois_brun", teinte=0.0, m=None, liens=N
             beam(b, (x, y1 - .6, z), (x + dx * .55, y1 - .05, z + dz * .55), e * .4, case, teinte, m)
 
 
-def toit_plat(b, C, H, yp, c=.2, corniche=B, t=0.0, edi=None, zt=None, mod=False):
-    """Corniche, acrotère, couvertine et toit de gravier sur le corps C, dont les murs montent à yp. H : dessous de la corniche."""
+def toit_plat(b, C, H, yp, c=.2, corniche=B, t=0.0, edi=None, zt=None, mod=False, clos=False):
+    """Corniche, acrotère, couvertine et toit de gravier sur le corps C, dont les murs montent à yp. H : dessous de la corniche.
+    clos : sans les bouts de couvertine, cachés par les deux voisines (petits toits)."""
     L = b.L
     for k, P in C.R.items():
         w = C.w(k)
@@ -240,7 +241,7 @@ def toit_plat(b, C, H, yp, c=.2, corniche=B, t=0.0, edi=None, zt=None, mod=False
                     b.pave(P, x - .07, H - .2, 0, x + .07, H, c - .04, corniche, t, "rh")
         b.coule(P, 0, w, yp, .8, .6)
         if L:
-            b.pave(P, -.05, yp, -.33, w + .05, yp + .07 + (.004 if k in ("av", "ar") else 0), .05, B, 0, "dg" if L > 1 else "rb", .012)
+            b.pave(P, -.05, yp, -.33, w + .05, yp + .07 + (.004 if k in ("av", "ar") else 0), .05, B, 0, "dg" if L > 1 else "rbdg" if clos else "rb", .012)
             q = Plan(P.p(w, 0, -.28), -P.u, P.v)
             b.quad([q.p(.28, H + .1), q.p(w - .28, H + .1), q.p(w - .28, yp), q.p(.28, yp)], [(0, H), (w, H), (w, yp), (0, yp)], C.m, C.tm)
     yt = H + .1 if L else yp + .005
@@ -1721,6 +1722,335 @@ def silo_ferme(b):
             b.loin.append((Plan(A0, u, v / l), [(0, 0), (g, 0), (g / 2 + g1 / 2, l), (g / 2 - g1 / 2, l)], .9))
 
 
+# ---------------------------------------------------------------- résidences et maisons du bord de mer, toits à quatre pans
+
+def toit_quatre_pans(b, C, p, d=.5, ep=.09, descentes=None):
+    """Toit de tuiles à quatre pans de même pente p sur le corps C (lx > lz), débord d : pans, arêtiers, faîtage, dessous, gouttières et version de loin."""
+    L0, h = b.L, C.h
+    X, Z = C.lx / 2 + d, C.lz / 2 + d
+    c = 1 / math.hypot(1, p)
+    sn, ys, ln = p * c, h - p * d, Z / c
+    yf, yo = ys + p * Z, ep / c
+    pans = {"av": ((-X, Z), (1, 0), X), "dr": ((X, Z), (0, -1), Z), "ar": ((X, -Z), (-1, 0), X), "ga": ((-X, -Z), (0, 1), Z)}
+    for k, ((ox, oz), (ux, uz), dw) in pans.items():
+        W = 2 * dw
+        L = L0 if L0 < 2 else (L0 if k == C.face and L0 > 2 else 1) if C.lx > 20 else L0 if k == C.face else L0 - 1      # bouts de tuiles : moins ailleurs que sur la façade, et sur les grands toits
+        v = (uz * c, sn, -ux * c)
+        nf = int(W / PAS_TUILE)
+        xf = (W - (nf - 1) * PAS_TUILE) / 2
+        P = Plan((ox, ys + yo, oz), (ux, 0, uz), v, .37 * PAS_TUILE - xf)
+        b.chart(P, 0, 0, W, ln)
+        pan = [(0, 0), (W, 0), (W - Z, ln), (Z, ln)] if dw > Z else [(0, 0), (W, 0), (Z, ln)]
+        b.plaque(P, pan, m=T, teinte=0)
+        b.coule(P, 0, W, ln - .1, .5, ln, False)
+        up, dn = np.array([0, .035, 0]), np.array([0, -yo, 0])
+        q = P.p([0, W], 0, 0)
+        if L < 2:
+            b.quad([q[0] + dn, q[1] + dn, q[1] + up, q[0] + up], dans("bouts", [0, 1, 1, 0], [0, 0, 1, 1]), 0, 0, None, MENU)
+            if L:
+                b.quad([q[0] + up, q[1] + up, P.p(W - .12, .12), P.p(.12, .12)], [(0, 0), (W, 0), (W, .12), (0, .12)], T, 0)
+        else:
+            b.quad([q[0] + dn, q[1] + dn, q[1], q[0]], dans("bois_brun", [0, 1, 1, 0], [.1, .1, .6, .6]), 0, 0, None, MENU)
+            for i in range(nf):
+                x = xf + i * PAS_TUILE
+                if .25 < x < W - .25:
+                    j = b.rng.uniform(-.012, .012)
+                    b.tube(P.p(x, .30), P.p(x + j, -.07 + j, .006), .084, .098, P.n, 2, uvo=((i - .5 + .37) * PAS_TUILE, 0), bouche=.016, teinte=0, large=PAS_TUILE * .95, fin=2)
+        e = d / c + .02                                                       # dessous du débord, en onglet
+        b.quad([P.p(W, 0, -ep), P.p(0, 0, -ep), P.p(d + .02, e, -ep), P.p(W - d - .02, e, -ep)], dans("voliges", [1, 0, 0, 1], [.02, .02, .95, .95]), 0, 0, None, MENU)
+        if L > 1:
+            n = round((W - 2 * d) / (1.3 if C.lx > 20 else .8 if L > 2 else 1.8))
+            for i in range(n + 1):
+                x = d + (W - 2 * d) * i / n
+                b.pave(P, x - .04, .03, -ep - .11, x + .04, d / c + .03, -ep, case="bois_brun", sans="vh", bis=0)
+        gouttiere(b, C.R[k], -d - .10, C.w(k) + d + .10, ys + .05, d + .10, (descentes or {"av": (.28,), "ar": (.28,)}).get(k), ep=.001)
+        Q = Plan((ox, ys + yo + .03, oz), (ux, 0, uz), v)
+        b.loin.append((Q, pan, .5))
+        b.loin.append((Plan(Q.p(0, 0) - [0, .17, 0], Q.u, HAUT), [(0, 0), (W, 0), (W, .17), (0, .17)], .25))
+    L = L0
+    for sx in (1, -1):
+        for sz in (1, -1):                                                    # arêtiers
+            lo, hi = np.array([sx * X, ys + yo, sz * Z]), np.array([sx * (X - Z), yf + yo, 0])
+            l = np.linalg.norm(hi - lo)
+            t = (hi - lo) / l
+            nb = np.array([0, 1, 0]) - t * t[1]
+            nb /= np.linalg.norm(nb)
+            n = round(l / .40)
+            if L > 1:
+                for i in range(n):
+                    a = lo + t * (i * l / n)
+                    b.tube(a + t * (l / n + .05) + nb * .015, a + nb * .04, .105, .124, nb, 2, uvo=(3 * PAS_TUILE * (i % 5), .4 * i), teinte=0, bouche=.016, fin=2, arc=(-.5, math.pi + .5), large=PAS_TUILE * .95)
+            else:
+                b.tube(hi + nb * .02, lo + nb * .02, .115, .115, nb, 2, uvo=(0, 0), teinte=0, arc=(-.5, math.pi + .5), large=PAS_TUILE * .95)
+    f, yh = X - Z, yf + yo - .03
+    n = round(2 * f / .40)
+    if L > 1:
+        for i in range(n):
+            x0 = -f + i * 2 * f / n
+            u = ([x0, yh + .03, 0], [x0 + 2 * f / n + .05, yh + .045, 0]) if x0 + f / n > 0 else ([x0 + 2 * f / n, yh + .03, 0], [x0 - .05, yh + .045, 0])
+            b.tube(*u, .11, .13, HAUT, 2, uvo=(5 * PAS_TUILE * (i % 4), .4 * i), teinte=0, bouche=.016, fin=2, arc=(-.25, math.pi + .25), large=PAS_TUILE * .95)
+    else:
+        b.tube([-f - .1, yh + .03, 0], [f + .1, yh + .03, 0], .12, .12, HAUT, 2, uvo=(0, 0), teinte=0, arc=(-.25, math.pi + .25), large=PAS_TUILE * .95)
+    loin_murs(b, C.lx, C.lz, h, (), .36)
+    return yf
+
+
+def garde_bois(b, P, a0, a1, y, prof):
+    """Garde-corps de bois du balcon de profondeur prof, posé à y : trois côtés et lisse."""
+    L = b.L
+    bande(b, P, a0 + .04, a1 - .04, y, .95, "g_bois", prof - .06)
+    for x, s_ in ((a0 + .04, -1), (a1 - .04, 1)) if L else ():
+        Q = Plan(P.p(x, 0, 0 if s_ < 0 else prof - .06), P.n * (1 if s_ < 0 else -1), P.v)
+        q, uv = [Q.p(i * (prof - .06), y + j * .95) for i, j in CARRE], dans("g_bois", [i * (prof - .06) / 3.2 for i, _ in CARRE], [j for _, j in CARRE])
+        b.quad(q, uv, 0, 0, Q.n, MENU)
+        b.quad(q[::-1], uv[::-1], 0, 0, -Q.n, MENU)
+    if L > 1:
+        b.pave(P, a0, y + .93, prof - .11, a1, y + .99, prof + .01, case="bois_brun", sans="")
+        for x in (a0, a1 - .1):
+            b.pave(P, x, y + .93, 0, x + .1, y + .99, prof - .11, case="bois_brun", sans="rv")
+
+
+def residence(b, lx, lz, niveaux):
+    """Résidence de vacances derrière l'hôtel : rez-de-chaussée de brique, étages blancs, une travée sur deux en brique avec balcon de bois
+    sur poteaux blancs, toit à quatre pans. Les deux façades se ressemblent."""
+    fh, L = 2.90, b.L
+    h = niveaux * fh + .20
+    b.eco = True
+    C = Corps(b, lx, lz, h, so=fh + .02, app=(A, 1.0), plat="ar dr ga")
+    ax = mitoyen(4, lx)
+    for k in ("av", "ar"):
+        for n in range(niveaux):
+            y = n * fh + .16
+            for i, a in enumerate(ax):
+                if i % 2 == (k == "ar"):
+                    C.fen(k, a, y, 2.20, 2.15, "baie", appui=False, vantaux=1)
+                else:
+                    for e in (-1.5, 0, 1.5):
+                        if n == 0 and e == 0 and i == (1 if k == "av" else 2):
+                            C.porte(k, a, .16, 1.20, 2.45, "porte_b")
+                        elif not L and e:
+                            b.numero()                                    # Low : une fenêtre par travée
+                        else:
+                            C.fen(k, a + e, y + .86, .85, 1.30, "fen_a", menu="dos" if k == "av" else 1)
+    for k in ("dr", "ga"):
+        for n in range(niveaux):
+            for a in (lz / 4, lz * 3 / 4):
+                C.fen(k, a, n * fh + 1.02, 1.00, 1.30, volets="volet_a" if n else None, menu=1)
+    C.murs()
+    pr = 1.60
+    for k in ("av", "ar"):
+        P = C.R[k]
+        for i, a in enumerate(ax):
+            if i % 2 != (k == "ar"):
+                continue
+            for x0, x1 in ((a - 2.05, a - 1.10), (a + 1.10, a + 2.05)):       # jambages de brique, et trumeaux au-dessus des baies
+                b.pave(P, x0, fh + .05, 0, x1, h - .02, .06, B, 0, "rbh" if L else "rbhdg")
+            for n in range(1, niveaux):
+                y = n * fh + .16 + 2.15
+                b.pave(P, a - 1.10, y, 0, a + 1.10, min(y + .75, h - .02) if n < niveaux - 1 else h - .02, .055, B, 0, "rdgh" if L else "rbhdg")
+            for n in range(1, niveaux):
+                y = n * fh + .10
+                b.pave(P, a - 2.35, y - .20, 0, a + 2.35, y, pr, A, 1.0, "r" if L else "rdghb")
+                b.coule(P, a - 2.35, a + 2.35, y - .20, .8, 1.3)
+                garde_bois(b, P, a - 2.30, a + 2.30, y + .04, pr)
+                garde_loin(b, P, a - 2.35, a + 2.35, y - .20, 1.2, pr)
+            yt = (niveaux - 1) * fh + 1.15
+            for x in (a - 2.28, a + 2.28):
+                b.pave(P, x - .09, PIED, pr - .15, x + .09, yt, pr + .03, A, 1.0, "b" if L > 1 else "bhr" if L else "bhrdg")
+                b.loin.append((Plan(P.p(x - .09, 0, pr + .03), P.u, P.v), [(0, PIED), (.18, PIED), (.18, yt), (0, yt)], .1))
+    b.pave(C.R["av"], ax[1] - 1.1, 2.72, 0, ax[1] + 1.1, 2.86, 1.0, A, 1.0, "r" if L else "rdg", .012)
+    for k in ("dr", "ga"):
+        b.pave(C.R[k], 0, fh - .02, 0, lz, fh + .14, .07, A, 1.0, "r" if L else "rdgbh")
+    yf = toit_quatre_pans(b, C, .52, .95, descentes={"av": (.3, lx - .3), "ar": (.3, lx - .3)})
+    for x, z in ((lx * .22, 1.5), (-lx * .2, -1.5)):
+        cheminee(b, x, z, .95, .65, h + 1.2, yf + .55)
+
+
+def residence1(b):
+    """Résidence à trois niveaux."""
+    residence(b, 30.0, 13.0, 3)
+
+
+def residence2(b):
+    """Résidence à deux niveaux."""
+    residence(b, 26.0, 12.0, 2)
+
+
+def villa1(b):
+    """Maison blanche de plain-pied, toit à quatre pans."""
+    L, b.eco = b.L, True
+    with b.place(0, -.65):
+        _villa1(b, L)
+
+
+def _villa1(b, L):
+    C = Corps(b, 11.0, 8.0, 3.0, so=.30)
+    C.fen("av", 1.75, 1.02, 1.10, 1.30, volets="volet_a")
+    C.porte("av", 4.30, .16)
+    C.fen("av", 6.55, .14, 1.50, 2.15, "pf_a", appui=False, mb=B)
+    C.fen("av", 9.25, 1.02, 1.10, 1.30, volets="volet_a")
+    for a in (1.9, 5.5, 9.1):
+        C.fen("ar", a, 1.02 if a != 5.5 else 1.35, 1.10 if a != 5.5 else .7, 1.30 if a != 5.5 else .95, volets="volet_a" if a != 5.5 else None)
+    C.fen("dr", 4.0, 1.02, 1.10, 1.30, volets="volet_a")
+    C.fen("ga", 2.6, 1.02, 1.10, 1.30, volets="volet_a")
+    b.pave(C.R["av"], 5.5, PIED, 0, 10.6, .135, 1.8, B, 0, "rb" if L else "rbdg", .015)      # terrasse
+    C.murs()
+    toit_quatre_pans(b, C, .58, .5)
+    lanterne(b, C.R["av"], 3.45, 2.1)
+
+
+def villa2(b):
+    """Maison blanche à comble habité : petites fenêtres sous l'avant-toit."""
+    L, b.eco = b.L, True
+    C = Corps(b, 12.5, 8.2, 4.35, so=.30)
+    for a in (1.9, 10.6):
+        C.fen("av", a, 1.02, 1.10, 1.30, volets="volet_a")
+    C.porte("av", 6.25, .30, marches=2)
+    for a in (4.1, 8.4):
+        C.fen("av", a, 1.02, 1.10, 1.30)
+    for a in (1.9, 6.25, 10.6):
+        C.fen("av", a, 3.05, .75, .90)
+        C.fen("ar", a, 3.05, .75, .90)
+        C.fen("ar", a, 1.02, 1.10, 1.30, volets="volet_a" if a != 6.25 else None)
+    for k in ("dr", "ga"):
+        C.fen(k, 4.1, 1.02, 1.10, 1.30, volets="volet_a")
+        C.fen(k, 4.1, 3.05, .75, .90)
+    C.murs()
+    entree(b, C, "av", 6.25, .9, 2.62, 1.9)
+    yf = toit_quatre_pans(b, C, .58, .5)
+    cheminee(b, 2.2, -1.2, .82, .62, 5.4, yf + .5)
+
+
+def villa3(b):
+    """Grande maison blanche à étage : cinq travées, balcon de bois au milieu."""
+    lx, lz, L, b.eco = 16.0, 9.0, b.L, True
+    C = Corps(b, lx, lz, 5.50, so=.30, plat="ar dr ga")
+    xs = mitoyen(5, lx, .4)
+    for i, a in enumerate(xs):
+        if i == 2:
+            C.porte("av", a, .16, 1.20, 2.35, "porte_b")
+            C.fen("av", a, 3.02, 1.50, 2.15, "pf_a", appui=False)
+        else:
+            C.fen("av", a, 1.02, 1.10, 1.30, volets="volet_a")
+            C.fen("av", a, 3.85, 1.10, 1.30, volets="volet_a")
+    for i, a in enumerate(xs):
+        for y in (1.02, 3.85):
+            C.fen("ar", a, y, 1.10, 1.30, volets="volet_a" if i in (0, 4) else None)
+    for k in ("dr", "ga"):
+        for y in (1.02, 3.85):
+            C.fen(k, lz / 2, y, 1.10, 1.30)
+    C.murs()
+    P, a = C.R["av"], xs[2]
+    b.pave(P, a - 1.6, 2.78, 0, a + 1.6, 2.96, 1.2, A, 1.0, "r" if L else "rdg", .012)
+    garde_bois(b, P, a - 1.55, a + 1.55, 3.0, 1.2)
+    garde_loin(b, P, a - 1.6, a + 1.6, 2.78, 1.2, 1.2)
+    yf = toit_quatre_pans(b, C, .55, .55)
+    cheminee(b, -3.2, -1.2, .82, .62, 6.6, yf + .5)
+
+
+def villa4(b):
+    """Longue maison blanche : huit travées, étage et comble, toit à quatre pans."""
+    lx, lz, L, b.eco = 34.0, 11.0, b.L, True
+    C = Corps(b, lx, lz, 7.20, so=.30, plat="ar dr ga")
+    xs = mitoyen(8, lx, .6)
+    for k in ("av", "ar"):
+        for i, a in enumerate(xs):
+            if k == "av" and i in (2, 5):
+                C.porte("av", a, .16, 1.20, 2.35, "porte_b")
+            else:
+                C.fen(k, a, 1.02, 1.10, 1.30, volets="volet_a" if k == "av" else None, menu=1)
+            C.fen(k, a, 3.75, 1.10, 1.30, volets="volet_a" if k == "av" else None, menu=1)
+            if i % 2 == (k == "ar"):
+                C.fen(k, a, 5.95, .75, .90, menu=1)
+    for k in ("dr", "ga"):
+        for a in (3.2, 7.8):
+            for y in (1.02, 3.75):
+                C.fen(k, a, y, 1.10, 1.30, menu=1)
+    C.murs()
+    for i in (2, 5):
+        entree(b, C, "av", xs[i], .9, 2.72, 2.0)
+    yf = toit_quatre_pans(b, C, .50, .55, descentes={"av": (.3, lx - .3), "ar": (.3, lx - .3)})
+    for x in (-9.5, 1.0, 10.5):
+        cheminee(b, x, 1.2, .95, .62, 8.6, yf + .5)
+
+
+def maison7(b):
+    """Maison de plage à toits plats : rez-de-chaussée large, étage en retrait, terrasse à garde-corps de verre."""
+    b.eco = True
+    with b.place(.1, -.8):
+        _maison7(b, b.L)
+
+
+def _maison7(b, L):
+    C = Corps(b, 12.6, 8.6, 3.30, app=(A, 1.0))
+    for a in (1.75, 4.55):
+        C.fen("av", a, .16, 2.30, 2.15, "baie", appui=False, vantaux=1, mb=B)
+    C.porte("av", 7.15, .30, marches=2)
+    C.fen("av", 10.3, .16, 2.30, 2.15, "baie", appui=False, vantaux=1, mb=B)
+    for a in (2.0, 6.3, 10.4):
+        C.fen("ar", a, 1.10, 1.50, 1.20, "fen_c", vantaux=1)
+    C.fen("dr", 4.3, 1.10, 1.50, 1.20, "fen_c", vantaux=1)
+    C.fen("ga", 4.3, 1.10, 1.50, 1.20, "fen_c", vantaux=1)
+    C.murs()
+    toit_plat(b, C, 2.85, 3.30, 0, clos=True)
+    entree(b, C, "av", 7.15, 1.3, 2.62, 2.2)
+    b.pave(C.R["av"], .3, PIED, 0, 6.1, .13, 2.0, B, 0, "rb" if L else "rbdg", .015)
+    loin_murs(b, 12.6, 8.6, 3.37, (), .4, 3.37)
+    for k, a0, a1 in (("av", 7.3, 12.5), ("dr", .1, 8.5)):                     # garde-corps de la terrasse haute, sur l'acrotère
+        bande(b, C.R[k], a0, a1, 3.37, .68, "verre", -.12)
+        if L > 1:
+            b.pave(C.R[k], a0, 4.03, -.15, a1, 4.08, -.09, case="zinc", sans="")
+    with b.place(-2.6, -.55, y=2.95):
+        E = Corps(b, 7.2, 7.3, 3.05, so=PIED, app=(A, 1.0))
+        E.fen("av", 2.0, .60, 2.30, 1.90, "baie", appui=True, vantaux=1)
+        E.fen("av", 5.3, .60, 2.30, 1.90, "baie", appui=True, vantaux=1)
+        E.fen("dr", 2.4, .10, 2.30, 2.15, "baie", appui=False, vantaux=1)
+        E.fen("dr", 5.6, 1.10, 1.10, 1.20, "fen_a")
+        E.fen("ar", 3.6, 1.10, 1.50, 1.20, "fen_c", vantaux=1)
+        E.fen("ga", 3.6, 1.10, 1.50, 1.20, "fen_c", vantaux=1)
+        E.murs()
+        toit_plat(b, E, 2.70, 3.05, .24, A, 1.0, clos=True)
+        loin_murs(b, 7.2, 7.3, 3.12, (), .4, 3.12)
+
+
+def maison8(b):
+    """Maison à galerie : bas de brique, enduit clair, galerie de bois blanc sur toute la façade, toit à quatre pans."""
+    L, b.eco = b.L, True
+    lx, lz = 12.0, 7.6
+    with b.place(0, -1.05):
+        C = Corps(b, lx, lz, 3.30, so=.92)
+        C.fen("av", 1.7, 1.02, 1.10, 1.30, volets="volet_a")
+        C.fen("av", 4.35, .16, 1.50, 2.15, "pf_a", appui=False, mb=B)
+        C.porte("av", 6.55, .16)
+        C.fen("av", 9.6, .16, 2.30, 2.15, "baie", appui=False, vantaux=1, mb=B)
+        for a in (1.9, 6.0, 10.1):
+            C.fen("ar", a, 1.02, 1.10, 1.30, volets="volet_a" if a != 6.0 else None)
+        for k in ("dr", "ga"):
+            C.fen(k, 3.8, 1.02, 1.10, 1.30, volets="volet_a")
+        C.murs()
+        yf = toit_quatre_pans(b, C, .62, .45, descentes={"ar": (.28, lx - .28)})
+        cheminee(b, 3.0, -.9, .82, .62, 4.3, yf + .5, B, 0)
+        P = C.R["av"]
+        b.pave(P, 0, PIED, .04, lx, .12, 2.45, B, 0, "rb" if L else "rbdg", .015)
+        auvent(b, P, -.25, lx + .25, 2.86, 2.55, .42)
+        b.loin.append((Plan(P.p(-.25, 2.44 + .04, 2.55), P.u, (np.asarray(P.v) * .42 - P.n * 2.55) / math.hypot(.42, 2.55)), [(0, 0), (lx + .5, 0), (lx + .5, 2.58), (0, 2.58)], .5))
+        b.loin.append((Plan(P.p(0, 0, 2.45), P.u, P.v), [(0, PIED), (lx, PIED), (lx, .12), (0, .12)], .1))
+        b.loin.append((Plan(P.p(0, .12, 2.45), P.u, -P.n), [(0, 0), (lx, 0), (lx, 2.45), (0, 2.45)], .1))
+        for i in range(5):
+            x = .25 + (lx - .5) * i / 4
+            b.loin.append((Plan(P.p(x - .15, 0, 2.3), P.u, P.v), [(0, .12), (.3, .12), (.3, 2.4), (0, 2.4)], .1))
+        for i in range(5) if L else (0, 4):
+            x = .25 + (lx - .5) * i / 4
+            Q = Plan(P.p(x, 0, 2.25), P.u, P.v)
+            b.pave(Q, -.19, .12, -.19, .19, .92, .19, B, 0, "b", .012)           # pile de brique, poteau blanc
+            b.pave(Q, -.08, .92, -.08, .08, 2.30, .08, case="blanc", sans="bh")
+        if L:
+            b.pave(P, .1, 2.28, 2.16, lx - .1, 2.43, 2.34, case="blanc", sans="")
+        for x0, x1 in ((.44, 2.94), (9.06, 11.56)):
+            bande(b, P, x0, x1, .16, .76, "g_bois", 2.25)
+        lanterne(b, P, 7.4, 2.1)
+
+
 BATIMENTS = {
     "maison2": dict(f=maison2, nom="Maison en L", groupe="maisons"),
     "maison3": dict(f=maison3, nom="Maison à étage", groupe="maisons"),
@@ -1729,6 +2059,14 @@ BATIMENTS = {
     "cabane": dict(f=cabane, nom="Cabane de plage", groupe="maisons"),
     "trappeur": dict(f=trappeur, nom="Cabane enneigée", groupe="maisons"),
     "maison6": dict(f=maison6, nom="Petit immeuble", groupe="immeubles"),
+    "maison7": dict(f=maison7, nom="Maison à toits plats", groupe="maisons"),
+    "maison8": dict(f=maison8, nom="Maison à galerie", groupe="maisons"),
+    "villa1": dict(f=villa1, nom="Maison blanche, plain-pied", groupe="maisons"),
+    "villa2": dict(f=villa2, nom="Maison blanche à comble", groupe="maisons"),
+    "villa3": dict(f=villa3, nom="Maison blanche à étage", groupe="maisons"),
+    "villa4": dict(f=villa4, nom="Longue maison blanche", groupe="immeubles"),
+    "residence1": dict(f=residence1, nom="Résidence, 3 niveaux", groupe="immeubles"),
+    "residence2": dict(f=residence2, nom="Résidence, 2 niveaux", groupe="immeubles"),
     "front1": dict(f=front1, nom="Front de mer, 3 étages", groupe="immeubles"),
     "front2": dict(f=front2, nom="Front de mer, 4 étages", groupe="immeubles"),
     "front3": dict(f=front3, nom="Front de mer, 3 étages, tuiles", groupe="immeubles"),

@@ -1,6 +1,6 @@
 # Banque de bâtiments
 
-Vingt-deux modèles réutilisables dans toutes les arènes, identiques sur le web et dans Godot : les dix-neuf de l'éditeur de plan et trois tours d'arrière-plan. Rien n'est chargé tant qu'une arène n'en demande pas. Aucune arène ne les utilise encore.
+Trente modèles réutilisables dans toutes les arènes, identiques sur le web et dans Godot : vingt-sept dans l'éditeur de plan et trois tours d'arrière-plan. Rien n'est chargé tant qu'une arène n'en demande pas. Première arène posée : Pacific Fury, 372 bâtiments de dix-neuf modèles (`tools/poses/cote.json`, voir [Arènes](agents/arenes.md)).
 
 | Identifiant | Vignette | Nom | Largeur × hauteur × profondeur (m) | Collision de 0 à 2,5 m (m) | Triangles Low / Standard / High / xHigh | Arènes qui lui vont | Matières |
 |---|---|---|---|---|---|---|---|
@@ -12,6 +12,14 @@ Vingt-deux modèles réutilisables dans toutes les arènes, identiques sur le we
 | `cabane` | ![](../docs/batiments/vignettes/cabane.webp) | Cabane de plage | 3,6 × 5,1 × 6,2 | 3,50 × 5,94 (centre z 0,12) | 110 / 380 / 758 / 1058 ; loin 42 | Pacific Fury | planches |
 | `trappeur` | ![](../docs/batiments/vignettes/trappeur.webp) | Cabane enneigée | 7,1 × 5,3 × 7,4 | 7,08 × 7,40 (centre z 0,18) | 114 / 442 / 1526 / 2928 ; loin 34 | Alaska | rondins, moellon, neige |
 | `maison6` | ![](../docs/batiments/vignettes/maison6.webp) | Petit immeuble | 18,1 × 10,8 × 12,2 | 17,06 × 10,10 (centre z −0,50) | 160 / 696 / 3420 / 7472 ; loin 30 | Pacific Fury | enduit, moellon, tuile canal |
+| `maison7` | ![](../docs/batiments/vignettes/maison7.webp) | Maison à toits plats | 12,8 × 6,1 × 10,7 | 12,60 × 8,60 (centre x 0,10, z −0,80) | 88 / 448 / 676 / 1142 ; loin 20 | Pacific Fury | enduit, moellon, gravier de toit plat |
+| `maison8` | ![](../docs/batiments/vignettes/maison8.webp) | Maison à galerie | 13,2 × 6,2 × 10,8 | 12,08 × 10,08 (centre z 0,15) | 140 / 474 / 1804 / 4149 ; loin 38 | Pacific Fury | enduit, brique, tuile canal |
+| `villa1` | ![](../docs/batiments/vignettes/villa1.webp) | Maison blanche, plain-pied | 12,3 × 5,6 × 10,5 | 11,00 × 8,00 (centre z −0,65) | 80 / 344 / 1373 / 3300 ; loin 22 | Pacific Fury | enduit, tuile canal |
+| `villa2` | ![](../docs/batiments/vignettes/villa2.webp) | Maison blanche à comble | 13,8 × 7,2 × 9,8 | 12,50 × 8,20 | 110 / 528 / 1827 / 4413 ; loin 22 | Pacific Fury | enduit, tuile canal |
+| `villa3` | ![](../docs/batiments/vignettes/villa3.webp) | Maison blanche à étage | 17,4 × 8,5 × 10,9 | 16,00 × 9,00 | 124 / 518 / 2466 / 5944 ; loin 24 | Pacific Fury | enduit, tuile canal |
+| `villa4` | ![](../docs/batiments/vignettes/villa4.webp) | Longue maison blanche | 35,4 × 10,4 × 12,6 | 34,00 × 11,00 | 196 / 878 / 3200 / 6701 ; loin 22 | Pacific Fury | enduit, tuile canal |
+| `residence1` | ![](../docs/batiments/vignettes/residence1.webp) | Résidence, 3 niveaux | 32,2 × 12,8 × 16,3 | 30,08 × 16,26 | 240 / 1096 / 3590 / 6530 ; loin 54 | Pacific Fury | enduit, brique, tuile canal |
+| `residence2` | ![](../docs/batiments/vignettes/residence2.webp) | Résidence, 2 niveaux | 28,2 × 9,7 × 15,3 | 26,08 × 15,26 | 192 / 796 / 2667 / 5017 ; loin 46 | Pacific Fury | enduit, brique, tuile canal |
 | `front1` | ![](../docs/batiments/vignettes/front1.webp) | Front de mer, 3 étages | 22,2 × 14,8 × 14,6 | 22,00 × 12,06 (centre z 0,55) | 208 / 904 / 2320 / 3724 ; loin 26 | Pacific Fury | béton peint, gravier de toit plat |
 | `front2` | ![](../docs/batiments/vignettes/front2.webp) | Front de mer, 4 étages | 30,2 × 17,6 × 15,8 | 30,00 × 14,58 (centre z −0,21) | 250 / 1134 / 2962 / 4086 ; loin 28 | Pacific Fury | béton peint, gravier de toit plat |
 | `front3` | ![](../docs/batiments/vignettes/front3.webp) | Front de mer, 3 étages, tuiles | 27,9 × 15,2 × 14,6 | 26,80 × 12,00 (centre z 0,55) | 234 / 1020 / 3773 / 6876 ; loin 32 | Pacific Fury | enduit, moellon, tuile canal |
@@ -72,6 +80,9 @@ add_child(Batiments.poser("maison1", [Transform3D(Basis(Vector3.UP, 0.6), Vector
 - **Nuit.** Une fenêtre sur quatre s'allume ; la graine vient de la place, la même dans les deux jeux. Dans Godot, l'arène donne `Batiments.nuit` ; le web suit `NIGHT`.
 - **Niveaux.** Low à xHigh changent le maillage et la taille des images (512, 1K, 2K, 2K). Au loin, une boîte texturée à la même silhouette, mêmes fenêtres et mêmes teintes ; passage tramé sur quelques mètres.
 
+- **Ville entière.** `loin: true` : la version de loin seule, pour les copies que la caméra n'approche jamais ; un dessin par modèle, aucune texture de près. `ombre: false` : pas de dessin d'ombre, quand l'ombre est peinte au sol ou hors de portée. `sobre: true` : images 1K au plus en High et xHigh, pour un bâtiment qu'on n'approche pas à moins de 20 m (Pacific Fury : 21 Mo de moins à télécharger sur ordinateur). Mêmes options dans les deux jeux. Un appel avec et un appel sans `loin` par modèle : `_batiments` de `cote_decor.gd`, bloc `CT.BA` du jeu web. Le fichier `.glb` est téléchargé entier même pour `loin`.
+- **Terrain en pente.** Plus de 50 cm de dénivelé sous l'emprise : poser en haut, sur un soubassement du décor (`tools/cote_village.py`), jamais enterrer.
+
 ## Varier les copies
 
 Tout se règle à la pose, sans image de plus, pour une copie ou pour toutes. Couleurs linéaires.
@@ -105,6 +116,8 @@ Tout se règle à la pose, sans image de plus, pour une copie ou pour toutes. Co
 4. Vignette : `VIGNETTES=docs/batiments/vignettes LARG=900 node tools/regression/batiments_web.js 2 /dev/null <identifiant>:vignette`.
 5. Contrôles ci-dessous, puis une ligne dans le tableau du haut. L'éditeur de plan lit `batiments.json` : rien à y changer.
 
+Briques communes de `batiments_modeles.py` à reprendre : `toit_quatre_pans` (croupes et arêtiers), `toit_plat(clos=True)` (acrotère sans faces confondues), `garde_bois` (balcon), `residence` (immeuble à balcons), `Corps(app=)` (matière des appuis). Au-delà de 20 m de toit, les bouts de tuiles s'allègent d'eux-mêmes.
+
 ## Contrôler
 
 | Commande (`tools/regression/`) | Ce qu'elle vérifie |
@@ -113,6 +126,6 @@ Tout se règle à la pose, sans image de plus, pour une copie ou pour toutes. Co
 | `batiments_web.js`, `batiments.gd` | planches : face, trois quarts, à 3 m, dos, toit, loin, rue de douze, cinq réglages, nuit, neige ; `table` : mêmes réglages et mêmes graines dans les deux jeux |
 | `batiments_jeu_web.js rue` | rue de douze dans une vraie arène : erreurs, dessins, temps avec et sans |
 | `batiments_jeu_web.js arene` | les arènes n'ont ni un dessin ni un triangle de plus qu'avant |
-| `editeur_web.js` | éditeur, dont un ancien plan contenant les dix-neuf |
+| `editeur_web.js` | éditeur, dont un ancien plan contenant les vingt-sept |
 
 **Piège.** Le jeu web regroupe ses lumières (`uLt`) : un shader lit `ltD(i)` et `ltH(i)`, jamais `hemisphereLights[i]`. Le banc isolé ne le voit pas ; `batiments_jeu_web.js` oui.

@@ -25,6 +25,69 @@ float vn2(vec2 p) {
 	return mix(mix(hs2(i), hs2(i + vec2(1.0, 0.0)), f.x), mix(hs2(i + vec2(0.0, 1.0)), hs2(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+//<SABLE
+// Sable autour de l'arène : trois tailles de mottes, grains près de la caméra, plaques de sable nu dans l'herbe rase, rides de vent.
+// Images du sol de l'aire (inc/sable_grain.gdshaderinc), aucune de plus ; sans elles (Low, textures « Simples », téléphone en
+// Standard) : plaques et rides seules. c : couleur linéaire ; d : distance ; sec : 0 sur le sable mouillé. Rend la pente (x, z).
+// Mêmes formules que CTSAB dans docs/index.html.
+uniform sampler2D mottes_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D grains_tex : filter_linear_mipmap, repeat_enable;
+uniform bool grains = false;
+uniform bool leger = false;                    // téléphone : mottes à moins de 45 m, ni grains ni rides
+
+vec3 lu(sampler2D t, vec2 u, float l) { return textureLod(t, vec2(u.x, -u.y), l).rgb; }
+vec2 sable_decor(inout vec3 c, vec2 p, float d, float sec) {
+	float lo = log2(max(length(dFdx(p)), length(dFdy(p))) * 0.7 * float(textureSize(mottes_tex, 0).x) + 0.0001);
+	vec3 q = sqrt(max(c, vec3(0.0)));
+	float rg = q.r - q.g, sa = clamp(rg * 14.0, 0.0, 1.0), ga = clamp(rg * -14.0, 0.0, 1.0), K = clamp((q.r - q.b) * 8.0 - 0.3, 0.0, 1.0) * clamp(2.7 - rg * 14.0, 0.0, 1.0) * (1.0 - 0.65 * ga) * sec;
+	if (K < 0.01) {
+		return vec2(0.0);
+	}
+	vec2 sl = vec2(0.0);
+	float m, n1, n2, h, hb;
+	if (grains) {
+		mat2 R1 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8));
+		vec3 b = lu(mottes_tex, R1 * p * 0.115 + 0.37, lo - 3.12);
+		float s1 = sin(p.x * 0.061 + p.y * 0.023), s2 = sin(p.y * 0.053 - p.x * 0.031 + 2.0 * s1);
+		hb = b.z - 0.434;
+		h = hb * 0.3;
+		n1 = 0.5 + 0.35 * s1 * s2;
+		n2 = 0.5 + hb;
+		m = 0.5 + 0.25 * (s1 + s2);
+		sl = (b.xy - 0.5) * R1 * 0.5 * K;
+		float da = leger ? 45.0 : 90.0;
+		if (d < da) {
+			vec3 a = lu(mottes_tex, p * 0.52632, lo - 0.93);
+			float ak = K * min(3.0 - 3.0 * d / da, 1.0) * clamp(0.6 + hb * 1.8, 0.1, 1.0);
+			h += (a.z - 0.434) * 0.3 * ak;
+			sl += (a.xy - 0.5) * 0.55 * ak;
+		}
+		if (d < (leger ? 0.0 : 32.0)) {
+			vec3 g = lu(grains_tex, p * 1.35, lo + 0.43);
+			float gk = K * min(2.0 - d / 16.0, 1.0);
+			h += (g.z - 0.471) * 0.5 * gk;
+			sl += (g.xy - 0.5) * 0.5 * gk;
+		}
+	} else {
+		m = vn2(p * 0.02 + 7.0);
+		n1 = vn2(p * 0.11 + 3.0);
+		n2 = 0.5;
+		h = (n1 - 0.5) * 0.1;
+		hb = 0.0;
+	}
+	float nu = clamp((n1 * 0.6 + n2 * 0.25 + hb * 0.5) * 4.0 - 0.95, 0.0, 1.0);
+	c = mix(c, vec3(0.66, 0.52, 0.31), nu * (1.0 - sa) * (1.0 - ga) * 0.8 * K);
+	c *= (1.0 + K * (h + (m - 0.5) * 0.34)) * mix(vec3(1.0), mix(vec3(1.05, 1.0, 0.92), vec3(0.97, 1.0, 1.06), m), K);
+	if (grains && d < (leger ? 0.0 : 30.0)) {
+		sl += vec2(0.45, 0.893) * smoothstep(0.35, 0.6, m) * max(sa, nu) * K * (1.0 - ga) * cos(dot(p, vec2(17.67, 35.07)) + n1 * 14.0 + n2 * 16.0) * 0.12 * min(2.0 - d / 15.0, 1.0);
+	}
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	c *= mix(vec3(1.0), vec3(0.57, 0.68, 0.95), 0.85 * K * max(sa, nu * (1.0 - ga)));      // comme pale dans ground_cote.gdshader
+#endif
+	return sl;
+}
+//SABLE>
+
 void vertex() {
 	v_u = UV.x;
 	v_kind = UV.y;
@@ -51,15 +114,17 @@ void vertex() {
 void fragment() {
 	vec3 c = pow(v_col, vec3(2.2));
 	float rough = 0.9, metal = 0.0, spec = 0.3;
+	vec2 pente = vec2(0.0);
 	if (v_kind < 0.5) {
 		rough = 0.82;
 	} else if (v_kind < 2.5) {
 		// Sable et sols : nuages de teinte, grain près de la caméra ; au bord de l'eau, sable humide puis nappe
 		// qui se retire (comme ground_cote.gdshader, dont ce sable prolonge la plage).
 		float d = length(v_w - CAMERA_POSITION_WORLD);
-		c *= 0.93 + 0.14 * vn2(v_w.xz * 0.23) + (vn2(v_w.xz * 7.0) - 0.5) * 0.12 * (1.0 - smoothstep(20.0, 70.0, d));
+		c *= grains ? 0.99 : 0.93 + 0.14 * vn2(v_w.xz * 0.23) + (vn2(v_w.xz * 7.0) - 0.5) * 0.12 * (1.0 - smoothstep(20.0, 70.0, d));
 		float damp = 1.0 - smoothstep(0.04, 0.5, v_w.y);
 		float film = 1.0 - smoothstep(0.0, 0.085, v_w.y - sea_level(v_w.x, shore_z(v_w.x) - v_w.z));
+		pente = sable_decor(c, v_w.xz, d, 1.0 - max(damp, film));
 		c *= mix(vec3(1.0), vec3(0.80, 0.78, 0.75), damp) * mix(vec3(1.0), vec3(0.86, 0.89, 0.91), film);
 		rough = mix(mix(1.0, 0.7, damp * 0.75), 0.45, film);
 		spec = mix(0.08, 0.2, max(damp * 0.6, film));
@@ -82,7 +147,8 @@ void fragment() {
 		metal = 0.6;
 		spec = 0.5;
 	} else if (v_kind > 14.5) {
-		c = df_in(texture(ville, v_col.rg).rgb) * (0.9 + 0.2 * vn2(v_w.xz * 1.7));
+		c = df_in(texture(ville, v_col.rg).rgb) * (grains ? 1.0 : 0.9 + 0.2 * vn2(v_w.xz * 1.7));
+		pente = sable_decor(c, v_w.xz, length(v_w - CAMERA_POSITION_WORLD), 1.0);
 		spec = 0.07;
 	} else if (v_kind > 13.5) {
 		// Pinède vue de haut et de loin : houppiers de 6 m environ, creux sombres.
@@ -140,6 +206,11 @@ void fragment() {
 		}
 		spec = 0.08;
 	}
+	#ifndef COTE_DS
+	if (pente != vec2(0.0)) {
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(pente.x, 0.0, pente.y, 0.0)).xyz);
+	}
+	#endif
 	ALBEDO = df_out(c * (v_kind > 4.5 && v_kind < 6.5 ? vec3(1.0) : gain));
 	ROUGHNESS = rough;
 	METALLIC = metal;

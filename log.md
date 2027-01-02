@@ -2,6 +2,35 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Pacific Fury : bâtiments dans Godot, sable autour de l'aire, éditeur et guides (Web et Godot)
+
+Claude Code · `claude/eloquent-faraday-vx729i` · départ `6cd49bc1` · suite de l'entrée « bâtiments de la banque, huit nouveaux modèles, en web », pose web acceptée par le propriétaire · Web et Godot
+
+- **Avant.** Bâtiments posés en web seulement. Sable hors de l'aire : couleur unie et deux bruits calculés, flou à côté du sol de l'aire.
+- **Godot (`batiments.gd`, `cote_decor.gd`).** Options `loin` et `ombre` comme en web ; `_batiments()` pose les 372 bâtiments de `CoteData.BATIMENTS`.
+- **Téléchargement (`batiments` en web, `Batiments` dans Godot).** Option `sobre` : images 1K au plus. Chargement de l'arène en High : 36,4 Mo avant la mission, 68,1 sans l'option, 47,2 avec ; téléphone xHigh : 29,3 à 40,8 Mo.
+- **Sable (`sable_decor` de `inc/cote_decor.gdshaderinc`, `CTSAB` et `coteDecor` de `docs/index.html`).** Mottes, grains, plaques de sable nu, rides ; images du sol de l'aire, aucune de plus. Détail dans `guides/agents/arenes.md`.
+- **Essais annulés.** Trois tailles de mottes, cinq bruits calculés et lecture anisotrope : +51 % d'image sur la vue aérienne `quartier`. Rides longues de 1,2 m : vagues régulières. Décor dessiné après les bâtiments : gain non net.
+- **Éditeur.** Plan régénéré, empreinte `b5f6789f5ac5` reportée dans `cote.json`, vignettes des huit modèles.
+- **Bancs.** `editeur_web.js` : 27 bâtiments au lieu de 19, pas et échelles resserrés pour rester dans l'arène et sous l'échelle permise. `cote.gd` : vues `ville`, `quartier`, `residences` ; les bâtiments suivent la caméra libre.
+- **Résultats.** Données identiques dans les deux jeux (372 bâtiments). `batiments_controle.py` : 0 écart. `editeur_web.js` : 0 écart. `cote_zone_web.js` `regles`, `retour`, `pied` 0 et 1 et `cote_zone.gd` `regles`, `parties` : sans échec. Dix parties d'IA web : 2 avec un blocage, 1 sur `main`. 500 départs : tous placés ; « joueur mal réparti » (12/16/46/26 %) existe aussi sur `main` (12/17/44/27 %). Chargement web sans erreur en High et Low, Godot sans erreur de script.
+- **Temps d'image (rendu logiciel, même page, avec et sans le nouveau sable).** À hauteur de jeu : +1 % et +3 à 6 % en High, +3 % et +8 % en profil téléphone xHigh. Vues aériennes : +7 % et +26 % en High. Les bâtiments seuls, contre l'ancien décor : -4 à +3 %.
+- **Fusion de `main` (`ea0485f8`).** `batiments` et `Batiments` gardent `loin`, `ombre`, `sobre` et le panache. Après fusion : banque 0 écart, éditeur 0 écart, chargement web et Godot sans erreur, vue `residences` inchangée.
+- **Limites.** Objectif de +3 % non tenu dans toutes les vues. Aucun essai sur iPhone, Mac ou carte graphique réelle ; rendu Mobile de Godot non vu (vues en Compatibilité). Le fichier `.glb` d'un bâtiment toujours lointain est encore téléchargé entier.
+
+## 2 janvier 2027 — Pacific Fury : bâtiments de la banque, huit nouveaux modèles, en web (étape soumise au propriétaire)
+
+Claude Code · `claude/eloquent-faraday-vx729i` · départ `d266e090` · suite de l'entrée « roches, pins, oyats et pelouse » · Web ; Godot en attente de l'accord
+
+- **Avant.** 352 maisons, 7 immeubles, 3 résidences, 7 maisons derrière l'hôtel et 3 cabanes dessinés dans `cote_decor.bin`, fenêtres peintes ou en boîtes.
+- **Nouveaux modèles (`batiments_modeles.py`, `post_batiments.py`).** `maison7` (toits plats) et `maison8` (galerie), pour varier la ville ; `residence1`, `residence2`, `villa1` à `villa4`, qui reprennent le dessin des résidences et des maisons de derrière l'hôtel. Nouvelles fonctions `toit_quatre_pans`, `garde_bois`, `residence` ; `Corps(app=)` (matière des appuis), `toit_plat(clos=)`, `gouttiere(ep=)`, sans effet sur les modèles déjà livrés.
+- **Places (`tools/poses/cote.json`, `cote_plan.py`).** 372 bâtiments, source unique. `objets`, `emprise`, `batiments` : hauteur, teintes différentes entre voisins, drapeau « toujours loin ». Plan validé : 193 maisons décalées de 4 m au plus et 12 réduites pour supprimer les chevauchements ; 92 places passent à `maison7` et `maison8`. Façade des bâtiments de derrière l'hôtel tournée vers l'aire. Trois `villa2` en pente de plus de 1,1 m : posées en haut, sur un soubassement (`cote_village.py`).
+- **Décor.** `house`, `front`, `walls`, `roof2`, `roof4`, `flats` et `hut` retirés ; cours et ombres peintes suivent les nouvelles places ; 2 voitures garées dans un mur retirées. `cote_decor.bin` : 3,54 à 2,58 Mo. Relief et collisions inchangés.
+- **Web (`docs/index.html`).** `batiments` : options `loin` (version de loin seule, sans textures de près) et `ombre:false`. Pose dans le bloc des roches et pins.
+- **Bancs.** `cote_web.js` : vues `ville`, `quartier`, `residences`. `batiments_web.js` : repère de fin du bloc de code, déplacé par la pose des roches, corrigé.
+- **Résultats.** `batiments_controle.py` sur les huit modèles : 0 écart. Aucun chevauchement, aucun pin dans un mur, aucun bâtiment dans l'aire. Chargement web sans erreur en High et en Low, rendu logiciel.
+- **Limites.** Entre deux essais, la place de départ du joueur change ; l'ombre d'un pin diffère donc entre les vues avant et après. Dans cette étape, Godot n'a plus les anciens bâtiments et n'a pas encore les nouveaux : ne pas fusionner.
+- **Reste.** Accord du propriétaire, pose Godot, positions comparées, 500 départs, parties d'IA, bancs, temps d'image, poids au chargement, vignettes, éditeur et empreinte `plan`, guides, pull request.
 ## 2 janvier 2027 — Banque d'usine : centrales, commerces et fumée
 
 - **Agent / branche / départ :** Claude Code, `claude/awesome-ramanujan-vsqntf`, depuis `e1896a56`. Suite de « les vingt modèles, Godot, éditeur et bancs ». Portée : **web, Godot, éditeur**. Aucune arène, physique ni règle ne change ; aucune arène n'appelle la banque.

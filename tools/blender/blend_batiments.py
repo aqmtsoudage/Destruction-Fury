@@ -508,14 +508,14 @@ def toit_deux_pans(b, lx, lz, y0, yf, deb_x, deb_z, ep=.09, cache=None, bouts=(1
     return dict(X=X, Z=Z, ys=ys, ln=ln, c=c, sn=sn, p=p, ep=ep)
 
 
-def gouttiere(b, P, a0, a1, y, d, descente=None, r=.065):
+def gouttiere(b, P, a0, a1, y, d, descente=None, r=.065, ep=.004):
     """Demi-ronde de zinc le long du plan P, à la hauteur y et à la distance d ; descente : abscisses des tuyaux."""
     L = b.L
     if L:
         p0, p1 = P.p(a0, y, d), P.p(a1, y, d)
         ns = {1: 2, 2: 3, 3: 6}[L]
         b.tube(p0, p1, r, r, (0, -1, 0), ns, MENU, 0, "zinc", teinte=0)
-        b.tube(p0, p1, r - .004, r - .004, (0, -1, 0), ns, MENU, 0, "zinc", teinte=0, dehors=False)
+        b.tube(p0, p1, r - ep, r - ep, (0, -1, 0), ns, MENU, 0, "zinc", teinte=0, dehors=False)
         for x, sg in ((a0, -1), (a1, 1)):                                    # fonds
             if L > 1:
                 t = np.linspace(0, math.pi, ns + 1)
