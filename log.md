@@ -2,6 +2,18 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque de camp : la tente et le pick-up, en web (étape soumise au propriétaire)
+
+- **Agent / branche / départ :** Claude Code, `claude/festive-wozniak-ogjno3`, depuis `ea0485f8`. Portée : **web seulement** à cette étape. Aucune arène, physique ni règle ne change ; aucune arène n'appelle la banque.
+- **Avant :** les 17 objets « Camp et service » sont des volumes à couleurs unies (`docs/editeur/banque/campement`). Ils restent en place dans l'éditeur tant que la banque n'est pas complète.
+- **Modèles :** `tools/blender/camp_modeles.py` (nouveau), branché sur `blend_batiments.py` et `post_batiments.py` sans les modifier : `tente` (toile simulée, plis de traction sculptés par `_tension`, armature, sangles, piquets, lests), `pickup` (peau courbe `peau`, roues, intérieur à deux plans, benne garnie), versions de loin, atlas propre, masques de salissure et de relief (`masque`), matières `toile_tente`, `carrosserie`, `plastique`. Sorties : `docs/camp/`, `assets/camp/` (`camp.json`, .glb, .webp).
+- **Jeu web (`docs/index.html`) :** `camp()` appelle `batiments()` avec l'option `banque` ; `batCamp` et `batMat` ajoutent, pour cette banque seule, le soleil à travers la toile, le vernis, les griffes, la boue et le vent.
+- **Bancs :** `batiments_web.js` : banque de camp, ancienne version (`vieux`), contre-jour (`contre`), caméra libre (`cam=`) ; son repère de fin de code, périmé depuis Pacific Fury (`A10 is not defined`), est corrigé. `batiments_jeu_web.js` : objets de camp dans l'épreuve `usine`, voiture du joueur à côté (`VOITURE`).
+- **Sources (CC0) :** Poly Haven [hessian_380](https://polyhaven.com/a/hessian_380), [weathered_pvc_tank](https://polyhaven.com/a/weathered_pvc_tank) ; ambientCG [PaintedMetal004](https://ambientcg.com/view?id=PaintedMetal004). Scans bruts hors du dépôt.
+- **Vérifié (rendu logiciel) :** triangles Low à xHigh : tente 72 / 344 / 1 992 / 4 940, pick-up 150 / 595 / 3 492 / 7 727 ; de loin 52 et 48 ; .glb 231 et 335 Ko ; dimensions à moins de 5 % des anciennes ; trois dessins par modèle au plus. Banc web de Low à xHigh, nuit et contre-jour : aucune erreur. Jeu réel, Stade : High et xHigh ordinateur, Standard téléphone émulé, aucune erreur. Six modèles de bâtiments et d'usine, en Standard et xHigh : images identiques à l'octet avant et après.
+- **Limites :** à 56 m, sangles et jambes fines de la tente se pointillent encore. Collision écrite dans `camp.json`, non essayée en jeu. Non faits : Godot, éditeur, scintillement en mouvement, comparaison des arènes, guide `guides/camp.md`, les quinze autres objets. Aucun essai sur iPhone, Mac ni carte graphique réelle.
+- **Prochaine action :** attendre l'accord du propriétaire sur la planche, puis faire les quinze autres objets, par groupe.
+
 ## 2 janvier 2027 — Banque d'usine : centrales, commerces et fumée
 
 - **Agent / branche / départ :** Claude Code, `claude/awesome-ramanujan-vsqntf`, depuis `e1896a56`. Suite de « les vingt modèles, Godot, éditeur et bancs ». Portée : **web, Godot, éditeur**. Aucune arène, physique ni règle ne change ; aucune arène n'appelle la banque.
