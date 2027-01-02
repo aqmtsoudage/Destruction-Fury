@@ -3815,6 +3815,9 @@ def post(a):
     verrou = open(P.OUT / "catalogue.verrou", "w")                            # plusieurs lancements côte à côte : le catalogue s'écrit chacun son tour
     fcntl.flock(verrou, fcntl.LOCK_EX)
     cat = {**(json.loads(f.read_text())["industrie"] if f.exists() else {}), **neufs}
+    for k, o in OBJETS.items():                                               # panaches : réglés ici, sans refaire le modèle
+        if k in cat and "fumee" in o:
+            cat[k]["fumee"] = o["fumee"]
     for c in cat.values():                                                    # aperçu de l'éditeur : principale, béton, toit, secondaire
         m = [(lit(k, "_c512")[..., :3] ** 2.2).mean((0, 1)) for k in c["mat"]]
         c["couleurs"] = [[int(round(255 * min(max(float(v), 0), 1) ** (1 / 2.2))) for v in q] for q in (m[0] * c["mur"], m[1] * c["pierre"], m[2], m[3] * c["volets"])]
@@ -3827,5 +3830,6 @@ def post(a):
 
 
 if __name__ == "__main__":
+    import industrie_commerce as C                                            # suite de la banque : énergie et commerce ; complète les tables de son exemplaire de ce module
     quoi, *reste = sys.argv[1:] or ["blend"]
-    dict(blend=blend, post=post)[quoi](reste)
+    dict(blend=C.I.blend, post=C.I.post)[quoi](reste)

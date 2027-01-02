@@ -1,0 +1,7 @@
+[["reacteur", -40, -12, 0, {}],
+ ["refroidissement", -52, -66, 0, {}],
+ ["refroidissement", -16, -72, 40, {"usure": 0.7}],
+ ["machines", -5, -18, 0, {}],
+ ["chaufferie", 27, -16, 0, {}],
+ ["cheminee_beton", 44, -38, 0, {}],
+ ["convoyeur", 54, 2, 0, {}]]
