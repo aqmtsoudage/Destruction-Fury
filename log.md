@@ -2,6 +2,13 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque de bâtiments : la ferme
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · suite de l'entrée « les immeubles » · Web
+
+- **Ajouté.** hangar_bois (charpente visible, un côté ouvert, huit formes de collision : cinq poteaux, trois parois), grange (bois rouge écaillé planche par planche, tôle rouillée), silo_ferme (tôle ondulée, cerclages, échelle, dôme ; collision ronde).
+- **Testé.** Compris dans les contrôles de l'entrée « les maisons » ; on passe entre les poteaux du hangar (5,9 m libres au centre, mesuré par `editeur_web.js`).
+
 ## 2 janvier 2027 — Banque de bâtiments : les immeubles et trois tours
 
 Claude Code · `claude/optimistic-mayer-1p0mql` · suite de l'entrée « les maisons » · Web
