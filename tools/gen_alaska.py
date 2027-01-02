@@ -1204,7 +1204,7 @@ def main():
     rng = np.random.default_rng(1907)
     chunks, stats = [], {}
     import alaska_build as B                    # constructions (tools/alaska_build.py)
-    M = dict(near=Mesh(), hi=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[], contacts=[])
+    M = dict(near=Mesh(), hi=Mesh(), gate_fine=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[], contacts=[])
     fleet = ("fleet", "trim", "fine", "micro")
     M.update({key: Mesh() for key in fleet + B.Refuge.LAYERS + B.BRIDGE_LAYERS})
     B.build(sys.modules[__name__], M)
@@ -1246,6 +1246,9 @@ def main():
     stats["cascade détaillée"] = (spray.nv, sum(len(i) for i in spray.i) // 3)
     stats["front glaciaire"] = (seracs.nv, sum(len(i) for i in seracs.i) // 3)
     chunks += split(M["near"], NEAR, 0, 6)
+    # La fin du lot Standard reçoit la quincaillerie fine et les glaçons (High sur ordinateur).
+    p, n, c, _, idx = M["gate_fine"].arrays()
+    M["hi"].add(p, n, c, idx, 8)
     chunks += split(M["hi"], NEAR, 1, 6)
     # Un dessin par ensemble. split numérote les sommets dans l'ordre de
     # première apparition. e interdit le partage entre niveaux, ce qui

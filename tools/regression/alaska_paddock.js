@@ -10,6 +10,9 @@ for (const name of ['fleet', 'lodge', 'bridge']) {
   const surface = gd.slice(gd.indexOf('vec3 ' + name + '_surface'), gd.indexOf('void fragment')).trim();
   assert(surface.length > 0 && web.includes('const AK_' + name.toUpperCase() + '=`' + surface + '`;'), 'Écart de matière ' + name);
 }
+const portal = read('shaders/alaska_ouvrage.gdshader');
+const timber = portal.slice(portal.indexOf('vec3 alaska_timber'), portal.indexOf('void fragment')).trim();
+assert(timber.length && web.includes('const AK_TIMBER=`' + timber.replaceAll('texture(', 'texture2D(') + '`;'), 'Écart de matière du portique');
 const ground = read('shaders/ground_snow.gdshader');
 const deck = ground.slice(ground.indexOf('float deck_surface'), ground.indexOf('void fragment')).trim();
 assert(deck.length && web.includes('const AK_DECK=`' + deck.replaceAll('texture(', 'texture2D(') + '`;'), 'Écart du platelage');
@@ -20,7 +23,7 @@ assert.equal(raw.toString('ascii', 0, 4), 'AKD1');
 const sites = [[-113.5,27],[-110,-3],[-112,-15.5],[-116.5,3.5],[-106.2,4],[-106.6,19.5]];
 const budgets = {2: [4700,8600,11000,12500], 3: [4400,10400,14500,16500], 4: [3000,5400,11200,13000]};
 const found = new Set();
-let o = 8;
+let o = 8, portalDetail = 0, atlasSurface = 0;
 for (let i = 0; i < raw.readUInt32LE(4); i++) {
   const offset = o, nv = raw.readUInt32LE(o+4), ni = raw.readUInt32LE(o+8), pos = o+16;
   const tag = pos + 13*nv + (nv&1), idx = tag + nv + (nv&1);
@@ -31,6 +34,26 @@ for (let i = 0; i < raw.readUInt32LE(4); i++) {
     continue;
   }
   const variant = raw[offset+3];
+  if (raw[offset] === 7) atlasSurface++;
+  if (raw[offset] === 1 && variant === 0 && raw[offset+1] === 1) {
+    // Le mobilier Standard précède la quincaillerie du portique et des toiles.
+    portalDetail++;
+    let finest = false, first = 0, used = -1;
+    for (let j = 0; j < ni; j += 3) {
+      const corners = [0,1,2].map(k => raw.readUInt16LE(idx + 2*(j+k)));
+      const e = raw[tag+corners[0]];
+      assert(corners.every(v => v < nv && raw[tag+v] === e));
+      assert(e === 8 || (!finest && e === 0));
+      if (!finest && e === 8) {
+        first = used+1;
+        assert.equal(corners[0], first);
+        finest = true;
+      }
+      if (finest) assert(corners.every(v => v >= first));
+      used = Math.max(used, ...corners);
+    }
+    assert(finest);
+  }
   if (raw[offset] !== 1 || !budgets[variant]) continue;
   assert(!found.has(variant), 'Plusieurs dessins opaques');
   found.add(variant);
@@ -86,3 +109,6 @@ for (let i = 0; i < raw.readUInt32LE(4); i++) {
 }
 assert.equal(o, raw.length);
 assert.equal(found.size, 3);
+assert.equal(portalDetail, 1, 'Un seul lot Standard avec une fin High');
+assert.equal(atlasSurface, 1, 'Un seul lot pour les toiles et enseignes');
+console.log('ARCHE OK', 'préfixe Standard, détails High, atlas partagé');
