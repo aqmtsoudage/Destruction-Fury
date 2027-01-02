@@ -1,5 +1,6 @@
 // Contrôle de l'éditeur de plan (docs/editeur/) : lectures, cap, fichier, alertes, tracés, banques, volume, souris et toucher simulé.
 // Usage (racine du projet) : THREE_JS=/chemin/three.min.js node tools/regression/editeur_web.js [dossier de captures hors dépôt]
+// SERIE=1 : lancer les groupes à tour de rôle sur un poste à peu de cœurs, sans changer les seuils.
 // Une ligne par contrôle ; code de sortie 1 au premier écart. Environ une minute. Le toucher est simulé par Chromium : ce n'est pas un essai sur iPhone.
 const { chromium, devices } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const RAC = path.join(__dirname, '..', '..'), DOCS = path.join(RAC, 'docs'), THREE_JS = process.env.THREE_JS || '/tmp/furycheck/three.min.js', CAP = process.argv[2];
@@ -8,7 +9,7 @@ let ecarts = 0; const ok = (n, v) => { if (!v) ecarts++; console.log(v ? 'ok   '
 (async () => {
   const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(DOCS, u); if (!f.startsWith(DOCS) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
-  const U = `http://127.0.0.1:${srv.address().port}/editeur/`, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), err = [], externe = new Set();
+  const U = `http://127.0.0.1:${srv.address().port}/editeur/`, b = await chromium.launch({ args: ['--disable-accelerated-2d-canvas', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), err = [], externe = new Set();
   const ouvre = async (o, q = '') => {
     const c = await b.newContext(o), p = await c.newPage(); p.on('pageerror', e => err.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) err.push(m.text()); });
     await p.route(/^(?!http:\/\/127|blob:|data:)/, r => { const u = r.request().url(); externe.add(new URL(u).hostname); return u.includes('three.min.js') ? r.fulfill({ path: THREE_JS, contentType: 'text/javascript' }) : r.abort(); });
@@ -94,6 +95,28 @@ print(json.dumps([x.tolist(),z.tolist(),np.asarray(C.height(x,z)).tolist(),G.sol
     for (const a of await p.evaluate(() => LISTE.map(a => a.nom))) { const r = await p.evaluate(async n => { await va(n); P = [{ id: 1, type: 'roche', modele: 5, x: 0, z: 0, cap: 0, echelle: 1, obstacle: true }]; prendContour(); const q = leContour(), h = hauteur(0, 0); TR.push({ id: 99, type: 'relief', dh: 2, fondu: 2, courbe: true, points: [[-9, -9], [9, -9], [9, 9], [-9, 9]] }); applique(); alertes(); if (Math.abs(hauteur(0, 0) - h - 2) > .01) throw Error(n + ' : relief inchangé'); return [A.titre, q.points.length, hauteur(0, 0) !== null && solNo(0, 0) !== null, aireP(courbe(q))]; }, a); ok(`arène ${r[0]} : sol, hauteur, relief modifiable, contour (${r[1]} points, ${Math.abs(r[3]).toFixed(0)} m²)`, r[2] && r[1] > 7 && Math.abs(r[3]) > 2000); }
   }
 
+  async function alaska() {
+    const p = await ouvre(PC, '?arene=alaska');
+    const polar = await p.evaluate(() => {
+      const anciens = ['trappeur', 'deneigeuse', 'dameuse', 'motoneige'];
+      for (const f of CATA) for (const [n, m] of Object.entries(f.objets)) {
+        if (!f.groupes[m.famille]?.startsWith('Alaska')) continue;
+        const i = P.length, o = pose(f.type, n, (i % 10 - 5) * 15, (Math.floor(i / 10) - 3) * 12);
+        if (o.obstacle) throw Error(n + ' posé en obstacle');
+        o.cap = .42; o.echelle = 1.1;
+        if (anciens.includes(n)) o.obstacle = true;
+      }
+      const q = analyse(texte()).P;
+      return [q.length, q.length === P.length && q.every((o, i) => o.type === P[i].type && o.modele === P[i].modele && o.cap === .42 && o.echelle === 1.1 && o.obstacle === P[i].obstacle),
+        anciens.every(n => q.some(o => o.modele === n && o.obstacle)) && ['refuge_aurores', 'exp_baraque', 'arche_alaska', 'cascade_gelee'].every(n => q.some(o => o.modele === n))];
+    });
+    ok('Alaska : ' + polar[0] + ' décors, cap, échelle et anciens obstacles relus', polar[1] && polar[2]);
+    await p.click('#bIso'); await p.waitForFunction('isoOn && I && P.every(p => isoGeo(p))', null, { timeout: 30000 });
+    ok('Alaska : modèles entiers en volume', await p.evaluate(() => P.every(p => isoGeo(p).attributes.position.count === 3 * modele(p).n)));
+    await p.click('#bIso');
+    await p.context().close();
+  }
+
   async function boisement() {
     const p = await ouvre(PC, '?arene=cote'), cv = await p.locator('#cv').boundingBox(), at = async (x, z) => { const e = await p.evaluate(([x, z]) => ecran(x, z), [x, z]); return [cv.x + e[0], cv.y + e[1]]; };
     ok('palette : dix modèles et la forêt, anciens arbres absents', await p.evaluate(() => { famOuverte = 'boisement'; palette(); return document.querySelectorAll('.carte[data-k^=boisement]').length === 11 && ![...document.querySelectorAll('.fams button')].some(b => /anciens/.test(b.textContent)) && Object.keys(FAM.arbre.objets).length > 10; }));
@@ -121,7 +144,10 @@ print(json.dumps([x.tolist(),z.tolist(),np.asarray(C.height(x,z)).tolist(),G.sol
     ok('aucun débord ni défilement de la page', await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth && !scrollY));
     if (CAP) { await m.evaluate(() => panneau('traces')); await m.waitForTimeout(300); await m.screenshot({ path: path.join(CAP, 'editeur_tel.png') }); }
   }
-  const F = { lectures, fichier, signale, banques, boisement, tel }; await Promise.all(Object.entries(F).map(([n, f]) => f().catch(e => ok(n + ' interrompu : ' + e.message.split('\n')[0], false))));
+  const groupes = Object.entries({ lectures, fichier, signale, banques, boisement, tel, alaska });
+  const controle = ([n, f]) => f().catch(e => ok(n + ' interrompu : ' + e.message.split('\n')[0], false));
+  if (process.env.SERIE === '1') { for (const g of groupes) await controle(g); }
+  else await Promise.all(groupes.map(controle));
   const jeu = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8'); ok('le jeu ne charge rien de l\'éditeur', !/["'`(]editeur\//.test(jeu)); ok('hôtes demandés : ' + [...externe].join(', '), [...externe].every(h => ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'].includes(h)));
   ok('aucune erreur de page' + (err.length ? ' : ' + [...new Set(err)].join(' | ') : ''), !err.length); await b.close(); srv.close(); console.log(ecarts ? ecarts + ' écart(s)' : 'TOUT EST BON'); process.exit(ecarts ? 1 : 0);
 })().catch(e => { console.error('ECHEC', e.message); process.exit(1); });

@@ -18,5 +18,11 @@
 "remorque":{"nom":"Semi-remorque","famille":"usine","r":6.71,"h":3.95,"dim":[13.17,3.95,2.54],"boite":true,"n":216,"o":9062},
 "hangar":{"nom":"Hangar cintré","famille":"base","r":21.02,"h":6.92,"dim":[38.0,7.02,18.0],"boite":true,"n":400,"o":9278},
 "mirador_mil":{"nom":"Mirador militaire","famille":"base","r":3.11,"h":10.7,"dim":[4.49,11.31,4.3],"boite":true,"n":772,"o":9678},
-"camion_mil":{"nom":"Camion bâché","famille":"base","r":4.07,"h":3.1,"dim":[2.49,3.07,7.75],"boite":true,"n":510,"o":10450}
+"camion_mil":{"nom":"Camion bâché","famille":"base","r":4.07,"h":3.1,"dim":[2.49,3.07,7.75],"boite":true,"n":510,"o":10450},
+"exp_baraque":{"nom":"Baraque d’expédition","famille":"expedition","r":6.49,"h":3.28,"dim":[6.37,3.29,11.32],"boite":true,"decor":true,"n":1200,"o":10960},
+"exp_hangar":{"nom":"Abri en tôle cintrée","famille":"expedition","r":4.89,"h":2.68,"dim":[5.17,2.69,8.31],"boite":true,"decor":true,"n":688,"o":12160},
+"exp_antenne":{"nom":"Antenne haubanée","famille":"expedition","r":10.61,"h":19.22,"dim":[15.19,19.28,14.83],"boite":true,"decor":true,"n":588,"o":12848},
+"exp_cuves":{"nom":"Cuves sur traverses","famille":"expedition","r":2.92,"h":2.51,"dim":[3.8,2.56,4.43],"boite":true,"decor":true,"n":260,"o":13436},
+"exp_meteo":{"nom":"Abri météo","famille":"expedition","r":0.79,"h":3.54,"dim":[1.17,3.54,1.05],"boite":true,"decor":true,"n":166,"o":13696},
+"exp_traineau":{"nom":"Traîneau d’expédition","famille":"expedition","r":1.38,"h":0.63,"dim":[0.95,0.63,2.6],"boite":true,"decor":true,"n":84,"o":13862}
 }

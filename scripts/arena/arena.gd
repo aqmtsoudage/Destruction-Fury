@@ -727,6 +727,9 @@ func _build_ground() -> void:
 	var off := PackedFloat32Array()      # volcan : distance au bord de chaque sommet
 	if kind == VOLCAN:
 		off.resize(n)
+	var margin := PackedVector2Array()
+	if kind == ALASKA:
+		margin.resize(n)
 	var step := 1.0 / data.height_res
 	for j in hh:
 		var z := j * step - data.origin_z
@@ -738,6 +741,10 @@ func _build_ground() -> void:
 				verts[k].y = BoisData.seen_y(x, z, hgt[k])
 			if kind == ALASKA:      # hors du contour, le sol passe sous les talus et la paroi du décor (AlaskaDecor)
 				var so := sdf(x, z)
+				# Même masque que bank_margin de gen_alaska.py, limité au bord sec.
+				if so > -2.6 and so < 2.0:
+					var sector := smoothstep(5.5, 8.0, absf(z - AlaskaData.ARCH.y)) * smoothstep(-54.0, -42.0, z) if x < 0.0 else smoothstep(7.0, 16.0, absf(z - AlaskaData.BRIDGE[1])) * smoothstep(-14.0, -4.0, z)
+					margin[k].x = sector * smoothstep(1.0, 5.0, AlaskaData.lake_d(x, z)) * smoothstep(-2.6, -0.55, so)
 				if so > 1.0:
 					verts[k].y -= minf((so - 1.0) * 1.5, 8.0)
 				verts[k].y -= 0.5 * smoothstep(0.4, 1.6, AlaskaData.thin_d(x, z))      # glace fragile : dessinée par le décor
@@ -786,6 +793,8 @@ func _build_ground() -> void:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_INDEX] = idx
+	if kind == ALASKA:
+		arrays[Mesh.ARRAY_TEX_UV2] = margin
 	var pel := ArenaGrass.pelouse(kind)
 	if pel:                  # pelouse dense : part hors boue et herbe sèche à chaque sommet (aPel du jeu web)
 		var uv2 := PackedVector2Array()

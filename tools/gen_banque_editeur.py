@@ -9,11 +9,12 @@ Le jeu ne lit jamais ces fichiers. Chaque objet est construit par la fonction qu
 sur un sol plat : rien n'est redessiné ici. Le mobilier renversable vient de la table FURN du jeu web : un objet ajouté à FURN entre
 dans la banque au passage suivant.
 
-Ajouter un objet : une ligne dans la fonction de sa famille (batiments, industrie, arbres, campement), puis relancer.
+Ajouter un objet : une ligne dans la fonction de sa famille (batiments, industrie, arbres, campement, glace), puis relancer.
+Les objets polaires sont réunis dans banque_alaska.py (voir guides/editeur.md).
 Ajouter une famille : une fonction rendant {identifiant: objet()}, son nom dans FAMILLES, et son entrée dans docs/editeur/catalogue.json.
 Une banque de fichiers .glb (comme les roches) n'a pas besoin de ce script : son entrée au catalogue suffit (guides/editeur.md).
 
-Sorties par famille : <famille>.json {id: nom, famille (groupe), r (rayon de collision), h (hauteur), dim [x, y, z], boite, n, o}
+Sorties par famille : <famille>.json {id: nom, famille (groupe), r (rayon de collision), h (hauteur), dim [x, y, z], boite, decor (décor par défaut), n, o}
 et <famille>.bin.gz : pour chaque objet, à partir du triangle o, n triangles ; d'abord toutes les positions de la famille (int16, cm,
 9 par triangle, repère du jeu : y en haut), puis toutes les couleurs (3 octets sRGB par triangle).
 """
@@ -64,15 +65,10 @@ def de_cote(m):
     return v[t], c[t].mean(1)
 
 
-def de_alaska(*ms):
-    T, K = [], []
-    for m in ms:
-        p, _n, c, _e, i = m.arrays()
-        if len(i):
-            i = i.reshape(-1, 3)
-            T.append(p[i])
-            K.append(c[i, :3].mean(1))
-    return np.concatenate(T), np.concatenate(K)
+def polaires(famille, objets):
+    """Les objets d'Alaska rejoignent les familles existantes et la banque Neige et glace."""
+    import banque_alaska
+    return banque_alaska.ajouter(objets, famille, objet, PLAT)
 
 
 def atlas(chemin, n=256):
@@ -142,12 +138,6 @@ def batiments():
         for z, s in ((5.5, 1), (-5.5, -1)):                              # deux façades dos à dos
             V.facade(D, (-s * L / 2, z), (s * L / 2, z), (0, s), lot, 5.5)
         R["ville%d" % (i + 1)] = objet(nom, "immeubles", *de_city(D, a), boite=True)
-    # Alaska et Champ de maïs.
-    import alaska_build as B
-    import gen_alaska as G
-    M = {k: G.Mesh() for k in ("near", "hi", "lit", "add", "panel")} | dict(sprites=[], contacts=[])
-    B.small_house(G, M, PLAT, 0, 0, 0, 4.2, 5.4, 2.6, 1.7, np.array([92., 70, 54]), B.AMBER, np.random.default_rng(1), scale=1.2)
-    R["trappeur"] = objet("Cabane enneigée", "maisons", *de_alaska(M["near"], M["hi"], M["lit"]), boite=True)
     import gen_mais_loin as F
     F.ground_h = PLAT
     for k, nom, fn in (("hangar_bois", "Hangar de ferme", lambda m: F.shed(m, [], 0, 0, 21, 9, 3.7, 5.7, (134, 112, 88), (138, 134, 126), "s", 4)),
@@ -157,7 +147,7 @@ def batiments():
         fn(m)
         v = np.array(m.v, float)
         R[k] = objet(nom, "ferme", v[:, :3].reshape(-1, 3, 3), v[:, 7:10].reshape(-1, 3, 3).mean(1), boite=k != "silo_ferme")
-    return R
+    return polaires("batiment", R)
 
 
 def boites(q, sortie):
@@ -241,7 +231,7 @@ def industrie():
         t, c = de_cote(m)
         t = t - [0, B.P.BASE[4] if k != "mirador_mil" else 0, 0]
         R[k] = objet(nom, "base", t, c, boite=b)
-    return R
+    return polaires("industrie", R)
 
 
 def arbres():
@@ -374,16 +364,14 @@ def campement():
     volcan("ambulance", "Ambulance", "service", lambda m: V.ambulance(m, 0, 0, 0))
     volcan("depanneuse", "Dépanneuse", "service", lambda m: V.wrecker(m, 0, 0, 0))
     volcan("barnum", "Barnum", "camp", lambda m: V.pavilion(m, m, 0, 0, 0, 6, 5, V.C(214, 204, 180) if hasattr(V, "C") else np.array([214., 204, 180])))
-    import alaska_build as B
-    import gen_alaska as G
-    for k, nom, fn in (("deneigeuse", "Chasse-neige", B.plough), ("dameuse", "Dameuse", B.snowcat), ("motoneige", "Motoneige", lambda *a: B.snowmobile(*a, np.array([54., 96, 123])))):
-        M = {q: G.Mesh() for q in ("near", "hi", "lit", "add", "panel", *B.Machine.KEYS)} | dict(sprites=[], contacts=[])
-        fn(G, M, PLAT, 0, 0, 0.0)
-        R[k] = objet(nom, "service", *de_alaska(*(m for q, m in M.items() if isinstance(m, G.Mesh) and q not in ("add", "panel"))), boite=True)
-    return R
+    return polaires("campement", R)
 
 
-FAMILLES = dict(mobilier=mobilier, batiment=batiments, industrie=industrie, arbre=arbres, campement=campement)
+def glace():
+    return polaires("glace", {})
+
+
+FAMILLES = dict(mobilier=mobilier, batiment=batiments, industrie=industrie, arbre=arbres, campement=campement, glace=glace)
 
 
 def planche(nom, R, d):
@@ -415,7 +403,7 @@ def main():
             n = len(q["tri"])
             P.append(np.round(q["tri"] * 100).astype("<i2").tobytes())
             C.append(np.clip(np.round(q["col"]), 0, 255).astype(np.uint8).tobytes())
-            M[k] = {**{a: q[a] for a in ("nom", "famille", "r", "h", "dim")}, **({"boite": True} if q["boite"] else {}), "n": n, "o": o}
+            M[k] = {**{a: q[a] for a in ("nom", "famille", "r", "h", "dim")}, **({"boite": True} if q["boite"] else {}), **({"decor": True} if q.get("decor") else {}), "n": n, "o": o}
             o += n
         b = gzip.compress(b"".join(P) + b"".join(C), 9, mtime=0)
         (OUT / (nom + ".bin.gz")).write_bytes(b)
