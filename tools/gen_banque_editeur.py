@@ -9,7 +9,7 @@ Le jeu ne lit jamais ces fichiers. Chaque objet est construit par la fonction qu
 sur un sol plat : rien n'est redessiné ici. Le mobilier renversable vient de la table FURN du jeu web : un objet ajouté à FURN entre
 dans la banque au passage suivant.
 
-Ajouter un objet : une ligne dans la fonction de sa famille (batiments, industrie, arbres, campement), puis relancer.
+Ajouter un objet : une ligne dans la fonction de sa famille (industrie, arbres, campement), puis relancer.
 Ajouter une famille : une fonction rendant {identifiant: objet()}, son nom dans FAMILLES, et son entrée dans docs/editeur/catalogue.json.
 Une banque de fichiers .glb (comme les roches) n'a pas besoin de ce script : son entrée au catalogue suffit (guides/editeur.md).
 
@@ -111,92 +111,6 @@ def _cote():
     import gen_cote_decor as K
     K.gy = lambda x, z: 0.0
     return K
-
-
-def batiments():
-    """Maisons et immeubles : ville de Pacific Fury, rues de City, cabanes d'Alaska, ferme du Champ de maïs."""
-    import cote_ville as W
-    K, R = _cote(), {}
-    W.TOWN_Y = 0.0
-    for t, n in enumerate(("Maison basse", "Maison en L", "Maison à étage", "Maison et garage", "Maison à pignon", "Petit immeuble")):
-        m = K.Mesh(flags=0)
-        W.house(K, K.At(m, 0, 0, 0, 0.0), t)
-        R["maison%d" % (t + 1)] = objet(n, "maisons" if t < 5 else "immeubles", *de_cote(m), boite=True)
-    for i, (lx, lz, fl, tu) in enumerate(((22, 12, 4, False), (30, 13, 5, False), (26, 12, 4, True), (20, 14, 7, False))):
-        m = K.Mesh(flags=0)
-        W.front(K, m, True, i, 0, 0, lx, lz, fl, tu)
-        R["front%d" % (i + 1)] = objet("Front de mer, %d étages" % (fl - 1), "immeubles", *de_cote(m), boite=True)
-    m = K.Mesh(flags=0)
-    K.hut(m, 0, 0, 0, K.C(238, 232, 214), K.C(70, 150, 170))
-    R["cabane"] = objet("Cabane de plage", "maisons", *de_cote(m), boite=True)
-    # City : une façade, ses flancs et son toit.
-    import gen_city as V
-    a = atlas("docs/tex/city_fac_a.jpg", 512)
-    V.P.outer_sdf = lambda x, z: 1.0
-    for i, (style, fl, L, prog, nom) in enumerate((("pierre", 5, 16, "commerce", "Immeuble de pierre"), ("enduit", 3, 13, "commerce", "Immeuble de ville"), ("brique", 3, 16, "ferme", "Immeuble de brique"),
-                                                   ("brique", 1, 16, "arriere", "Atelier de brique"))):
-        D = V.Decor()
-        D.rng.seed(77 + i)
-        S = V.STYLES[style]
-        lot = dict(style=style, floors=fl, tint=S["tints"][0], roof=S["roof"][0 if style != "brique" else i % 2], ground=prog, awn=.5 if prog == "commerce" else 0, awc=V.AWNING[i], street="fond")
-        for z, s in ((5.5, 1), (-5.5, -1)):                              # deux façades dos à dos
-            V.facade(D, (-s * L / 2, z), (s * L / 2, z), (0, s), lot, 5.5)
-        R["ville%d" % (i + 1)] = objet(nom, "immeubles", *de_city(D, a), boite=True)
-    # Alaska et Champ de maïs.
-    import alaska_build as B
-    import gen_alaska as G
-    M = {k: G.Mesh() for k in ("near", "hi", "lit", "add", "panel")} | dict(sprites=[], contacts=[])
-    B.small_house(G, M, PLAT, 0, 0, 0, 4.2, 5.4, 2.6, 1.7, np.array([92., 70, 54]), B.AMBER, np.random.default_rng(1), scale=1.2)
-    R["trappeur"] = objet("Cabane enneigée", "maisons", *de_alaska(M["near"], M["hi"], M["lit"]), boite=True)
-    import gen_mais_loin as F
-    F.ground_h = PLAT
-    for k, nom, fn in (("hangar_bois", "Hangar de ferme", lambda m: F.shed(m, [], 0, 0, 21, 9, 3.7, 5.7, (134, 112, 88), (138, 134, 126), "s", 4)),
-                       ("grange", "Grange", lambda m: F.shed(m, [], 0, 0, 18, 12, 5.2, 9.0, (120, 62, 48), (120, 116, 110), "", 4)),
-                       ("silo_ferme", "Silo de ferme", lambda m: F.silo(m, [], 0, 0, 5.0, 18.4, 4.2, 14, 1.0))):
-        m = F.Mesh()
-        fn(m)
-        v = np.array(m.v, float)
-        R[k] = objet(nom, "ferme", v[:, :3].reshape(-1, 3, 3), v[:, 7:10].reshape(-1, 3, 3).mean(1), boite=k != "silo_ferme")
-    return R
-
-
-def boites(q, sortie):
-    """Pavés de City (centre, taille, cap, inclinaison, couleur linéaire)."""
-    C = np.array([[x, y, z] for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5)])
-    F = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
-    for b in np.array(q, float).reshape(-1, 11):
-        c, s = math.cos(b[6]), math.sin(b[6])
-        p = C * b[3:6]
-        p = np.stack([p[:, 0] * c + p[:, 2] * s, p[:, 1], -p[:, 0] * s + p[:, 2] * c], 1) + b[:3]
-        for f in F:
-            sortie.append((p[list(f)], srgb(b[8:11])))
-
-
-def de_city(D, a):
-    T = []
-    for k in ("body", "bm", "bs", "bg", "bn"):
-        boites(D.d[k], T)
-    for x, y, z, yaw, w, h, u0, v0, u1, v1, r, g, b in np.array(D.d["quad"], float).reshape(-1, 13):
-        c, s, n = math.cos(yaw), math.sin(yaw), 4                        # quatre par quatre : les fenêtres se lisent
-        for i in range(n):
-            for j in range(n):
-                P = [(x + (q - .5) * w * c, y + (t - .5) * h, z - (q - .5) * w * s) for q, t in ((i / n, j / n), ((i + 1) / n, j / n), ((i + 1) / n, (j + 1) / n), (i / n, (j + 1) / n))]
-                # docs/tex/city_fac_a.jpg : v = 0 en haut de l'image
-                k = a(u0 + (u1 - u0) * (i + .5) / n, v0 + (v1 - v0) * (1 - (j + .5) / n))[:3]
-                k = srgb((np.asarray(k) / 255) ** 2.2 * [r, g, b])
-                T += [(np.array([P[0], P[1], P[2]]), k), (np.array([P[0], P[2], P[3]]), k)]
-    for x, y, z, sx, sz, h, yaw, r, g, b in np.array(D.d["roof"], float).reshape(-1, 10):
-        c, s = math.cos(yaw), math.sin(yaw)
-        p = lambda i, j, k: (x + i * sx / 2 * c + k * sz / 2 * s, y + j * h, z - i * sx / 2 * s + k * sz / 2 * c)
-        k = srgb((r, g, b))
-        A, B_, C_, D_, E, F = p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1), p(-1, 1, 0), p(1, 1, 0)
-        T += [(np.array(t), k) for t in ((A, E, F), (A, F, B_), (D_, C_, F), (D_, F, E), (A, D_, E), (B_, F, C_))]
-    for x, y, z, w, d, yaw, r, g, b, _q in np.array(D.d["awn"], float).reshape(-1, 10):
-        c, s = math.cos(yaw), math.sin(yaw)
-        p = lambda i, k, h: (x + i * w / 2 * c + k * s, y + h, z - i * w / 2 * s + k * c)
-        q = [p(-1, -d / 2, .45), p(1, -d / 2, .45), p(1, d / 2, -.3), p(-1, d / 2, -.3)]
-        T += [(np.array([q[0], q[2], q[1]]), srgb((r, g, b))), (np.array([q[0], q[3], q[2]]), srgb((r, g, b)))]
-    return np.array([t[0] for t in T]), np.array([t[1] for t in T])
 
 
 def industrie():
@@ -383,7 +297,7 @@ def campement():
     return R
 
 
-FAMILLES = dict(mobilier=mobilier, batiment=batiments, industrie=industrie, arbre=arbres, campement=campement)
+FAMILLES = dict(mobilier=mobilier, industrie=industrie, arbre=arbres, campement=campement)
 
 
 def planche(nom, R, d):

@@ -2,6 +2,19 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque de bâtiments : pose dans Godot, éditeur de plan
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · suite de l'entrée « la ferme » · Godot et éditeur web ; aucune arène ne change
+
+- **Avant.** Rien à poser dans Godot. L'éditeur montrait des volumes à couleurs unies (`docs/editeur/banque/batiment.*`), et le contour entier, débord de toit compris, servait de collision.
+- **`scripts/arena/batiments.gd`, `shaders/batiment*.gdshader`, `shaders/inc/batiment.gdshaderinc` (nouveaux).** `Batiments.poser()` : mêmes réglages, mêmes calculs et mêmes distances que `batiments()` du jeu web ; trois MultiMesh par modèle et un pour l'ombre, copies hors champ jamais dessinées. `export_presets.cfg` : `batiments.json` ajouté aux exports.
+- **Rendu Compatibilité.** Un MultiMesh sans couleur de copie y met `COLOR` à zéro : murs blancs et creux noirs. Couleur blanche donnée à chaque copie.
+- **`tools/regression/batiments.gd` (nouveau).** Pendant de `batiments_web.js`, mêmes caméras.
+- **`docs/editeur/index.html`.** `boites` : plusieurs rectangles de collision par objet, décalés ou tournés ; `glb` : plusieurs nœuds et couleurs par matière ; `liste` : banque rangée sous une clé. Le toit (trait sombre) et la collision (orange) se lisent séparément.
+- **`docs/editeur/catalogue.json`, `tools/gen_banque_editeur.py`.** La famille pointe vers `docs/batiments/` ; `batiments()`, `de_city()` et `boites()` retirées, avec les deux anciens fichiers.
+- **Testé, rendu logiciel.** Rue de douze : positions, caps, teintes, usure, fenêtres allumées et graines identiques entre web et Godot. `editeur_web.js` complet : tout est bon, avec un ancien plan des 19 bâtiments relu sans perte ni déplacement.
+- **Limites.** Godot essayé en rendu Compatibilité (OpenGL logiciel), pas en rendu Mobile sur une vraie carte. Collisions livrées dans le fichier de données, à appliquer par la mission qui posera un bâtiment.
+
 ## 2 janvier 2027 — Banque de bâtiments : la ferme
 
 Claude Code · `claude/optimistic-mayer-1p0mql` · suite de l'entrée « les immeubles » · Web
