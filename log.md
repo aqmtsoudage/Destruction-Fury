@@ -10,6 +10,7 @@ Claude Code · `claude/kind-bell-jmdyqs` · départ `ab2f6e52`, `main` à `77221
 - **Avant.** L'éditeur de plan et son générateur lisaient encore les cartes d'inondation et les refuges, retirés avec le tsunami : `gen_plan_editeur.py 10` aurait planté.
 - **Modifié.** `tools/gen_plan_editeur.py` (`propre_a`, grilles), `docs/editeur/index.html` (calque « Tsunami et refuges », alerte d'accès aux refuges), `docs/editeur/plans/cote.{json,webp}` refaits avec l'anse. `tools/regression/editeur_web.js` : contrôle des refuges retiré ; l'essai « sous le niveau de la mer » part d'un point au sec (le premier point libre tombe maintenant dans l'anse).
 - **Essais après fusion.** `editeur_web` : tout est bon ; règles de la zone sans échec dans les deux jeux ; `cote_regles` 38 sur 38 ; Web High sans erreur, 11 textures ; 2 parties d'IA web sans blocage. Godot, 4 parties : aucune sortie de carte ni entrée sans choc, 2 sans blocage ; dans les 2 autres, deux arrêts hors de l'eau, une voiture à 3 points de vie au pied d'une dune (-80 ; 50), une contre la ligne militaire (148 ; 2), 7 à 14 s avant de repartir.
+- **Seconde fusion** (`main` à `a6c07c66`, banque d'arbres). Mêmes contrôles refaits : `editeur_web` bon, règles de la zone Godot sans échec, `cote_regles_web` 39 sur 39, 2 parties web sans blocage, Web High sans erreur.
 - **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image après fusion ; éditeur sur un vrai téléphone.
 
 ## 1er janvier 2027 — Pacific Fury : océan agité allégé
@@ -40,6 +41,106 @@ Claude Code · `claude/kind-bell-jmdyqs` · départ `9a6b6ba3` · Web et Godot
 - **Temps d'image.** Web, ordinateur High, rendu logiciel : d'abord +51 % au ras du rivage (vagues cachées dessinées pour rien, bruits par pixel), ramené à +24 %, +20 % dans l'anse, +12 % de haut ; allègement en cours, suite dans l'entrée suivante.
 - **Non vérifié.** iPhone, Mac M1 et carte graphique réelle ; temps d'image sous Godot ; partie en ligne (chaque ordinateur a sa propre mer, les vagues n'y sont pas synchronisées).
 
+## 2 janvier 2027 — Banque d'arbres et d'arbustes : forêt de pins pour les lointains (Web, Godot, éditeur)
+
+- **Agent** : Claude Code. **Branche** : `claude/festive-archimedes-wr4wv8`, départ `223e95ea`. Demande du propriétaire : un modèle de forêt de pins landaise pour le décor lointain, qui entourera la ville de Pacific Fury. Suite de l'entrée suivante.
+- **Avant.** La pinède derrière la ville est une nappe de cimes précédée de pins simplifiés (`tools/cote_ville.py`), propre à cette arène. Elle ne change pas ici.
+- **`tools/blender/post_boisement.py`, `foret`.** Modèle 11 : trois semis (lisière, courbe, bosquet) de 84, 84 et 40 pins, et les quatre cartes de loin du pin (87 Ko). Un volume simplifié par semis sert à l'éditeur.
+- **`docs/index.html`, `BSYL`** (`poser`, `ord`, `troncs`) **et `scripts/arena/boisement.gd`** (`poser`, `_semis`, `_batir`, `_lot`, `trier`). Une place devient un semis : carte de loin seule, sans ombre ni collision, lots de 256 m ; `sol` pose chaque pin sur le relief.
+- **Éditeur.** Groupe « Forêt lointaine », posée en décor (`decor` dans `boisement.json`, `obstacleDe`).
+- **Essais, rendu logiciel.** Godot `controle` : tout est bon, quatre contrôles de plus pour la forêt ; même image que le web au banc. Web : derrière la ville de Pacific Fury, 46 semis, High et téléphone Low, sans erreur, environ 10 000 triangles de plus par image. `choc` (pin, chêne, ajonc), `passe` et `editeur_web.js` : bons.
+- **Limites.** Posée dans aucune arène. Temps d'image non mesuré ; iPhone, Mac M1 et PC réels non testés.
+
+## 2 janvier 2027 — Banque d'arbres et d'arbustes : les dix modèles, Godot, éditeur et catalogue
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `4487e82d` · Web, Godot et éditeur · suite de l'entrée « pin à 1 Mo »
+
+- **Décisions du propriétaire.** Pin validé ; sept autres modèles, Godot, éditeur, catalogue et pull request demandés ; plafond porté à 800 Ko par modèle au profit du xHigh sur ordinateur (le pin garde 1 Mo).
+- **Avant.** Banque web de trois modèles ; famille « Arbres » provisoire dans l'éditeur ; rien dans Godot.
+- **`tools/blender/blend_boisement.py`.** Ajout de `chene`, `sequoia`, `tilleul`, `bouleau`, `charme`, `noisetier`, `laurier` (troisième forme : haie de 2 m), de leurs feuilles et de l'écorce calculée du bouleau ; ajonc plus dressé. xHigh : jusqu'à 5 000 triangles par arbre (6 000 pour le séquoia), 3 500 par arbuste.
+- **`tools/blender/post_boisement.py`.** Écrit `docs/boisement/` et `assets/boisement/` (mêmes octets, `.bin`) ; rayons des troncs et reflet dans les `extras`. Atlas des arbres plein : écorce du sapin à 384 pixels au lieu de 512, forme inchangée.
+- **`docs/index.html`, `BSYL`.** `luit`, `troncs`. Ombre : `ombre` lit l'image sans filtrage ; au loin, une seule couche tournée vers le soleil au lieu du feuillage complet. Filtrage oblique 4 réservé au xHigh.
+- **Défaut corrigé.** Tous les modèles partageaient le programme d'ombre du premier chargé, donc son échelle : ombres de mauvaise taille. La clé du programme porte maintenant le modèle.
+- **Godot, nouveau.** `scripts/arena/boisement.gd` (`poser`, `troncs`, `collision`, `passer`, `match_neuf`, `trier`), `shaders/boisement.gdshader`, `shaders/boisement_ombre.gdshader`, `shaders/inc/boisement.gdshaderinc` ; `export_presets.cfg` embarque `assets/boisement/*.bin`.
+- **Éditeur.** Famille `boisement` (groupes Arbres et Arbustes, choix de la forme, champ `variante`) ; ancienne famille `arbre` hors palette, toujours lue.
+- **Bancs.** `boisement_web.js` : `choc`, `cotes`, lots de plusieurs modèles et minimum par lot dans `temps`. `boisement.gd` : `controle`, `vues`, `arene`. `editeur_web.js` : contrôle de la famille.
+- **Consignes.** `guides/boisement.md` et vignettes, `guides/editeur.md`, `guides/agents/architecture.md`, `AGENTS.md`.
+- **Essai annulé.** Passe de découpe préalable du feuillage sur ordinateur : 20,9 % contre 22,0 %, aucun gain net.
+- **Mesuré, rendu logiciel, 60 arbres contre 60 actuels à la Clairière.** Places de la lisière (55 à 75 m) : High +2,2 %, téléphone xHigh +1,4 %. Bosquet serré (14 à 110 m) : +19 % et +9 % ; c'était +43 % et +21 % avant l'allègement de l'ombre.
+- **Neige et sable.** Le dépôt suit la clarté relative au modèle (`cg` dans les `extras`) : avant, les feuillus clairs blanchissaient entièrement de loin et le sapin restait vert.
+- **Testé, web, rendu logiciel.** Low à xHigh et téléphone, sur herbe, sable et neige ; « Simples » en Alaska ; scènes de Pacific Fury, Alaska et Clairière en xHigh : aucune erreur. `choc` : les sept arbres arrêtent la voiture entre 0 et 12 cm de l'écorce, les trois arbustes la laissent passer. `passe` : plié, à moitié redressé, entier au match suivant. Carte de loin contre maillage : luminance à 6 % près. `editeur_web.js` complet, ancien plan compris : tout est bon.
+- **Arènes web inchangées.** Inventaire de la scène au lancement (objets, triangles, exemplaires, ombres), hors voitures, `main` contre la branche : identique dans les douze arènes. Le nombre de dessins par image varie d'un lancement à l'autre sur `main` même, à cause des voitures : non comparable.
+- **Testé, Godot 4.7.2, rendu logiciel.** `controle` : mêmes tailles et triangles que le web pour les dix modèles. `arene` à la Clairière : huit essais contre un tronc, trois arbustes traversés. Images comparées au web en Mobile et Compatibility. Pinède de Pacific Fury et sapinière d'Alaska en High, en Compatibility, comparées au web : mêmes arbres, mêmes places.
+- **Non vérifié.** iPhone, Mac M1 et PC réels ; passage de niveau et scintillement en roulant ; temps d'image dans Godot ; comparaison chiffrée des arènes Godot (aucun de leurs fichiers n'est modifié).
+- **Limites.** Trame de points visible pendant le passage vers 50 m. Atlas des arbres plein. Aucune arène n'utilise encore la banque.
+
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin à 1 Mo, planche à valider
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `0f1e2539` · Web seulement · suite de l'entrée « houppier du pin plus dense »
+
+- **Décision du propriétaire.** Plafond du pin à 1 Mo, High à 2 500 triangles et xHigh à environ 5 700 ; qualité du téléphone relevée si elle ne coûte que du chargement.
+- **`tools/blender/blend_boisement.py`.** `pin` : 27 rameaux plus petits par bouquet, branches prolongées jusqu'au feuillage ; troisième dessin de rameau `r2`, aiguilles plus fines. Clés par modèle : `tri`, `fut` (côtés et anneaux du tronc), `tuiles`, `px` (case de 384 pixels au lieu de 256).
+- **`tools/blender/post_boisement.py`.** Lit ces clés.
+- **`docs/index.html`, `BSYL`.** Téléphone : atlas 2K dès High (1K avant), maillage inchangé à 300 triangles.
+- **`tools/regression/boisement_web.js`, `temps`.** Temps d'image de plusieurs lots d'arbres, en alternance dans la même page.
+- **Mesuré.** Pin 60 / 300 / 2 498 / 5 588 triangles, 922 Ko, hauteur libre 6,9 m au moins.
+- **Temps d'image, rendu logiciel, 20 pins à la Clairière, contre le pin de 602 Ko.** Ordinateur High +1,3 % en vue de route et +3,3 % sous les couronnes ; xHigh +2,7 % et +4,4 % ; téléphone xHigh +0,6 % et +1,8 %. **Au-delà de +3 % sous les couronnes sur ordinateur.** Essayés et écartés au téléphone : 600 triangles (+3,1 % et +9,9 %), 2 500 (+7,0 % et +21,3 %).
+- **Testé, rendu logiciel.** Banc en Low, Standard, High, xHigh et téléphone ; Clairière et Pacific Fury en High, Clairière au téléphone xHigh : aucune erreur.
+- **Non testé.** Passage de niveau en roulant, scintillement, comparaison avec les arbres actuels du jeu (60 contre 60), textures « Simples », Godot, éditeur, appareils réels.
+- **Limites.** Trame de points visible pendant le passage du maillage à la carte de loin, vers 50 m. Atlas 2K des arbres : les cases du pin laissent juste la place aux cinq autres arbres en 256 pixels, avec des écorces plus petites.
+- **Prochaine action.** Attendre l'accord du propriétaire sur le pin, puis les sept autres modèles.
+
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : houppier du pin plus dense (en cours)
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `9c77f520` · Web seulement · suite de l'entrée « pin refait, quatre ports »
+
+- **Décision du propriétaire.** Plafond du pin porté de 500 à 650 Ko.
+- **`tools/blender/blend_boisement.py`.** `pin` : 17 rameaux par bouquet (12), un bouquet sur quatre garnit le coeur de la couronne. Clé `poids` : plafond du `.glb` par modèle. Bois du pin en High ramené à 460 triangles au profit du feuillage. Carte de loin réglée à nouveau (`loin`).
+- **`tools/blender/post_boisement.py`, `ecrire`.** Lit la clé `poids`.
+- **Mesuré.** Pin 60 / 300 / 1 500 / 3 506 triangles, 602 Ko. Maillage contre carte de loin à 50 m : 6 niveaux d'écart moyen au plus.
+- **Testé, rendu logiciel.** Banc en Low, Standard, High, xHigh et téléphone xHigh : aucune erreur.
+- **Non testé.** Vues en arène lancées, non relues ; temps d'image jamais mesuré.
+- **Prochaine action.** Le propriétaire veut plus de réalisme : plafond de 1 Mo et budgets de triangles proposés, réponse attendue.
+
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin refait, quatre ports (en cours)
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `3b36cd21` · Web seulement · suite de l'entrée « planche web »
+
+- **Avis du propriétaire.** Sapin validé. Pin refusé : il veut plusieurs formes (droit, tordu, penché, très penché) et un houppier plus dense, en parasol ou en boule.
+- **`tools/blender/blend_boisement.py`, `pin`.** Réécrit : quatre ports ; la couronne part de son enveloppe, avec des bouquets répartis dessus et une branche jusqu'à chacun. Clé `nv` : nombre de variantes d'un modèle (3 sinon), lue par `mailles`, `loin` et `post_boisement.py`.
+- **`docs/index.html`, `BSYL`.** Le nombre de variantes est lu dans le modèle.
+- **Mesuré.** Pin 60 / 300 / 1 498 / 2 886 triangles, 498 Ko, hauteur libre 6,7 m au moins. Un premier essai plus fourni pesait 639 Ko, au-delà des 500 Ko demandés.
+- **Testé.** Banc en High, rendu logiciel : aucune erreur.
+- **Non testé.** Autres niveaux, arènes, écart entre maillage et carte de loin pour ce nouveau pin (réglages `loin` de l'ancien).
+- **Limites.** Trouées visibles dans le houppier vu d'en dessous.
+- **Prochaine action.** Limite de poids du pin à trancher par le propriétaire, puis densité, mesures et nouvelle planche.
+
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin maritime des Landes et sapin, planche web
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `5dfd0b07` · Web seulement · suite de l'entrée « pin maritime et ajonc, essai web » ; nouvelle liste de modèles donnée par le propriétaire
+
+- **Avant.** Pin de 12 m, ajonc au numéro 7, pas de sapin. Le commit `4ad4a32b` déclarait une constante `BSM` déjà prise dans `docs/index.html` : le jeu web ne démarrait plus sur cette branche (`main` non touché). C'était la cause de l'essai d'arène sans image.
+- **`docs/index.html`.** Bloc renommé `BSYL`. `matiere` : clarté de la carte de loin selon le soleil (`loin`), lumière traversante (`trans`), épaisseur au loin (`gras`), revers argenté, neige sur le dessus des rameaux, mousse limitée au bas du tronc. Carte de loin inclinée comme l'arbre. `ord` : un arbuste couché à fond restait couché, corrigé.
+- **`tools/blender/blend_boisement.py`.** `pin` : pin des Landes de 16 m (droit, penché, couché par le vent) ; `sapin` (nouveau) : jeune de 5 m, adulte de 15 m, vieux aux étages troués ; `racines` : côtes qui s'enterrent ; `mailles` : axe du tronc ramené sur le pivot à 1 m du sol ; `tuile_pin`, `tuile_sapin` : rameaux plus ajourés, car à 15 m ils se lisaient comme de larges feuilles. Ajonc renuméroté 8, `bois_07.glb` retiré.
+- **`tools/blender/post_boisement.py`.** Nouvelles clés et carte de loin inclinée. Écorces Poly Haven, CC0 : `pine_bark`, `chinese_hackberry_bark`, `bark_brown_02`.
+- **`tools/regression/boisement_web.js`.** Vues `_dos` et `_contre`, `CARTES` (arbres actuels à côté), arrêt immédiat sur erreur de page, `passe` sans rendu.
+- **Testé, rendu logiciel.** Triangles Low / Standard / High / xHigh : pin 60 / 300 / 1 498 / 2 778, 344 Ko ; sapin 60 / 300 / 1 496 / 3 600, 410 Ko. Hauteur libre du pin : 9,8 m, 8,2 m et 3,8 m. Banc en Low, Standard, High, xHigh et téléphone xHigh ; Pacific Fury, Clairière et Alaska en High : aucune erreur. Maillage contre carte de loin à 50 m, avant les dernières retouches de neige : 5 niveaux d'écart moyen au plus en rouge et vert, 8 en bleu. Ajonc : plie, se redresse à moitié, entier au match suivant.
+- **Non testé.** Passage de niveau en roulant, scintillement, textures « Simples », collision du tronc, arènes inchangées, temps d'image, Godot, éditeur, appareils réels.
+- **Limites.** En Low, houppiers clairsemés. Dépôt de neige plus discret en High qu'en Standard.
+- **Prochaine action.** Attendre l'accord du propriétaire sur la planche avant les huit autres modèles.
+
+## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin maritime et ajonc, essai web (en pause)
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `0255a403` · Web seulement, travail en cours mis en pause par le propriétaire
+
+- **Avant.** Chaque arène a ses propres arbres ; aucune banque commune.
+- **`tools/blender/blend_boisement.py`, `post_boisement.py` (nouveaux).** Croissance calculée, rameaux rendus en tuiles, trois variantes, quatre niveaux et une vue de loin ; atlas, `.glb` et `boisement.json` dans `docs/boisement/`. Écorces : Poly Haven `pine_bark` et `bark_brown_02`, CC0.
+- **`docs/index.html`.** Bloc `BSM` et `boisement(n, P, o)` ; appels dans `tuftOrd`, la boucle des voitures, `newMatch` et `__derby`. Aucune arène ne l'appelle.
+- **`tools/regression/boisement_web.js` (nouveau).** Modes `banc` (sans arène), `vues` et `passe`.
+- **Testé.** Mode `banc` en High, rendu logiciel : aucune erreur. Pin 60 / 300 / 1 496 / 3 600 triangles, 475 Ko ; ajonc 30 / 150 / 600 / 1 500, 228 Ko.
+- **Non testé.** Vraie arène (un essai sur Pacific Fury coupé à 5 minutes, sans image), modes `vues` et `passe`, Low, Standard, xHigh, téléphone, arènes inchangées, temps d'image.
+- **Défauts connus.** Carte de loin plus claire que le maillage, soleil dans le dos ; racines du pin en griffes ; ajonc à 1,58 m au lieu de 1,4 m, pin à 12,58 m au lieu de 12 m.
+- **Prochaine action.** À la reprise : corriger ces défauts, puis planche des deux modèles à soumettre au propriétaire avant les huit autres.
 ## 1er janvier 2027 — Banque d'herbes : pelouse plus fournie
 
 Claude Code · `claude/relaxed-thompson-02yc4e` · départ : tête de la PR 362 · Web et Godot · demandé par le propriétaire, suite de « les dix autres plantes »

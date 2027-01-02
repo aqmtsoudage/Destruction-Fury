@@ -94,6 +94,21 @@ print(json.dumps([x.tolist(),z.tolist(),np.asarray(C.height(x,z)).tolist(),G.sol
     for (const a of await p.evaluate(() => LISTE.map(a => a.nom))) { const r = await p.evaluate(async n => { await va(n); P = [{ id: 1, type: 'roche', modele: 5, x: 0, z: 0, cap: 0, echelle: 1, obstacle: true }]; prendContour(); const q = leContour(), h = hauteur(0, 0); TR.push({ id: 99, type: 'relief', dh: 2, fondu: 2, courbe: true, points: [[-9, -9], [9, -9], [9, 9], [-9, 9]] }); applique(); alertes(); if (Math.abs(hauteur(0, 0) - h - 2) > .01) throw Error(n + ' : relief inchangé'); return [A.titre, q.points.length, hauteur(0, 0) !== null && solNo(0, 0) !== null, aireP(courbe(q))]; }, a); ok(`arène ${r[0]} : sol, hauteur, relief modifiable, contour (${r[1]} points, ${Math.abs(r[3]).toFixed(0)} m²)`, r[2] && r[1] > 7 && Math.abs(r[3]) > 2000); }
   }
 
+  async function boisement() {
+    const p = await ouvre(PC, '?arene=cote'), cv = await p.locator('#cv').boundingBox(), at = async (x, z) => { const e = await p.evaluate(([x, z]) => ecran(x, z), [x, z]); return [cv.x + e[0], cv.y + e[1]]; };
+    ok('palette : dix modèles et la forêt, anciens arbres absents', await p.evaluate(() => { famOuverte = 'boisement'; palette(); return document.querySelectorAll('.carte[data-k^=boisement]').length === 11 && ![...document.querySelectorAll('.fams button')].some(b => /anciens/.test(b.textContent)) && Object.keys(FAM.arbre.objets).length > 10; }));
+    await p.click('.carte[data-k=boisement1]'); await p.mouse.click(...await at(-60, -40)); await p.click('#fiche >> text="Très penché"'); await p.click('.fams >> text=Arbres et arbustes'); await p.click('.carte[data-k=boisement8]'); await p.mouse.click(...await at(-30, 20));
+    const r = await p.evaluate(() => [P.map(p => [p.modele, p.obstacle, p.variante || 0, rayon(p), haut(p)]), alertes().filter(a => a.id === P[1].id).map(a => a.t), $('fiche').textContent, FAM.boisement.objets[1]]);
+    ok('pin : obstacle, rayon du tronc et hauteur de la forme choisie', r[0][0][1] && r[0][0][2] === 3 && r[0][0][3] === r[3].rv[3] && r[0][0][4] === r[3].hv[3]); ok('ajonc : décor qui plie, sans alerte de traversée', !r[0][1][1] && /Plie au passage/.test(r[2]) && !r[1].some(t => /passent au travers/.test(t)));
+    if (CAP) { await p.evaluate(() => { famOuverte = 'boisement'; palette(); P[0].variante = 0; for (const [i, n] of [2, 3, 4, 5, 6, 7, 9, 10].entries()) P.push({ id: 100 + i, type: 'boisement', modele: n, x: -75 + i * 12, z: -10, cap: 0, echelle: 1, obstacle: n < 8 }); V.x = -35; V.z = -12; V.s = 11; dessine(); }); await p.waitForTimeout(3500); await p.screenshot({ path: path.join(CAP, 'editeur_boisement.png') }); await p.evaluate(() => { P = P.slice(0, 2); P[0].variante = 3; }); }
+    const t = await p.evaluate(() => texte()); await p.click('#importer'); await p.fill('#txt', t); await p.click('text=Importer le texte'); ok('forme exportée puis relue', /"variante":3/.test(t) && await p.evaluate(t => texte() === t, t));
+    // plan d'avant la banque : tous les arbres provisoires
+    const v = await p.evaluate(() => JSON.stringify({ version: 1, arene: 'cote', plan: A.empreinte, objets: Object.keys(FAM.arbre.objets).map((n, i) => ({ type: 'arbre', modele: n, x: -80 + i * 6, z: -20, cap: .5, echelle: 1.6, obstacle: i % 2 === 0 })) }));
+    await p.click('#importer'); await p.fill('#txt', v); await p.click('text=Importer le texte'); const a = await p.evaluate(async () => { await Promise.all(P.map(p => forme(p.type, p.modele).p)); trace(); return texte(); });
+    ok(`ancien plan : ${JSON.parse(v).objets.length} arbres provisoires relus et dessinés sans rien perdre`, JSON.stringify(JSON.parse(a).objets) === JSON.stringify(JSON.parse(v).objets));
+    const mv = await p.evaluate(x => { try { analyse(x); return ''; } catch (e) { return e.message; } }, t.replace('"variante":3', '"variante":9')); ok('forme inconnue refusée', /forme 9 inconnue/.test(mv));
+  }
+
   async function tel() {
     const m = await ouvre({ ...devices['iPhone 14 Pro'], defaultBrowserType: undefined }, '?arene=cote'), c = await m.context().newCDPSession(m), tp = (type, ...a) => c.send('Input.dispatchTouchEvent', { type, touchPoints: a.map(([x, y], id) => ({ x, y, id })) });
     const at = async (x, z) => { const e = await m.evaluate(([x, z]) => ecran(x, z), [x, z]), b = await m.locator('#cv').boundingBox(); return [b.x + e[0], b.y + e[1]]; };
@@ -106,7 +121,7 @@ print(json.dumps([x.tolist(),z.tolist(),np.asarray(C.height(x,z)).tolist(),G.sol
     ok('aucun débord ni défilement de la page', await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth && !scrollY));
     if (CAP) { await m.evaluate(() => panneau('traces')); await m.waitForTimeout(300); await m.screenshot({ path: path.join(CAP, 'editeur_tel.png') }); }
   }
-  const F = { lectures, fichier, signale, banques, tel }; await Promise.all(Object.entries(F).map(([n, f]) => f().catch(e => ok(n + ' interrompu : ' + e.message.split('\n')[0], false))));
+  const F = { lectures, fichier, signale, banques, boisement, tel }; await Promise.all(Object.entries(F).map(([n, f]) => f().catch(e => ok(n + ' interrompu : ' + e.message.split('\n')[0], false))));
   const jeu = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8'); ok('le jeu ne charge rien de l\'éditeur', !/["'`(]editeur\//.test(jeu)); ok('hôtes demandés : ' + [...externe].join(', '), [...externe].every(h => ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'].includes(h)));
   ok('aucune erreur de page' + (err.length ? ' : ' + [...new Set(err)].join(' | ') : ''), !err.length); await b.close(); srv.close(); console.log(ecarts ? ecarts + ' écart(s)' : 'TOUT EST BON'); process.exit(ecarts ? 1 : 0);
 })().catch(e => { console.error('ECHEC', e.message); process.exit(1); });
