@@ -2,6 +2,21 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Pacific Fury : bâtiments dans Godot, sable autour de l'aire, éditeur et guides (Web et Godot)
+
+Claude Code · `claude/eloquent-faraday-vx729i` · départ `6cd49bc1` · suite de l'entrée « bâtiments de la banque, huit nouveaux modèles, en web », pose web acceptée par le propriétaire · Web et Godot
+
+- **Avant.** Bâtiments posés en web seulement. Sable hors de l'aire : couleur unie et deux bruits calculés, flou à côté du sol de l'aire.
+- **Godot (`batiments.gd`, `cote_decor.gd`).** Options `loin` et `ombre` comme en web ; `_batiments()` pose les 372 bâtiments de `CoteData.BATIMENTS`.
+- **Téléchargement (`batiments` en web, `Batiments` dans Godot).** Option `sobre` : images 1K au plus. Chargement de l'arène en High : 36,4 Mo avant la mission, 68,1 sans l'option, 47,2 avec ; téléphone xHigh : 29,3 à 40,8 Mo.
+- **Sable (`sable_decor` de `inc/cote_decor.gdshaderinc`, `CTSAB` et `coteDecor` de `docs/index.html`).** Mottes, grains, plaques de sable nu, rides ; images du sol de l'aire, aucune de plus. Détail dans `guides/agents/arenes.md`.
+- **Essais annulés.** Trois tailles de mottes, cinq bruits calculés et lecture anisotrope : +51 % d'image sur la vue aérienne `quartier`. Rides longues de 1,2 m : vagues régulières. Décor dessiné après les bâtiments : gain non net.
+- **Éditeur.** Plan régénéré, empreinte `b5f6789f5ac5` reportée dans `cote.json`, vignettes des huit modèles.
+- **Bancs.** `editeur_web.js` : 27 bâtiments au lieu de 19, pas et échelles resserrés pour rester dans l'arène et sous l'échelle permise. `cote.gd` : vues `ville`, `quartier`, `residences` ; les bâtiments suivent la caméra libre.
+- **Résultats.** Données identiques dans les deux jeux (372 bâtiments). `batiments_controle.py` : 0 écart. `editeur_web.js` : 0 écart. `cote_zone_web.js` `regles`, `retour`, `pied` 0 et 1 et `cote_zone.gd` `regles`, `parties` : sans échec. Dix parties d'IA web : 2 avec un blocage, 1 sur `main`. 500 départs : tous placés ; « joueur mal réparti » (12/16/46/26 %) existe aussi sur `main` (12/17/44/27 %). Chargement web sans erreur en High et Low, Godot sans erreur de script.
+- **Temps d'image (rendu logiciel, même page, avec et sans le nouveau sable).** À hauteur de jeu : +1 % et +3 à 6 % en High, +3 % et +8 % en profil téléphone xHigh. Vues aériennes : +7 % et +26 % en High. Les bâtiments seuls, contre l'ancien décor : -4 à +3 %.
+- **Limites.** Objectif de +3 % non tenu dans toutes les vues. Aucun essai sur iPhone, Mac ou carte graphique réelle ; rendu Mobile de Godot non vu (vues en Compatibilité). Le fichier `.glb` d'un bâtiment toujours lointain est encore téléchargé entier.
+
 ## 2 janvier 2027 — Pacific Fury : bâtiments de la banque, huit nouveaux modèles, en web (étape soumise au propriétaire)
 
 Claude Code · `claude/eloquent-faraday-vx729i` · départ `d266e090` · suite de l'entrée « roches, pins, oyats et pelouse » · Web ; Godot en attente de l'accord

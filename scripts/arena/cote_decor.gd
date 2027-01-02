@@ -5,7 +5,7 @@ extends Node3D
 ##   (tools/cote_village.py), ville et pinède (tools/cote_ville.py), base militaire (tools/cote_base.py), ganivelles, bouées,
 ##   un seul fichier de maillages (assets/arenas/cote_decor_data.gd, tools/gen_cote_decor.py, format CTD1), blocs choisis
 ##   selon le niveau graphique, modèles répétés en MultiMesh.
-## - Roches et pins : banques communes, places de tools/poses/cote.json (CoteData). Oyats et herbes : semoir (Herbes).
+## - Roches, pins et bâtiments : banques communes, places de tools/poses/cote.json (CoteData). Oyats et herbes : semoir (Herbes).
 ## - Océan : une nappe (shaders/cote_mer.gdshader), sans simulation ni collision ; l'écume suit le vrai bord de l'eau
 ##   grâce à la carte des hauteurs de l'aire, que le sol lit aussi pour son sable mouillé.
 ## Mêmes données et mêmes réglages que coteDecor dans docs/index.html.
@@ -41,9 +41,16 @@ func _ready() -> void:
 	for m: ShaderMaterial in [_mat, _mat_ds]:
 		m.set_shader_parameter("pub", pub)
 		m.set_shader_parameter("ville", ville)
+		if arena.sable_vif():                  # sable autour de l'arène : les images du sol de l'aire
+			var ts := "512" if Quality.value("tx") == 1 else "1k"
+			m.set_shader_parameter("grains", true)
+			m.set_shader_parameter("leger", Quality._phone())
+			m.set_shader_parameter("mottes_tex", Tribune.tex("sable_mottes%s.jpg" % ts))
+			m.set_shader_parameter("grains_tex", Tribune.tex("sable_grains%s.jpg" % ts))
 	_build_meshes()
 	_build_sea()
 	_roches_et_pins()
+	_batiments()
 	set_light(_sun_c, _light_c, _gust)
 
 
@@ -61,6 +68,21 @@ func _roches_et_pins() -> void:
 	add_child(Boisement.poser(1, CoteData.PINS, o))
 	o["sol"] = CoteData.fond
 	add_child(Boisement.poser(11, CoteData.FORET, o))
+
+
+## Ville, front de mer, maisons derrière l'hôtel et cabanes : banque de bâtiments (CoteData.BATIMENTS), décor sans collision.
+## Seules les cabanes, près de l'aire, portent une ombre ; les autres ont la leur peinte au sol. Mêmes réglages que le jeu web.
+func _batiments() -> void:
+	for b: Array in CoteData.BATIMENTS:
+		var places: Array = []
+		for q: Array in b[2]:
+			var r := {"usure": q[7]}
+			if q[5] >= 0:
+				r["mur"] = CoteData.MURS[q[5]]
+				r["volets"] = CoteData.VOLETS[q[6]]
+			places.append([Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3.ONE * float(q[4])), Vector3(q[0], q[1], q[2])), r])
+		var cab: bool = b[0] == "cabane"
+		add_child(Batiments.poser(b[0], places, {"loin": b[1], "sobre": true, "ombre": cab, "depot": Vector3(0.55, 0.45, 0.3), "pied": 0.6 if cab else 0.35, "dq": 0.1 if cab else 0.0}))
 
 
 ## Matériaux qui affichent le ciel (Weather leur donne ses photos) : l'océan le reflète.

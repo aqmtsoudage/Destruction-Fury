@@ -67,6 +67,9 @@ const CAMS := {
 	"panneau": [Vector3(143.0, 21.0, 20.0), Vector3(152.0, 20.0, 26.0)],
 	"zone": [Vector3(122.0, 26.0, 22.0), Vector3(190.0, 14.0, 34.0)],
 	"village": [Vector3(-60.0, 14.0, 30.0), Vector3(-130.0, 13.0, 20.0)],
+	"ville": [Vector3(40.0, 24.0, 62.0), Vector3(-60.0, 13.0, 150.0)],
+	"quartier": [Vector3(-60.0, 44.0, 92.0), Vector3(-120.0, 10.0, 215.0)],
+	"residences": [Vector3(-168.0, 17.0, 62.0), Vector3(-205.0, 15.0, 92.0)],
 }
 ## Rivaux posés sur la plage pour les poses (x, z, cap).
 const RIVALS := [[-28.0, -8.0, 2.6], [-46.0, 2.0, 1.2], [-6.0, -14.0, -2.2], [-62.0, -18.0, 1.8], [4.0, 8.0, -1.2], [-36.0, -48.0, 3.0], [-74.0, 0.0, -1.6]]
@@ -246,10 +249,10 @@ func _shoot(m: Node, cam: Camera3D, path: String) -> void:
 		if node is CanvasLayer:
 			node.visible = false
 	cam.make_current()
-	if m.arena.herbes:      # en pause, herbes et pins garderaient les versions choisies pour la caméra de poursuite
+	if m.arena.herbes:      # en pause, herbes, pins et bâtiments garderaient les versions choisies pour la caméra de poursuite
 		m.arena.herbes._process(0.0)
 	for b in m.arena.find_children("*", "Node3D", true, false):
-		if b.has_method("trier"):
+		if b.has_method("trier") or b.has_method("preparer"):      # pins ; bâtiments
 			b._process(0.0)
 	RenderingServer.render_loop_enabled = true
 	for i in 4:

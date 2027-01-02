@@ -1,6 +1,6 @@
 class_name Batiments
 extends RefCounted
-## Banque de bâtiments : vingt-deux modèles réutilisables (assets/batiments/, tools/blender/blend_batiments.py, catalogue
+## Banque de bâtiments : trente modèles réutilisables (assets/batiments/, tools/blender/blend_batiments.py, catalogue
 ## guides/batiments.md) ; même règle que batiments() dans docs/index.html. Rien n'est lu avant le premier appel.
 ## Banque d'usine (assets/industrie/, guides/industrie.md) : même mécanique, Batiments.industrie("conteneur", …).
 ## Exemple : add_child(Batiments.poser("maison1", [[Transform3D(Basis(Vector3.UP, 0.6), Vector3(4, 0, 2)), {"usure": 0.8}]], {"dq": 0.4}))
@@ -95,7 +95,9 @@ static func hasard(x: float) -> float:
 ## Pose toutes les copies du modèle id. places : Transform3D (échelle uniforme), ou [Transform3D, {réglages}].
 ## Réglages, par copie ou pour toutes (o) : mur et volets (Vector3 linéaires), usure (0 à 1), dq et pied (0 à 1 : neige ou
 ## sable sur le toit, au pied), allume (0 à 1 : part des fenêtres éclairées la nuit), graine (0 à 1).
-## o seul : depot (Vector3 linéaire), couleur du dépôt ; banque (« batiments » ou « industrie »).
+## o seul : depot (Vector3 linéaire), couleur du dépôt ; banque (« batiments » ou « industrie ») ; loin (true : version de loin
+## seule, sans textures de près) ; ombre (false : sans ombre portée) ; sobre (images 1K au plus,
+## pour un bâtiment qu'on n'approche pas à moins de 20 m).
 static func poser(id: String, places: Array, o: Dictionary = {}, q: int = -1) -> Node3D:
 	var n := Copies.new()
 	n.name = "Batiments_" + id
@@ -115,6 +117,7 @@ static func industrie(id: String, places: Array, o: Dictionary = {}, q: int = -1
 class Copies extends Node3D:
 	var loin := 0.0                            ## distance du passage à la boîte de loin
 	var _bande := 3.0
+	var _que_loin := false                     # option loin : ni modèle détaillé ni textures de près
 	var _l: Array = []                         # {t: Transform3D, c: centre, r: rayon}
 	var _mi: Array[MultiMeshInstance3D] = []
 	var _cle := "-"
@@ -130,6 +133,7 @@ class Copies extends Node3D:
 		var f: Array = d["mat"]
 		var tel := Quality._phone() or Phone.app()
 		var h: float = d["h"]
+		_que_loin = o.get("loin", false)
 		loin = d["dist"][q] if d.has("dist") else (3.0 + 0.9 * h) * [3.2, 4.2, 5.6, 7.0][q]
 		_bande = 0.0 if tel else 3.0
 		var im := Image.create(maxi(places.size() * 3, 1), 1, false, Image.FORMAT_RGBAF)
@@ -152,10 +156,12 @@ class Copies extends Node3D:
 			var b := AABB(c - Vector3.ONE * ray, Vector3.ONE * ray * 2.0)
 			boite = b if i == 0 else boite.merge(b)
 		var copies := ImageTexture.create_from_image(im)
-		var z := "2k" if q >= 2 else ("1k" if q == 1 and Quality.value("tx") > 0 else "512")
+		var z := "2k" if q >= 2 and not o.get("sobre", false) else ("1k" if q >= 1 and Quality.value("tx") > 0 else "512")
 		var geo := Batiments.maillages(id, bq)
 		var treillis: bool = d.get("treillis", false)
 		for lot in 3:
+			if _que_loin and lot < 2:
+				continue
 			var m := ShaderMaterial.new()
 			if lot == 2 and treillis:
 				m.shader = Batiments._shader("batiment_treillis", false, true, d.get("plein", false))
@@ -200,6 +206,9 @@ class Copies extends Node3D:
 			for k: String in p:
 				m.set_shader_parameter(k, p[k])
 			_mi.append(_lot(geo[["g%d" % q, "m%d" % q, "l"][lot]], m, boite))
+		if not o.get("ombre", true):
+			_process(0.0)
+			return
 		var om := _lot(geo["g%d" % mini(q, 2)], null, boite)                # le maillage percé : en Standard les pignons ne le sont pas
 		om.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		for i in _l.size():
@@ -248,17 +257,17 @@ class Copies extends Node3D:
 			if plans.any(func(p: Plane) -> bool: return p.distance_to(c) > r):
 				continue
 			var d := cam.global_position.distance_to(g * (_l[i]["t"] as Transform3D).origin)
-			if d < loin + _bande:
+			if d < loin + _bande and not _que_loin:
 				pres.append(i)
 				cle += "%da" % i
-			if d > loin - _bande:
+			if _que_loin or d > loin - _bande:
 				la.append(i)
 				cle += "%db" % i
 		if cle == _cle:
 			return
 		_cle = cle
-		for k in 3:
-			var l := la if k == 2 else pres
+		for k in _mi.size():
+			var l := la if k == _mi.size() - 1 else pres
 			var mm := _mi[k].multimesh
 			for j in l.size():
 				mm.set_instance_transform(j, _l[l[j]]["t"])
