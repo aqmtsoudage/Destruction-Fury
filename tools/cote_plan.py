@@ -535,14 +535,73 @@ def sol(x, z):
 
 
 _POSES = {}
+# Teintes des bâtiments : enduits clairs du bord de mer (les trois derniers : planches des cabanes), volets.
+MURS = [(.80, .78, .72), (.72, .68, .60), (.78, .72, .58), (.74, .62, .50), (.70, .70, .68), (.80, .70, .60), (.80, .77, .68), (.80, .68, .40), (.70, .78, .76)]
+VOLETS = [(.10, .22, .30), (.30, .05, .04), (.09, .17, .10), (.16, .09, .05), (.55, .54, .50), (.50, .14, .06)]
+VUE_BAT = 7.0                                # version de loin à (3 + .9 h) fois ce nombre, en xHigh (guides/batiments.md)
+
+
+def objets():
+    """Objets posés par le propriétaire (tools/poses/cote.json, format de l'éditeur de plan)."""
+    return json.loads((ROOT / "tools/poses/cote.json").read_text(encoding="utf-8"))["objets"]
+
+
+def emprise(o, J, g=0.0):
+    """Coins (4, 2) de la boîte du bâtiment posé o, élargie de g ; J : fiches de docs/batiments/batiments.json."""
+    a, b, h, k = J[o["modele"]]["collision"][0][:4]
+    c, s, e = math.cos(o["cap"]), math.sin(o["cap"]), o["echelle"]
+    q = np.array([(a + i * (h + g), b + j * (k + g)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    return np.stack([o["x"] + e * (q[:, 0] * c + q[:, 1] * s), o["z"] + e * (q[:, 1] * c - q[:, 0] * s)], 1)
+
+
+def batiments():
+    """Bâtiments de tools/poses/cote.json par modèle : [modèle, toujours loin (0 ou 1), places [x, y, z, cap, échelle, mur, volets, usure]].
+    Décor hors de l'aire, sans collision. Teintes tirées de la place, différentes entre voisins ; -1 : celles du modèle."""
+    if "bat" in _POSES:
+        return _POSES["bat"]
+    import cote_ville
+    J = json.loads((ROOT / "docs/batiments/batiments.json").read_text(encoding="utf-8"))["batiments"]
+    G, vus, soc = {}, [], []
+    for o in objets():
+        if o["type"] != "batiment":
+            continue
+        n, x, z, e = o["modele"], o["x"], o["z"], o["echelle"]
+        q = emprise(o, J)
+        t = np.linspace(0, 1, 7)
+        a, b = (v.ravel() for v in np.meshgrid(t, t))
+        h = sol(*((q[0] + (q[1] - q[0]) * a[:, None] + (q[3] - q[0]) * b[:, None]).T))
+        y = cote_ville.TOWN_Y + .05 if z > 130 else min(float(h.mean()), float(h.min()) + .40)      # le pied descend de 50 cm : il couvre la pente
+        if z < 130 and h.max() - h.min() > 1.1:                               # pente plus forte : en haut, sur un soubassement (décor, tools/cote_village.py)
+            y = float(h.max()) - .25
+            soc.append([n, x, z, o["cap"], e, round(float(h.min()) - .4, 2), round(y - .1, 2)])
+        r = np.random.default_rng([int(round(x * 10)) + 10000, int(round(z * 10)) + 10000])
+        pres = [w for w in vus if math.hypot(w[0] - x, w[1] - z) < 42]
+        if n == "cabane":
+            i = len(G.get(n, []))
+            m, v, u = 6 + i % 3, (0, 5, 5)[i % 3], .6 + .15 * (i % 3)
+        elif n.startswith("maison") or n in ("front1", "front3"):
+            L = [(m, v) for m in range(6) for v in range(5)]
+            k = r.random(len(L))
+            i = min(range(len(L)), key=lambda i: (sum((w[3] == L[i][0]) * (1 + 2 * (w[2] == n)) + (w[4] == L[i][1]) * (w[2] == n) for w in pres), k[i]))
+            (m, v), u = L[i], .25 + .2 * r.random()
+        else:
+            m, v, u = -1, -1, .3 + .15 * r.random()
+        vus.append((x, z, n, m, v))
+        G.setdefault(n, []).append([x, round(y, 2), z, o["cap"], e, m, v, round(float(u), 2)])
+    out = []
+    for n, l in sorted(G.items()):
+        d = min(float(sdf(np.array(q[0]), np.array(q[2]))) for q in l)
+        out.append([n, int(d - 15 > (3 + .9 * J[n]["h"]) * VUE_BAT), l])       # 15 m : caméra au-delà du bord
+    _POSES.update(bat=out, socles=soc)
+    return out
 
 
 def poses():
     """Roches et pins de tools/poses/cote.json, posés sur le relief (même fichier que l'éditeur de plan) : places de dessin
     [x, y, z, cap, échelle(, forme)] par modèle, obstacles SOLIDES [x, z, sommet, rayon] et bosses [x, z, rayon plat, rayon, hauteur]."""
-    if _POSES:
+    if "roc" in _POSES:
         return _POSES
-    O = json.loads((ROOT / "tools/poses/cote.json").read_text(encoding="utf-8"))["objets"]
+    O = [o for o in objets() if o["type"] != "batiment"]
     R, B = (json.loads((ROOT / "docs" / q).read_text(encoding="utf-8")) for q in ("roches/roches.json", "boisement/boisement.json"))
     roc, bois, sol_, bos = {}, {}, [], []
     for o in O:
@@ -709,6 +768,9 @@ def check():
         assert min(np.hypot(px - a[0], pz - a[1]) for a in S) > 6 + r, ("obstacle sur un départ", px, pz)
         assert min(np.hypot(px - a, pz - b) for a, b in nd) > r + 2.5, ("obstacle sur la route de l'IA", px, pz)
     print("roches %d, pins %d, forêt %d semis ; obstacles %d ; bosses %d, de %.2f à %.2f m" % (sum(map(len, P["roc"].values())), len(P["pins"]), len(P["foret"]), len(P["solides"]), len(P["bosses"]), min(q[4] for q in P["bosses"]), max(q[4] for q in P["bosses"])))
+    B = batiments()
+    assert all(float(sdf(np.array(q[0]), np.array(q[2]))) > 3 for _n, _f, l in B for q in l), "bâtiment dans l'aire"
+    print("bâtiments %d :" % sum(len(l) for _n, _f, l in B), ", ".join("%s %d%s" % (n, len(l), " (loin)" if f else "") for n, f, l in B))
     for n, l in sorted(P["roc"].items()):
         print("   roche %d enfoncée de" % n, " ".join("%.2f" % (float(sol(q[0], q[2])) - q[1]) for q in l))
     print("départs : écart minimal %.1f m à 12, eau à %.1f m du plus proche" % (m, min(a[1] - float(shore_z(np.array(a[0]))) for a in S)))
@@ -759,6 +821,8 @@ def write_gd():
          flat("BOSSES", poses()["bosses"]) + "        # lots de pierres où l'on roule : x, z, rayon plat, rayon, hauteur",
          "const ROCHES := {%s}" % ", ".join("%d: %s" % (n, json.dumps(f1(v))) for n, v in sorted(poses()["roc"].items())) + "        # modèle : [x, y, z, cap, échelle]",
          flat("PINS", poses()["pins"]) + "        # x, y, z, cap, échelle, forme, teinte",
+         "const BATIMENTS := [%s]" % ", ".join('["%s", %s, %s]' % (n, "true" if f else "false", json.dumps(l)) for n, f, l in batiments()) + "        # modèle, toujours loin, places [x, y, z, cap, échelle, mur, volets, usure]",
+         "const MURS := %s" % json.dumps(MURS), "const VOLETS := %s" % json.dumps(VOLETS),
          flat("FORET", poses()["foret"]), flat("FOND", FOND),
          "const FOND_H := \"%s\"" % base64.b64encode(fond().tobytes()).decode(),
          flat("SPAWN", SPAWN), flat("GREEN", GREEN),
@@ -811,7 +875,7 @@ def write_gd():
 
 def js_block():
     d = dict(SH=f1(SHORE), CV=f1(COVE), BG=f1(BIG), TK=f1(TRACK), DN=f1(DUNES), CU=f1(CUT), TL=f1(TALUS), GR=f1(GREEN), HL=f1(HILL), EN=f1(ENDS), PD=f1(PAD), RV=f1(RAVIN), SX=f1(SORTIE), CG=sortie(), RO=f1(ROCKS), ZM=f1(ZONE), LN=f1(LAUNCH), DK=f1(DECKS), BL=f1(BLOCKS), ND=f1(nav()[0]), LK=nav()[1], NV=f1(nav()[2]), GD=f1(GREENS), PH=f1(PATHS), AR=f1(ARCH), PI=f1(arch_piers()), OB=f1(obstacles()), SO=poses()["solides"], BO=poses()["bosses"], RC=[[n, f1(v)] for n, v in sorted(poses()["roc"].items())],
-             PN=f1(poses()["pins"]), FR=f1(poses()["foret"]), FO=f1(FOND), FH=base64.b64encode(fond().tobytes()).decode(),
+             PN=f1(poses()["pins"]), FR=f1(poses()["foret"]), FO=f1(FOND), FH=base64.b64encode(fond().tobytes()).decode(), BA=batiments(), BM=MURS, BV=VOLETS,
              BK=BANK, SP=f1(SPAWN), RG=f1(RISE_G), RQ=RISE_Q,
              RB=base64.b64encode(rise_map().tobytes()).decode(), SW=f1(SHOW), SN=f1(SUN), P0=f1(PROPS), P1=f1(PROPS_DC), P2=f1(PROPS_XQ))
     data = "{" + ",".join("%s:%s" % (k, fmt(v)) for k, v in d.items()) + "}"

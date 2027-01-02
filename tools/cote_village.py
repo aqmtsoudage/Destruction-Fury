@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Front de mer de Pacific Fury, dans l'aire : l'hôtel blanc de la plage, sa terrasse, les maisons jumelles ; résidences derrière.
+"""Front de mer de Pacific Fury, dans l'aire : l'hôtel blanc de la plage, sa terrasse, les maisons jumelles ; voitures et lampadaires derrière.
 
 Usage : appelé par tools/gen_cote_decor.py (build) ; rien à lancer ici.
 
@@ -9,11 +9,12 @@ pots, panneaux de verre, pergola et bar sont des accessoires renversables (terra
 Aucun nom, aucune enseigne, aucune marque.
     hôtel       : béton blanc, trois niveaux, toit plat, balcons en caisson, baies à cadre saillant, rotonde vitrée à corniche
                   ajourée, aile basse et jardinières ; terrasse en planches et parvis blanc au ras du sol ;
-    jumelles    : deux maisons de pierre blonde à grand toit et pignon à lambrequins, reliées par une aile basse à loggia ;
-    résidences  : trois niveaux blancs à soubassement rouge, balcons de bois, toits à quatre pentes, puis maisons basses.
+    jumelles    : deux maisons de pierre blonde à grand toit et pignon à lambrequins, reliées par une aile basse à loggia.
+Résidences et maisons de derrière : banque de bâtiments (residence1, residence2, villa1 à villa4), posées par tools/poses/cote.json.
 Deux blocs : volumes et ouvertures (Low et Standard), tout le détail à partir de High.
 Matières propres à ce décor (calculées au pixel par les jeux) : 10 tuiles, 11 planches, 12 pierre et enduit.
 """
+import json
 import math
 
 import numpy as np
@@ -21,6 +22,7 @@ import numpy as np
 import cote_plan as P
 
 TILE, BOARD, WALL = 10, 11, 12
+BOITES = json.loads((P.ROOT / "docs/batiments/batiments.json").read_text(encoding="utf-8"))["batiments"]
 
 
 SUN = np.array([-87.9, 24.2, -41.0]) / math.sqrt(87.9 ** 2 + 24.2 ** 2 + 41 ** 2)
@@ -50,9 +52,8 @@ def build(D):
     """D : module gen_cote_decor (Mesh, At, C, gy)."""
     C, At = D.C, D.At
     stone, stone_d, trim, white = C(226, 192, 142), C(196, 160, 114), C(240, 232, 214), C(244, 242, 236)
-    tile, tile_d, brick, blind = C(156, 92, 72), C(138, 90, 74), C(160, 92, 76), C(238, 236, 230)
-    deck, fence, rail, plaster = C(158, 140, 124), C(160, 112, 80), C(112, 88, 70), C(240, 238, 232)
-    tile_r = C(232, 138, 92)                        # tuiles orange des résidences et des maisons, comme en ville
+    tile, tile_d, blind = C(156, 92, 72), C(138, 90, 74), C(238, 236, 230)
+    deck = C(158, 140, 124)
     dark, iron = C(46, 52, 58), C(44, 44, 46)
 
     def slab(a, p, th, col, k):
@@ -233,50 +234,6 @@ def build(D):
         for p, q in ((A, P), (F, P), (B, Q), (E, Q), (P, Q)):
             a.beam(np.add(p, [0, .05, 0]), np.add(q, [0, .05, 0]), .24, col * .92)
 
-    def flats(m, hi, x, z, yaw, lx, lz, floors=3):
-        """Résidence de vacances : soubassement rouge, étages blancs, balcons de bois en façade."""
-        y = min(D.gy(x + i, z + j) for i in (-lx / 2, lx / 2) for j in (-lz / 2, lz / 2))
-        a = At(m, x, z, yaw, y - .2)
-        fh = 2.9
-        H = floors * fh + .3
-        a.box(0, H / 2, 0, lx, H, lz, plaster, WALL)
-        a.box(0, fh / 2, 0, lx + .12, fh, lz + .12, brick, WALL)
-        n = max(2, int(lx / 6.4))
-        for sd, zz in ((1, lz / 2), (-1, -lz / 2)):
-            for i in range(n):
-                cx = (i + .5) / n * lx - lx / 2
-                for f in range(floors):
-                    yy = f * fh + .3
-                    if i % 2 == 0:
-                        a.box(cx, yy + 1.25, zz + sd * .02, 4.0, 2.5, .12, brick if f else plaster, WALL)
-                        a.box(cx - .6, yy + 1.15, zz + sd * .06, 1.9, 2.2, .12, dark, D.METAL)
-                        a.box(cx + 1.2, yy + 1.15, zz + sd * .07, .8, 2.2, .12, blind)
-                        if f:
-                            a.box(cx, yy - .05, zz + sd * .85, 4.6, .2, 1.7, plaster)
-                            for hh in ((.35, .62, .9) if hi else (.6,)):
-                                a.box(cx, yy + hh, zz + sd * 1.66, 4.6, .16 if hi else .6, .05, rail)
-                                for e in (-1, 1):
-                                    a.box(cx + e * 2.28, yy + hh, zz + sd * .85, .05, .16 if hi else .6, 1.65, rail)
-                            for e in (-1, 1):
-                                a.box(cx + e * 2.2, yy - fh / 2 - .1, zz + sd * 1.6, .18, fh, .18, white)
-                    else:
-                        for e in (-1.3, 0, 1.3):
-                            a.box(cx + e, yy + 1.35, zz + sd * .03, .7, 1.7 if e else 1.3, .12, blind if (i + f) % 3 or not e else dark)
-        for sd in (-1, 1):
-            for f in range(floors):
-                for zc in (-lz / 4, lz / 4):
-                    a.box(sd * lx / 2, f * fh + 1.6, zc, .12, 1.4, .9, dark if (f + (zc > 0)) % 2 else blind)
-        hip(a, 0, 0, lx, lz, H, 2.9 + lz * .06, max(lx - lz, 1.5), tile_r, 1.1)
-        a.box(lx * .22, H + 2.6, lz * .12, .7, 1.9, .7, plaster, WALL)
-
-    def house(m, x, z, yaw, lx, lz, h, col=None):
-        a = At(m, x, z, yaw, D.gy(x, z) - .4)
-        a.box(0, h / 2, 0, lx, h, lz, plaster if col is None else col, WALL)
-        for e in (-.28, .05, .32):
-            for sd in (-1, 1):
-                a.box(e * lx, h * .55, sd * lz / 2, 1.1, 1.3, .1, dark if e else blind)
-        hip(a, 0, 0, lx, lz, h, 2.4, max(lx - lz, 1), tile_r * .97, .5)
-
     def hotel(m, hi):
         """Hôtel de la plage, d'après les photos : coordonnées du jeu, y au-dessus de l'esplanade."""
         a = At(m, 0, 0, 0, GY)
@@ -442,15 +399,13 @@ def build(D):
         villa(m, hi, P.TWINS[0], P.TWINS[2], math.pi, GY - .05)
         villa(m, hi, P.TWINS[1], P.TWINS[2], math.pi, GY - .05, wing=False)
         fixe, m = m, D.Mesh(shift=6, qmin=2 if hi else 0, qmax=3 if hi else 1)
-        # Derrière les barrières : voitures garées, lampadaires, résidences et maisons.
+        # Derrière les barrières : voitures garées et lampadaires (résidences et maisons : banque de bâtiments, tools/poses/cote.json).
         for i, col in enumerate([C(60, 66, 76), C(226, 226, 224), C(44, 50, 62), C(150, 156, 162), C(150, 52, 40), C(38, 40, 46), C(210, 206, 196), C(70, 76, 84)]):
             car(m, -158 + i * 3.1 + (i > 4) * 3, 81.5 + (i % 2) * .5, .06 * math.sin(i * 3), col, hi)
-        flats(m, hi, -192, 97, .06, 30, 13)
-        flats(m, hi, -150, 100, -.05, 26, 13)
-        flats(m, hi, -232, 84, .12, 26, 12, 2)
-        for x, z, yaw, lx, lz, h in [(-228, 58, .2, 12, 8, 4.6), (-252, 62, .1, 10, 8, 3.4), (-224, 32, .25, 13, 8, 4.8), (-248, 36, -.1, 11, 8, 3.4), (-276, 30, .15, 16, 9, 5.6),
-                                     (-304, 48, .1, 34, 11, 7.6), (-268, 92, .1, 12, 9, 4.6)]:
-            house(m, x, z, yaw, lx, lz, h)
+        P.batiments()
+        for n, x, z, cap, e, y0, y1 in P._POSES["socles"]:      # soubassement des maisons posées dans la pente, 3 cm en retrait des murs
+            a, b, h, k = BOITES[n]["collision"][0][:4]
+            At(m, x, z, cap, y0).box(a * e, (y1 - y0) / 2, b * e, 2 * (h * e - .03), y1 - y0, 2 * (k * e - .03), C(206, 200, 188), WALL)
         for x, z in [(-172, 78), (-142, 78), (-122, 78), (-208, 48)]:
             lamp(m, x, z)
         # Grue de chantier, au loin.

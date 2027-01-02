@@ -832,28 +832,6 @@ def mirador(m, ml, x, z, yaw):
     flag(ml, a.p(-1.6, Hp + 3.0, -1.6), 2.6, ORANGE)
 
 
-def hut(m, x, z, yaw, col, trim):
-    """Cabane de sauveteurs sur pilotis : rampe, coursive, toit à une pente."""
-    a = At(m, x, z, yaw)
-    for sx in (-1.3, 1.3):
-        for sz in (-1.1, 1.1):
-            a.box(sx, .6, sz, .16, 1.6, .16, WOOD_D)
-    a.box(0, 1.34, .3, 3.6, .12, 3.6, WOOD)
-    a.box(0, 2.55, -.2, 3.0, 2.3, 2.4, col)
-    a.box(0, 2.75, 1.02, 1.5, .9, .05, GLASS, METAL)
-    a.box(0, 2.18, 1.03, 3.0, .1, .06, trim)
-    a.box(0, 3.26, 1.03, 3.0, .1, .06, trim)
-    a.quad((-1.8, 3.62, -1.6), (1.8, 3.62, -1.6), (1.8, 4.05, 1.9), (-1.8, 4.05, 1.9), trim * .9)
-    a.quad((-1.8, 3.55, -1.6), (-1.8, 3.98, 1.9), (1.8, 3.98, 1.9), (1.8, 3.55, -1.6), trim * .6)
-    for s in (-1, 1):
-        a.box(s * 1.75, 1.9, 1.5, .07, 1.0, .07, WOOD_D)
-        a.box(s * 1.75, 2.38, .9, .06, .07, 1.3, WOOD_D)
-    a.box(0, 2.38, 2.02, 3.5, .07, .06, WOOD_D)
-    a.quad((-.7, 0, 4.4), (.7, 0, 4.4), (.7, 1.38, 2.1), (-.7, 1.38, 2.1), WOOD)
-    a.box(1.2, 4.3, -1.2, .05, 1.6, .05, C(210, 210, 206), METAL)
-    a.box(1.42, 4.9, -1.2, .42, .3, .02, C(232, 60, 40))
-
-
 def mast(m, x, z, yaw, h=9.0):
     """Mât d'éclairage de chantier : remorque, fût télescopique, quatre projecteurs."""
     a = At(m, x, z, yaw)
@@ -1005,9 +983,6 @@ def build():
     b2.box(1.9, 1.3, 0, .08, 2.6, .08, STEEL, METAL)
     b2.pub((-1.9, 1.9, .05), (1.9, 1.9, .05), (1.9, 2.6, .05), (-1.9, 2.6, .05), 11, .58)
     mirador(st, cw, -108, 82, 2.6)
-    hut(st, -122, 84, math.pi - .1, C(238, 232, 214), C(70, 150, 170))
-    hut(st, -130, 85, math.pi + .12, C(244, 226, 150), C(214, 96, 60))
-    hut(st, 52, 80, math.pi + .08, C(226, 236, 232), C(214, 96, 60))
     for x, z, yaw in [(-88, 80, 3.0), (-2, 79, 3.2), (72, 79.5, 3.1), (-206, 34, 1.6), (-206, -38, 1.5), (-166, 79, 3.0), (146, 79, 3.3)]:
         mast(st, x, z, yaw)
     # Fûts, pneus et caisses du camp.

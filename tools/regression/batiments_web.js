@@ -16,7 +16,7 @@ const fs = require('fs'), http = require('http'), path = require('path'), zlib =
 const docs = path.join(__dirname, '..', '..', 'docs'), q = +(process.argv[2] || 3), out = process.argv[3] || '/tmp/batiments.jpg', vues = process.argv.slice(4);
 const L = +(process.env.LARG || 854), H = Math.round(L * 9 / 16), COL = +(process.env.COL || 4);
 const src = fs.readFileSync(process.env.INDEX || path.join(docs, 'index.html'), 'utf8'), part = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw Error('code introuvable : ' + a); return src.slice(i, j); };
-const code = part('const BAT={', '/* habitacle modelé du véhicule');
+const code = part('const BAT={', '/* Pacific Fury : roches, pins et bâtiments posés');
 const vj = ['batiment.json', 'industrie.json'].map(f => path.join(process.env.VIEUX || '/inexistant', f)).find(f => fs.existsSync(f)), vieux = vj ? { j: JSON.parse(fs.readFileSync(vj)), b: zlib.gunzipSync(fs.readFileSync(vj.replace('.json', '.bin.gz'))).toString('base64') } : null;
 const page = `<!DOCTYPE html><body style="margin:0;background:#222"><script src="/three.min.js"></script><script>
 const ENV=${process.env.ENV !== '0'},QL=${q},HQ=QL>=2,MOB=${process.env.MOB === '1'},L=${L},H=${H},VX=${JSON.stringify(vieux)};

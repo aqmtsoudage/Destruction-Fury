@@ -2,6 +2,20 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Pacific Fury : bâtiments de la banque, huit nouveaux modèles, en web (étape soumise au propriétaire)
+
+Claude Code · `claude/eloquent-faraday-vx729i` · départ `d266e090` · suite de l'entrée « roches, pins, oyats et pelouse » · Web ; Godot en attente de l'accord
+
+- **Avant.** 352 maisons, 7 immeubles, 3 résidences, 7 maisons derrière l'hôtel et 3 cabanes dessinés dans `cote_decor.bin`, fenêtres peintes ou en boîtes.
+- **Nouveaux modèles (`batiments_modeles.py`, `post_batiments.py`).** `maison7` (toits plats) et `maison8` (galerie), pour varier la ville ; `residence1`, `residence2`, `villa1` à `villa4`, qui reprennent le dessin des résidences et des maisons de derrière l'hôtel. Nouvelles fonctions `toit_quatre_pans`, `garde_bois`, `residence` ; `Corps(app=)` (matière des appuis), `toit_plat(clos=)`, `gouttiere(ep=)`, sans effet sur les modèles déjà livrés.
+- **Places (`tools/poses/cote.json`, `cote_plan.py`).** 372 bâtiments, source unique. `objets`, `emprise`, `batiments` : hauteur, teintes différentes entre voisins, drapeau « toujours loin ». Plan validé : 193 maisons décalées de 4 m au plus et 12 réduites pour supprimer les chevauchements ; 92 places passent à `maison7` et `maison8`. Façade des bâtiments de derrière l'hôtel tournée vers l'aire. Trois `villa2` en pente de plus de 1,1 m : posées en haut, sur un soubassement (`cote_village.py`).
+- **Décor.** `house`, `front`, `walls`, `roof2`, `roof4`, `flats` et `hut` retirés ; cours et ombres peintes suivent les nouvelles places ; 2 voitures garées dans un mur retirées. `cote_decor.bin` : 3,54 à 2,58 Mo. Relief et collisions inchangés.
+- **Web (`docs/index.html`).** `batiments` : options `loin` (version de loin seule, sans textures de près) et `ombre:false`. Pose dans le bloc des roches et pins.
+- **Bancs.** `cote_web.js` : vues `ville`, `quartier`, `residences`. `batiments_web.js` : repère de fin du bloc de code, déplacé par la pose des roches, corrigé.
+- **Résultats.** `batiments_controle.py` sur les huit modèles : 0 écart. Aucun chevauchement, aucun pin dans un mur, aucun bâtiment dans l'aire. Chargement web sans erreur en High et en Low, rendu logiciel.
+- **Limites.** Entre deux essais, la place de départ du joueur change ; l'ombre d'un pin diffère donc entre les vues avant et après. Dans cette étape, Godot n'a plus les anciens bâtiments et n'a pas encore les nouveaux : ne pas fusionner.
+- **Reste.** Accord du propriétaire, pose Godot, positions comparées, 500 départs, parties d'IA, bancs, temps d'image, poids au chargement, vignettes, éditeur et empreinte `plan`, guides, pull request.
+
 ## 2 janvier 2027 — Pacific Fury : roches, pins, oyats et pelouse des banques, dune verte qui s'écrase (Web et Godot)
 
 Claude Code · `claude/eloquent-faraday-vx729i` · départ `8286e9b1` · suite de l'entrée « plan des roches et des pins », validée par le propriétaire · Web et Godot
