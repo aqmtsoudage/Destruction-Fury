@@ -236,6 +236,8 @@ func _ready() -> void:
 		match kind:
 			K_FAR:
 				mi.material_override = far_mat
+				if variant == 3:
+					mi.visibility_range_end = 124.0
 			K_NEAR:
 				mi.material_override = [world_mat, wall, fleet, lodge, bridge][variant]
 			K_ROCK:

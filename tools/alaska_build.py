@@ -1910,122 +1910,31 @@ def station(G, M, gy, rng, *, models=None):
     face = float(np.arctan2(sz, -sx))
     frame = G.rot_y(face)
     village = M["far_b"]
-    # Graine locale fixe : les reprises du panorama ne changent pas le placement ailleurs.
-    rng = np.random.default_rng(3117)
-    stone = np.array([98., 109, 124])
-    timber = np.array([91., 63, 45])
-    slate = np.array([49., 61, 77])
+    from alaska_village import VILLAGE, modele
 
     def site(lx, lz):
         q = np.array([lx, 0, lz]) @ frame.T + [sx, 0, sz]
         q[1] = gy(q[0:1], q[2:3])[0]
         return q
 
-    def lodge(lx, lz, w, d, wh, rise, bearing, wall, floors, bays, use):
-        """Un profil de toit, un soubassement et une façade disposés sur la pente."""
-        mesh = G.Mesh()
-        wall = np.asarray(wall, np.float64)
-        stone_h = 1.24 if use == 'hotel' else .72
-        G.box(mesh,[0,stone_h*.5-.43,0],[w+.20,stone_h+.86,d+.14],stone*.92,e=5)
-        G.box(mesh,[0,(wh+stone_h)*.5,0],[w,wh-stone_h,d],wall,e=5)
-        # Rives épaisses, ombres de sous-face et épaisseur de neige variable par pan.
-        for side in (-1,1):
-            quad(mesh, [[side*(w/2+.63),wh-.30,-d/2-.63],
-                        [side*(w/2+.63),wh-.30,d/2+.63],
-                        [0,wh+rise,d/2+.63],[0,wh+rise,-d/2-.63]],
-                 slate, [side,1,0], e=5)
-            offsets = np.linspace(-d/2-.64,d/2+.64,7)
-            for k,(za,zb) in enumerate(zip(offsets,offsets[1:])):
-                za_k = .15*np.sin(za*.83+side)
-                zb_k = .15*np.sin(zb*.83+side)
-                a,b,c,d0 = [side*(w*.5+.66+za_k),wh-.11+za_k*.72,za], [side*(w*.5+.66+zb_k),wh-.11+zb_k*.72,zb], [0,wh+rise+.25,zb], [0,wh+rise+.25,za]
-                quad(mesh,[a,b,c,d0],SNOW_FAR*(.94+.033*np.sin(lz+k)),[side,1,0],e=5)
-                quad(mesh,[a,b,np.array(b)-[0,.21,0],np.array(a)-[0,.21,0]],SNOW_FAR*.75,[side,0,0],e=5)
-            tri(mesh,[[-w/2,wh,side*d/2],[w/2,wh,side*d/2],[0,wh+rise,side*d/2]],wall*.91,[0,0,side],e=5)
-        if use != 'chapelle':
-            xx = -w*.17
-            zz = -d*.28 if lz < 1 else d*.27
-            h = wh + rise*.76
-            G.box(mesh,[xx,h,zz],[.91,1.81,.95],stone*.78,e=5)
-            G.box(mesh,[xx,h+.94,zz],[1.13,.16,1.11],SNOW_FAR*.91,e=5)
-        for floor in range(floors):
-            yy = stone_h+.77+floor*2.39
-            for j in range(bays):
-                zc = d*((j+.5)/bays-.5)
-                wide = min(1.35,d/bays*.47)
-                c = GLASS
-                mat = 5
-                if rng.random() < (.75 if use == 'hotel' else .78):
-                    c = (AMBER if rng.random() < .60 else AMBER2)*rng.uniform(.83,1.02)
-                    mat = 6
-                G.box(mesh,[w/2+.036,yy,zc],[.14,1.27,wide+.25],timber*.66,e=5)
-                for k in (-1,1):
-                    za,zb = zc+k*(wide*.25+.036)-wide*.25,zc+k*(wide*.25+.036)+wide*.25
-                    quad(mesh,[[w/2+.226,yy-.516,za],[w/2+.226,yy-.516,zb],
-                               [w/2+.226,yy+.516,zb],[w/2+.226,yy+.516,za]],c,[1,0,0],e=mat)
-                G.box(mesh,[w/2+.20,yy-.66,zc],[.32,.11,wide+.28],SNOW_FAR*.80,e=5)
-        G.box(mesh,[w/2+.11,1.20,0],[.16,2.24,1.22],timber*.61,e=5)
-        if use == 'hotel':
-            # Galerie d'arrivée, deux ailes basses et pignon central au-dessus de l'entrée.
-            for k in (-1,1):
-                G.box(mesh,[w*.08,2.12,k*(d/2+2.35)],[w*.77,4.24,4.6],wall*.83,e=5)
-                G.box(mesh,[w*.08,4.31,k*(d/2+2.35)],[w*.82,.30,4.86],SNOW_FAR*.93,e=5)
-            for y0 in (2.65,5.05,7.44):
-                G.box(mesh,[w/2+.52,y0,0],[1.26,.19,d*.82],timber,e=5)
-                G.box(mesh,[w/2+1.12,y0+.72,0],[.094,.12,d*.82],timber*.78,e=5)
-            G.box(mesh,[w/2+1.31,2.95,0],[3.22,.25,6.6],SNOW_FAR*.91,e=5)
-            for zz in (-2.77,2.77):
-                G.box(mesh,[w/2+2.30,1.43,zz],[.32,2.89,.32],timber,e=5)
-            tri(mesh, [[w/2+2.9,3.04,-3.3],[w/2+2.9,3.04,3.3],
-                         [w/2+2.9,4.38,0]],wall*.88,[1,0,0],e=5)
-        if use == 'chapelle':
-            x0 = w/2-.27
-            # Clocher lié à la nef et abside basse du côté de la pente.
-            G.box(mesh,[x0,3.11,0],[2.43,6.21,2.79],wall*.96,e=5)
-            G.box(mesh,[-w/2-.67,1.53,0],[1.61,3.07,3.7],wall*.88,e=5)
-            G.box(mesh,[-w/2-.68,3.08,0],[1.86,.24,3.91],SNOW_FAR*.89,e=5)
-            G.box(mesh,[x0,6.20,0],[2.59,.22,2.95],stone,e=5)
-            for side in (-1,1):
-                for axis in (0,1):
-                    uv = np.array([1.,0,0] if axis else [0.,0,1.])
-                    n = np.array([0.,0,side] if axis else [side,0,0])
-                    q = np.array([x0,5.12,0])+n*(1.404 if axis else 1.226)
-                    quad(mesh, [q+uv*.33,q-uv*.33,q-uv*.33+[0,.9,0],q+uv*.33+[0,.9,0]],
-                         AMBER*.71 if side>0 else GLASS,n,e=6 if side>0 else 5)
-            for (xx,zz),(u,v) in zip([(-1.32,-1.50),(1.32,-1.50),(1.32,1.50),(-1.32,1.50)],
-                                     [(1.32,-1.50),(1.32,1.50),(-1.32,1.50),(-1.32,-1.50)]):
-                tri(mesh,[[x0+xx,6.3,zz],[x0+u,6.3,v],[x0+.05,10.82,0]],slate*1.52,[xx+u,1,zz+v],e=5)
-            G.box(mesh,[x0+.05,11.06,0],[.115,.58,.122],STONE,e=5)
+    for identifiant, nom, lx, lz, bearing, w, *_ in VILLAGE:
+        mesh, detail = modele(G, quad, tri, identifiant)
         q = site(lx, lz)
         R = G.rot_y(face+bearing)
-        p,n,c,e,idx = mesh.arrays()
+        for source, cible in ((mesh, village), (detail, M["village_detail"])):
+            p,n,c,e,idx = source.arrays()
+            cible.add(p*1.25 @ R.T + q, n @ R.T, c, idx, e)
         if models is not None:
-            models.append((use, mesh, 1.25))
-        village.add(p*1.25 @ R.T + q, n @ R.T, c, idx, e)
-        if use == 'hotel':
+            p,n,c,e,idx = detail.arrays()
+            mesh.add(p,n,c,idx,e)
+            models.append((identifiant, nom, mesh, 1.25))
+        if identifiant == 'hotel_alpin':
             f = np.array([w/2+1.2,2.58,0])*1.25 @ R.T + q
             M["sprites"].append([*f,255,164,92,7.8,0])
-        if use == 'chalet' and lx >= 10:
-            f = np.array([w/2+.56,stone_h+.80,0])*1.25 @ R.T + q
+        if identifiant.startswith('chalet_') and lx >= 10:
+            f = np.array([w/2+.56,1.52,0])*1.25 @ R.T + q
             M["sprites"].append([*f,255,171,94,4.0,0])
 
-    lodge(-6,-1,11,24,9.3,4.6,-.07,[151,137,123],3,7,'hotel')
-    styles = [
-        (13,-23,6.9,9.1,3.7,3.8,.22,[99,73,56]),
-        (12,-9,7.3,9.6,4.45,3.55,-.24,[120,95,71]),
-        (11,9,7.9,10.4,4.05,3.1,.06,[80,90,90]),
-        (10,24,6.5,8.5,3.6,4.0,.38,[105,79,63]),
-        (-3,-30,6.8,9.3,4.45,3.1,-.38,[128,111,92]),
-        (-20,-24,7.8,8.7,3.95,3.85,.30,[75,84,93]),
-        (-24,-6,6.9,9.6,4.6,2.55,-.26,[100,64,58]),
-        (-21,12,6.8,9.3,4.9,3.45,.46,[134,119,99]),
-        (-9,28,6.7,9.3,3.85,3.45,-.08,[96,93,76]),
-        (24,16,6.2,8.0,3.4,3.8,-.25,[122,81,62]),
-        (26,-14,5.9,8.4,3.38,2.75,.53,[101,111,120]),
-    ]
-    for k,data in enumerate(styles):
-        lodge(*data,1+(data[4]>4.4),3 if k%3 else 2,'chalet')
-    lodge(27,0,5.4,8.2,3.7,4.75,.08,[159,154,138],1,2,'chapelle')
     for k in range(8):
         q = site(3.1+1.9*np.sin(k*1.9),-30+8.8*k)
         y = 2.92+.19*np.sin(k*2.4)

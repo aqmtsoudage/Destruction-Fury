@@ -6,7 +6,7 @@
 // pour la roche, g : teinte de la neige, b : ombre du sous-bois) ; 2 glace du lac ; 3 glacier ; 4 sapin ;
 // 5 construction ; 6 fenêtre allumée (pour 2 à 6, COLOR.rgb est la couleur de la matière) ; 7 glace fragile du lac,
 // derrière la rubalise (COLOR.r : distance à la rubalise, 16 m ; g : 1 au large, 0 où elle rejoint le lac ; b : rive).
-// Matière 8, cascade : COLOR.rgb = épaisseur, givre, creux entre les veines.
+// Matière 8 : cascade. 9, 10 et 11 : bois, moellon et neige des bâtiments.
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 #include "res://shaders/inc/rendu.gdshaderinc"
@@ -165,6 +165,17 @@ void fragment() {
 			sn = max(sn, fresh * 0.8);
 			alb = mix(alb, vec3(0.84, 0.875, 0.93), sn);
 			lit_k = sn;                     // dessous : part de neige (le reflet ne vaut que pour la glace vive)
+		} else if (v_mat > 8.5) {
+			// Grain réservé au rapproché High/xHigh. Aucune nouvelle texture.
+			if (scan_rock && dcam < 74.0) {
+				float poids = 1.0 - smoothstep(25.0, 74.0, dcam);
+				float u = dot(v_w.xz, normalize(vec2(n.z + 0.0001, -n.x)));
+				float fibre = vn2(vec2(u * 1.05, v_w.y * 30.0));
+				float pierre = vn2(vec2(u * 14.0, v_w.y * 17.0));
+				float neige = vn2(v_w.xz * 16.0);
+				float grain = v_mat < 9.5 ? fibre : (v_mat < 10.5 ? pierre : neige);
+				alb *= 1.0 + (grain - 0.5) * poids * (v_mat < 10.5 ? 0.32 : 0.13);
+			}
 		} else if (v_mat > 7.5) {
 			// Cascade opaque. Des joints à l'intérieur des veines et un peu de
 			// lumière au bord simulent l'épaisseur sans réfraction d'écran.
@@ -218,7 +229,7 @@ void fragment() {
 		L += twi_c * (v_mat > 0.5 && v_mat < 1.5 ? 0.0 : v_tw);
 		L += aur_c * (0.4 + 0.6 * max(n.z, 0.0)) * hem;
 		// Le givre reçoit une lumière plus diffuse que la glace compacte.
-		if (v_mat > 7.5) {
+		if (v_mat > 7.5 && v_mat < 8.5) {
 			float sky_luma = dot(amb_sky, vec3(0.25, 0.55, 0.20));
 			L = mix(L, mix(amb_sky, vec3(sky_luma), 0.68), 0.88 * fall_hoar);
 		}
