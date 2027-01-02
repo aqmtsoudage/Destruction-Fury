@@ -145,7 +145,7 @@ func _ready() -> void:
 		var oi := oe + nv + (nv & 1)
 		o = oi + ni * 2
 		var fir := kind == K_TREE and variant >= 8
-		if ((fir or (kind == K_FAR and variant == 1)) and not detailed) or lod > ql or (kind == K_ROCK and variant == 0 and ql >= 2):
+		if ((fir or (kind == K_FAR and variant > 0)) and not detailed) or lod > ql or (kind == K_ROCK and variant == 0 and ql >= 2):
 			continue
 		if kind == K_INST or kind == K_SPRITE:
 			inst[kind] = [raw, op, on, oc, oe, nv, sc]

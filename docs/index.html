@@ -3568,8 +3568,8 @@ vec4 w=mm*vec4(p,1.);vW=w.xyz;vN=normalize((mm*vec4(normal,0.)).xyz);vTw=floor(a
   fragmentShader:`uniform vec3 uMoon,uAmbS,uAmbG,uMoC,uTwi,uAurC,uHaze;uniform float uHzK,uFk,uFresh,uQ,uT;varying vec3 vW,vN,vC;varying float vTw,vVm,vMat,vFoot;uniform sampler2D tIce,cliff_color;
 `+AKN+AK_BANK+AUR+(scanned?AK_ICE:"")+`
 void main(){vec3 alb=vC,n=normalize(vN),md=normalize(uMoon),c;float dcam=length(vW-cameraPosition);
-bool win=vMat>5.5&&vMat<6.5,lake=vMat>1.5&&vMat<2.5||vMat>6.5;if(win){c=alb*(.9+.1*sin(uT*1.7+vW.x*3.+vW.z*1.3));}else{
-float n1=vn2(vW.xz*.05+vW.y*.031),n2=vn2(vW.xz*.21+vW.y*.11+3.),n3=vn2(vW.xz*.83+vW.y*.37+7.),lk=1.;vec3 iceDetail=vec3(0.);vec4 foot=vec4(0.);
+bool win=vMat>5.5&&vMat<6.5,lake=vMat>1.5&&vMat<2.5||vMat>6.5&&vMat<7.5;if(win){c=alb*(.9+.1*sin(uT*1.7+vW.x*3.+vW.z*1.3));}else{
+float n1=vn2(vW.xz*.05+vW.y*.031),n2=vn2(vW.xz*.21+vW.y*.11+3.),n3=vn2(vW.xz*.83+vW.y*.37+7.),lk=1.,fallHoar=0.;vec3 iceDetail=vec3(0.);vec4 foot=vec4(0.);
 if(vMat<1.5){float steep=1.-n.y,rock=smoothstep(.3,.44,steep+(n2-.5)*.24+(n1-.5)*.14+(n3-.5)*.1*(1.-smoothstep(120.,420.,dcam))+(vC.r-.502)*2.),wind=vn2(vec2(dot(vW.xz,vec2(.21,.05)),dot(vW.xz,vec2(-.015,.06))));
 vec3 snow=vec3(.885,.912,.962)*(.84+.14*vC.g+.08*wind)*(1.-.3*vC.b);
 if(vMat>.5&&vTw>0.){
@@ -3595,11 +3595,26 @@ float mo=(xg-20.-9.*sin(vW.z*.011))/(2.5+2.*n2),mor=exp(-mo*mo)*(1.-smoothstep(3
 float wall=smoothstep(.42,.66,1.-n.y),stri=vn2(vec2(dot(vW.xz,vec2(.9,.35)),vW.y*.06));alb=mix(alb,mix(vec3(.2,.47,.72),vec3(.62,.84,.97),stri)*(.8+.3*n2),wall*.85);${scanned?"alb=blue_wall(vW,n,alb);":""}lk=1.+.25*wall;}
 else if(vMat>1.5&&vMat<2.5){float sn=smoothstep(.5,.66,vn2(vW.xz*vec2(.05,.1)+vec2(9.1,2.7))*.62+n2*.38),ck=(1.-smoothstep(0.,.035,abs(vn2(vW.xz*.045+31.)-.5)))*(1.-smoothstep(60.,260.,dcam));alb=mix(alb,vec3(.74,.86,.92),ck*.5);sn=max(sn,uFresh*.8);alb=mix(alb,vec3(.84,.875,.93),sn);lk=sn;}
 /* thin ice: dark water shows through, big white cracks, bubbles held in the ice; a thread of snow marks its limit at the foot of the tape, fresh snow only holds in patches */
+/* Opaque frozen waterfall. Tint and crevices absorb light within the merged columns. */
+else if(vMat>7.5){
+float u=dot(vW.xz,vec2(-.692,.722)),lines=vn2(vec2(u*5.2+n1*1.7,vW.y*.36));
+float groove=u*1.62+(n1-.5)*.26+(n2-.5)*.13,breakline=abs(fract(groove)-(.25+.45*hs2(vec2(floor(groove),8.3))));
+float crack=(1.-smoothstep(.012,.083,breakline))*smoothstep(.31,.71,n2),hoar=smoothstep(.26,.77,alb.g+(lines-.5)*.29+uFresh*max(n.y,0.)*.24);
+fallHoar=hoar*(.5+.5*lines)*(1.-.55*crack);
+float fissure=max(alb.b*.71,crack*.72)*(1.-hoar*.63);
+vec3 glaze=mix(vec3(.55,.83,.93),vec3(.12,.35,.60),clamp(alb.r*.40+fissure*.88,0.,1.));
+float rim=1.-max(dot(n,normalize(cameraPosition-vW)),0.);
+alb=mix(glaze*(.77+.31*lines),vec3(.91,.95,.98),hoar);
+alb+=vec3(.12,.19,.22)*rim*rim*(1.-hoar)*(.45+.55*lines);
+${scanned?`if(dcam<66.){float detail=1.-smoothstep(20.,66.,dcam);vec3 trapped=texture2D(tIce,vec2(u*.39,vW.y*.17)).rgb;
+float dust=smoothstep(.31,.79,trapped.b*.66+n3*.34);
+alb*=mix(vec3(1.),mix(vec3(.63,.78,.94),vec3(1.09,1.14,1.16),dust),detail*(1.-.67*hoar));
+alb+=vec3(.31,.45,.57)*detail*(1.-hoar*.70)*(trapped.g*.24+trapped.r*crack*.38);}`:''}}
 else if(vMat>6.5){${scanned?"alb=ice_layers(vW.xz,normalize(cameraPosition-vW),.65+.35*vC.g,iceDetail);":`vec3 t1=texture2D(tIce,vW.xz/19.).rgb,t2=texture2D(tIce,vec2(vW.x*.8-vW.z*.6,vW.x*.6+vW.z*.8)/47.+.37).rgb;float op=vC.g;alb=mix(vec3(.115,.24,.35),vec3(.03,.075,.115)*(.6+.8*t1.b),op);alb=mix(alb,vec3(.8,.9,.96),clamp(max(t1.r*(.45+.75*t2.b),t2.r*.75)+t1.g*.5,0.,1.)*mix(.3,.92,op));
 `}
 float sn=max(1.-smoothstep(0.,.05,vC.r+(n3-.5)*.05-.012),smoothstep(.35,.8,vC.b+(n2-.5)*.4));sn=max(sn,smoothstep(.35,.75,n2*.65+n1*.35+uFresh*.42-.18)*uFresh*.8);alb=mix(alb,vec3(.84,.875,.93),sn);lk=sn;}
 else if(vMat>3.5&&vMat<4.5){alb=mix(alb,vec3(.885,.912,.962),uFresh*.45)*(.93+.12*n1);}
-float hem=n.y*.5+.5;vec3 L=mix(uAmbG,uAmbS,hem);L+=uMoC*max(dot(n,md),0.)*vVm*(vMat>2.5&&vMat<3.5?lk:1.);L+=uTwi*(vMat>.5&&vMat<1.5?0.:vTw);L+=uAurC*(.4+.6*max(n.z,0.))*hem;c=alb*L;
+float hem=n.y*.5+.5;vec3 L=mix(uAmbG,uAmbS,hem);L+=uMoC*max(dot(n,md),0.)*vVm*(vMat>2.5&&vMat<3.5?lk:1.);L+=uTwi*(vMat>.5&&vMat<1.5?0.:vTw);L+=uAurC*(.4+.6*max(n.z,0.))*hem;if(vMat>7.5){float skyL=dot(uAmbS,vec3(.25,.55,.20));L=mix(L,mix(uAmbS,vec3(skyL),.68),.88*fallHoar);}c=alb*L;
 if(vMat>.5&&vMat<1.5){c=mix(c,alb*vec3(.84,.87,.95)*(.42+uAmbS.x),.32*vTw);c=mix(c,foot.rgb,foot.a);}
 if(lake){vec3 vw=normalize(cameraPosition-vW),nn=normalize(vec3((n2-.5)*.05,1.,(n3-.5)*.05));${scanned?"nn=normalize(nn+vec3(iceDetail.x,0.,iceDetail.y));":""}vec3 rw=reflect(-vw,nn);float fr=pow(1.-clamp(dot(nn,vw),0.,1.),4.),lb=max(dot(rw,md),0.);vec3 sk=mix(uAmbS*.9,uAmbS*.3,smoothstep(0.,.6,rw.y));if(uQ>.5)sk+=akAur(normalize(vec3(rw.x,abs(rw.y)+.02,rw.z)),uT)*uFk*.8;${scanned?"sk=ice_sky(sk,vW,rw,iceDetail.z);":""}c+=(sk*(.05+.75*fr)+uMoC*2.6*(pow(lb,380.)*1.1+pow(lb,40.)*.1))*(1.-lk);}}
 float fg=1.-exp(-dcam*uHzK*mix(1.,.5,smoothstep(30.,260.,vW.y)));c=mix(c,uHaze,fg*(win?.5:1.));gl_FragColor=vec4(min(c,vec3(.95)),1.);}`}),
@@ -3674,9 +3689,9 @@ if(uSway>0.){vec3 o=instanceMatrix[3].xyz;float r=length(transformed.xz),ph=o.x*
 `);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTC;uniform float uFresh;'+AKUN+'\n').replace('#include <color_fragment>','diffuseColor.rgb=akSL(mix(vTC,vec3(.89,.91,.96),uFresh*.5))*.32;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=akUn(vTC*vec3(.07,.09,.14));')};
  AKT=akThin(FU,farMat);
- fetch('maps/alaska_decor.bin?v=14').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
+ fetch('maps/alaska_decor.bin?v=15').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),u8=new Uint8Array(buf),G=new THREE.Group();if(String.fromCharCode(...u8.subarray(0,4))!=='AKD1')throw 0;
   const trees=[],treesF=[];let inst=null,spr=null,o=8;
-  for(let k=0,n=dv.getUint32(4,true);k<n;k++){let kind=u8[o],lod=u8[o+1],sc=1/(1<<u8[o+2]),vr=u8[o+3],nv=dv.getUint32(o+4,true),ni=dv.getUint32(o+8,true),op=o+16,on=op+nv*6,oc=on+nv*3+((nv*3)&1),oe=oc+nv*4,oi=oe+nv+(nv&1);o=oi+ni*2;if(lod>ql||MOB&&kind===0&&vr===1||MOB&&kind===3&&vr>3||kind===9&&(vr?MOB:ql>1&&!MOB))continue;/* firs with separate boughs (variants 4 to 7) and detailed rocks of the area (kind 9, variant 1; variant 0 otherwise): High and above, never on a phone */
+  for(let k=0,n=dv.getUint32(4,true);k<n;k++){let kind=u8[o],lod=u8[o+1],sc=1/(1<<u8[o+2]),vr=u8[o+3],nv=dv.getUint32(o+4,true),ni=dv.getUint32(o+8,true),op=o+16,on=op+nv*6,oc=on+nv*3+((nv*3)&1),oe=oc+nv*4,oi=oe+nv+(nv&1);o=oi+ni*2;if(lod>ql||MOB&&kind===0&&vr>0||MOB&&kind===3&&vr>3||kind===9&&(vr?MOB:ql>1&&!MOB))continue;/* firs with separate boughs (variants 4 to 7) and detailed rocks of the area (kind 9, variant 1; variant 0 otherwise): High and above, never on a phone */
    // Parc de secours, refuge et pont : e = niveau minimal × 8 + matière. Sommets et indices sont ordonnés par couche.
    const layered=kind===1&&(vr===2||vr===3||vr===4);
    if(layered){

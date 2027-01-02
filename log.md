@@ -2,6 +2,13 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Alaska · Cascade et pied de congère (#355)
+
+Codex · `feat/banque-alaska` · départ `e7d49ddd` · Web et Godot
+
+- Intégration de `5ce5ed65`, issue du même travail de congères que #354. `farMat` dans `docs/index.html` réserve la matière 8 à la cascade et conserve le mélange de poudreuse au sol de la matière 1. Les guides de performances et validation gardent les consignes récentes de la neige et ajoutent la cascade.
+- `gen_alaska.py` a reconstruit les données AKD1 des deux jeux à partir des sources réunies. Les bandes de reflets restent provisoires jusqu’au dernier décor.
+
 ## 2 janvier 2027 — Alaska · Réunion des congères avec main (#354)
 
 Codex · `feat/banque-alaska` · départ `957fb78b` · Web et Godot
@@ -10159,6 +10166,29 @@ Branche `feat/alaska-congeres-peripheriques`, reprise de `902dba13` dans la PR #
 Mesures au crépuscule dans la même scène par moteur, variantes alternées, lecture synchrone. Godot 4.7.2 Compatibilité et llvmpipe, cinq paires par qualité. Chromium, Three.js r128 et SwiftShader, sept paires Low en profil téléphone simulé à 384 × 216 internes et trois paires xHigh à 960 × 540. Les FPS sur iPhone physique restent à mesurer.
 
 En xHigh, le temps logiciel augmente sur la scène. Le témoin Godot entre deux copies de la référence mesure 2592,9 et 2515,7 ms, sur trois paires. Ces mesures n’incluent aucun GPU matériel.
+
+## 1 janvier 2027 — Alaska · Cascade gelée du ravin (Codex)
+
+Branche `feat/alaska-cascade-ravin`, départ `51907e8f`, dernier état des congères sur la PR #354.
+
+- `tools/gen_alaska.py`, `icefall`. Le ruban de 68 triangles est remplacé par deux ressauts sur les pentes extérieures existantes, un replat gelé, quatre rideaux de veines fusionnées et un amas de blocs au pied. Les stalactites du lot détaillé s’ancrent sur les deux ressauts. Les fenêtres entre rideaux laissent la roche apparaître. L’implantation suit les ressauts du terrain. Les piliers et replats des cascades de Keystone Canyon ont servi de référence de composition. [Bridalveil Falls, Valdez](https://www.faucherphotography.com/photo/bridalveil-falls/)
+- `alaska_far.gdshader` et `docs/index.html`, matière 8. Épaisseur, givre et creux dans les couleurs de sommets. Fissures verticales, éclats d’arêtes et diffusion plus blanche du givre. Profondeur optique simulée dans la passe opaque. Une lecture du carreau de glace existant apporte les bulles au niveau détaillé.
+- Le volume principal de 3 248 triangles rejoint le lot lointain. `alaska_decor.gd` et le chargeur Web activent la variante FAR 2 de 1 313 triangles dès High sur ordinateur. Cache Web AKD1 à 13. Les deux données AKD1 et les bandes de reflets `9:0 9:1` ont été régénérées. Les guides arènes, performances et validation décrivent les réglages et contrôles.
+- Positions, normales, couleurs, matériaux et indices des congères, du glacier, de la glace fragile et des autres maillages comparés au binaire de départ. Le contrôle par sommets, arêtes et centres après quantification place les nouvelles formes à plus de 1,20 m du contour. Les sources de collision et de physique ne changent pas.
+- Gouffre en Low sur les deux moteurs, roulage en bordure, poussée avec élimination et chute mortelle contrôlés. `alaska_web.js 0 … grille,gouffre jp` donne zéro échec. `alaska_glace.js` confirme la montée d’usure et 7 448 triangles de séracs hors piste.
+
+**Rendu et mesures**
+
+- Prises dans les deux moteurs, en poursuite et en gros plan, de jour et de nuit. Les quatre bandes 1 536 × 256 ont été relues. La première caméra du fond butait sur des éperons rocheux. Une partie des blocs de pied reste occultée depuis la piste. La planche livrée retient la poursuite et un gros plan depuis le ravin.
+
+| Profil | Triangles dessinés | Appels de dessin | Temps d’image médian |
+|---|---:|---:|---:|
+| Godot Low | 574 893 → 578 073 | 56 → 56 | 211,9 → 212,2 ms |
+| Godot xHigh | 1 413 618 → 1 418 111 | 73 → 74 | 2 174,4 → 2 008,6 ms |
+| Web Low | 406 482 → 409 662 | 49 → 49 | 461,8 → 474,2 ms |
+| Web xHigh | 1 241 249 → 1 245 742 | 67 → 68 | 4 406,4 → 4 493,4 ms |
+
+Variantes alternées dans la même scène figée en poursuite. Godot 4.7.2 Compatibilité, llvmpipe, sortie 1 152 × 648, cinq paires Low et quatre en xHigh. Three.js r128 dans Chromium, SwiftShader, 384 × 216 internes en Low et 960 × 540 en xHigh, six et trois paires respectivement. Lecture synchronisée. Les séries Low retenues ont été reprises sans rendu concurrent. FPS sur iPhone physique à mesurer.
 
 ## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
 

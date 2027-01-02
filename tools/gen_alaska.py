@@ -17,6 +17,7 @@ Contenu (mêmes données pour Godot et le Web, voir scripts/arena/alaska_decor.g
     - constructions (lumière du moteur) : barrière de rondins et bourrelet de neige, arche de l'épreuve, pont de
       rondins, grand chalet de l'expédition, paddock (chasse-neige, dameuse de secours, 4x4 des commissaires,
       motoneiges, tentes), ancienne station d'expédition, mâts d'éclairage, chalets de la station d'altitude ;
+    - cascade au fond du ravin : rideaux, corniches gelées et fragments groupés par qualité ;
     - fenêtres et lampes allumées (couleur affichée), halos, panneaux à texte (atlas alaska_atlas.webp).
 
 Format du fichier (AKD1, petit-boutiste) : « AKD1 », nombre de blocs, puis par bloc un en-tête de 16 octets (nature,
@@ -1020,33 +1021,139 @@ def calving_front(m):
             block(x + rng.uniform(-6., 6.), z + rng.uniform(-3., 3.), w, w * .85, w * rng.uniform(.35, 1.24))
 
 
-def icefall(m):
-    """Cascade gelée : elle descend de la montagne dans la tête du gouffre, derrière la paroi sud (glace, matière 3)."""
-    g = np.array(P.GORGE)
-    d = g[-1] - g[-2]
-    d = d / np.hypot(*d)
-    nr = np.array([d[1], -d[0]])
-    t = np.linspace(1.0, 34.0, 18)
-    w = np.interp(t, [1.0, 12.0, 34.0], [3.6, 2.6, 1.3])
-    p, c = [], []
-    for i, tt in enumerate(t):
-        for j, sd in enumerate((-1.0, 0.0, 1.0)):
-            x, z = g[-1] + d * tt + nr * w[i] * sd
-            p.append([x, float(out_h(np.array([x]), np.array([z]))[0]) + (.75 if sd == 0 else .2), z])
-            c.append(list(C(150, 198, 232) * (.9 + .16 * ((i * 7 + j * 3) % 5) / 4)) + [255])
-    idx = []
-    for i in range(len(t) - 1):
-        for j in range(2):
-            a = i * 3 + j
-            idx += [a, a + 3, a + 1, a + 3, a + 4, a + 1]
-    p = np.array(p)
-    tri = np.array(idx).reshape(-1, 3)
-    fn = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
-    vn = np.zeros_like(p)
-    for k in range(3):
-        np.add.at(vn, tri[:, k], fn)
-    vn = vn / np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9)
-    m.add(p, vn, np.array(c), np.array(idx), np.full(len(p), 3))
+def icefall(m, details):
+    """Deux ressauts gelés du ravin. Les formes suivent la pente du rocher.
+
+    Matière 8 : rouge épaisseur, vert croûte et neige, bleu occlusion interne.
+    Le profil et les ancrages sont communs aux deux qualités. Aucun collider.
+    """
+    g = np.asarray(P.GORGE)
+    origin = g[-1]
+    flow = g[-1] - g[-2]
+    flow /= np.linalg.norm(flow)
+    bank = np.array([flow[1], -flow[0]])
+    rng = np.random.default_rng(7053)
+    # Profils échantillonnés sur le vrai terrain extérieur, avec une marge de
+    # 1,25 m au-delà du contour pour les pointes des blocs après quantification.
+    widths = np.linspace(-7., 7., 57)
+    distances = np.linspace(-32., 30., 249)
+    ray = origin + widths[:, None, None] * bank + distances[None, :, None] * flow
+    terrain = out_h(*np.moveaxis(ray, -1, 0))
+    clearance = P.sdf(*np.moveaxis(ray, -1, 0))
+    first = distances[np.argmax(clearance > 1.25, axis=1)]
+
+    def world(u, t):
+        return origin + np.asarray(u)[..., None] * bank + np.asarray(t)[..., None] * flow
+
+    def depth_at(u, y, upper):
+        col = int(np.clip(np.round((u + 7.) * 4.), 0, len(widths) - 1))
+        start = -1.5 if upper else first[col]
+        use = (distances >= start) & (distances < (10. if upper else -2.))
+        # La pente extérieure est irrégulière sur les côtés. Garder la première
+        # rencontre avec le rocher quand la profondeur augmente.
+        prof = np.maximum.accumulate(terrain[col, use])
+        return np.interp(y, prof, distances[use])
+
+    def surface(mesh, p, colors, alpha):
+        rows, cols = p.shape[:2]
+        n = np.cross(np.gradient(p, axis=0), np.gradient(p, axis=1))
+        n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-8)
+        q = np.arange(rows * cols).reshape(rows, cols)
+        a, b, c, d = q[:-1, :-1], q[1:, :-1], q[1:, 1:], q[:-1, 1:]
+        idx = np.stack((a, b, d, b, c, d), -1).reshape(-1)
+        mesh.add(p.reshape(-1, 3), n.reshape(-1, 3),
+                 np.dstack((colors, np.broadcast_to(alpha, (rows, cols)))).reshape(-1, 4), idx, 8)
+
+    # Chaque rideau partage son maillage entre plusieurs veines qui se
+    # rejoignent par endroits. Les intervalles plus larges laissent voir la roche.
+    veins = np.array([[-.95, .20, .79], [-.65, .25, .97], [-.28, .18, .64],
+                      [-.03, .23, .86], [.26, .17, .61], [.53, .24, 1.03], [.92, .16, .69]])
+
+    def curtain(center, half, base, crest, upper, phase):
+        h, s = np.meshgrid(np.linspace(0., 1., 15), np.linspace(-1., 1., 21), indexing="ij")
+        u = center + half * s * (1.0 + .22 * (1.-h)**2 + .09*np.sin(9.*h+phase)) + .37 * (1-h)**2
+        y = lerp(base + .54 * np.sin(s*6.7+phase), crest + 1.18*np.sin(s*3.1+phase), h)
+        rib = np.zeros_like(u)
+        for cx, w, strength in veins:
+            spine = cx + .12 * np.sin(h*3.6 + cx*3.1 + phase) + .08 * (1-h)**2
+            r = (s-spine) / (w*(.77+.22*np.sin(h*4.6 + cx*6.)))
+            rib += strength * np.exp(-2.9 * r*r)
+        rib *= (1. - .43*h**4) * np.clip(1.16-abs(s)*.36, 0., 1.)
+        fold = vnoise(s*8.+phase, h*5.7+12.)
+        roche = np.array([depth_at(a, b, upper) for a,b in zip(u.flat, y.flat)]).reshape(u.shape)
+        margin = np.interp(u, widths, first)
+        t = np.maximum(roche - .28 - .78*rib - .29*fold - .34*(1.-h)**3, margin)
+        x, z = np.moveaxis(world(u, t), -1, 0)
+        frost = np.clip(.24 + .43*rib + .24*h**3 + .24*(fold-.5), 0., .94)
+        opacity = np.clip(.27 + .44*rib + .2*(1.-h)**2, .17, .99)
+        hollow = np.clip(.78-.66*rib + .22*(1.-h)**3, .04, .94)
+        surface(m, np.stack((x,y,z),-1), 255*np.stack((opacity,frost,hollow),-1), 112 if upper else 74)
+
+    curtain(-.48, 2.26, 3.2, 20.25, True, 2.5)
+    curtain(2.49, .85, 5.2, 17.65, True, .8)
+    curtain(-.1, 2.8, -11.15, 2.8, False, 6.7)
+    curtain(-3.23, .72, -10.3, .4, False, 1.7)
+
+    # Replat de transition et petite langue au-dessus de la lèvre principale.
+    for a, b, w, center in [(-6.0, 2.05, 2.45, -.25), (5.8, 24.0, 2.15, -.65)]:
+        t, s = np.meshgrid(np.linspace(a,b,13), np.linspace(-1.,1.,9), indexing="ij")
+        u = center + (w - .73*smooth(a,b,t)) * s + .22*np.sin(t*.61)
+        x,z = np.moveaxis(world(u,t), -1, 0)
+        ridge = (1-s*s) * (.21 + .31*vnoise(u*2.7+4.,t*.38))
+        y = out_h(x,z) + .11 + ridge
+        shade = 255*np.stack((.64+.31*ridge, .48+.66*ridge, .20+.39*(1-s*s)), -1)
+        surface(m, np.stack((x,y,z),-1), shade, 160)
+
+    def fragment(mesh, u, t, y, w, length, reach, hanging):
+        # Couronnes décentrées et resserrées. Pointes décalées vers le surplomb,
+        # faces brisées et neige sur le haut des blocs au pied de la chute.
+        sides = int(rng.integers(5, 8))
+        angles = (np.arange(sides) + rng.uniform(-.26,.26,sides)) * (2*np.pi/sides)
+        co, si = np.cos(angles), np.sin(angles)
+        radii = rng.uniform(.72,1.24,sides)
+        rows = []
+        for f, k in ([(0.,.14),(.29,.64),(.76,1.),(1.,.79)] if hanging else [(0.,.62),(.37,1.),(.78,.82),(1.,.22)]):
+            ru = u + w*(co*radii*k+.27*(f-.5))
+            rt = t + reach*(si*radii*k+.22*f)
+            rt = np.maximum(rt, np.interp(ru,widths,first))
+            x,z = world(ru,rt).T
+            rows.append(np.column_stack((x, y+length*(f+.075*k*si), z)))
+        tris = []
+        colors = []
+        for j in range(3):
+            for i in range(sides):
+                k = (i+1) % sides
+                face = [rows[j][i],rows[j+1][i],rows[j+1][k],rows[j][k]]
+                peak = 30 if hanging else 83*j
+                tris.extend([[face[0],face[1],face[3]],[face[1],face[2],face[3]]])
+                shade = C(rng.uniform(83,211), rng.uniform(55,93)+peak, rng.uniform(41,120))
+                colors.extend((shade,shade))
+        tris.extend([[rows[-1][0],rows[-1][i+1],rows[-1][i]] for i in range(1,sides-1)])
+        colors.extend([C(210,179 if hanging else 248,60)]*(sides-2))
+        mesh.flat(tris, np.column_stack((colors,np.full(len(colors),86))), 8)
+
+    for _ in range(17):
+        u = rng.uniform(-3.6, 3.8)
+        t = np.interp(u, widths, first) + rng.uniform(1.,4.8)
+        x,z = world(u,t)
+        y = float(out_h(x,z)) - .18
+        fragment(m,u,t,y,rng.uniform(.25,.76),rng.uniform(.32,1.28),rng.uniform(.28,.65),False)
+
+    for i in range(33):
+        upper = i < 24
+        u = rng.uniform(-2.35,2.97) if upper else rng.uniform(-2.67,2.56)
+        root = rng.uniform(9.2,18.3) if upper else rng.uniform(-3.8,1.6)
+        t = depth_at(u, root, upper) - rng.uniform(.7,1.4)
+        l = rng.uniform(.42,2.48)
+        fragment(details,u,t,root-l,rng.uniform(.07,.24),l,rng.uniform(.07,.29),True)
+
+    # Contrôler aussi les milieux d'arêtes après la quantification AKD1.
+    for mesh, scale in ((m, 32), (details, 64)):
+        p, _, _, _, idx = mesh.arrays()
+        tri = (np.round(p * scale) / scale)[idx.reshape(-1, 3)]
+        samples = np.concatenate((tri.reshape(-1, 3), tri.mean(1), (tri + np.roll(tri, 1, axis=1)).reshape(-1, 3) * .5))
+        assert np.min(P.sdf(samples[:, 0], samples[:, 2])) > 1.20, "cascade trop près du contour"
+
 
 
 # ---------------------------------------------------------------- écriture
@@ -1123,7 +1230,10 @@ def main():
         rock(M["near" if i % 2 else "hi"], x, float(hh[0]), z, rr, rr * rng.uniform(.6, 1.1), 20 + i, 1)
     cliff = Mesh()
     cliff_wall(cliff)
-    icefall(M["far_b"])
+    cascade, spray = Mesh(), Mesh()
+    icefall(cascade, spray)
+    p, n, c, e, idx = cascade.arrays()
+    M["far_b"].add(p, n, c, idx, e)
     p, n, c, e, idx = M["far_b"].arrays()
     if len(p):
         far.add(p, n, c, idx, e)
@@ -1131,6 +1241,9 @@ def main():
     seracs = Mesh()
     calving_front(seracs)
     chunks += split(seracs, FAR, 2, 5, 1)
+    chunks += split(spray, FAR, 2, 6, 2)
+    stats["cascade"] = (cascade.nv, sum(len(i) for i in cascade.i) // 3)
+    stats["cascade détaillée"] = (spray.nv, sum(len(i) for i in spray.i) // 3)
     stats["front glaciaire"] = (seracs.nv, sum(len(i) for i in seracs.i) // 3)
     chunks += split(M["near"], NEAR, 0, 6)
     chunks += split(M["hi"], NEAR, 1, 6)
