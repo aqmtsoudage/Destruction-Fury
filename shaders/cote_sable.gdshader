@@ -5,7 +5,6 @@ render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, world_vertex_c
 #include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform vec3 lum = vec3(1.0);        // lumière du moment
-uniform bool calme = true;           // effacé pendant le tsunami
 varying vec4 v_r;
 
 float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -24,6 +23,6 @@ void fragment() {
 	float m = b * 2.6 + (vn2(vec2(a * 0.16, n)) - 0.5) * 2.6;
 	float g = smoothstep(0.34, 0.72, vn2(vec2(v_r.x * 0.05 - t * 0.42, n * 3.1)));
 	float k = smoothstep(0.45, 0.9, vn2(vec2(a * 0.22, m * 1.7 + n)) * 0.62 + vn2(vec2(a * 0.7, m * 4.3 + n)) * 0.38);
-	ALPHA = calme ? 0.8 * k * g * (1.0 - b * b) * smoothstep(0.0, 0.16, v_r.z) * (1.0 - smoothstep(0.75, 1.0, v_r.z)) * smoothstep(2.0, 6.0, d) * (1.0 - smoothstep(55.0, 95.0, d)) : 0.0;
+	ALPHA = 0.8 * k * g * (1.0 - b * b) * smoothstep(0.0, 0.16, v_r.z) * (1.0 - smoothstep(0.75, 1.0, v_r.z)) * smoothstep(2.0, 6.0, d) * (1.0 - smoothstep(55.0, 95.0, d));
 	ALBEDO = df_out(vec3(0.92, 0.86, 0.75) * lum);
 }

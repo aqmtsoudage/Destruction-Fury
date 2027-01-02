@@ -1,4 +1,4 @@
-{"version":1,"arene":"cote","plan":"96a97e24ed3d","objets":[
+{"version":1,"arene":"cote","plan":"82263376fc3c","objets":[
 {"type":"roche","modele":1,"x":-185.8,"z":-14.6,"cap":0.3491,"echelle":1,"obstacle":true},
 {"type":"roche","modele":5,"x":-181.4,"z":-17.6,"cap":1.309,"echelle":0.9,"obstacle":true},
 {"type":"roche","modele":8,"x":-169.3,"z":-15.0,"cap":2.4435,"echelle":1.1,"obstacle":true},

@@ -41,7 +41,6 @@ var _thin_bar: ColorRect
 var _thin_fill: ColorRect
 var _zm: VBoxContainer         # Pacific Fury : message et décompte de la zone militaire
 var _zm_n: Label
-var _tsu: Label                # Pacific Fury : compte à rebours du tsunami
 var _spd: Speedo
 var _itm: PanelContainer
 var _itm_i: Label
@@ -101,8 +100,7 @@ func _ready() -> void:
 	_sub = UiTheme.hud_label("", 14, UiTheme.barlow(), Color("e5d6b8"))
 	_wxi = UiTheme.hud_label("", 14, UiTheme.barlow_bold(), Color("dfe6f0"))
 	_nohit = UiTheme.hud_label("", 16, UiTheme.barlow_bold(), Color("ffb27a"))
-	_tsu = UiTheme.hud_label("", 18, UiTheme.barlow_bold(), Color("ffb27a"))
-	for l in [_sub, _tsu, _wxi, _nohit]:
+	for l in [_sub, _wxi, _nohit]:
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tc.add_child(l)
 	add_child(tc)
@@ -492,11 +490,6 @@ func _process(dt: float) -> void:
 	_hp.add_theme_color_override("font_color", DamageView.dcol(100.0 - hp))
 	var left := Main.NO_HIT_LIMIT - (Car.sim_t - p.last_hit_t)
 	_nohit.text = "Contact obligatoire : %d s" % maxi(0, ceili(left)) if (main.state == Main.State.PLAY and p.alive and left < 15.0) else ""
-	var tl: Array = Tsunami.inst.hud_line(p) if Tsunami.inst else ["", false]
-	_tsu.text = tl[0]
-	_tsu.visible = tl[0] != ""
-	_feed.position.y = 106.0 if tl[0] != "" else 84.0       # le fil passe sous la ligne du tsunami
-	_tsu.add_theme_color_override("font_color", UiTheme.ORG if tl[1] else Color("ffb27a"))
 	_wxi.text = weather_text(main.weather, main.arena)
 	if spectating and main.cam and main.cam.target:
 		_spec_n.text = "Spectateur · " + main.cam.target.driver_name

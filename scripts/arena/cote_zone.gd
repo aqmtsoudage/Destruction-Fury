@@ -3,12 +3,12 @@ extends Node
 ## Pacific Fury : barrières en bois du bord est et zone militaire derrière elles (réglages CoteData.ZONE, tools/cote_plan.py).
 ## - Barrières : ZONE[6] tronçons de ZONE[4] mètres le long de la ligne x = ZONE[0]. Un choc net (plus de ZONE[3] m/s) en arrache un :
 ##   planches et poteaux volent (Fx.throw, réglage « Pièces au sol »), éclats ; une poussée lente ne fait que le plier. Ni corps
-##   physique ni dégâts : la voiture perd 3,5 % de sa vitesse. Le tsunami arrache ce qu'il reste.
+##   physique ni dégâts : la voiture perd 3,5 % de sa vitesse.
 ## - Zone : tout véhicule encore en jeu dont le centre passe la ligne a ZONE[1] secondes. Sirène, grand message, décompte et bips pour
 ##   le joueur ; à ZONE[2] s un missile part du lance-missiles le plus proche et le suit ; à ZONE[1] s il est éliminé, bouclier ou
 ##   non, et l'explosion (ZONE[7] m, force ZONE[8]) souffle ses voisins. Sorti avant : compte à zéro, le missile déjà parti s'écrase
 ##   dans le sable. Poussé dedans : l'élimination revient à son dernier agresseur.
-## En ligne, chaque ordinateur juge ses véhicules, comme pour le tsunami. Mêmes règles que le bloc ZN de docs/index.html.
+## En ligne, chaque ordinateur juge ses véhicules. Mêmes règles que le bloc ZN de docs/index.html.
 
 const LINE: float = CoteData.ZONE[0]
 
@@ -92,14 +92,14 @@ func time_in(c: Car) -> float:
 	return (visits[c] as Visit).t if visits.has(c) else 0.0
 
 
-## IA : cap de sortie, INF si rien ne presse. Au-delà de la ligne, ou plus près que sa distance d'arrêt : droit vers l'arène ; sur le talus sous l'hôtel : vers la plage.
-func way_out(c: Car) -> float:
+## IA : cap de sortie, INF si rien ne presse. Au-delà de la ligne, ou plus près que sa distance d'arrêt : droit vers l'arène ; sur le talus sous l'hôtel : vers la plage. on : sortie déjà engagée, elle s'éloigne encore de 4 m de la ligne, de 6 m de l'enrochement (sinon elle hésite sur place).
+func way_out(c: Car, on := false) -> float:
 	var x := c.global_position.x
 	var z := c.global_position.z
 	var vx := maxf(c.linear_velocity.x, 0.0)
-	if x + maxf(vx * 0.4, vx * vx / 14.0) > LINE - float(VehicleTypes.TYPES[c.type_id]["L"]) * 0.3:
+	if x + maxf(vx * 0.4, vx * vx / 14.0) > LINE - float(VehicleTypes.TYPES[c.type_id]["L"]) * 0.3 - (4.0 if on else 0.0):
 		return -PI * 0.5
-	if x < float(CoteData.RAVIN[3]) + 8.0 and z > float(CoteData.ROCKS[0]) - 1.0 and z < float(CoteData.RAVIN[1]) - 1.0:
+	if x < float(CoteData.RAVIN[3]) + 8.0 and z > float(CoteData.ROCKS[0]) - (7.0 if on else 1.0) and z < float(CoteData.RAVIN[1]) - 1.0:
 		return -2.6 if x > float(CoteData.RAVIN[3]) else 2.6
 	return INF
 
@@ -126,13 +126,6 @@ func step(dt: float) -> void:
 	for c in main.cars:
 		if not c.asleep and not c.drowned:
 			_touch(c, dt)
-	var ts := Tsunami.inst
-	if ts and (ts.phase == 1 or ts.phase == 2):
-		for i in panels.size():
-			var p := panels[i]
-			if not p.gone and -Tsunami.path(LINE, p.z) > ts.front - 1.0 and Tsunami.floods(LINE, p.z):
-				tear(i, Vector2(0.5, 4.0), true)
-				ts._splash(Vector3(LINE, p.y, p.z), 3)
 	for c in main.cars:
 		if not (c.global_position.x > LINE and c.alive and not c.drowned and not over):
 			if visits.has(c):
@@ -233,8 +226,8 @@ func _touch(c: Car, dt: float) -> void:
 			_dirty = true
 
 
-## Le tronçon i est arraché : planches et poteaux partent avec la vitesse v, éclats, craquement. wet : emporté par l'eau.
-func tear(i: int, v: Vector2, wet := false) -> void:
+## Le tronçon i est arraché : planches et poteaux partent avec la vitesse v, éclats, craquement.
+func tear(i: int, v: Vector2) -> void:
 	var p := panels[i]
 	if p.gone:
 		return
@@ -242,8 +235,8 @@ func tear(i: int, v: Vector2, wet := false) -> void:
 	_dirty = true
 	var fx := Fx.inst
 	var low := Quality.level() == 0
-	if fx and (not wet or i % 2):
-		for k in (2 if wet else 3 if low else 5):
+	if fx:
+		for k in (3 if low else 5):
 			var plank := k < 3
 			var o := MeshInstance3D.new()
 			o.mesh = _plank if plank else _post
@@ -260,8 +253,7 @@ func tear(i: int, v: Vector2, wet := false) -> void:
 			fx.mud.emit(Vector3(LINE + randf_range(-0.2, 0.2), p.y + randf_range(0.2, 1.3), p.z + randf_range(-1.2, 1.2)),
 				Vector3(v.x * randf_range(0.3, 1.0) + randf_range(-2.0, 2.0), randf_range(1.0, 5.0), v.y * 0.5 + randf_range(-2.0, 2.0)),
 				randf_range(0.7, 1.6), randf_range(0.04, 0.12), 0.0, Color(0.42 * c, 0.38 * c, 0.32 * c, 1.0), 9.8)
-	if not wet:
-		Sound.play_at("crash_1", Vector3(LINE, p.y + 0.6, p.z), 0.5 + 0.4 * minf(1.0, v.length() / 14.0), randf_range(1.35, 1.6))
+	Sound.play_at("crash_1", Vector3(LINE, p.y + 0.6, p.z), 0.5 + 0.4 * minf(1.0, v.length() / 14.0), randf_range(1.35, 1.6))
 
 
 # ---------------------------------------------------------------- missile
