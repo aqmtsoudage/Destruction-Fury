@@ -3,7 +3,7 @@
 // Usage (racine du projet ; Playwright et Chromium installés, three r128 local) :
 //   THREE_JS=/chemin/three.min.js node tools/regression/batiments_web.js <niveau 0 à 3> <planche.jpg> <vue> [vue …]
 //   vue : <id>:<cadrage>[:<option>…], une case de la planche par vue, de gauche à droite puis de haut en bas
-//     cadrages : face, quart (trois quarts à hauteur de voiture), pres (à 3 m du mur), dos, haut, loin<m>, rue (douze bâtiments ; l'id ne compte pas), cinq (cinq copies, cinq réglages)
+//     cadrages : face, quart (trois quarts à hauteur de voiture), pres (à 3 m du mur), dos, gauche, droite (pignons, au soleil), haut, loin<m>, rue (douze bâtiments ; l'id ne compte pas), cinq (cinq copies, cinq réglages)
 //     options  : nuit, neige, sable, q<0 à 3>, vieux (ancienne banque de l'éditeur, dont VIEUX donne le dossier : batiment.json et .bin.gz), x<m> (décalage de visée), usure<0 à 1>, g<graine>
 //   « table » à la place des vues : réglages reçus par les douze copies de la rue, à comparer à ceux de batiments.gd … table
 //   VIGNETTES=docs/batiments/vignettes : une image .webp par vue, au nom du bâtiment, à la place de la planche (éditeur et guide) ; LARG=900, réduite à 300, vue « <id>:vignette »
@@ -42,7 +42,7 @@ window.pret=(async()=>{
   if(cad==='rue'){const r=rue();for(const k in r)X.add(await batiments(k,r[k],o));sun.target.position.set(0,0,-38);sun.position.z-=38}else if(cad==='cinq')X.add(await batiments(id,[0,1,2,3,4].map(k=>[(k-2)*(w+3),0,0,0,1,variete(k)]),o));
   else X.add(op.includes('vieux')?ancien(id):await batiments(id,[[0,0,0,0,1]],o));scene.add(X);
   if(cad==='rue')a=[1.5,1.7,9,-1.5,2.6,-30];else if(cad==='cinq')a=[-w*1.9,3.2,z/2+w*2.1,0,h*.35,0];else if(cad==='face')a=[x0,h*.45,z/2+Math.max(w*.72,h*1.25),x0,h*.46,0];else if(cad==='dos')a=[x0-w*.55,h*.5,-z/2-Math.max(w*.7,h*1.1),x0,h*.44,0];
-  else if(cad==='quart'){const r=Math.max(w*.62,h*.95);a=[-w*.42-r*.35,1.45,z/2+r,w*.02,h*.47,0]}else if(cad==='pres')a=[x0-1.0,1.6,z/2+3-.45,x0,1.55,0];
+  else if(cad==='quart'){const r=Math.max(w*.62,h*.95);a=[-w*.42-r*.35,1.45,z/2+r,w*.02,h*.47,0]}else if(cad==='gauche'||cad==='droite'){const k=cad==='gauche'?-1:1,r=w/2+Math.max(z*.8,h*1.05);a=[k*r,h*.42,z*.25,0,h*.45,0];sun.position.x=Math.abs(sun.position.x)*k}else if(cad==='pres')a=[x0-1.0,1.6,z/2+3-.45,x0,1.55,0];
   else if(cad==='vignette'){const r=Math.hypot(w,h,z)*1.02,k=/^front|^hangar/.test(id)?-1:1;/* façade vers -z */sun.position.z*=k;a=[-r*.62*k,h*.45+r*.34,r*.72*k,0,h*.47,0]}else if(cad==='haut')a=[-w*.7,h*1.7,z/2+w*.75,0,h*.4,0];else{const m=+cad.slice(4);a=[-m*.35,1.5,m*.94,0,h*.45,0]}
   cam.position.set(a[0],a[1],a[2]);cam.lookAt(a[3],a[4],a[5]);cam.updateMatrixWorld();R.render(scene,cam);R.render(scene,cam);
   if(cad==='vignette'){const c=document.createElement('canvas');c.width=300;c.height=169;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(R.domElement,0,0,300,169);VI.push(c.toDataURL('image/webp',.82))};const c=C.getContext('2d');if(!i){C.width=L*Math.min(n,${COL});C.height=H*Math.ceil(n/${COL})}c.drawImage(R.domElement,i%${COL}*L,Math.floor(i/${COL})*H,L,H);c.font='15px sans-serif';c.fillStyle='#fff';c.strokeStyle='#000';c.lineWidth=3;c.strokeText(v,i%${COL}*L+8,Math.floor(i/${COL})*H+H-10);c.fillText(v,i%${COL}*L+8,Math.floor(i/${COL})*H+H-10);

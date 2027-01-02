@@ -47,7 +47,7 @@ const rue = async ([q, nuit]) => {
     let a = '', n = 0; for (let k = 0; k < 150 && n < 4; k++) { await p.waitForTimeout(500); const c = String(await p.ev(compte)); n = c === a && p.att < 1 && Date.now() - p.der > 2000 ? n + 1 : 0; a = c } if (n < 4) p.errs.push('chargement jamais fini : ' + p.att);
     p.n = a; return p };
   if (mode === 'arene') {
-    const [x, y] = await Promise.all([ouvre('avant.html'), ouvre('index.html')]), bat = await y.ev(() => BAT.L.length), bon = x.n === y.n && !y.errs.some(e => !/^chargement/.test(e)) && !bat; if (!bon) { ko++; const [a, c] = [await x.ev(noms), await y.ev(noms)]; console.log([...new Set([...Object.keys(a), ...Object.keys(c)])].filter(k => a[k] !== c[k]).slice(0, 12).map(k => k + ' : ' + (a[k] || 0) + ' → ' + (c[k] || 0)).join('\n')) }
+    const [x, y] = await Promise.all([ouvre('avant.html'), ouvre('index.html')]), bat = await y.ev(() => BAT.L.length), bon = x.n === y.n && !y.errs.some(e => !/^chargement/.test(e) && !x.errs.includes(e))/* une alerte déjà là avant ne compte pas */ && !bat; if (!bon) { ko++; const [a, c] = [await x.ev(noms), await y.ev(noms)]; console.log([...new Set([...Object.keys(a), ...Object.keys(c)])].filter(k => a[k] !== c[k]).slice(0, 12).map(k => k + ' : ' + (a[k] || 0) + ' → ' + (c[k] || 0)).join('\n')) }
     console.log(`${bon ? 'OK   ' : 'ECART'} arène ${A} q${Q} : dessins,triangles avant ${x.n} après ${y.n} ; bâtiments chargés ${bat}`, [...new Set(y.errs)].join(' | '));
   } else {
     const p = await ouvre('index.html'), r = await p.ev(rue, [Q]);

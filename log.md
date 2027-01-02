@@ -12,7 +12,10 @@ Claude Code · `claude/optimistic-mayer-1p0mql` · fusion de `main` `6bda727c` �
 - **`tools/regression/batiments_jeu_web.js` (nouveau).** Dans le vrai jeu : rue de douze (erreurs, dessins, temps avec et sans) ; dessins et triangles de chaque arène contre une version de référence.
 - **`tools/regression/editeur_web.js`.** Ancien plan des dix-neuf, hangar ouvert, silo rond, toit plus large que la collision.
 - **Consignes.** `guides/batiments.md` (catalogue, style par carte, pose, réglages, contrôles) ; liens dans `AGENTS.md` et `architecture.md` ; clés `suite`, `liste`, `collision`, `couleurs` dans `guides/editeur.md` ; `docs/licences/patina.txt`.
-- **Testé, rendu logiciel.** Rue de douze dans les arènes 0 et 2, Low à xHigh, téléphone, textures « Simples », nuit : aucune erreur, 12 à 15 dessins de plus. `editeur_web.js` : tout est bon. Le diff de `docs/index.html` contre `main` n'a que des ajouts.
+- **`batiments`, `Batiments` : corrigé.** En High, l'ombre portée venait du maillage Standard, aux pignons non percés : fenêtres des côtés noires en plein soleil. Maillage percé dès High, dans les deux jeux.
+- **`batiments_web.js`.** Cadrages `gauche` et `droite` ; façade principale et soleil du bon côté pour les vignettes.
+- **Testé, rendu logiciel (SwiftShader), jamais un essai d'iPhone ou de Mac.** Rue de douze en Low, Standard, High, xHigh, téléphone Standard et xHigh, textures « Simples », nuit, au Stade et au Skatepark : aucune erreur, 12 à 15 dessins de plus. Temps d'image au Stade, 640 × 360, médiane de 15 : High ordinateur 1 062 → 1 077 ms (+1,5 %) ; téléphone xHigh 843 → 843 ms. Les douze arènes en High, et Stade, Parking, Champ de maïs et Pacific Fury en téléphone xHigh : mêmes dessins et mêmes triangles que `main`. `batiments_controle.py` : 0 écart. `editeur_web.js` : tout est bon. Godot : banc seul, rendu Compatibilité ; aucun fichier d'arène touché.
+- **Limites.** Aucune vraie carte graphique. Godot pas essayé dans une arène ni en rendu Mobile. En Standard, les fenêtres des pignons sont à fleur du mur. Le Champ de maïs a un décor animé : compte relevé en mouvement, égal des deux côtés.
 
 ## 2 janvier 2027 — Banque de bâtiments : pose dans Godot, éditeur de plan
 

@@ -166,7 +166,7 @@ class Copies extends Node3D:
 			for k: String in p:
 				m.set_shader_parameter(k, p[k])
 			_mi.append(_lot(geo[["g%d" % q, "m%d" % q, "l"][lot]], m, boite))
-		var om := _lot(geo["g%d" % (maxi(q - 1, 1) if q > 0 else 0)], null, boite)
+		var om := _lot(geo["g%d" % mini(q, 2)], null, boite)                # le maillage percé : en Standard les pignons ne le sont pas
 		om.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		for i in _l.size():
 			om.multimesh.set_instance_transform(i, _l[i]["t"])

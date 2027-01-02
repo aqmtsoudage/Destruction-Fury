@@ -170,7 +170,7 @@ func _scene(monde: Node3D, nuit: bool, neige: bool, sable: bool) -> void:
 	monde.add_child(we)
 	var l := DirectionalLight3D.new()
 	l.light_color = Color(0.75, 0.82, 1.0) if nuit else Color(1.0, 0.92, 0.80)
-	l.light_energy = 0.5 if nuit else 1.1
+	l.light_energy = 0.5 if nuit else 0.8
 	l.shadow_enabled = true
 	l.directional_shadow_max_distance = 120.0
 	monde.add_child(l)
