@@ -220,6 +220,105 @@ def ecrire(num, cases, chemins):
     return fiche
 
 
+def foret(chemins):
+    """Modèle 11, forêt de pins pour les lointains : trois semis (lisière, courbe, bosquet) de pins vus par leur seule carte de loin.
+    Le fichier porte les cartes du pin (nœuds v<forme du pin>l), les semis (extras : [x, z, cap, échelle, forme, teinte]) et, pour l'éditeur
+    de plan, un volume simplifié par semis (v<semis>n1)."""
+    b = open('%s/bois_01.glb' % chemins[0], 'rb').read()
+    jl = struct.unpack_from('<I', b, 12)[0]
+    J, o = json.loads(b[20:20 + jl]), 28 + jl
+    pin = J['scenes'][0]['extras']
+    hp = pin['hv']
+
+    def lit(i, t, n):
+        a = J['accessors'][i]
+        return np.frombuffer(b, t, a['count'] * n, o + J['bufferViews'][a['bufferView']]['byteOffset']).reshape(-1, n)
+
+    rng = np.random.default_rng(1101)
+    semis = []
+    for forme, nb in ((0, 84), (1, 84), (2, 40)):
+        pris, essais = [], 0
+        while len(pris) < nb and essais < 60000:
+            essais += 1
+            u, w = rng.uniform(-1, 1), rng.uniform(-1, 1)
+            jeune = len(pris) >= nb * .8                                  # sous-bois : jeunes pins en boule
+            if forme == 2:                                                # bosquet : 34 x 26 m
+                if u * u + w * w > 1:
+                    continue
+                x, z = u * 17, w * 13
+            else:
+                bord = 1 - .22 * (.5 + .5 * math.sin(u * 9.1 + 1.3)) * (.5 + .5 * math.sin(u * 23.7))
+                x, z = u * 30, w * 13 * bord
+                if forme == 1:                                            # courbe : 60 m de long, 60 degrés
+                    a, r = x / 57.3, 57.3 + z
+                    x, z = r * math.sin(a), r * math.cos(a) - 53.5
+            if any(math.hypot(x - q[0], z - q[1]) < (2.2 if jeune else 3.3) for q in pris):
+                continue
+            v = 1 if jeune else int(rng.choice(4, p=(.5, .24, .22, .04)))
+            pris.append((x, z, rng.uniform(0, 6.28), rng.uniform(.3, .46) if jeune else rng.uniform(.82, 1.12), v, rng.uniform(.68, .8) if jeune else rng.uniform(.8, 1.06)))
+        if len(pris) < nb:
+            raise SystemExit('forêt %d : %d pins sur %d' % (forme, len(pris), nb))
+        semis.append([[round(float(k), 2) for k in q[:4]] + [q[4], round(float(q[5]), 2)] for q in pris])
+    vues, acc, meshes, noeuds, data = [], [], [], [], bytearray()
+
+    def ajoute(x, comp, typ, **k):
+        while len(data) % 4:
+            data.append(0)
+        vues.append(dict(buffer=0, byteOffset=len(data), byteLength=x.nbytes, **({'byteStride': k.pop('pas')} if 'pas' in k else {})))
+        data.extend(x.tobytes())
+        acc.append(dict(bufferView=len(vues) - 1, componentType=comp, count=len(x), type=typ, **k))
+        return len(acc) - 1
+
+    def noeud(nom, P, N_, U, C, I, pas):
+        a = dict(POSITION=ajoute(P, 5122, 'VEC3', pas=8, min=P[:, :3].min(0).tolist(), max=P[:, :3].max(0).tolist()), NORMAL=ajoute(N_, 5120, 'VEC3', pas=4, normalized=True),
+                 TEXCOORD_0=ajoute(U, 5123, 'VEC2', normalized=True), COLOR_0=ajoute(C, 5121, 'VEC4', normalized=True))
+        meshes.append(dict(primitives=[dict(attributes=a, indices=ajoute(I.astype('<u2').ravel(), 5123, 'SCALAR'), material=0)]))
+        noeuds.append(dict(name=nom, mesh=len(meshes) - 1, scale=[1 / pas] * 3))
+
+    for v in range(len(hp)):
+        pr = J['meshes'][next(d['mesh'] for d in J['nodes'] if d['name'] == 'v%dl' % v)]['primitives'][0]
+        i = lit(pr['indices'], '<u2', 1).ravel()
+        g, i = np.unique(i, return_inverse=True)
+        a = pr['attributes']
+        noeud('v%dl' % v, lit(a['POSITION'], '<i2', 4)[g], lit(a['NORMAL'], 'i1', 4)[g], lit(a['TEXCOORD_0'], '<u2', 2)[g], lit(a['COLOR_0'], 'u1', 4)[g], i, pin['pas'])
+    hv, rc = [], 0
+    dims = np.zeros(3)
+    for v, l in enumerate(semis):
+        P, C, I = [], [], []
+        for x, z, cap, s, f, te in l:
+            k, h, r = len(P), hp[f] * s, 4.6 * s
+            for y, e in ((-.3, .3), (h * .72, .18)):
+                P += [(x + e * s * math.cos(t), y, z + e * s * math.sin(t)) for t in (cap, cap + 2.09, cap + 4.19)]
+            C += [0] * 6
+            for t in range(3):
+                n = (t + 1) % 3
+                I += [(k + t, k + 3 + t, k + 3 + n), (k + t, k + 3 + n, k + n)]
+            P += [(x, h, z)] + [(x + r * math.cos(cap + t * 1.2566), h * .8, z + r * math.sin(cap + t * 1.2566)) for t in range(5)] + [(x, h * .6, z)]
+            C += [255] * 7
+            for t in range(5):
+                n = (t + 1) % 5
+                I += [(k + 6, k + 7 + n, k + 7 + t), (k + 12, k + 7 + t, k + 7 + n)]
+        P, c = np.array(P), np.zeros((len(P), 4), 'u1')
+        c[:, 0], c[:, 3] = 255, C
+        p, n = np.zeros((len(P), 4), '<i2'), np.zeros((len(P), 4), 'i1')
+        p[:, :3], n[:, 1] = np.round(P * 512), 127
+        noeud('v%dn1' % v, p, n, np.zeros((len(P), 2), '<u2'), c, np.array(I), 512)
+        hv.append(round(float(P[:, 1].max()), 2))
+        rc = max(rc, float(np.hypot(P[:, 0], P[:, 2]).max()))
+        dims = np.maximum(dims, (np.ptp(P[:, 0]), P[:, 1].max(), np.ptp(P[:, 2])))
+    while len(data) % 4:
+        data.append(0)
+    doc = dict(asset=dict(version='2.0', generator='post_boisement.py'), scene=0, scenes=[dict(nodes=list(range(len(noeuds))), extras=dict(pin, semis=semis))], nodes=noeuds, meshes=meshes,
+               extensionsUsed=['KHR_mesh_quantization'], materials=[dict(name='foret', doubleSided=True)], accessors=acc, bufferViews=vues, buffers=[dict(byteLength=len(data))])
+    j = json.dumps(doc, separators=(',', ':')).encode()
+    j += b' ' * (-len(j) % 4)
+    z = struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(data)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(data), 0x004E4942) + bytes(data)
+    for c in chemins:
+        open('%s/bois_11.%s' % (c, 'bin' if 'assets' in c else 'glb'), 'wb').write(z)
+    print('11 Forêt de pins  %s pins, %s m, %d Ko' % ([len(q) for q in semis], dims.round(1).tolist(), len(z) // 1000))
+    return dict(nom='Forêt de pins (lointain)', famille='foret', decor=True, r=round(rc, 2), h=round(float(dims[1]), 2), dim=dims.round(2).tolist(), rc=round(rc, 2), hv=hv, tri=[4 * len(semis[0])] * 4)
+
+
 def main():
     nums = [n for n in B.MODELES if os.path.exists('%s/%02d.npz' % (B.OUT, n))]
     web = os.path.join(RACINE, 'docs', 'boisement')
@@ -234,6 +333,8 @@ def main():
             for n in k:
                 fiches[str(n)] = ecrire(n, cases, [web, jeu])
             print(f, [os.path.getsize('%s/%s_%s.webp' % (web, f, t)) // 1000 for t in ('2k', '1k', '512')], 'Ko')
+    if '1' in fiches:
+        fiches['11'] = foret([web, jeu])
     for d in (web, jeu):
         with open(os.path.join(d, 'boisement.json'), 'w', encoding='utf-8') as s:
             json.dump(fiches, s, ensure_ascii=False, separators=(',', ':'))

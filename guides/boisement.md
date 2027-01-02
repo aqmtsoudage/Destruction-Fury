@@ -1,6 +1,6 @@
 # Banque d'arbres et d'arbustes
 
-Dix modèles posables dans toutes les arènes, identiques sur le web et dans Godot. Rien n'est chargé tant qu'une arène n'en demande pas ; aucune ne s'en sert encore.
+Dix modèles et une forêt de pins pour les lointains, posables dans toutes les arènes, identiques sur le web et dans Godot. Rien n'est chargé tant qu'une arène n'en demande pas ; aucune ne s'en sert encore.
 
 | N° | Vignette (formes 0, 1, 2…) | Nom | Hauteur de chaque forme (m) | Largeur (m) | Rayon du tronc à 1 m (m) | Triangles Low / Standard / High / xHigh | Arènes conseillées | Source de l'écorce |
 |---|---|---|---|---|---|---|---|---|
@@ -14,6 +14,7 @@ Dix modèles posables dans toutes les arènes, identiques sur le web et dans God
 | 8 | ![](boisement/08.webp) | Ajonc | 1,1 / 1,1 / 1,4 | 2,3 | aucune collision | 30 / 150 / 596 / 1830 | Pacific Fury, dunes et landes | [Bark Brown 02](https://polyhaven.com/a/bark_brown_02), CC0 |
 | 9 | ![](boisement/09.webp) | Noisetier | 2,8 / 3,0 / 2,2 | 3,3 | aucune collision | 30 / 150 / 598 / 3042 | Clairière, bois, Champ de maïs | [Sakura Bark](https://polyhaven.com/a/sakura_bark), CC0 |
 | 10 | ![](boisement/10.webp) | Laurier | 1,8 / 1,8 / 1,8 | 2,5 | aucune collision | 30 / 150 / 594 / 3500 | Parking, City | [Sakura Bark](https://polyhaven.com/a/sakura_bark), CC0 |
+| 11 | ![](boisement/11.webp) | Forêt de pins (lointain) | 17,8 | 60 × 26, 60 × 26 en courbe, 34 × 26 | aucune collision | 336 / 336 / 336 / 336 | Pacific Fury, derrière la ville | celle du pin |
 
 Le bois, les rameaux et les feuilles sont calculés. Les écorces viennent de [Poly Haven](https://polyhaven.com/license), en CC0, sauf celle du bouleau, calculée. Aucun scan brut n'est dans le dépôt.
 
@@ -47,6 +48,15 @@ add_child(Boisement.collision(1, p))
 
 - **Arbre** : seul le tronc arrête une voiture. Ajoute aussi les troncs aux obstacles évités par les IA (`OBST` sur le web, `obstacles` dans `Arena`), comme les roches.
 - **Arbuste** : aucune collision. Il plie au passage, se redresse à moitié et revient entier au match suivant. Sur le web, c'est automatique ; dans Godot, le passage des voitures l'est aussi, mais l'arène doit appeler `match_neuf()` à chaque match, comme pour `herbes` dans `scripts/main.gd`.
+
+## Forêt de pins des lointains (modèle 11)
+
+Une place pose un semis entier, avec la même écriture : `[x, y, z, cap, échelle, forme, teinte]`. Forme 0 : lisière droite de 60 m (84 pins), le long de x ; 1 : lisière en courbe, 60 degrés ; 2 : bosquet de 40 pins. Un pin sur cinq est jeune et bas.
+
+- **Décor seulement** : ni ombre ni collision, quatre triangles par pin. Garde-la à plus de 100 m des voitures ; plus près, pose le pin 1.
+- **Relief** : `sol` donne la hauteur sous chaque pin, `{ sol: hgt }` sur le web, `{"sol": hauteur}` (Callable) dans Godot.
+- **Entourer une ville** : deux rangs décalés, un semis tous les 52 m, tournés selon la lisière, formes 0 et 1 mêlées. Un seul rang laisse voir le jour entre les troncs. Pour Pacific Fury, `front_z` de `tools/cote_ville.py` donne la lisière ; `teinte` `[1, .98, .92]`.
+- Elle reprend les cartes du pin : `post_boisement.py` la refait avec lui.
 
 ## Accorder à la carte
 

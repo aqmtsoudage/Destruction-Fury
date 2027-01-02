@@ -280,7 +280,7 @@ function garde(){if(!memo.ecrire('plan_'+A.nom,texte(true))&&!garde.dit){garde.d
 function rejoue(de,vers){if(!de.length)return;vers.push(note);note=de.pop();[P,TR]=JSON.parse(note);if(!P.some(p=>p.id===sel))sel=null;if(!trace1())tsel=null;psel=null;applique();garde();fiche();traces();alerter();dessine()}
 const boutons=()=>{$('annuler').disabled=!avant.length;$('retablir').disabled=!apres.length};
 const choisi=()=>P.find(p=>p.id===sel)||null;
-const obstacleDe=(f,o)=>!f.renversable&&!f.repere&&o.h>f.obstacle_des;
+const obstacleDe=(f,o)=>!f.renversable&&!f.repere&&!o.decor&&o.h>f.obstacle_des;
 function pose(type,n,x,z){const f=FAM[type],o=f.objets[n],p={id:idn++,type,modele:n,x:arr(x,2),z:arr(z,2),cap:0,echelle:1,obstacle:obstacleDe(f,o)};P.push(p);desarme();choisir(p.id);range();return p}
 function change(d,fin=true){const p=choisi();if(!p)return;const e=FAM[p.type].echelle;if('x'in d)p.x=arr(d.x,2);if('z'in d)p.z=arr(d.z,2);if('cap'in d)p.cap=arr(Math.atan2(Math.sin(d.cap),Math.cos(d.cap)),4);if('echelle'in d)p.echelle=arr(clamp(d.echelle,e[0],e[1]),2);if('variante'in d){if(d.variante)p.variante=d.variante;else delete p.variante}if('obstacle'in d)p.obstacle=!!d.obstacle&&!FAM[p.type].renversable&&!FAM[p.type].repere;if(fin)range();ficheVal();dessine()}
 function supprime(){if(!choisi())return;P=P.filter(p=>p.id!==sel);sel=null;range();fiche();dessine()}

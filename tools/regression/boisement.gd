@@ -114,10 +114,31 @@ func _vues(qs: PackedStringArray, pre: String) -> void:
 	quit()
 
 
+## Forêt des lointains (modèle 11) : une carte par pin, posée sur le sol donné, sans ombre ni collision.
+func _foret(banque: GDScript) -> void:
+	for v in 3:
+		var p := [[100.0, 0.0, 50.0, 0.7, 1.1, v, 1.0]]
+		var b: Node3D = banque.poser(11, p, {"sol": func(x: float, _z: float) -> float: return x * 0.1}, 3)
+		var nb := 0
+		var bon := true
+		for m: MultiMeshInstance3D in b.find_children("*", "MultiMeshInstance3D", true, false):
+			nb += m.multimesh.instance_count
+			bon = bon and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var l: Array = banque._lire(11)["e"]["semis"][v]
+		var q: Array = banque._semis(banque._lire(11)["e"], p, {"sol": func(x: float, _z: float) -> float: return x * 0.1})
+		for i in q.size():                             # tourné comme tout objet de cap 0,7 ; lu à la source : --headless ne garde pas les copies
+			var w := Vector3(100, 0, 50) + Basis(Vector3.UP, 0.7) * Vector3(l[i][0], 0, l[i][1]) * 1.1
+			bon = bon and absf(q[i][0] - w.x) + absf(q[i][2] - w.z) + absf(q[i][1] - w.x * 0.1) < 0.01
+		_ok("forêt de pins, semis %d : %d pins sur le relief, sans ombre" % [v, nb], bon and nb == l.size())
+		b.free()
+	_ok("forêt de pins : aucune collision", (banque.collision(11, [[0.0, 0.0, 0.0]]) as Node).get_child_count() == 0)
+
+
 func _controle(web: String) -> void:
 	await process_frame
 	var banque: GDScript = load("res://scripts/arena/boisement.gd")
 	var cotes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(web)) if web != "" else {}
+	_foret(banque)
 	for n in range(1, 11):
 		var f: Dictionary = banque.fiche(n)
 		var g: Dictionary = banque._lire(n)

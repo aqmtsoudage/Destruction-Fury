@@ -170,8 +170,24 @@ static func _image(nom: String) -> Texture2D:
 static func poser(n: int, places: Array, o: Dictionary = {}, q: int = -1) -> Boisement:
 	var b := Boisement.new()
 	b.name = "Boisement"
-	b._batir(_lire(n), places, o, Quality.level() if q < 0 else q)
+	var g := _lire(n)
+	b._batir(g, _semis(g["e"], places, o) if (g["e"] as Dictionary).has("semis") else places, o, Quality.level() if q < 0 else q)
 	return b
+
+
+## Forêt des lointains (modèle 11) : chaque place devient un semis de pins, en carte de loin seule, sans ombre ni collision.
+## o["sol"] (Callable (x, z) -> hauteur, facultatif) pose chaque pin sur le relief.
+static func _semis(e: Dictionary, places: Array, o: Dictionary) -> Array:
+	var out := []
+	for p: Array in places:
+		var l: Array = e["semis"][int(_n(p, 5, 0.0)) % (e["semis"] as Array).size()]
+		var k := _n(p, 4, 1.0)
+		for a: Array in l:
+			var d := Vector2(a[0], a[1]).rotated(-_n(p, 3, 0.0)) * k
+			var x := float(p[0]) + d.x
+			var z := float(p[2]) + d.y
+			out.append([x, float((o["sol"] as Callable).call(x, z)) if o.has("sol") else float(p[1]), z, a[2], float(a[3]) * k, a[4], float(a[5]) * _n(p, 6, 1.0)])
+	return out
 
 
 func _batir(g: Dictionary, places: Array, o: Dictionary, qi: int) -> void:
@@ -181,7 +197,8 @@ func _batir(g: Dictionary, places: Array, o: Dictionary, qi: int) -> void:
 	var arbre := int(e["arbre"]) == 1
 	var h := float(e["h"])
 	var d: float = clampf(h * 3.7, 17.0, 52.0) * [0.6, 0.75, 1.0, 1.25][q] * (0.8 if tel else 1.0)
-	portee = Vector2(d * 0.86, d * 1.08)
+	var foret := e.has("semis")
+	portee = Vector2(0.01, 0.02) if foret else Vector2(d * 0.86, d * 1.08)
 	var img := _image(("arbre" if arbre else "arbuste") + ("_512" if qi < 1 else "_1k" if qi < 2 else "_2k"))
 	for k in 4:
 		var m := ShaderMaterial.new()
@@ -195,7 +212,7 @@ func _batir(g: Dictionary, places: Array, o: Dictionary, qi: int) -> void:
 			m.set_shader_parameter(c, pa[c])
 		_mats.append(m)
 	var nv: int = (e["hv"] as Array).size()
-	var t := 32.0 if arbre else 16.0
+	var t := 256.0 if foret else 32.0 if arbre else 16.0
 	var cases := {}
 	for p: Array in places:
 		var k := Vector3i(int(_n(p, 5, 0.0)) % nv, floori(float(p[0]) / t), floori(float(p[2]) / t))
@@ -203,10 +220,10 @@ func _batir(g: Dictionary, places: Array, o: Dictionary, qi: int) -> void:
 			cases[k] = []
 		cases[k].append(p)
 	for k: Vector3i in cases:
-		_lot(g, k.x, cases[k], q, h, arbre)
+		_lot(g, k.x, cases[k], q, h, arbre, foret)
 
 
-func _lot(g: Dictionary, v: int, l: Array, q: int, h: float, arbre: bool) -> void:
+func _lot(g: Dictionary, v: int, l: Array, q: int, h: float, arbre: bool, foret: bool) -> void:
 	var lo := Lot.new()
 	var bb := AABB(Vector3(l[0][0], l[0][1], l[0][2]), Vector3.ZERO)
 	var haut := 0.0
@@ -218,12 +235,12 @@ func _lot(g: Dictionary, v: int, l: Array, q: int, h: float, arbre: bool) -> voi
 	lo.r = Vector2(bb.size.x, bb.size.z).length() * 0.5
 	bb = bb.grow(haut * 0.62)
 	bb.size.y += haut * 0.5
-	for k in 4:
+	for k: int in [1] if foret else [0, 1, 2, 3]:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true                       # sans couleur par copie, Godot annule aussi celle des sommets
 		mm.use_custom_data = true
-		mm.mesh = g[["v%dn%d" % [v, q], "v%dl" % v, "v%dn0" % v, "v%dl" % v][k]]
+		mm.mesh = g["v%dl" % v if k % 2 == 1 else "v%dn%d" % [v, q if k == 0 else 0]]
 		mm.instance_count = l.size()
 		mms.append(mm)
 		var mi := MultiMeshInstance3D.new()
@@ -335,6 +352,8 @@ func souffle(v: float) -> void:
 ## Carrés de terrain : au-delà du passage la carte seule, en deçà le maillage seul, les deux pendant le fondu.
 func trier(c: Vector3) -> void:
 	for lo in lots:
+		if lo.pres == null:
+			continue                           # forêt des lointains
 		var d := Vector2(lo.c.x - c.x, lo.c.z - c.z).length()
 		var pres := d - lo.r < portee.y * 1.07
 		lo.pres.visible = pres

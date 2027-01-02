@@ -2,6 +2,16 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque d'arbres et d'arbustes : forêt de pins pour les lointains (Web, Godot, éditeur)
+
+- **Agent** : Claude Code. **Branche** : `claude/festive-archimedes-wr4wv8`, départ `223e95ea`. Demande du propriétaire : un modèle de forêt de pins landaise pour le décor lointain, qui entourera la ville de Pacific Fury. Suite de l'entrée suivante.
+- **Avant.** La pinède derrière la ville est une nappe de cimes précédée de pins simplifiés (`tools/cote_ville.py`), propre à cette arène. Elle ne change pas ici.
+- **`tools/blender/post_boisement.py`, `foret`.** Modèle 11 : trois semis (lisière, courbe, bosquet) de 84, 84 et 40 pins, et les quatre cartes de loin du pin (87 Ko). Un volume simplifié par semis sert à l'éditeur.
+- **`docs/index.html`, `BSYL`** (`poser`, `ord`, `troncs`) **et `scripts/arena/boisement.gd`** (`poser`, `_semis`, `_batir`, `_lot`, `trier`). Une place devient un semis : carte de loin seule, sans ombre ni collision, lots de 256 m ; `sol` pose chaque pin sur le relief.
+- **Éditeur.** Groupe « Forêt lointaine », posée en décor (`decor` dans `boisement.json`, `obstacleDe`).
+- **Essais, rendu logiciel.** Godot `controle` : tout est bon, quatre contrôles de plus pour la forêt ; même image que le web au banc. Web : derrière la ville de Pacific Fury, 46 semis, High et téléphone Low, sans erreur, environ 10 000 triangles de plus par image. `choc` (pin, chêne, ajonc), `passe` et `editeur_web.js` : bons.
+- **Limites.** Posée dans aucune arène. Temps d'image non mesuré ; iPhone, Mac M1 et PC réels non testés.
+
 ## 2 janvier 2027 — Banque d'arbres et d'arbustes : les dix modèles, Godot, éditeur et catalogue
 
 Claude Code · `claude/festive-archimedes-wr4wv8` · départ `4487e82d` · Web, Godot et éditeur · suite de l'entrée « pin à 1 Mo »
@@ -20,7 +30,7 @@ Claude Code · `claude/festive-archimedes-wr4wv8` · départ `4487e82d` · Web, 
 - **Mesuré, rendu logiciel, 60 arbres contre 60 actuels à la Clairière.** Places de la lisière (55 à 75 m) : High +2,2 %, téléphone xHigh +1,4 %. Bosquet serré (14 à 110 m) : +19 % et +9 % ; c'était +43 % et +21 % avant l'allègement de l'ombre.
 - **Neige et sable.** Le dépôt suit la clarté relative au modèle (`cg` dans les `extras`) : avant, les feuillus clairs blanchissaient entièrement de loin et le sapin restait vert.
 - **Testé, web, rendu logiciel.** Low à xHigh et téléphone, sur herbe, sable et neige ; « Simples » en Alaska ; scènes de Pacific Fury, Alaska et Clairière en xHigh : aucune erreur. `choc` : les sept arbres arrêtent la voiture entre 0 et 12 cm de l'écorce, les trois arbustes la laissent passer. `passe` : plié, à moitié redressé, entier au match suivant. Carte de loin contre maillage : luminance à 6 % près. `editeur_web.js` complet, ancien plan compris : tout est bon.
-- **Arènes web inchangées.** Inventaire de la scène au lancement (objets, triangles, exemplaires, ombres), hors voitures, `main` contre la branche : identique dans les douze arènes et la réserve 4. Le nombre de dessins par image varie d'un lancement à l'autre sur `main` même, à cause des voitures : non comparable.
+- **Arènes web inchangées.** Inventaire de la scène au lancement (objets, triangles, exemplaires, ombres), hors voitures, `main` contre la branche : identique dans les douze arènes. Le nombre de dessins par image varie d'un lancement à l'autre sur `main` même, à cause des voitures : non comparable.
 - **Testé, Godot 4.7.2, rendu logiciel.** `controle` : mêmes tailles et triangles que le web pour les dix modèles. `arene` à la Clairière : huit essais contre un tronc, trois arbustes traversés. Images comparées au web en Mobile et Compatibility. Pinède de Pacific Fury et sapinière d'Alaska en High, en Compatibility, comparées au web : mêmes arbres, mêmes places.
 - **Non vérifié.** iPhone, Mac M1 et PC réels ; passage de niveau et scintillement en roulant ; temps d'image dans Godot ; comparaison chiffrée des arènes Godot (aucun de leurs fichiers n'est modifié).
 - **Limites.** Trame de points visible pendant le passage vers 50 m. Atlas des arbres plein. Aucune arène n'utilise encore la banque.
