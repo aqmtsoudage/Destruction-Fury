@@ -1022,8 +1022,39 @@ func _build_ground() -> void:
 		s2.scale = shape.scale
 		hull_body.add_child(s2)
 		add_child(hull_body)
+		# Lots de pierres de CoteData.BOSSES : des bosses sous les roues, hors du relief (ctBos du jeu web).
+		var bo := ConcavePolygonShape3D.new()
+		bo.set_faces(_bosses())
+		var s3 := CollisionShape3D.new()      # sous les roues seulement : la caisse y restait posée sur le ventre (le jeu web n'a pas ce contact)
+		s3.shape = bo
+		body.add_child(s3)
 	if pits:
 		pits.build(body)
+
+
+## Surface des bosses de Pacific Fury : relief + CoteData.bosse, tous les 20 cm, là où une pierre dépasse.
+func _bosses() -> PackedVector3Array:
+	const PAS := 0.2
+	var vu := {}
+	var out := PackedVector3Array()
+	for b: Array in CoteData.BOSSES:
+		var r := float(b[3]) + PAS
+		for i in range(floori((float(b[0]) - r) / PAS), ceili((float(b[0]) + r) / PAS)):
+			for j in range(floori((float(b[1]) - r) / PAS), ceili((float(b[1]) + r) / PAS)):
+				if vu.has(Vector2i(i, j)):
+					continue
+				vu[Vector2i(i, j)] = true
+				var q: Array[Vector3] = []
+				var h := 0.0
+				for d: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+					var x := (i + d.x) * PAS
+					var z := (j + d.y) * PAS
+					var e := CoteData.bosse(x, z)
+					h = maxf(h, e)
+					q.append(Vector3(x, height_at(x, z) + e, z))
+				if h > 0.002:
+					out.append_array([q[0], q[1], q[2], q[0], q[2], q[3]])
+	return out
 
 
 ## Skatepark à partir de Standard : béton coulé lissé (ground_beton.gdshader, images skatepark_beton_*) ; le Low garde son sol.
@@ -1333,7 +1364,8 @@ func _build_blocks() -> void:
 		obstacles.append(Vector3(o[0], o[1], o[2]))
 
 
-## Pacific Fury : piles de l'arche (CoteData.PIERS, un cylindre chacune, que l'IA contourne), hôtel de plage et maisons jumelles
+## Pacific Fury : piles de l'arche (CoteData.PIERS), roches et troncs (CoteData.SOLIDES, tools/poses/cote.json), un cylindre chacun, que
+## l'IA contourne ; hôtel de plage et maisons jumelles
 ## (CoteData.BLOCKS, prismes convexes plus hauts que tout saut). L'habillage est posé par CoteDecor.
 func _build_rocks() -> void:
 	var body := StaticBody3D.new()
@@ -1357,6 +1389,15 @@ func _build_rocks() -> void:
 		var cs := CollisionShape3D.new()
 		cs.shape = shp
 		cs.position = Vector3(p[0], height_at(p[0], p[1]) + shp.height * 0.5 - 1.0, p[1])
+		body.add_child(cs)
+	for s: Array in CoteData.SOLIDES:
+		var bas := height_at(s[0], s[1]) - 1.5
+		var shp := CylinderShape3D.new()
+		shp.radius = s[3]
+		shp.height = float(s[2]) - bas
+		var cs := CollisionShape3D.new()
+		cs.shape = shp
+		cs.position = Vector3(s[0], bas + shp.height * 0.5, s[1])
 		body.add_child(cs)
 	for o: Array in CoteData.OBST:
 		obstacles.append(Vector3(o[0], o[1], o[2]))

@@ -205,7 +205,7 @@ func _batir(g: Dictionary, places: Array, o: Dictionary, qi: int) -> void:
 		m.shader = load("res://shaders/boisement.gdshader" if k < 2 else "res://shaders/boisement_ombre.gdshader")
 		var pa := {"atlas": img, "haut": h, "vent": e["vent"], "arbre": arbre, "loin": k == 1 or k == 3}
 		if k < 2:
-			pa.merge({"ecorce": Vector4(e["ec"][0], e["ec"][1], e["ec"][2], e["ec"][3]), "fin": q > 1, "portee": portee, "revers": e["revers"],
+			pa.merge({"ecorce": Vector4(e["ec"][0], e["ec"][1], e["ec"][2], e["ec"][3]), "fin": q > 1, "net": foret, "portee": portee, "revers": e["revers"],
 				"creux": e["creux"], "gras": e["gras"], "trans": e["trans"], "luit": e["luit"], "clarte": Vector2(e["loin"][0], e["loin"][1]), "clarte_img": Vector4(e["cg"][0], e["cg"][1], e["cg"][2], e["cg"][3]),
 				"quantite": Vector3(o.get("dq", 0.0), o.get("pied", 0.0), o.get("mousse", 0.0)), "depot": o.get("depot", Vector3(0.4, 0.3, 0.18)), "teinte": o.get("teinte", Vector3.ONE)})
 		for c: String in pa:

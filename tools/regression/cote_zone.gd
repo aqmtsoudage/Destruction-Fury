@@ -217,14 +217,28 @@ func _retour(lot: int) -> void:
 	ok("IA poussée dedans : ressort (%d cas)" % n, ko.is_empty(), "au plus %.1f s, moyenne %.1f s %s" % [tm, tt / n, " | ".join(ko)])
 
 
+## Départ tombé dans une roche : point libre le plus proche, à la même hauteur de la pente (aucun cas retiré).
+func _libre(x: float, z: float) -> float:
+	for k in 60:
+		for e: float in [1.0, -1.0]:
+			var p := x + e * k * 0.5
+			var bon: bool = m.arena.sdf(p, z) < -2.0
+			for q: Array in CoteData.SOLIDES:
+				bon = bon and Vector2(q[0] - p, q[1] - z).length() > float(q[3]) + 2.8
+			if bon:
+				return p
+	return x
+
+
 func _pied(lot: int) -> void:
 	var tm := 0.0
 	var tt := 0.0
 	var n := 0
 	var ko := PackedStringArray()
 	await park()
-	for x: float in [[-196.0, -188.4], [-180.0, -160.0], [-140.0, -120.0, -105.0]][lot]:
+	for x0: float in [[-196.0, -188.4], [-180.0, -160.0], [-140.0, -120.0, -105.0]][lot]:
 		for z: float in [-14.0, -11.5, -9.0]:
+			var x := _libre(x0, z)
 			for h: float in [0.3, 2.88, 6.02, 1.57, -1.57]:
 				var c = m.cars[2]
 				if not c.alive:

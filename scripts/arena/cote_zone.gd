@@ -92,15 +92,18 @@ func time_in(c: Car) -> float:
 	return (visits[c] as Visit).t if visits.has(c) else 0.0
 
 
-## IA : cap de sortie, INF si rien ne presse. Au-delà de la ligne, ou plus près que sa distance d'arrêt : droit vers l'arène ; sur le talus sous l'hôtel : vers la plage. on : sortie déjà engagée, elle s'éloigne encore de 4 m de la ligne, de 6 m de l'enrochement (sinon elle hésite sur place).
+## IA : cap de sortie, INF si rien ne presse. Au-delà de la ligne, ou plus près que sa distance d'arrêt : droit vers l'arène ; sur le talus sous l'hôtel : vers la plage, par les passages entre les roches (CoteData.CAP). on : sortie déjà engagée, elle s'éloigne encore de 4 m de la ligne, de 6 m de l'enrochement (sinon elle hésite sur place).
 func way_out(c: Car, on := false) -> float:
 	var x := c.global_position.x
 	var z := c.global_position.z
 	var vx := maxf(c.linear_velocity.x, 0.0)
 	if x + maxf(vx * 0.4, vx * vx / 14.0) > LINE - float(VehicleTypes.TYPES[c.type_id]["L"]) * 0.3 - (4.0 if on else 0.0):
 		return -PI * 0.5
-	if x < float(CoteData.RAVIN[3]) + 8.0 and z > float(CoteData.ROCKS[0]) - (7.0 if on else 1.0) and z < float(CoteData.RAVIN[1]) - 1.0:
-		return -2.6 if x > float(CoteData.RAVIN[3]) else 2.6
+	if x < float(CoteData.RAVIN[3]) + 16.0 and z > float(CoteData.ROCKS[0]) - (7.0 if on else 1.0) and z < float(CoteData.RAVIN[1]) - 1.0:
+		var g: Array = CoteData.SORTIE
+		var i := clampi(floori((x - g[0]) / g[4]), 0, int(g[2]) - 1)
+		var j := clampi(floori((z - g[1]) / g[4]), 0, int(g[3]) - 1)
+		return wrapf(deg_to_rad(10.0 * "0123456789abcdefghijklmnopqrstuvwxyz".find(CoteData.CAP[j * int(g[2]) + i])), -PI, PI)
 	return INF
 
 

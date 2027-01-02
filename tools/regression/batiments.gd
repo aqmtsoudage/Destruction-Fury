@@ -53,6 +53,7 @@ func _banc() -> void:
 	var a := OS.get_cmdline_user_args()
 	var ql := int(a[0])
 	var bat: GDScript = load("res://scripts/arena/batiments.gd")
+	bat.horloge = 100.0 # fumée figée : deux passages donnent la même image
 	var cat: Dictionary = bat.catalogue()["batiments"].duplicate()
 	var usine: Dictionary = bat.catalogue("industrie")["industrie"]
 	cat.merge(usine)

@@ -27,15 +27,19 @@ L'aire va de x = -200 (maisons jumelles) à x = 200 (clôture militaire). À x =
       élan depuis l'est, saut plein ouest vers l'arche, le cap et le soleil ; on la contourne par le bord du plateau
       au sud ou par le col du nord ;
     - à l'est, derrière elle, la dune verte (hill, green) : le point haut, 10 m au-dessus du plateau ; pelouse rase, bords
-      mangés par le sable, sentiers de sable (PATHS) ; L'herbe roule comme un sable ferme ;
+      mangés par le sable, sentiers de sable (PATHS) ; on ne s'y enfonce pas comme dans le sable ;
     - à l'ouest, l'esplanade (PAD), plane, 6 m au-dessus du plateau et au sec, au bord d'un ravin (RAVIN) : l'hôtel de la plage, sa terrasse (DECKS) et les maisons jumelles ; les bâtiments
-      (BLOCKS) sont des obstacles pleins ; un enrochement (ROCKS) borde le pied du ravin ;
+      (BLOCKS) sont des obstacles pleins ; au pied du ravin, des amas de roches différentes (tools/poses/cote.json) retiennent le sable ;
+      les roches et les pins posés (poses) arrêtent une voiture, sauf les lots de pierres, sur lesquels on roule (bosse) ;
     - au bout est, la zone militaire (ZONE), puis, hors de l'aire, le terrain plat de la base (BASE).
 Le sable sec et le sable compact ne se distinguent que par les cartes de cette arène (mud : sable meuble), lues par la physique commune : aucun coefficient de véhicule n'est modifié.
 """
 import base64
+import heapq
 import json
+import math
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -112,6 +116,8 @@ BLOCKS = [
 ]
 NAV = (3.2, 5.5)                       # route de l'IA : marge autour d'un bâtiment (m), puis recul des points de passage
 ARCH = (-72.8, 14.1, 8.6, 7.4, .8)    # arche de l'épreuve, dans l'axe du saut : centre, demi-portée, hauteur, rayon des piles
+LOT, BOSSE = (.2, .5), .9                    # lots de pierres (roche 11) : enfouis d'au moins .2, plus haute pierre, puis largeur du bord de leur bosse (m)
+FOND = (-980.0, 84.0, 124, 30, 16.0, 8.0, .05)   # sol sous la forêt des lointains : coin, nombre de points, pas, niveau, hauteur d'un cran (m)
 BANK = 8.0                             # largeur du talus au pied de l'enceinte (m)
 SPAWN = (-22.0, 16.0, 42.0, 15.0)     # ellipse des départs : centre et demi-axes
 SHOW = (-30.0, -51.0)                  # véhicule du garage : sur le sable mouillé, l'océan derrière
@@ -468,9 +474,169 @@ def arch_piers():
     return [[ARCH[0] + s * ARCH[2] * nx, ARCH[1] + s * ARCH[2] * nz] for s in (1, -1)]
 
 
+def _glb(path, fin):
+    """Sommets et triangles du maillage le plus fin (nœud fin) d'un .glb de la banque de roches, et plus rien d'autre."""
+    b = path.read_bytes()
+    n = struct.unpack_from("<I", b, 12)[0]
+    J, B = json.loads(b[20:20 + n]), b[28 + n:]
+    pr = J["meshes"][next(q["mesh"] for q in J["nodes"] if q.get("name") == fin)]["primitives"][0]
+
+    def lit(i, t, k):
+        a = J["accessors"][i]
+        v = J["bufferViews"][a["bufferView"]]
+        o, w = v.get("byteOffset", 0) + a.get("byteOffset", 0), np.dtype(t).itemsize
+        st = v.get("byteStride") or k * w
+        return np.array([np.frombuffer(B, t, k, o + st * q) for q in range(a["count"])])
+    a = J["accessors"][pr["indices"]]["componentType"]
+    return lit(pr["attributes"]["POSITION"], np.float32, 3).astype(float), lit(pr["indices"], {5123: np.uint16, 5125: np.uint32}[a], 1).reshape(-1, 3)
+
+
+_BASE = {}
+
+
+def _base(n):
+    """Modèle n de la banque de roches, échelle 1 : points [x, dessous, z] de sa base, tous les 20 cm, et ses pierres [x, z, rayon, haut]."""
+    if n not in _BASE:
+        v, f = _glb(ROOT / ("docs/roches/roche_%02d.glb" % n), "n2")
+        w = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)]) / 6
+        p = np.einsum("wk,tkc->twc", w, v[f]).reshape(-1, 3)
+        k = np.round(p[:, [0, 2]] / .2).astype(int)
+        _u, i = np.unique(k, axis=0, return_inverse=True)
+        low = np.full(len(_u), 1e9)
+        np.minimum.at(low, i.ravel(), p[:, 1])
+        base = np.stack([_u[:, 0] * .2, low, _u[:, 1] * .2], 1)[low < -.03]
+        # Pierres séparées d'un lot : morceaux du maillage qui ne se touchent pas.
+        _q, inv = np.unique(np.round(v, 3), axis=0, return_inverse=True)
+        par = list(range(len(_q)))
+
+        def top(a):
+            while par[a] != a:
+                par[a] = par[par[a]]
+                a = par[a]
+            return a
+        for a, b, c in inv.ravel()[f]:
+            par[top(a)] = top(b)
+            par[top(b)] = top(c)
+        g, st = np.array([top(a) for a in range(len(_q))]), []
+        for a in np.unique(g):
+            q = _q[g == a]
+            if (q[:, 1] > 0).sum() > 4:
+                lo, hi = q[q[:, 1] > -.02].min(0), q[q[:, 1] > -.02].max(0)
+                st.append([(lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2, max(hi[0] - lo[0], hi[2] - lo[2]) / 2, hi[1]])
+        _BASE[n] = base, st
+    return _BASE[n]
+
+
+def sol(x, z):
+    """Hauteur du sol (m), dans l'aire (plan) comme autour (décor de gen_cote_decor.py)."""
+    import gen_cote_decor as D
+    x, z = np.asarray(x, float), np.asarray(z, float)
+    return np.where(sdf(x, z) < 0, height(x, z), D.land(x, z)[0])
+
+
+_POSES = {}
+
+
+def poses():
+    """Roches et pins de tools/poses/cote.json, posés sur le relief (même fichier que l'éditeur de plan) : places de dessin
+    [x, y, z, cap, échelle(, forme)] par modèle, obstacles SOLIDES [x, z, sommet, rayon] et bosses [x, z, rayon plat, rayon, hauteur]."""
+    if _POSES:
+        return _POSES
+    O = json.loads((ROOT / "tools/poses/cote.json").read_text(encoding="utf-8"))["objets"]
+    R, B = (json.loads((ROOT / "docs" / q).read_text(encoding="utf-8")) for q in ("roches/roches.json", "boisement/boisement.json"))
+    roc, bois, sol_, bos = {}, {}, [], []
+    for o in O:
+        n, x, z, e, cap = o["modele"], o["x"], o["z"], o["echelle"], o["cap"]
+        c, s = math.cos(cap), math.sin(cap)
+        if o["type"] == "roche":
+            base, st = _base(n)
+            px, pz = x + (base[:, 0] * c + base[:, 2] * s) * e, z + (base[:, 2] * c - base[:, 0] * s) * e
+            h0 = float(sol(x, z))
+            y = min(h0, float((sol(px, pz) - base[:, 1] * e).min()) - .03) - .02      # la base ne sort nulle part, même dans la pente
+            if n == 11:
+                st = [[x + (a * c + b * s) * e, z + (b * c - a * s) * e, r, t * e] for a, b, r, t in st]
+                y = min(y, h0 - LOT[0], LOT[1] + min(float(height(qx, qz)) - t for qx, qz, _r, t in st))      # à demi enfouies : on roule dessus
+                for qx, qz, r, t in st:
+                    h = y + t - float(height(qx, qz))
+                    if h > .04:
+                        bos.append([qx, qz, .5 * r * e, r * e + BOSSE, h])
+            roc.setdefault(n, []).append([x, round(y, 3), z, cap, e])
+            if o["obstacle"]:
+                sol_.append([x, z, y + R[str(n)]["h"] * e, R[str(n)]["r"] * e])
+        else:
+            v = o["variante"]
+            if n == 11:                                                       # forêt des lointains : hauteur donnée pin par pin (fond)
+                y = float(sol(x, z))
+            else:
+                r = B[str(n)]["rv"][v] * e + .25
+                a = np.arange(8) * math.pi / 4
+                y = float(sol(x + r * np.cos(a), z + r * np.sin(a)).min()) - .1
+            bois.setdefault((n, bool(o["obstacle"])), []).append([x, round(y, 3), z, cap, e, v, round(.9 + .2 * ((x * 7.3 + z * 3.1) % 1), 2)])
+            if o["obstacle"]:
+                sol_.append([x, z, y + B[str(n)]["hv"][v] * e, B[str(n)]["rv"][v] * e])
+    _POSES.update(roc=roc, pins=bois[1, True] + bois[1, False], foret=bois[11, False], solides=f1(sol_), bosses=f1(bos))
+    return _POSES
+
+
+def fond():
+    """Hauteur du sol sous la forêt des lointains : un octet par point de FOND, du niveau FOND[5], par FOND[6] m."""
+    x0, z0, nx, nz, st, y0, q = FOND
+    h = sol(*np.meshgrid(x0 + np.arange(nx) * st, z0 + np.arange(nz) * st))
+    return np.clip(np.round((h - y0) / q), 0, 255).astype(np.uint8)
+
+
+def bosse(x, z):
+    """Hauteur (m) des lots de pierres sur lesquels on roule : s'ajoute au sol sous les roues et la caisse, pas au relief."""
+    h = np.zeros(np.broadcast(x, z).shape)
+    for a, b, r0, r1, t in poses()["bosses"]:
+        h = np.maximum(h, t * (1 - smooth(r0, r1, np.hypot(x - a, z - b))))
+    return h
+
+
 def obstacles():
     """Obstacles fixes que l'IA contourne : [x, z, rayon]."""
-    return [[p[0], p[1], ARCH[4] + .3] for p in arch_piers()]
+    return [[p[0], p[1], ARCH[4] + .3] for p in arch_piers()] + [[x, z, r] for x, z, _h, r in poses()["solides"]]
+
+
+SORTIE = (-212.0, -24.0, 80, 15, 1.5)        # guide de l'IA entre les roches du ravin et la pente : x, z, nombre en x et z, pas (m)
+LARGE = 1.6                                  # demi-largeur qu'une voiture demande pour passer entre deux roches
+
+
+def sortie():
+    """Cap de sortie vers la plage, par case de SORTIE, en pas de 10 degrés (un chiffre en base 36) : par les passages entre les roches,
+    au plus court, loin des blocs et sans remonter la pente. Sous une roche : vers la case libre la plus proche."""
+    x0, z0, nx, nz, st = SORTIE
+    f = 3                                                                     # calcul trois fois plus fin que les cases
+    X, Z = np.meshgrid(x0 + (np.arange(nx * f) + .5) * st / f, z0 + (np.arange(nz * f) + .5) * st / f, indexing="ij")
+    h, lib = height(X, Z), np.full(X.shape, 9.0)
+    for x, z, r in obstacles():
+        lib = np.minimum(lib, np.hypot(X - x, Z - z) - r)
+    lib = np.where(sdf(X, Z) > -1.3, -9, lib)
+    cout, pere, q = np.full(X.shape, 1e9), {}, []
+    for i in range(X.shape[0]):
+        if lib[i, 0] > LARGE:
+            cout[i, 0] = 0
+            q.append((0.0, i, 0))
+    while q:
+        c, i, j = heapq.heappop(q)
+        if c > cout[i, j]:
+            continue
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            k, m = i + a, j + b
+            if 0 <= k < X.shape[0] and 0 <= m < X.shape[1]:
+                e = c + math.hypot(a, b) * (1 + 3 * max(0.0, 1 - (lib[k, m] - LARGE) / 1.2) + (60 + 40 * max(0.0, -lib[k, m]) if lib[k, m] < LARGE else 0)) \
+                    + 8 * max(0.0, float(h[i, j] - h[k, m]))                   # on vient de la plage : descendre ici, c'est remonter en sortant
+                if e < cout[k, m]:
+                    cout[k, m], pere[k, m] = e, (i, j)
+                    heapq.heappush(q, (e, k, m))
+    s = ""
+    for j in range(nz):
+        for i in range(nx):
+            a = p = (i * f + f // 2, j * f + f // 2)
+            for _k in range(7):                                                # regard 3,5 à 5 m plus loin sur le chemin
+                p = pere.get(p, p)
+            s += "0123456789abcdefghijklmnopqrstuvwxyz"[round(math.degrees(math.atan2(X[p] - X[a], Z[p] - Z[a])) / 10) % 36 if p[1] else 18]
+    return s
 
 
 def nav():
@@ -536,6 +702,15 @@ def check():
         assert float(sdf(np.array(sx), np.array(sz))) < -10, "départ %d contre l'enceinte" % q
         assert min(np.hypot(sx - o[0], sz - o[1]) - o[2] for o in O) > 6, "départ %d contre un obstacle" % q
         assert 9 < float(height(np.array(sx), np.array(sz))) < 13, "départ %d hors du plateau" % q
+    P = poses()
+    for px, pz, _h, r in P["solides"]:
+        assert float(sdf(np.array(px), np.array(pz))) < -1, ("obstacle hors de l'aire", px, pz)
+        assert float(block_sd(np.array(px), np.array(pz))) > r, ("obstacle dans un bâtiment", px, pz)
+        assert min(np.hypot(px - a[0], pz - a[1]) for a in S) > 6 + r, ("obstacle sur un départ", px, pz)
+        assert min(np.hypot(px - a, pz - b) for a, b in nd) > r + 2.5, ("obstacle sur la route de l'IA", px, pz)
+    print("roches %d, pins %d, forêt %d semis ; obstacles %d ; bosses %d, de %.2f à %.2f m" % (sum(map(len, P["roc"].values())), len(P["pins"]), len(P["foret"]), len(P["solides"]), len(P["bosses"]), min(q[4] for q in P["bosses"]), max(q[4] for q in P["bosses"])))
+    for n, l in sorted(P["roc"].items()):
+        print("   roche %d enfoncée de" % n, " ".join("%.2f" % (float(sol(q[0], q[2])) - q[1]) for q in l))
     print("départs : écart minimal %.1f m à 12, eau à %.1f m du plus proche" % (m, min(a[1] - float(shore_z(np.array(a[0]))) for a in S)))
     assert m > 9
     for t, px, pz, _a in PROPS + PROPS_DC + PROPS_XQ:
@@ -578,10 +753,18 @@ def write_gd():
          flat("ARCH", ARCH) + "        # arche : centre, demi-portée, hauteur, rayon des piles",
          flat("PIERS", arch_piers()),
          flat("OBST", obstacles()) + "        # obstacles de l'IA : x, z, rayon",
-         flat("SPAWN", SPAWN),
+         flat("SOLIDES", poses()["solides"]) + "        # roches et troncs qui arrêtent une voiture : x, z, sommet, rayon",
+         flat("SORTIE", list(SORTIE)) + "        # cases de CAP : x, z, nombre en x et z, pas",
+         'const CAP := "%s"        # sortie du pied du ravin entre les roches, cap par pas de 10 degrés, base 36' % sortie(),
+         flat("BOSSES", poses()["bosses"]) + "        # lots de pierres où l'on roule : x, z, rayon plat, rayon, hauteur",
+         "const ROCHES := {%s}" % ", ".join("%d: %s" % (n, json.dumps(f1(v))) for n, v in sorted(poses()["roc"].items())) + "        # modèle : [x, y, z, cap, échelle]",
+         flat("PINS", poses()["pins"]) + "        # x, y, z, cap, échelle, forme, teinte",
+         flat("FORET", poses()["foret"]), flat("FOND", FOND),
+         "const FOND_H := \"%s\"" % base64.b64encode(fond().tobytes()).decode(),
+         flat("SPAWN", SPAWN), flat("GREEN", GREEN),
          "const SHOW := Vector2(%.1f, %.1f)" % SHOW,
          "const SUN := Vector3(%.1f, %.1f, %.1f)        # vers le soleil" % SUN,
-         flat("PROPS", PROPS), flat("PROPS_DC", PROPS_DC), flat("PROPS_XQ", PROPS_XQ), "", "",
+         flat("PROPS", PROPS), flat("PROPS_DC", PROPS_DC), flat("PROPS_XQ", PROPS_XQ), "", "static var _fond := PackedByteArray()", "", "",
          "## z du rivage (niveau moyen de la mer) à l'abscisse x.",
          "static func shore_z(x: float) -> float:",
          "\treturn shore_b(x) + COVE[2] * (1.0 - smoothstep(COVE[1], COVE[0], x)) * smoothstep(COVE[4], COVE[3], x)", "", "",
@@ -593,12 +776,42 @@ def write_gd():
          "\tvar a := PI * 0.5 + float(i) / n * TAU",
          "\tvar x: float = SPAWN[0] + cos(a) * SPAWN[2]",
          "\tvar z: float = SPAWN[1] + sin(a) * SPAWN[3]",
-         "\treturn Vector3(x, z, atan2(SPAWN[0] - x, SPAWN[1] - z))", ""]
+         "\treturn Vector3(x, z, atan2(SPAWN[0] - x, SPAWN[1] - z))", "", "",
+         "## Lots de pierres : hauteur (m) à ajouter au sol sous une voiture (ctBos du jeu web).",
+         "static func bosse(x: float, z: float) -> float:",
+         "\tvar h := 0.0",
+         "\tif x < -97.0 and z < -11.0 and z > -22.0:",
+         "\t\tfor b: Array in BOSSES:",
+         "\t\t\th = maxf(h, float(b[4]) * (1.0 - smoothstep(b[2], b[3], Vector2(x - b[0], z - b[1]).length())))",
+         "\treturn h", "", "",
+         "## Bruit de valeur, le même que vn du jeu web ; recopié d'ArenaGrass pour que ce fichier ne dépende de rien.",
+         "static func _bruit(x: float, y: float) -> float:", "\tvar c: Array[float] = []",
+         "\tfor d: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:",
+         "\t\tvar h := ((floori(x) + d.x) * 374761393 + (floori(y) + d.y) * 668265263) & 0xFFFFFFFF",
+         "\t\th = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF", "\t\tc.append(float(h ^ (h >> 16)) / 4294967296.0)",
+         "\tvar u := smoothstep(0.0, 1.0, x - floorf(x))",
+         "\treturn lerpf(lerpf(c[0], c[1], u), lerpf(c[2], c[3], u), smoothstep(0.0, 1.0, y - floorf(y)))", "", "",
+         "## Dune verte, sentiers compris, 0 (sable) à 1 : on ne s'y enfonce pas comme dans le sable (ctLawn du jeu web).",
+         "static func lawn(x: float, z: float) -> float:",
+         "\tif x < GREEN[0] - GREEN[1] - GREEN[4]:",
+         "\t\treturn 0.0",
+         "\tvar u := (_bruit(x * 0.09 + 41.0, z * 0.09 + 17.0) - 0.5) * float(GREEN[4])",
+         "\treturn smoothstep(0.0, GREEN[5], x - GREEN[0] - GREEN[1] * sin(z * GREEN[2] + GREEN[3]) - u) * smoothstep(GREEN[6], GREEN[6] + GREEN[7], z - shore_z(x) + u) * (1.0 - smoothstep(GREEN[10], GREEN[10] + GREEN[11], x + 1.5 * u))", "", "",
+         "## Sol sous la forêt des lointains.",
+         "static func fond(x: float, z: float) -> float:",
+         "\tif _fond.is_empty():",
+         "\t\t_fond = Marshalls.base64_to_raw(FOND_H)",
+         "\tvar a := clampf((x - FOND[0]) / FOND[4], 0.0, FOND[2] - 1.001)",
+         "\tvar b := clampf((z - FOND[1]) / FOND[4], 0.0, FOND[3] - 1.001)",
+         "\tvar k := int(b) * int(FOND[2]) + int(a)",
+         "\tvar w := int(FOND[2])",
+         "\treturn lerpf(lerpf(_fond[k], _fond[k + 1], fposmod(a, 1.0)), lerpf(_fond[k + w], _fond[k + w + 1], fposmod(a, 1.0)), fposmod(b, 1.0)) * float(FOND[6]) + float(FOND[5]) - 0.3", ""]
     (ROOT / "scripts/arena/cote_data.gd").write_text("\n".join(L), encoding="utf-8")
 
 
 def js_block():
-    d = dict(SH=f1(SHORE), CV=f1(COVE), BG=f1(BIG), TK=f1(TRACK), DN=f1(DUNES), CU=f1(CUT), TL=f1(TALUS), GR=f1(GREEN), HL=f1(HILL), EN=f1(ENDS), PD=f1(PAD), RV=f1(RAVIN), RO=f1(ROCKS), ZM=f1(ZONE), LN=f1(LAUNCH), DK=f1(DECKS), BL=f1(BLOCKS), ND=f1(nav()[0]), LK=nav()[1], NV=f1(nav()[2]), GD=f1(GREENS), PH=f1(PATHS), AR=f1(ARCH), PI=f1(arch_piers()), OB=f1(obstacles()),
+    d = dict(SH=f1(SHORE), CV=f1(COVE), BG=f1(BIG), TK=f1(TRACK), DN=f1(DUNES), CU=f1(CUT), TL=f1(TALUS), GR=f1(GREEN), HL=f1(HILL), EN=f1(ENDS), PD=f1(PAD), RV=f1(RAVIN), SX=f1(SORTIE), CG=sortie(), RO=f1(ROCKS), ZM=f1(ZONE), LN=f1(LAUNCH), DK=f1(DECKS), BL=f1(BLOCKS), ND=f1(nav()[0]), LK=nav()[1], NV=f1(nav()[2]), GD=f1(GREENS), PH=f1(PATHS), AR=f1(ARCH), PI=f1(arch_piers()), OB=f1(obstacles()), SO=poses()["solides"], BO=poses()["bosses"], RC=[[n, f1(v)] for n, v in sorted(poses()["roc"].items())],
+             PN=f1(poses()["pins"]), FR=f1(poses()["foret"]), FO=f1(FOND), FH=base64.b64encode(fond().tobytes()).decode(),
              BK=BANK, SP=f1(SPAWN), RG=f1(RISE_G), RQ=RISE_Q,
              RB=base64.b64encode(rise_map().tobytes()).decode(), SW=f1(SHOW), SN=f1(SUN), P0=f1(PROPS), P1=f1(PROPS_DC), P2=f1(PROPS_XQ))
     data = "{" + ",".join("%s:%s" % (k, fmt(v)) for k, v in d.items()) + "}"
@@ -623,6 +836,8 @@ def js_block():
             " ctMud=(x,z)=>{const t=z-ctSh(x),[hb,,v]=ctBig(x,z),k=clamp((ctDn(x,z)+hb)/2.4,0,1),T=CT.TK;let m=.05+.27*smooth(8,24,t)+.22*clamp((fbm(x*.045+3.1,z*.045+9.7)-.45)*2.4,0,1)*smooth(14,30,t);\n"
             "  m+=(.62+.26*k-m)*smooth(.06,.3,k);m+=(T[2]-m)*(1-smooth(T[0],T[1],Math.abs(v)))*smooth(.02,.12,hb/CT.BG[4]);const g=ctLawn(x,z);if(g)m+=(CT.GR[8]+(CT.GR[9]-CT.GR[8])*ctPath(x,z)-m)*g*(1-.8*smooth(.05,.3,hb/CT.BG[4]));m=Math.max(m,ctCut(x,z),.05+.45*smooth(0,11,ctSb(x)-z));\n"
             "  return clamp(m,0,1)*(1-smooth(-4,-1,ctSd(x,z))*.5)*(1-ctTar(x,z))},\n"
+            " ctBos=(x,z)=>{let h=0;if(x<-97&&z<-11&&z>-22)for(const[a,b,r,R,t]of CT.BO)h=Math.max(h,t*(1-smooth(r,R,Math.hypot(x-a,z-b))));return h},\n"
+            " ctFH=Uint8Array.from(atob(CT.FH),c=>c.charCodeAt(0)),ctFo=(x,z)=>{const[x0,z0,nx,nz,st,y,q]=CT.FO,a=clamp((x-x0)/st,0,nx-1.001),b=clamp((z-z0)/st,0,nz-1.001),i=a|0,j=b|0,k=j*nx+i,u=a-i;return lerp(lerp(ctFH[k],ctFH[k+1],u),lerp(ctFH[k+nx],ctFH[k+nx+1],u),b-j)*q+y-.3},\n"
             " ctSp=(i,n)=>{const a=Math.PI/2+i/n*Math.PI*2,S=CT.SP,x=S[0]+Math.cos(a)*S[2],z=S[1]+Math.sin(a)*S[3];return[x,z,Math.atan2(S[0]-x,S[1]-z)]};/*>COTE*/")
 
 
