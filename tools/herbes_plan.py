@@ -12,16 +12,19 @@ Le semis est calculé ici une fois pour toutes : les deux jeux lisent les mêmes
 sur une zone interdite (goudron, eau, roche, objets, murs, départs) et à les poser sur le relief.
 
 Format d'un semis : « HRB1 », nombre de plants (uint32), puis 10 octets par plant : x et z en centimètres (int16), plante
-(0 à 11), variante (0 à 3), cap (0 à 255 pour un tour), taille (centièmes), drapeaux (1 : peut cacher une voiture, 2 : accepte le goudron), 0.
+(0 à 11), variante (0 à 3), cap (0 à 255 pour un tour), taille (centièmes), drapeaux (1 : peut cacher
+une voiture, 2 : accepte le goudron, 4 : plant du décor, hauteur du sol donnée et aucun refus, 8 : accepte la pente), 0. Drapeau 4 :
+la hauteur, en centimètres, est dans les quatre bits hauts des drapeaux puis dans le dernier octet (0 à 40,95 m).
 
 Une zone, en une ligne :
   zone({'coquelicots': .6, 'herbe_haute': .4}, ('cercle', 20, -35, 12), densite=.6, graine=7)
   zone('mais', ('rangs', x, z, longueur, largeur, ecart, cap), graine=3)
   zone('roseaux', ('bande', x0, z0, x1, z1, largeur))
   zone('oyats', ('polygone', [(x0, z0), (x1, z1), (x2, z2)]))
+  zone('pelouse', ('lieux', [(x, z, taille, None), …]))      places calculées ailleurs (tools/cote_herbes.py) ; libre=True : hauteur donnée
 densite : part de la densité conseillée de chaque plante (1 : celle du catalogue). cache=True : les plants hauts peuvent
 cacher une voiture (sinon le semoir les éclaircit près de la piste). goudron=True : la zone accepte le bitume et le béton
-(fissures, bords de mur).
+(fissures, bords de mur). pente=True : elle accepte une pente de plus de 70 %.
 """
 import argparse, math, os, re, struct
 
@@ -46,13 +49,18 @@ PLANTES = {
 ARENES = (0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12)      # numéros des arènes dans les deux jeux
 
 
-def zone(plantes, forme, densite=1.0, taille=1.0, graine=1, cache=False, goudron=False):
+def zone(plantes, forme, densite=1.0, taille=1.0, graine=1, cache=False, goudron=False, pente=False, libre=False):
     return dict(plantes={plantes: 1.0} if isinstance(plantes, str) else plantes, forme=forme, densite=densite,
-                taille=taille, graine=graine, cache=cache, goudron=goudron)
+                taille=taille, graine=graine, cache=cache, goudron=goudron, pente=pente, libre=libre)
 
 
-# Table de semis des arènes (numéro de l'arène : liste de zones). Vide : aucune arène ne change.
-ZONES = {}
+def _cote():
+    import cote_herbes
+    return cote_herbes.zones(zone)
+
+
+# Table de semis des arènes (numéro de l'arène : liste de zones, ou fonction qui la calcule).
+ZONES = {10: _cote}
 
 
 def _banc_parcelles():
@@ -168,10 +176,19 @@ def semer(zones):
     for z in zones:
         al = Alea(z['graine'])
         noms = list(z['plantes'])
+        drap = (1 if z['cache'] else 0) | (2 if z['goudron'] else 0) | (4 if z['libre'] else 0) | (8 if z['pente'] else 0)
         for n in noms:
             if n not in PLANTES:
                 raise ValueError('plante inconnue : ' + n)
         poids = [z['plantes'][n] for n in noms]
+        if z['forme'][0] == 'lieux':
+            for x, zz, taille, y in z['forme'][1]:
+                t, k = al() * sum(poids), 0
+                while k < len(noms) - 1 and t > poids[k]:
+                    t -= poids[k]
+                    k += 1
+                plants.append((x, zz, PLANTES[noms[k]]['n'] - 1, int(al() * 4) % 4, int(al() * 256) % 256, taille, drap, y or 0.0, al()))
+            continue
         pas_m2 = z['densite'] * sum(PLANTES[n]['densite'] * w for n, w in zip(noms, poids)) / sum(poids)
         if z['forme'][0] != 'rangs':
             pas_m2 *= 1.2          # rend les pieds que les trouées retirent
@@ -192,16 +209,16 @@ def semer(zones):
             if z['forme'][0] != 'rangs' and paquet < .3 and not PLANTES[noms[k]].get('plein'):
                 continue
             taille = z['taille'] * (.62 + .38 * bord) * (.76 + .5 * paquet) * al(.84, 1.16)
-            plants.append((x, zz, PLANTES[noms[k]]['n'] - 1, int(al() * 4) % 4, int(al() * 256) % 256, taille,
-                           (1 if z['cache'] else 0) | (2 if z['goudron'] else 0), al()))
+            plants.append((x, zz, PLANTES[noms[k]]['n'] - 1, int(al() * 4) % 4, int(al() * 256) % 256, taille, drap, 0.0, al()))
     plants.sort(key=lambda p: p[-1])
     return [p[:-1] for p in plants]
 
 
 def ecrire(chemin, plants):
     out = bytearray(b'HRB1' + struct.pack('<I', len(plants)))
-    for x, z, p, v, cap, taille, drap in plants:
-        out += struct.pack('<hhBBBBBx', round(x * 100), round(z * 100), p, v, cap, max(1, min(255, round(taille * 100))), drap)
+    for x, z, p, v, cap, taille, drap, y in plants:
+        h = min(4095, round(y * 100)) if drap & 4 else 0
+        out += struct.pack('<hhBBBBBB', round(x * 100), round(z * 100), p, v, cap, max(1, min(255, round(taille * 100))), drap | h >> 8 << 4, h & 255)
     with open(chemin, 'wb') as f:
         f.write(bytes(out))
 
@@ -216,7 +233,8 @@ def main():
     for dossier in dossiers:
         os.makedirs(dossier, exist_ok=True)
     for arn in ARENES:
-        plants = semer(table[arn]) if table.get(arn) else []
+        z = table.get(arn)
+        plants = semer(z() if callable(z) else z) if z else []
         if plants:
             print('arène %d : %d plants' % (arn, len(plants)))
         for dossier in dossiers:

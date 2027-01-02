@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Base militaire de Pacific Fury, au bout est de l'aire (le nord de la côte), et enrochement au pied du ravin.
+"""Base militaire de Pacific Fury, au bout est de l'aire (le nord de la côte).
 
 Usage : appelé par tools/gen_cote_decor.py (build) ; rien à lancer ici.
 
@@ -10,7 +10,6 @@ Tout est procédural et fictif : aucun insigne, drapeau ni matériel réel. Hors
     base        : trois hangars cintrés, véhicules bâchés, deux lance-missiles pointés vers la plage (P.LAUNCH : bouche des
                   tubes, d'où partent les missiles des deux jeux), citerne ;
     au loin     : bâtiment de commandement, tour de contrôle, dôme radar, mât, casernements (silhouettes).
-    enrochement : blocs anguleux (modèles répétés) posés sur la marche ROCKS du plan, du bord de l'aire au bout du ravin.
 Les barrières en bois de la ligne ne sont pas ici : elles cassent, les jeux les construisent (zmInit, CoteZone).
 """
 import math
@@ -20,41 +19,6 @@ import numpy as np
 import cote_plan as P
 
 WALL = 12
-
-
-def rock(D, m, seed):
-    """Bloc d'enrochement d'environ 1 m de rayon : boule taillée par des plans, arêtes vives, dessus clair."""
-    r = np.random.default_rng(seed)
-    v, f = D.ico(1)
-    v = v * [1.12, .78, .92]
-    for _ in range(9):
-        n = r.normal(size=3)
-        n /= np.linalg.norm(n)
-        d = v @ n - r.uniform(.5, .72)
-        v = v - np.maximum(d, 0)[:, None] * n
-    c = D.C(150, 142, 128) + (D.C(186, 178, 160) - D.C(150, 142, 128)) * D.ss(-.2, .6, v[:, 1])[:, None]
-    c = c * (.84 + .3 * r.random(len(v)))[:, None]
-    m.crease(v, c, f, 0, WALL, 24.0)
-
-
-def rocks(D):
-    """Quatre modèles, trois rangs décalés, le plus gros devant."""
-    out = [D.Mesh(shift=10, kind=1) for _ in range(4)]
-    for i, m in enumerate(out):
-        rock(D, m, 410 + i)
-    r = np.random.default_rng(77)
-    k = 0
-    for z, s, st, q in ((-17.9, 1.5, 2.15, 0), (-16.0, 1.3, 1.9, 0), (-14.1, 1.15, 1.9, 1), (-12.4, .95, 2.1, 2)):
-        x = -214.0 + r.uniform(0, 1)
-        while x < P.RAVIN[2] - 3:
-            zz = z + r.uniform(-.45, .45)
-            e = s * r.uniform(.82, 1.2) * (1 - .35 * D.ss(P.RAVIN[2] - 16, P.RAVIN[2] - 3, x))
-            y = float(P.height(x, zz)) if P.sdf(x, zz) < 0 else D.gy(x, zz)
-            # Dessus du bloc au plus 35 cm au-dessus du sol du plan : on ne roule pas à travers la roche.
-            out[k % 4].inst.append((x, y + .3 - .62 * e, zz, r.uniform(0, 6.28), e, e * r.uniform(.9, 1.1), r.uniform(190, 255), q))
-            x += st * r.uniform(.85, 1.15)
-            k += 1
-    return out
 
 
 def fence(D):
@@ -302,4 +266,4 @@ def build(D):
             for i in range(n - j):
                 z = z0 + (i + .5 * j) * 1.2
                 g.inst.append((x, D.gy(x, z0 + n * .6) - .15 + 1.1 * j, z, .03 * math.sin(i * 2.3 + j), 1, 1, 205 + 50 * math.sin(i * 1.9 + j), 0 if i % 2 == j else 1))
-    return [m, b, g] + fence(D) + rocks(D)
+    return [m, b, g] + fence(D)

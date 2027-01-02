@@ -246,6 +246,8 @@ func _shoot(m: Node, cam: Camera3D, path: String) -> void:
 		if node is CanvasLayer:
 			node.visible = false
 	cam.make_current()
+	if m.arena.herbes:      # en pause, l'herbe garderait la densité calculée pour la caméra de poursuite
+		m.arena.herbes._process(0.0)
 	RenderingServer.render_loop_enabled = true
 	for i in 4:
 		await RenderingServer.frame_post_draw

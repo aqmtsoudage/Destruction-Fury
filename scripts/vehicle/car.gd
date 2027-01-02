@@ -769,7 +769,8 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		var hp_pos: Vector3 = hit["position"]
 		var dist := from.distance_to(hp_pos)
 		if arena and hit["collider"] == arena.ground_body:
-			dist += arena.rut_at(hp_pos.x, hp_pos.z)    # ornières du match (gWh du jeu web)
+			# Ornières du match (gWh du jeu web) ; aucune sur les pierres de Pacific Fury.
+			dist += arena.rut_at(hp_pos.x, hp_pos.z) * (1.0 - clampf(CoteData.bosse(hp_pos.x, hp_pos.z) / 0.06, 0.0, 1.0) if arena.kind == Arena.COTE else 1.0)
 		# Pneu à plat (0,2 wr) ou arraché (0,4 wr) : ce coin de la caisse s'affaisse (jeu web : fo).
 		var fo := wr * (0.2 if tf[i] == 1 else (0.4 if tf[i] == 2 else 0.0))
 		var pen := ytop - dist + S0 - fo

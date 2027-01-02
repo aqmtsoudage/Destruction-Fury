@@ -56,6 +56,7 @@ Une place pose un semis entier, avec la même écriture : `[x, y, z, cap, échel
 - **Décor seulement** : ni ombre ni collision, quatre triangles par pin. Garde-la à plus de 100 m des voitures ; plus près, pose le pin 1.
 - **Relief** : `sol` donne la hauteur sous chaque pin, `{ sol: hgt }` sur le web, `{"sol": hauteur}` (Callable) dans Godot.
 - **Entourer une ville** : deux rangs décalés, un semis tous les 52 m, tournés selon la lisière, formes 0 et 1 mêlées. Un seul rang laisse voir le jour entre les troncs. Pour Pacific Fury, `front_z` de `tools/cote_ville.py` donne la lisière ; `teinte` `[1, .98, .92]`.
+- **Coût** : une seule carte à la fois par pin ; semis triés du plus proche au plus lointain. Posée à Pacific Fury (126 semis), +10 % de temps d'image quand elle barre l'horizon (rendu logiciel).
 - Elle reprend les cartes du pin : `post_boisement.py` la refait avec lui.
 
 ## Accorder à la carte

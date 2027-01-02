@@ -47,13 +47,13 @@ def shade(x, y, z):
 
 
 def build(D):
-    """D : module gen_cote_decor (Mesh, At, bush, C, gy)."""
+    """D : module gen_cote_decor (Mesh, At, C, gy)."""
     C, At = D.C, D.At
     stone, stone_d, trim, white = C(226, 192, 142), C(196, 160, 114), C(240, 232, 214), C(244, 242, 236)
     tile, tile_d, brick, blind = C(156, 92, 72), C(138, 90, 74), C(160, 92, 76), C(238, 236, 230)
     deck, fence, rail, plaster = C(158, 140, 124), C(160, 112, 80), C(112, 88, 70), C(240, 238, 232)
     tile_r = C(232, 138, 92)                        # tuiles orange des résidences et des maisons, comme en ville
-    hedge, dark, iron = C(66, 80, 46), C(46, 52, 58), C(44, 44, 46)
+    dark, iron = C(46, 52, 58), C(44, 44, 46)
 
     def slab(a, p, th, col, k):
         """Pan de toit : quadrilatère (sens du tour, vu de dessus) épaissi vers le bas de th."""
@@ -323,9 +323,6 @@ def build(D):
         a.box((HX0 + LOW_X) / 2, 3.9, (STEP + HZ1) / 2, LOW_X - HX0 + .5, .34, HZ1 - STEP + .3, snow, WALL)
         for k in range(3):                              # jardinières en gradins
             a.box(-127.2 + k * 2.4, 4.3, 37.0, .7, .5, 11.0, snow, WALL)
-            if hi:
-                for q in range(7):
-                    D.bush(m, a.p(-127.2 + k * 2.4, 4.5, 32.3 + q * 1.55), .5, .42, 1500 + k * 9 + q, C(96, 112, 62))
         # Rez-de-chaussée : grandes baies sous la pergola et sur la terrasse, bar ouvert à l'angle.
         for q in range(6):
             bay("s", HX0 + 1.9 + q * 2.65, 1.5, 2.1, 2.7)
@@ -388,9 +385,6 @@ def build(D):
                 t = math.pi * (i + .5) / 44
                 px, pz = pt(t, rr + .47)
                 a.box(px, 4.55, pz, .17, .17, .05, C(60, 64, 68), yaw=math.pi - t)
-            for i in range(9):
-                px, pz = pt(math.pi * (i + .5) / 9, rr - .9)
-                D.bush(m, a.p(px, 4.3, pz), .55, .5 + .2 * math.sin(i * 2.1), 1600 + i, C(92, 108, 60))
 
     def shed(m, x, z, yaw, w, d, h, roof, y):
         a = At(m, x, z, yaw, y)
