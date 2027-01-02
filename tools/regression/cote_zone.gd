@@ -4,7 +4,7 @@ extends SceneTree
 ##   regles  : sortie à 5,9 s, impact à 6,0 s, deux véhicules, IA, véhicule distant, bouclier, épave, agresseur, barrières
 ##   retour  : 64 IA poussées dans la zone en ressortent à temps (lots 0 à 3, un par z)
 ##   pied    : 105 IA au pied du ravin en repartent (lots 0 à 2)
-##   parties : une partie d'IA (tsunami compris) : entrées dans la zone sans choc récent, blocages, sorties de carte
+##   parties : une partie d'IA : entrées dans la zone sans choc récent, blocages, sorties de carte
 ## Code de sortie 1 si un contrôle échoue.
 
 const H := 1.0 / 60.0
@@ -35,10 +35,9 @@ func put(c: Node, x: float, z: float, h: float, v := 0.0) -> void:
 	c.angular_velocity = Vector3.ZERO
 
 
-## Partie neuve, le tsunami retenu, huit véhicules immobiles au milieu de la plage.
+## Partie neuve, huit véhicules immobiles au milieu de la plage.
 func park() -> void:
 	await begin("classic")
-	load("res://scripts/arena/tsunami.gd").inst.t = -1e6
 	var i := 0
 	for c in m.cars:
 		put(c, -60.0 + 8.0 * i, -6.0, 0.0)
@@ -258,7 +257,6 @@ func _voisin(c: Node) -> float:
 func _partie(mode: String) -> void:
 	await begin(mode)
 	m.player.ai = load("res://scripts/ai/ai_driver.gd").new(m.player, m.arena, "medium")
-	var ts = load("res://scripts/arena/tsunami.gd").inst
 	var prev := {}
 	var last := {}
 	var inn := 0
@@ -266,6 +264,9 @@ func _partie(mode: String) -> void:
 	var map := 0
 	var stuck := 0
 	var near := 0
+	var eau := 0              # dans plus de 10 cm d'eau : temps cumulé, plus long séjour (images)
+	var long_ := 0
+	var bain := {}
 	var at := PackedStringArray()
 	var f := 0
 	var al := 8
@@ -290,22 +291,25 @@ func _partie(mode: String) -> void:
 					at.append("entre %s z %.0f, choc il y a %.1f s, v (%.1f ; %.1f)" % [c.type_id, p.z, c.sim_t - c.last_hit_t, c.linear_velocity.x, c.linear_velocity.z])
 			prev[c] = z
 			near += int(p.x > 140.0)
+			bain[c] = bain.get(c, 0) + 1 if c.water > 0.1 else 0
+			eau += int(c.water > 0.1)
+			long_ = maxi(long_, bain[c])
 			if m.arena.sdf(p.x, p.z) > 0.5:
 				if not map:
-					at.append("sorti %s (%.1f ; %.1f ; %.1f), v (%.1f ; %.1f ; %.1f), à %.1f s, pv %.0f, gelé %s, vague %d, bord %.2f" % [c.type_id, p.x, p.y, p.z, c.linear_velocity.x, c.linear_velocity.y, c.linear_velocity.z, f * H, c.hp, c.freeze, ts.phase, m.arena.sdf(p.x, p.z)])
+					at.append("sorti %s (%.1f ; %.1f ; %.1f), v (%.1f ; %.1f ; %.1f), à %.1f s, pv %.0f, gelé %s, bord %.2f" % [c.type_id, p.x, p.y, p.z, c.linear_velocity.x, c.linear_velocity.y, c.linear_velocity.z, f * H, c.hp, c.freeze, m.arena.sdf(p.x, p.z)])
 				map += 1
 			if f % 60 == 59:
 				var l: Array = last[c]
 				var tenu: int = l[1]
-				l[1] = l[1] + 1 if not (ts.phase > 0 and ts.phase < 4) and p.distance_to(l[0]) < 0.6 else 0
+				l[1] = l[1] + 1 if p.distance_to(l[0]) < 0.6 else 0
 				l[0] = p
 				if tenu >= 6 and not l[1]:
 					at.append("%s repart après %d s" % [c.type_id, tenu])
 				if l[1] == 6:
 					stuck += 1
-					at.append("bloqué %s (%.0f ; %.0f) à %.0f s, haut %.1f, cap %.1f, gaz %.1f frein %.1f, dégage %.1f, vague %d, pv %.0f, gnd %.2f, contacts %d, roues %s, voisin à %.1f m" % [c.type_id, p.x, p.z, f * H, c.global_basis.y.y, c.global_rotation.y, c.in_thr, c.in_brk, c.ai.un_t if c.ai else 0.0, ts.phase, c.hp, c.gnd, c.contacts.size(), c.lost, _voisin(c)])
+					at.append("bloqué %s (%.0f ; %.0f) à %.0f s, haut %.1f, cap %.1f, gaz %.1f frein %.1f, dégage %.1f, eau %.2f, pv %.0f, gnd %.2f, contacts %d, roues %s, voisin à %.1f m" % [c.type_id, p.x, p.z, f * H, c.global_basis.y.y, c.global_rotation.y, c.in_thr, c.in_brk, c.ai.un_t if c.ai else 0.0, c.water, c.hp, c.gnd, c.contacts.size(), c.lost, _voisin(c)])
 	var zk := 0
 	for c in m.cars:
 		zk += int(c.zoned)
 	ok("partie %s (%.0f s, %d en vie)" % [mode, f * H, al], not free_ and not map and not stuck,
-		"entrées %d dont sans choc %d, abattus %d, près de la ligne %.0f s, blocages %d, sorties de carte %d %s" % [inn, free_, zk, near * H, stuck, map, " | ".join(at)])
+		"entrées %d dont sans choc %d, abattus %d, près de la ligne %.0f s, dans l'eau %.0f s (%.0f s de suite au plus), blocages %d, sorties de carte %d %s" % [inn, free_, zk, near * H, eau * H, long_ * H, stuck, map, " | ".join(at)])

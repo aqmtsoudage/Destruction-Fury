@@ -3,7 +3,7 @@
 // Usage : THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [GRAINE=1] node tools/regression/cote_zone_web.js <regles|retour|pied|parties> [parties ou lot] [classic|fury|nawak]
 //   regles  : sortie à 5,9 s, impact à 6,0 s, deux véhicules, IA, véhicule distant, bouclier, épave, agresseur, barrières
 //   retour  : 64 IA poussées dans la zone en ressortent à temps ; pied : 105 IA au pied du ravin en repartent (lots 0 à 2)
-//   parties : parties d'IA seules (tsunami compris) : entrées dans la zone sans choc récent, blocages, sorties de carte
+//   parties : parties d'IA seules : entrées dans la zone sans choc récent, blocages, sorties de carte
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
 const [what, nG, mode] = [process.argv[2] || 'regles', +(process.argv[3] || 0), process.argv[4] || 'classic'];
@@ -41,7 +41,7 @@ const srv = http.createServer((rq, rs) => {
     const H = 1 / 60, out = [], ok = (n, v, d) => out.push(`${v ? 'ok   ' : 'ECHEC'} ${n}${d === undefined ? '' : ' : ' + d}`);
     const put = (c, x, z, h, v = 0) => { c.x = x; c.z = z; c.h = h; c.y = -9; for (const a of [-2.8, 0, 2.8]) for (const b of [-1, 1]) c.y = Math.max(c.y, D.hgt(x + Math.sin(h) * a + Math.cos(h) * b, z + Math.cos(h) * a - Math.sin(h) * b)); c.gP = c.y;   /* posé au-dessus de la pente */ c.vx = Math.sin(h) * v; c.vz = Math.cos(h) * v; c.vy = c.w = c.pq = c.rw = c.pit = c.rl = 0; c.flip = 0; };
     const begin = at => { D.newMatch(at); D.state = 'play'; for (const c of D.cars) c.hold = false; };
-      const park = () => { begin(false); D.TSU.t = -1e6; D.cars.forEach((c, i) => { put(c, -60 + 8 * i, -6, 0); c.hold = true; }); };
+      const park = () => { begin(false); D.cars.forEach((c, i) => { put(c, -60 + 8 * i, -6, 0); c.hold = true; }); };
       // avance n pas : les véhicules posés (S) restent où ils sont, sans dégât de contact
       const run = (n, S = []) => { for (let i = 0; i < n; i++) { for (const [c, x, z] of S) if (c.alive) { if (Math.hypot(c.x - x, c.z - z) > 1) put(c, x, z, 0); c.x = x; c.z = z; c.vx = c.vz = 0; } for (const c of D.cars) c.lastHitT = Math.max(c.lastHitT, D.simT - 20); D.phys(H); } };
     if (what === 'regles') {
@@ -73,12 +73,12 @@ const srv = http.createServer((rq, rs) => {
       ok(`IA au pied du ravin : s'en va (${T.length} cas)`, K.length === 0, `au plus ${Math.max(...T).toFixed(1)} s, moyenne ${(T.reduce((a, v) => a + v, 0) / T.length).toFixed(1)} s ${K.join(' | ')}`);
     } else {
       for (let g = 0; g < (nG || 2); g++) {
-        begin(true); D.state = 'spect'; const cs = D.cars, prev = cs.map(() => 0), last = cs.map(c => [c.x, c.z, 0]); let inn = 0, free = 0, zk = 0, map = 0, stuck = 0, f = 0, near = 0; const at = [];
-        for (; f < 60 * 90 && cs.filter(c => c.alive).length > 1; f++) { D.phys(H); cs.forEach((c, i) => { if (!c.alive) { if (c.mzk === 1) { zk++; c.mzk = 2; } return; } const z = c.x > 150; if (z && !prev[i]) { inn++; if (!c.air && D.simT - c.lastHitT > 2.5) { free++; at.push(`entre ${c.type || c.T && c.T.id || i} z ${c.z.toFixed(0)}, choc il y a ${(D.simT - c.lastHitT).toFixed(1)} s, vx ${c.vx.toFixed(1)} vz ${c.vz.toFixed(1)} cap ${c.h.toFixed(1)}, se dégage ${(c.ai && c.ai.unT || 0)}, tsunami ${D.TSU.ph}`); }   /* en l'air : lancé par un bonus de Nawak */
-             } prev[i] = z; if (c.x > 140) near++; if (D.sdf(c.x, c.z) > .5) map++;
-          if (f % 60 === 59) { if (!(D.TSU.ph > 0 && D.TSU.ph < 4) && Math.hypot(c.x - last[i][0], c.z - last[i][1]) < .6)   /* la vague passée : à l'abri, on attend */
+        begin(true); D.state = 'spect'; const cs = D.cars, prev = cs.map(() => 0), last = cs.map(c => [c.x, c.z, 0]); let inn = 0, free = 0, zk = 0, map = 0, stuck = 0, f = 0, near = 0, eau = 0, lon = 0, bain = []; const at = [];
+        for (; f < 60 * 90 && cs.filter(c => c.alive).length > 1; f++) { D.phys(H); cs.forEach((c, i) => { if (!c.alive) { if (c.mzk === 1) { zk++; c.mzk = 2; } return; } const z = c.x > 150; if (z && !prev[i]) { inn++; if (!c.air && D.simT - c.lastHitT > 2.5) { free++; at.push(`entre ${c.type || c.T && c.T.id || i} z ${c.z.toFixed(0)}, choc il y a ${(D.simT - c.lastHitT).toFixed(1)} s, vx ${c.vx.toFixed(1)} vz ${c.vz.toFixed(1)} cap ${c.h.toFixed(1)}, se dégage ${(c.ai && c.ai.unT || 0)}`); }   /* en l'air : lancé par un bonus de Nawak */
+             } prev[i] = z; if (c.x > 140) near++; if (c.wat > .1) { eau++; bain[i] = (bain[i] || 0) + 1; if (bain[i] > lon) lon = bain[i]; } else bain[i] = 0; if (D.sdf(c.x, c.z) > .5) map++;
+          if (f % 60 === 59) { if (Math.hypot(c.x - last[i][0], c.z - last[i][1]) < .6)
             last[i][2]++; else last[i][2] = 0; if (last[i][2] === 6) { stuck++; at.push(`${c.x.toFixed(0)};${c.z.toFixed(0)} ${c.flip ? 'retourné' : 'debout'}, roues perdues ${c.lost.filter(Boolean).length}`); } last[i][0] = c.x; last[i][1] = c.z; } }); if (f % 300 === 299) await new Promise(r => setTimeout(r)); }
-        ok(`partie ${g + 1} (${(f / 60).toFixed(0)} s, ${cs.filter(c => c.alive).length} en vie)`, !free && !map && !stuck, `entrées ${inn} dont sans choc ${free}, abattus ${zk}, près de la ligne ${(near / 60).toFixed(0)} s, blocages ${stuck} ${at.join(' | ')}, sorties de carte ${map}`);
+        ok(`partie ${g + 1} (${(f / 60).toFixed(0)} s, ${cs.filter(c => c.alive).length} en vie)`, !free && !map && !stuck, `entrées ${inn} dont sans choc ${free}, abattus ${zk}, près de la ligne ${(near / 60).toFixed(0)} s, dans l'eau ${(eau / 60).toFixed(0)} s (${(lon / 60).toFixed(0)} s de suite au plus), blocages ${stuck} ${at.join(' | ')}, sorties de carte ${map}`);
       }
     }
     return out;

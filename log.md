@@ -2,6 +2,45 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Pacific Fury : océan agité réuni avec `main`, éditeur de plan sans tsunami
+
+Claude Code · `claude/kind-bell-jmdyqs` · départ `ab2f6e52`, `main` à `77221abc` · Web, Godot, éditeur · suite des deux entrées suivantes
+
+- **Fusion.** Conflits de `docs/index.html` (`__derby`), `architecture.md` et `log.md` résolus en gardant les deux côtés.
+- **Avant.** L'éditeur de plan et son générateur lisaient encore les cartes d'inondation et les refuges, retirés avec le tsunami : `gen_plan_editeur.py 10` aurait planté.
+- **Modifié.** `tools/gen_plan_editeur.py` (`propre_a`, grilles), `docs/editeur/index.html` (calque « Tsunami et refuges », alerte d'accès aux refuges), `docs/editeur/plans/cote.{json,webp}` refaits avec l'anse. `tools/regression/editeur_web.js` : contrôle des refuges retiré ; l'essai « sous le niveau de la mer » part d'un point au sec (le premier point libre tombe maintenant dans l'anse).
+- **Essais après fusion.** `editeur_web` : tout est bon ; règles de la zone sans échec dans les deux jeux ; `cote_regles` 38 sur 38 ; Web High sans erreur, 11 textures ; 2 parties d'IA web sans blocage. Godot, 4 parties : aucune sortie de carte ni entrée sans choc, 2 sans blocage ; dans les 2 autres, deux arrêts hors de l'eau, une voiture à 3 points de vie au pied d'une dune (-80 ; 50), une contre la ligne militaire (148 ; 2), 7 à 14 s avant de repartir.
+- **Seconde fusion** (`main` à `a6c07c66`, banque d'arbres). Mêmes contrôles refaits : `editeur_web` bon, règles de la zone Godot sans échec, `cote_regles_web` 39 sur 39, 2 parties web sans blocage, Web High sans erreur.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image après fusion ; éditeur sur un vrai téléphone.
+
+## 1er janvier 2027 — Pacific Fury : océan agité allégé
+
+Claude Code · `claude/kind-bell-jmdyqs` · départ `d9260962` · Web et Godot · suite de l'entrée suivante
+
+- **Avant.** Image +51 % au ras du rivage en High (ordinateur) : mailles plus fines qu'un pixel au loin, vagues cachées calculées, rangs refaits à chaque pixel.
+- **Maillage** (`docs/index.html`, bloc « ocean » ; `cote_decor.gd` : `_sheet`, `_build_sea`). Mailles de 5 m sur 1,5 à 17 m, rangées de la plage au large, profondeur écrite.
+- **Shader** (`ctWr`, `ctRk`, `ctHo`, `ctFlo` ; `errance`, `rangs`, `houle` de `cote_mer.gdshader`, `sea_floor` de `inc/cote_mer.gdshaderinc`). Errance des rangs, trait de côte et anse aux sommets ; bruits du front remplacés par des sinus croisés ; fond lu seulement là où la carte le couvre et où il se voit ; image d'écume sautée quand elle passe sous le pixel. Le front des vagues s'élargit au large (3 à 9 m), sinon les crêtes sortaient en dents de scie.
+- **Temps d'image, Web, rendu logiciel, contre la version avec tsunami.** Ordinateur High : 0 % face au large et dos à la mer, +2 % de haut, +15 % dans l'anse, +21 % au ras du rivage, là où l'eau couvre du sable autrefois sec. Téléphone xHigh : −6 à +6 %. La cible de +3 % n'est pas tenue près de l'eau en High sur ordinateur. Ce rendu exécute aussi les branches sautées : leur gain n'y paraît pas.
+- **Essais.** `cote` et `cote_web`, « sable » : 25,2 et 25,0 m/s après 5 s sur le rivage (Web, Godot), 14,8 et 14,6 dans l'eau de l'anse ; « parcours » : 36 points sur 36 dans les deux jeux, sans arrêt. `cote_regles` 38 sur 38, `cote_regles_web` 39 sur 39. Captures sans erreur : Web High et xHigh ordinateur, Low et Standard téléphone ; Godot Low et High.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image sous Godot.
+
+## 1er janvier 2027 — Pacific Fury : plus de tsunami, un océan agité qui freine les voitures
+
+Claude Code · `claude/kind-bell-jmdyqs` · départ `9a6b6ba3` · Web et Godot
+
+- **Demandes du propriétaire.** « Ok supprime le tsunami », « un océan agité comme sur la vidéo », des vagues qui cassent « presque au pied de l'hôtel et les maisons jumelles », « des vagues un peu plus grosses, des fois moins, donc l'eau va plus loin sur la plage », « rouler dans l'eau ralentit les véhicules et l'adhérence ». Remplace les entrées précédentes sur le tsunami, gardées comme historique.
+- **Avant.** Un tsunami par match (alerte à 30 s, vague à 45 s, 81 % de l'aire inondée) ; mer de rouleaux peinte sur une nappe presque plate, rivage à 30 m et plus de l'hôtel ; l'eau n'avait aucun effet sur les voitures.
+- **Retiré.** `scripts/arena/{tsunami,cote_vague}.gd`, `shaders/cote_{vague,embrun,decor_arrache,decor_arrache_ds}.gdshader`, `shaders/inc/cote_vague.gdshaderinc`, `tools/cote_vague.py`, son `wave` ; `TSU`, `REFUGES`, cartes d'inondation, pièces arrachées, fuite des IA, annonces, HUD et noyade associés, dans les deux jeux et dans les bancs.
+- **`tools/cote_plan.py`.** `COVE`, `cove()`, `shore_b()` : anse devant l'hôtel, rivage reculé de 40 m, fond à 33 cm, sable ferme ; le relief des dunes garde l'ancien rivage. Données, sol, décor, aperçu du menu refaits.
+- **`docs/index.html`.** `ctSh`, `ctSb`, `ctCv`, `ctRk`, `ctHo`, `ctLvl`, `ctWa` : vagues par séries de tailles inégales, houle dressée par le maillage jusqu'à 420 m, peinte au-delà ; fronts qui s'écroulent, traînes, eau laiteuse. `Car.step` : profondeur par essieu (`wat`), jusqu'à 40 % d'adhérence en moins, résistance en 0,12 × profondeur, freinage en v² (0,058 × profondeur × masse), effet entier à 4 m/s. Gerbes selon la profondeur.
+- **Godot.** `scripts/arena/cote_eau.gd` (nouveau, `CoteEau`) : même horloge et même niveau que les shaders ; `cote_decor.gd` (`_sheet`, `_build_sea`, `_sea_params`, `_process`) ; `car.gd` (`water`, même physique) ; `car_fx.gd` ; shaders `cote_mer`, `inc/cote_mer`, `inc/cote_decor`, `ground_cote`, `cote_sable`.
+- **IA (deux jeux).** Une cible dans la mer coûte 14 points ; après 5 s dans l'eau, retour au sable en biais (`seaT`, `sea_t`). Une sortie engagée continue 4 m après la ligne militaire, 6 m après l'enrochement (`lnOn`, `ftOn` ; `outing`).
+- **Trouvés par les bancs et corrigés.** Voiture privée d'une roue incapable de repartir dans l'eau (résistance trop forte à l'arrêt) ; IA collées à la ligne des bouées ; IA hésitant devant la ligne militaire ; compteur web nommé comme un minuteur existant (`wt`), qui envoyait des IA dans le mur ; nappe Godot dessinée à l'envers.
+- **Aussi corrigé (Web).** Cuvette au bord de la ville : les voitures longues y restaient posées sur le ventre, déjà avant ce travail ; le ventre y glisse à basse vitesse, comme au pied du ravin.
+- **Essais, rendu logiciel.** Même départ arrêté sur 5 s (`ji`) : 24,8 et 24,0 m/s sur le rivage (Web, Godot), 14,7 dans l'eau de l'anse (Web ; 14,6 sous Godot avant le dernier réglage de la résistance, non remesuré). Zone militaire : 22 contrôles sur 22 dans les deux jeux, 64 IA sur 64 ressortent, 105 sur 105 quittent le pied du ravin. Parties d'IA avec le code final : 9 web et 4 Godot, aucun blocage, aucune entrée sans choc, aucune sortie de carte ; 12 à 19 s de suite dans l'eau au plus. Pendant la mise au point, une voiture de Nawak est restée appuyée contre le mur côté mer sous Godot, non revue depuis. Web en six profils, Godot en Low, Standard, High et xHigh : aucune erreur, 11 textures au plus.
+- **Temps d'image.** Web, ordinateur High, rendu logiciel : d'abord +51 % au ras du rivage (vagues cachées dessinées pour rien, bruits par pixel), ramené à +24 %, +20 % dans l'anse, +12 % de haut ; allègement en cours, suite dans l'entrée suivante.
+- **Non vérifié.** iPhone, Mac M1 et carte graphique réelle ; temps d'image sous Godot ; partie en ligne (chaque ordinateur a sa propre mer, les vagues n'y sont pas synchronisées).
+
 ## 2 janvier 2027 — Banque d'arbres et d'arbustes : forêt de pins pour les lointains (Web, Godot, éditeur)
 
 - **Agent** : Claude Code. **Branche** : `claude/festive-archimedes-wr4wv8`, départ `223e95ea`. Demande du propriétaire : un modèle de forêt de pins landaise pour le décor lointain, qui entourera la ville de Pacific Fury. Suite de l'entrée suivante.
@@ -787,7 +826,6 @@ Départ `60a5aed` sur `feat/classics-golf-1979`. Relevé manuel sur la planche n
 Le dessin noir et blanc donne une longueur de 1 006 px pour 661 à 662 px d’empattement, soit environ 3 650 mm portés à l'échelle de 2 400 mm. Les pare-chocs affleurent la coque sur ce dessin. Conservation des 3 815 mm et des pare-chocs enveloppants de l’évolution FIA 5731. Pavillon resserré, pare-brise redressé, raccord du hayon, baies et rétroviseurs repris. Pose des insignes arrière sur la surface, feux abaissés de 36 mm, clignotants arrière moins larges, joncs de calandre et bandes de flanc ajustés. Ces choix de forme restent des estimations.
 
 Blender 4.5.18 Linux, `ORTHO=1 PPM=400 SPP=1`, alpha > 127, intersection divisée par union, contours pleins sans antenne, rétros et échappement inclus. Caméras du guide avec profil gauche en miroir de caméra (y = 300) et dessus strictement vertical (0, 0, 10) pour éliminer le décalage d’environ 20 px observé en visée quasi verticale. Mêmes masques pour toutes les passes. Brut à échelle uniforme par empattement ou largeur nominale du dessin (1 610 mm retenus par analogie avec 17647). Recalé par essieux et porte-à-faux 655 / 760 mm en longueur, 1 630 mm en largeur et 1 395 mm en hauteur. Faces centrées sur l’axe, alignées au sol. Les voies de série du modèle restent inchangées.
-
 
 | Vue | Brut 60a5aed | Brut actuel | Recalé 60a5aed | Recalé actuel |
 |---|---:|---:|---:|---:|
@@ -10039,7 +10077,6 @@ Branche `feat/alaska-paddock-personnages`, départ `2c031d57`. Suite du décor f
 | Godot Low | 557 446 → 564 202 | 46 → 46 | 179,4 → 170,9 ms |
 | Godot xHigh | 1 385 783 → 1 404 607 | 60 → 60 | 832,4 → 1384,2 ms |
 
-
 Les mesures Web et Godot proviennent de rendus logiciels synchronisés. Aucun résultat de FPS sur iPhone physique.
 
 ## 1 janvier 2027 — Alaska · Le village d’altitude et la base polaire (Codex)
@@ -10057,7 +10094,6 @@ Branche `feat/alaska-paddock-personnages`, après la refonte du poste du paddock
 | Web xHigh | 1 102 126 → 1 107 403 | 55 → 55 | 3906,0 → 3788,6 ms |
 | Godot Low | 554 048 → 559 931 | 44 → 44 | 252,5 → 257,6 ms |
 | Godot xHigh | 1 385 425 → 1 392 684 | 57 → 57 | 1601,4 → 1562,8 ms |
-
 
 Rendu logiciel sur les deux moteurs. Les mesures dépendent de la charge du serveur et ne valident pas les FPS sur iPhone.
 
