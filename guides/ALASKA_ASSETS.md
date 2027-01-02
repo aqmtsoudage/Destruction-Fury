@@ -83,3 +83,9 @@ Lots : 01 village ; 02 base ; 03 secours ; 04 commissaires ; 05 véhicules ; 06 
 4. Documenter les budgets et matériaux mesurés, les défauts réellement observés et les résultats. Produire la planche à partir de rendus véritables ; ouvrir une PR après validation.
 
 Aucun rendu, test de performance ou test sur iPhone physique n’a encore été effectué pour ce chantier.
+
+## Essai du chalet 01 — en cours
+
+Un premier essai non validé dans `station` ajoute bardage, fenêtres sur les faces aveugles et porche à `chalet_01`. [Comparaison de deux angles](alaska/chalet-01-etude.jpg) : rendu Three.js isolé du maillage de la banque, couleurs simplifiées, pas une capture du jeu. Avant : murs et pignons uniformes, faces aveugles, toit régulier. Essai : volume plus lisible, mais pignons et neige encore uniformes ; porche et raccords à affiner. Extraction éditeur 170 → 852 triangles ; impact réel et budget non mesurés. Ne pas décliner cet essai avant validation visuelle et performance.
+
+La PR ouverte #368 remanie le catalogue des bâtiments et sépare les 16 modèles Alaska ; intégrer sa version finale sans dupliquer ou écraser ses changements. Les données générées du jeu et de l’éditeur n’ont pas encore été régénérées pour cet essai : la branche est un chantier incomplet, non livrable.

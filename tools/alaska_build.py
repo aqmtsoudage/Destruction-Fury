@@ -1996,6 +1996,38 @@ def station(G, M, gy, rng, *, models=None):
                                      [(1.32,-1.50),(1.32,1.50),(-1.32,1.50),(-1.32,-1.50)]):
                 tri(mesh,[[x0+xx,6.3,zz],[x0+u,6.3,v],[x0+.05,10.82,0]],slate*1.52,[xx+u,1,zz+v],e=5)
             G.box(mesh,[x0+.05,11.06,0],[.115,.58,.122],STONE,e=5)
+        if use == 'chalet' and lx == 13:
+            # Chalet témoin : ossature, bardage et ouvertures sur les quatre faces.
+            # Détails fondus dans le lot lointain, sans lumière ni objet supplémentaire.
+            for side in (-1, 1):
+                for yy in np.arange(stone_h + .20, wh, .32):
+                    G.box(mesh,[side*(w/2+.018),yy,0],[.045,.035,d-.12],timber*.72,e=5)
+                for zz in (-d/2+.13,d/2-.13):
+                    G.box(mesh,[side*(w/2+.065),(wh+stone_h)/2,zz],[.14,wh-stone_h,.19],timber*.78,e=5)
+                if side < 0:
+                    for zz in (-d*.27,d*.27):
+                        G.box(mesh,[-w/2-.055,1.67,zz],[.13,1.35,1.45],timber*.55,e=5)
+                        quad(mesh,[[-w/2-.13,1.18,zz-.54],[-w/2-.13,2.13,zz-.54],
+                                   [-w/2-.13,2.13,zz+.54],[-w/2-.13,1.18,zz+.54]],
+                             GLASS,[-1,0,0],e=5)
+                        G.box(mesh,[-w/2-.16,1.66,zz],[.10,.95,.07],timber*.72,e=5)
+                        G.box(mesh,[-w/2-.16,1.08,zz],[.28,.11,1.55],SNOW_FAR*.80,e=5)
+            for side in (-1,1):
+                for yy in np.arange(stone_h+.20,wh,.32):
+                    G.box(mesh,[0,yy,side*(d/2+.018)],[w-.12,.035,.045],timber*.72,e=5)
+                G.box(mesh,[0,1.70,side*(d/2+.055)],[1.35,1.35,.13],timber*.55,e=5)
+                quad(mesh,[[-.50,1.2,side*(d/2+.13)],[.50,1.2,side*(d/2+.13)],
+                           [.50,2.2,side*(d/2+.13)],[-.50,2.2,side*(d/2+.13)]],
+                     AMBER2 if side > 0 else GLASS,[0,0,side],e=6 if side > 0 else 5)
+                G.box(mesh,[0,1.70,side*(d/2+.16)],[.07,1.0,.10],timber*.72,e=5)
+                G.box(mesh,[0,1.10,side*(d/2+.16)],[1.47,.11,.28],SNOW_FAR*.80,e=5)
+            # Porche couvert : poteaux, linteau, toiture en pente et marches.
+            for zz in (-.90,.90):
+                G.box(mesh,[w/2+.90,1.34,zz],[.16,2.68,.16],timber*.84,e=5)
+            G.box(mesh,[w/2+.90,2.73,0],[.16,.16,2.06],timber*.72,e=5)
+            quad(mesh,[[w/2+.02,2.98,-1.12],[w/2+1.18,2.74,-1.12],
+                       [w/2+1.18,2.74,1.12],[w/2+.02,2.98,1.12]],SNOW_FAR*.91,[0,1,0],e=5)
+            G.box(mesh,[w/2+.54,.11,0],[1.05,.22,2.18],stone*.87,e=5)
         q = site(lx, lz)
         R = G.rot_y(face+bearing)
         p,n,c,e,idx = mesh.arrays()
