@@ -2,6 +2,16 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Pacific Fury : océan agité réuni avec `main`, éditeur de plan sans tsunami
+
+Claude Code · `claude/kind-bell-jmdyqs` · départ `ab2f6e52`, `main` à `77221abc` · Web, Godot, éditeur · suite des deux entrées suivantes
+
+- **Fusion.** Conflits de `docs/index.html` (`__derby`), `architecture.md` et `log.md` résolus en gardant les deux côtés.
+- **Avant.** L'éditeur de plan et son générateur lisaient encore les cartes d'inondation et les refuges, retirés avec le tsunami : `gen_plan_editeur.py 10` aurait planté.
+- **Modifié.** `tools/gen_plan_editeur.py` (`propre_a`, grilles), `docs/editeur/index.html` (calque « Tsunami et refuges », alerte d'accès aux refuges), `docs/editeur/plans/cote.{json,webp}` refaits avec l'anse. `tools/regression/editeur_web.js` : contrôle des refuges retiré ; l'essai « sous le niveau de la mer » part d'un point au sec (le premier point libre tombe maintenant dans l'anse).
+- **Essais après fusion.** `editeur_web` : tout est bon ; règles de la zone sans échec dans les deux jeux ; `cote_regles` 38 sur 38 ; Web High sans erreur, 11 textures ; 2 parties d'IA web sans blocage. Godot, 4 parties : aucune sortie de carte ni entrée sans choc, 2 sans blocage ; dans les 2 autres, deux arrêts hors de l'eau, une voiture à 3 points de vie au pied d'une dune (-80 ; 50), une contre la ligne militaire (148 ; 2), 7 à 14 s avant de repartir.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image après fusion ; éditeur sur un vrai téléphone.
+
 ## 1er janvier 2027 — Pacific Fury : océan agité allégé
 
 Claude Code · `claude/kind-bell-jmdyqs` · départ `d9260962` · Web et Godot · suite de l'entrée suivante
@@ -29,6 +39,189 @@ Claude Code · `claude/kind-bell-jmdyqs` · départ `9a6b6ba3` · Web et Godot
 - **Essais, rendu logiciel.** Même départ arrêté sur 5 s (`ji`) : 24,8 et 24,0 m/s sur le rivage (Web, Godot), 14,7 dans l'eau de l'anse (Web ; 14,6 sous Godot avant le dernier réglage de la résistance, non remesuré). Zone militaire : 22 contrôles sur 22 dans les deux jeux, 64 IA sur 64 ressortent, 105 sur 105 quittent le pied du ravin. Parties d'IA avec le code final : 9 web et 4 Godot, aucun blocage, aucune entrée sans choc, aucune sortie de carte ; 12 à 19 s de suite dans l'eau au plus. Pendant la mise au point, une voiture de Nawak est restée appuyée contre le mur côté mer sous Godot, non revue depuis. Web en six profils, Godot en Low, Standard, High et xHigh : aucune erreur, 11 textures au plus.
 - **Temps d'image.** Web, ordinateur High, rendu logiciel : d'abord +51 % au ras du rivage (vagues cachées dessinées pour rien, bruits par pixel), ramené à +24 %, +20 % dans l'anse, +12 % de haut ; allègement en cours, suite dans l'entrée suivante.
 - **Non vérifié.** iPhone, Mac M1 et carte graphique réelle ; temps d'image sous Godot ; partie en ligne (chaque ordinateur a sa propre mer, les vagues n'y sont pas synchronisées).
+
+## 1er janvier 2027 — Banque d'herbes : pelouse plus fournie
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ : tête de la PR 362 · Web et Godot · demandé par le propriétaire, suite de « les dix autres plantes »
+
+- **Avant.** Touffes de pelouse maigres, sol visible entre elles, trouées de terre dans la nappe.
+- **`blend_herbes.py`, `pelouse`.** 760 brins par carte (190 avant) avec une sous-couche courte, bords effilés, plus de trèfle ; touffe vue de dessus de 2 300 brins (430 avant). Tuiles deux fois plus larges dans l'atlas.
+- **`post_herbes.py`, `pelouse`.** Cartes croisées au centre, couronne penchée vers l'extérieur, fond effiloché dessous. Mêmes triangles : 2 / 6 / 10 / 16 / 4.
+- **`herbes_plan.py`.** Pelouse : 14 pieds/m² (12), emprise 24 cm (16), clé `plein` (aucune trouée) ; parcelle d'essai au Champ de maïs.
+- **Testé, rendu logiciel.** Positions web et Godot dans les 12 arènes : identiques dans 8, 25 écarts au plus (Bois, 1,1 %). Vue au Champ de maïs en xHigh dans les deux jeux, web Low et téléphone : aucune erreur. Un premier essai en coussins bombés a été écarté : dalles hexagonales visibles.
+- **Atlas.** 2K 975 Ko, 1K 317 Ko, 512 103 Ko (913, 298 et 98 avant).
+- **Temps d'image.** SwiftShader, banc du Stade (4 392 pieds, nouvelle pelouse comprise) contre autant de touffes de même taille : téléphone xHigh −0,3 % (+7,4 % au passage précédent : mesure très bruitée), ordinateur High +4,0 % aux deux passages. **+3 % non tenu sur ordinateur, non tranché sur téléphone.**
+- **Limites.** En Low, une seule carte par pied : le sol se voit entre les touffes de près. Ni iPhone ni Mac réels.
+
+## 1er janvier 2027 — Banque d'herbes : les dix autres plantes
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `0255a403` · Web et Godot · suite des deux entrées « Banque d'herbes »
+
+- **Avant.** Douze plantes au catalogue, deux modelées ; le semoir refusait les dix autres.
+- **`tools/blender/blend_herbes.py`.** `Planche`, `arc`, `lame` et une fonction par plante : herbe haute, herbe sèche, pelouse à trèfle, maïs vert, maïs sec et chaume, blé, fleurs des champs, roseaux, fougères, mauvaises herbes. Tout est calculé, aucun scan.
+- **`tools/blender/post_herbes.py`.** Places de l'atlas, `bandes`, `Maille.feuille` et un maillage par plante ; `ALBEDO_TUILE` garde les corolles claires. Atlas 2K, 1K et 512 : 913, 298 et 98 Ko (146, 47 et 15 avant) ; un `.glb` fait 26 à 51 Ko. Oyats et coquelicots inchangés.
+- **`tools/herbes_plan.py`.** Clé `prete` retirée ; `BANC` : douze spécimens sur la dalle du Stade, douze parcelles, bande mêlée, sable de Pacific Fury, terre de la Casse ; `CONTROLE` mêle les douze plantes.
+- **`docs/index.html` (`HERBES`), `shaders/herbes.gdshader`.** Hauteur fondue dans la couleur du sol : 17 cm au plus et 45 % de la plante, sinon la pelouse courte prenait toute la couleur du sol. Sans effet sur les plantes de plus de 38 cm.
+- **`tools/regression/herbes_web.js`, `passe`.** Plants relevés comptés à la première image du match suivant : plus tard, les voitures des IA en recouchent (48 comptés à tort en Standard).
+- **Maïs, `mais`.** Cartes de tige confondues et cartes de loin presque droites : leur écart donnait deux panicules par pied (vu en rendu studio). Revu au Stade en High, web et Godot.
+- **Guide.** `guides/herbes.md` : douze lignes au catalogue, douze vignettes studio (Cycles, modèles et atlas du jeu).
+- **Testé, rendu logiciel.** Budgets de triangles et de poids tenus. Positions web et Godot : identiques dans 8 arènes, écarts de 2 à 18 plants au Stade, à la Clairière, à la Casse et aux Bois (1 % au plus). Aucun pied web en zone interdite. Passage d'une voiture : 297 plants couchés en Standard, 311 au téléphone xHigh, 304 sous Godot. Web Low, Standard, High, xHigh, textures « Simples » et téléphone ; Godot Low, Standard, High et xHigh en Compatibility : aucune erreur de script ni de shader. Tables vides : rien de chargé au Stade et à Pacific Fury.
+- **Temps d'image, SwiftShader.** Banc entier (4 103 pieds, deux fois la charge visée) contre autant de touffes de même taille : téléphone xHigh +7,4 %, ordinateur High +4,0 % ; **au-delà des +3 % visés**. Un seul passage chacun, avant la correction des tiges de maïs (mêmes triangles).
+- **Limites.** Ni iPhone ni Mac réels, scintillement en mouvement non vu, partie Godot complète en rendu Mobile non vue.
+
+## 1er janvier 2027 — Le patron (p06) : visage repris, même relevé
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `dd08d70` · Web et Godot · suite de « Le patron (p06) : coiffure refaite »
+
+- **Avant.** Maillage juste au relevé, mais yeux ronds et grands ouverts, poches et rides marquées, peau brillante, bouche pincée, barbe en moustache et bouc séparés, front dégagé.
+- **Cause.** Les vues de contrôle étaient prises à 50 cm, la photo à 28 cm : la perspective faisait paraître la bouche et le visage trop larges. Nouvelle vue de contrôle avec l'appareil du relevé.
+- **`tools/blender/blend_pilotes.py`.** Fiche p06 : paupières moins ouvertes (`eye-height2-incr` .85 à .40, fermeture .13), poches réduites, rides et cernes adoucis, iris, blanc de l'œil, lèvres et teinte de peau revenus aux valeurs relevées, bosse des coins de bouche retirée, mèches du front. `bord_levres` : tracé relevé rétabli. `barbe_tracee` : joues pleines, trous sous la bouche presque fermés. `peau` : clés `mat` et `levre_relief`. `barbe` : poils plus courts et plus bruns. `construire_tete` : bord de l'œil trié par angle avant de poser les cils.
+- **Données.** Quatre `p06_*.glb` dans `docs/pilotes/` et `assets/pilotes/`, vignette, catalogue.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart dans `g1`, `pk`, `tr`, `o2`. p06 : casque +17,8 mm, épaules +12,1 mm, 2,97 Mo au plus. Images web et Godot (Mobile, rendu logiciel).
+- **Essai annulé.** `eye-height2-incr` à .15 : pli sombre sous l'œil droit.
+- **Restent.** Moustache plus sombre que sur la photo, sans poils gris ; nez plus étroit ; relevé non recalculé après le changement des paupières.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image non remesuré.
+
+## 1er janvier 2027 — Le patron (p06) : coiffure refaite
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `9c9ce59` · Web et Godot · suite de « Le patron (p06) : 1,69 m, visage de face repris »
+
+- **Avant.** Mèches posées une à une : rideau droit sur les côtés, brosse au sommet, fond lisse visible.
+- **`tools/blender/blend_pilotes.py`.** `meches_libres` réécrite : 250 groupes de 6 cartes et 110 mèches isolées, guide avec sens de pousse, ondulation, pesanteur et appui sur le crâne. `cheveux` : fond moins épais, plus sombre, moins strié. Compression JPEG de p06 en pied renforcée, pour rester sous 3 Mo.
+- **Données.** Quatre `p06_*.glb` dans `docs/pilotes/` et `assets/pilotes/`, vignette, catalogue.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart dans `g1`, `pk`, `tr`, `o2`. p06 : 38 243 triangles en pied, casque +17,8 mm. Images web et Godot (Mobile, rendu logiciel).
+- **Essai annulé.** 232 groupes : le fond se voyait à l'arrière.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image non remesuré.
+
+## 1er janvier 2027 — Le patron (p06) : 1,69 m, visage de face repris
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `7afc81f` · Web et Godot · suite de « Banque de pilotes : six pilotes »
+
+- **Avant.** p06 plus grand ; de face, oreilles dégagées, joues sans barbe, bouche trop large, yeux trop clairs ; de profil, vide entre la barbe et le col.
+- **`tools/blender/blend_pilotes.py`.** Fiche p06 : taille 1,69 m sans les semelles, peau, iris, blanc de l'œil (clé `blanc`), sourcils (clé `fin`), oreilles, cou. `RELEVE6` réduit de 5,5 % avec la tête. `maille_tete` : clé `gorge`, reprend le cou que les UV de MakeHuman rangent avec le torse ; `fabrique` ne la garde que tête nue. `bord_levres`, `barbe_tracee`, `peau`, `construire_tete`, `meches_libres` : bouche resserrée, barbe des joues plus haute et moins brillante, mèches sur les oreilles. Compression JPEG plus forte quand le pilote a des cheveux longs, pour rester sous 3 Mo.
+- **`docs/pilotes/pilotes.js`, `matiere`.** Reflet du décor sur l'œil de .45 à .2 : il grisait les iris. Vaut pour les six pilotes, web seulement.
+- **Données.** Quatre `p06_*.glb` dans `docs/pilotes/` et `assets/pilotes/`, vignette et catalogue.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart dans `g1`, `pk`, `tr`, `o2`. p06 : casque +17,8 mm, épaules +12,1 mm. Visage comparé aux photos par un second agent, puis retouché ; pas de nouveau contrôle de sa part après ces retouches. Images web et Godot (Mobile, rendu logiciel).
+- **Essai corrigé.** Cou ajouté aussi sous le casque : +45,9 mm hors de l'enveloppe, retiré.
+- **Restent.** De face, base du nez 12 pixels plus bas que sur la photo (cadre de 1 000) ; mèches des côtés plus raides. `p01` à `p05` non reconstruits.
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image non remesuré.
+
+## 1er janvier 2027 — Banque de pilotes : six pilotes, Godot, bancs et catalogue
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · départ `4c5bb02` · Web et Godot · suite de « mains, cou et buste repris, quatre pilotes de plus »
+
+- **Avant.** Six pilotes en web seulement, sans banc ni catalogue ; p06 sculpté à l'œil ; p05 à 2,17 m casqué.
+- **`tools/blender/blend_pilotes.py`.** `releve`, clé `scan`, `RELEVE6` : visage de p06 réglé sur un relevé de points, méthode du recouvrement des véhicules (0,44 mm d'écart moyen de face, 0,5 mm en profondeur sur les profils). `bord_levres`, `barbe_tracee` : lèvres et barbe au tracé. Fiche 5 : taille .22 au lieu de .55, 1,94 m casqué. Fond de combinaison limité sous l'assise. `post_pilotes.py` suit.
+- **`docs/pilotes/pilotes.js`, `matiere`.** La lumière sous la peau ne s'appliquait pas en jeu : `docs/index.html` remplace le calcul de three.js que le module corrigeait. Branchée sur `RE_Direct_Physical` et `ltVu`. Nouveau mode `leger` (fichiers `_tel` assis) : ni relief fin ni lumière sous la peau.
+- **Godot (nouveaux).** `scripts/vehicle/pilot_bank.gd` (`PilotBank` : `charge`, `own_look`, `material`, `dress`, `assis`, `Standing`) ; `shaders/pilote_commun.gdshaderinc`, `pilote_peau.gdshader`, `pilote_casque.gdshader`.
+- **Bancs (nouveaux).** `tools/regression/pilotes_web.js` et `pilotes.gd` : budgets, chargement, tenues, place dans `g1`, `pk`, `tr`, `o2`, images, temps d'image (web).
+- **Catalogue.** `guides/pilotes.md` et ses six vignettes, liens dans `AGENTS.md` et `architecture.md`.
+- **`export_presets.cfg`, préréglage Web.** `assets/pilotes/*` exclu : 40 Mo que rien n'utilise. `.gitignore` : textures extraites des pilotes.
+- **Inchangés.** `docs/index.html`, `pilote.glb`, `blend_pilote.py`, `car_pilot.gd` : rien n'appelle encore la banque.
+- **Contrôles faits.** `pilotes_web.js` et `pilotes.gd` : 0 écart (casque sous le toit, 6 mm au plus juste dans `o2` ; gants à 9 à 22 mm de ceux de `pilote.glb`). `pilote_web.js` et `pilote.gd` : 58 véhicules, 0 écart. p05 et p06 : casque +17,8 mm au plus, épaules +14,9 mm au plus pour 20 permis. Images web et Godot (rendu Mobile) des six pilotes.
+- **Temps d'image, web, rendu logiciel, en alternance, pilotes de la banque contre pilote actuel.** Ordinateur High +1,6 % (7 pilotes : le huitième véhicule n'en montre pas) ; profil téléphone xHigh +1,0 %, +7,7 % avant le mode `leger`.
+- **Essais corrigés en route.** Gants mesurés par une fenêtre fixe : elle prenait les genoux dans `pk` et `o2` ; remplacée par les sommets du gant. Planche web : lampes sans effet, `LT.A` non rempli.
+- **Vu, non touché.** Camion `tr`, web : de face, ni volant ni planche de bord visibles devant les mains, avec l'ancien pilote aussi. `pilote.gd` et `pilotes.gd` finissent sur « 3 resources still in use at exit ».
+- **Non vérifié.** iPhone, Mac M1, carte graphique réelle ; temps d'image sous Godot.
+## 1er janvier 2027 — Banque d'herbes : semoir Godot, guide, bancs d'essai (oyats et coquelicots)
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `96a4eb5f`, fusion de `main` `723fb6e9` · Web et Godot · suite de l'entrée « deux plantes d'essai », validée par le propriétaire
+
+- **Avant.** Semoir web seulement, sans guide ni banc dans le dépôt ; City, Parking et Skatepark refusaient tout.
+- **`scripts/arena/herbes.gd`, `shaders/herbes.gdshader` (nouveaux).** `Herbes` : mêmes semis, mêmes refus (`interdit`, `_dalle` pour la roche du volcan), même matière, même vent, même loi de distance, même couchage que `HERBES`. Maillages repris sans les versions réduites de l'import. Appels : `Arena._ready`, `main.gd` (`match_neuf` après `starts`, en solo et en ligne), `Weather` (`set_sun`) ; `GroundMarks.assombrir` peint le sol sous les pieds.
+- **`docs/index.html`, `HERBES.interdit`.** Option `goudron` ; refus de la glace vive et des îlots bâtis. Téléphone : maillage simple dès 17 m (22 m avant).
+- **`tools/herbes_plan.py`, `tools/blender/post_herbes.py`.** Écrivent aussi `assets/herbes/` ; `goudron=True`, table `CONTROLE`, `herbes.json` pour l'éditeur de plan (famille « Herbes » dans `catalogue.json`).
+- **`export_presets.cfg`.** Les semis `assets/herbes/*.bin` partent dans les quatre exports.
+- **Bancs.** `tools/regression/herbes_web.js`, `herbes.gd`, `herbes_compare.py`. **Guide.** `guides/herbes.md`, liens dans AGENTS.md, architecture.md, arenes.md.
+- **Effet attendu.** Aucune arène ne change : tables vides, rien de chargé.
+- **Testé, rendu logiciel.** Un cercle semé dans les 12 arènes, deux jeux : mêmes plants dans 9 arènes ; Clairière 1 écart sur 143, Casse 1 sur 1 146, Bois 9 sur 1 080, aux bords du goudron ou d'un objet. Aucun pied web gardé en zone interdite. Mare du Maïs (128 refus), mer de Pacific Fury (154), glace d'Alaska (40) et îlots de City (539) refusés. Passage d'une voiture : 215 plants couchés dans chaque jeu, 0 au match suivant. Godot Low, High, xHigh en Compatibility : aucune erreur de shader ; shader seul en rendu Mobile (Vulkan), correct. Exemples du guide semés, puis retirés : `index.html` identique. `editeur_web.js` : tout est bon. Tables vides : aucun semis, dessins et triangles dans l'écart entre deux lancements de `main` (Stade, Pacific Fury, Bois).
+- **Temps d'image (1 286 pieds contre autant de touffes de même taille, SwiftShader).** Téléphone xHigh : 0,0 % à 17 m, +3,5 % à 22 m. Ordinateur High : +2,8 % à +7,3 % selon le passage, mesure très bruitée (un passage à +17 % écarté : la scène nue y était plus lente que les touffes) ; **objectif de +3 % non démontré**. Ramener le maillage simple à 20 m sur ordinateur n'y changeait rien : laissé à 32 m.
+- **Limites.** Partie complète en rendu Mobile non vue (trop lente ici). Ni iPhone ni Mac réels. Scintillement en mouvement et nuit non vus. Dix plantes restent à modeler.
+
+## 1er janvier 2027 — Banque d'herbes : deux plantes d'essai (oyats, coquelicots) et semoir web
+
+Claude Code · `claude/relaxed-thompson-02yc4e` · départ `9a6b6ba3` · Web seulement, étape soumise à l'accord du propriétaire
+
+- **Avant.** Herbe, maïs et oyats ont chacun leur code, lié à leur arène : impossible d'en poser ailleurs sans réécrire.
+- **`tools/blender/blend_herbes.py` (nouveau).** Plantes modelées en volume, rendues en tuiles d'albédo sans lumière ; tout est calculé, aucun scan.
+- **`tools/blender/post_herbes.py` (nouveau).** Atlas commun 2K, 1K et 512 (149, 48 et 15 Ko), un `.glb` par plante (moins de 50 Ko), 4 variantes et 5 niveaux. Triangles Low / Standard / High / xHigh / loin : oyats 6 / 16 / 40 / 76 / 4, coquelicots 6 / 16 / 40 / 80 / 4 ; arrêt si un budget est dépassé. Coquelicots comptés en plante haute (plus de 40 cm, seuil du couchage). `ALBEDO` : tuiles assombries, le jeu les sortait ivoire.
+- **`tools/herbes_plan.py` (nouveau).** Catalogue, table `ZONES` (vide), table `BANC`, `semer` : cercle, bande, polygone, rangs, mélanges, graine, bords irréguliers, trouées. Écrit `docs/herbes/plan_<arène>.bin` et la ligne `HB_PLAN`.
+- **`docs/index.html`.** `HB_PLAN`, `HERBES` (`interdit`, `gene`, `match`, `batir`, `ord`, `hit`), appelé par `tuftOrd`, `newMatch` et la boucle des voitures. Refus du goudron, de l'eau, de la glace, de la roche, des murs, des objets et des départs ; pied à la couleur du sol peint, sol assombri, vent par rafales, contre-jour, carrés sautés hors champ, plants couchés jusqu'au match suivant. Couleur relevée de 1,8 sur Pacific Fury (soleil plus rasant).
+- **Effet attendu.** Aucune arène ne change : tables vides, aucun fichier chargé.
+- **Testé (Chromium, rendu logiciel).** Stade semé en Low, High, High « Simples », xHigh, téléphone Standard et xHigh ; tables vides au Stade ; un cercle d'essai dans les autres arènes : aucune erreur. Une voiture couche 34 plants, tous relevés au match suivant. Ajout puis retrait d'une ligne de `ZONES` : `index.html` revient à l'identique.
+- **Limites.** Skatepark, Parking et City refusent tous les plants du cercle d'essai (surface comptée comme goudron). Mare du Maïs et glace d'Alaska hors du cercle : refus non éprouvé. Temps d'image, comparaison des dessins tables vides dans toutes les arènes et scintillement en mouvement non mesurés. Dix plantes, semoir Godot, bancs d'essai et `guides/herbes.md` à faire après accord.
+## 1er janvier 2027 — Éditeur de plan : filtre des hauteurs, sol à monter ou à baisser
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `d04c1e79` · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Éditeur de plan : tracés libres ». Demande du propriétaire : voir le relief avec un filtre, et pouvoir le monter ou le baisser. Avant : ombrage, courbes et pente seulement, relief figé.
+- **`docs/editeur/index.html`.** Couche « filtre des hauteurs » à force réglable, sur le plan et en volume (`teinteH`, `legendeH`, `filtreH`). Tracé de type `relief` : forme entourée, hauteur `dh`, talus `fondu` (`poids`, `relief`) ; le relevé du jeu reste intact dans `V0`. Nouvelles alertes : pente forte sur un trajet des IA, sol sous le niveau de la mer, zone sans relief connu. Export et import complétés.
+- **`tools/regression/editeur_web.js`, `guides/editeur.md`.** Contrôles et format du relief.
+- **Essais, Chromium sans écran, rendu logiciel.** `editeur_web.js` : tout est bon. Relief modifiable dans les douze arènes, rendu à l'identique une fois le tracé retiré, environ 0,1 s par pas de réglage.
+- **Limites.** Le fichier exporté ne change pas le jeu. Hors de l'aire, relief inconnu pour les arènes 0 à 7. **Pas vérifié.** Aucun vrai iPhone.
+
+## 1er janvier 2027 — Éditeur de plan : tracés libres, banques d'objets, alertes, volume, toutes les arènes
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `88933fcb`, `main` `4c789181` fusionné · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Éditeur de plan, étape 1 ». Accord du propriétaire, qui demande en plus : contours d'arène en forme libre, zones d'herbe, d'eau et de sable modifiables, décor hors de l'aire choisi parmi les objets existants, banques reliées au fur et à mesure.
+- **`docs/editeur/index.html`.** Tracés (`courbe`, `applique`, `zoneDe`, `reprend`, `hasard`, `finMain`) : contour et zones à points, à main levée ou repris du sol d'origine ; sols et limites affichés suivent. Alertes (`SEUILS`, `alertes`, `badges`). Volume three.js r128 chargé à l'ouverture seulement (`isoOuvre`, `isoSol`, `isoTrace`). Collision rectangulaire des bâtiments (`boite`, `dObj`), voiture repère non exportée, partie enterrée en pointillé. Lecture de `.glb` entiers, quantifiés ou à un nœud, et de banques groupées (`mailles`) ; vignettes dessinées par la page. Fichier en version 2 dès qu'il a un tracé ; la version 1 reste lue.
+- **`tools/gen_banque_editeur.py` (nouveau), `docs/editeur/banque/`.** 117 objets construits par les générateurs des décors et la table `FURN` du jeu : bâtiments, arbres, industrie, camp et service, mobilier (240 Kio). `tools/plan_editeur_releve.js` : option « mobilier ».
+- **`tools/gen_plan_editeur.py`.** `relief_loin` : hauteur hors de l'aire (arènes 8 à 12). Plans des douze arènes en service.
+- **Guides.** `guides/editeur.md` (nouveau), liens dans `AGENTS.md` et `architecture.md`.
+- **Essais, Chromium sans écran, rendu logiciel.** `tools/regression/editeur_web.js` : tout est bon (lectures contre `cote_plan.py`, cap, aller-retour, chaque alerte sur un cas dédié et aucune sur plan vide, toutes les banques et arènes, 200 roches, souris, toucher simulé, cibles de 44 px).
+- **Limites.** L'éditeur ne change pas le jeu : son fichier est appliqué par une mission à part, qui choisit aussi le relief d'un contour ou d'un plan d'eau modifié. Relief hors de l'aire absent des arènes 0 à 7. La famille « Arbres » attend la banque de végétation en préparation. Arbres de lisière et sapins enneigés : volumes approchés. **Pas vérifié.** Aucun vrai iPhone, aucune carte graphique réelle.
+- **Prochaine action.** Essai du propriétaire, puis fusion à sa demande. Inscrire la banque de végétation dans `docs/editeur/catalogue.json` quand elle arrive.
+
+## 1er janvier 2027 — Éditeur de plan, étape 1 : données, plan, pose, fiche, export et import (en attente d'accord)
+
+Claude Code · `claude/fervent-fermat-bkt7d3` · départ `61a0e31f` · page à part, ni le jeu web ni Godot ne changent
+
+- **Suite de** « Banque de roches : banque complète à douze ». Demande du propriétaire : placer lui-même les roches sur une arène, à la souris ou au doigt, puis exporter un fichier de positions qu'une autre mission posera dans les deux jeux.
+- **`docs/editeur/index.html` (nouveau).** Plan vu de dessus jamais en miroir (`BASE`, `ecran`, `monde`), couches, lecture de la hauteur comme `hgt`, palette, pose, cap, échelle, obstacle ou décor, historique, sauvegarde par arène, export et import (`texte`, `analyse`). Contour d'une roche tiré de son maillage Low, coupé au sol (`forme`).
+- **`docs/editeur/catalogue.json` (nouveau).** Familles d'objets ; les roches renvoient à `docs/roches/roches.json`.
+- **`tools/gen_plan_editeur.py`, `tools/plan_editeur_releve.js` (nouveaux).** Données d'arène depuis `ArenaDef`, `cote_plan.py` et le jeu chargé sans match : circuits des IA, départs permis (`startOk`, `startDir`), obstacles, objets, vue de dessus. Sorties dans `docs/editeur/plans/` : Pacific Fury et Alaska.
+- **Essais, Chromium sans écran.** Repères de Pacific Fury : écart nul entre une caméra du jeu et l'éditeur ; image du jeu au même endroit sur 219 points. Cap de 30° : même orientation que three.js. 200 points contre `cote_plan.py` : hauteur à 7 mm près, type de sol 200 sur 200 au centre des cases (0,5 m), 198 au point exact. Bâtiments, objets et obstacles identiques au plan. Souris et toucher simulés, aller-retour du fichier, texte invalide refusé sans rien perdre : 0 erreur de page. Défaut trouvé et corrigé : image de fond mal placée.
+- **Constat.** Sur sol plat, seul le pilier (3) déborde nettement de son cercle (1,57 m pour 1,16). L'amas (8) fait 7,3 m avec ses pierres enterrées, 5,2 × 4,8 m hors du sol.
+- **Pas fait.** Alertes, vue iso, `tools/regression/editeur_web.js`, `guides/editeur.md` et ses liens : après accord du propriétaire. **Pas vérifié.** Aucun vrai iPhone.
+- **Prochaine action.** Avis du propriétaire sur les deux captures, puis étapes 5 à 7 de sa demande et ouverture de la PR.
+
+## 1er janvier 2027 — Banque de roches : pilier érodé (3) et amas de trois blocs (8), banque complète à douze
+
+Claude Code · `claude/brave-bell-tp7jgx` · départ `9beeb877` · Web et Godot
+
+- **Suite de** « Banque de roches : dix modèles ». Le propriétaire a demandé les deux modèles laissés de côté.
+- **`tools/blender/blend_roches.py`.** `Gres3` : bancs empilés, pied rongé, chapeau en surplomb (jusqu'à 1,57 m de l'axe au-dessus de 2 m, pour un rayon de collision de 1,16). `Clair8` : trois blocs à joints francs, appuyés l'un sur l'autre, débris entre eux et au pied.
+- **Données.** `roche_03.glb`, `roche_08.glb`, atlas `gres` et `claire` complétés, `roches.json`, vignettes et catalogue. Code des jeux inchangé, hors commentaires.
+- **Bancs.** Nouvelles places dans `roches_web.js` et `roches.gd`.
+- **Essais, rendu logiciel.** `roches_check.py` : 0 faute sur douze modèles. Web, quatre niveaux sur trois sols, ordinateur et profil téléphone : 0 erreur. Godot, mêmes douze cas en Mobile, deux en Compatibilité : aucune erreur de script ni de shader. Temps d'image non remesuré : même matière et mêmes budgets.
+
+## 1er janvier 2027 — Banque de roches : dix modèles, matière allégée, catalogue
+
+Claude Code · `claude/brave-bell-tp7jgx` · départ `762f6835` · Web et Godot
+
+- **Suite de** « Banque de roches : deux modèles pilotes ». Accord du propriétaire pour huit modèles de plus au lieu de dix, teinte réglée par carte. Non faits : 3 (pilier, sans objet depuis le retrait de la falaise) et 8 (amas soudé, trop proche de l'éboulis) ; leur case d'atlas reste libre.
+- **`tools/blender/blend_roches.py`.** `Gres2` (dalle en gradins), `Gres4` (alvéoles), `Clair6` (erratique poli), `Clair7` (lame en feuillets), `Commune9` (éboulis), `Commune10` (affleurement), `Lot` puis `Commune11` et `Commune12` ; communs : `pans_de`, `tourne`, `pierre`, `depose`, `budget`. Dépliage par pierre (`deplier`), plusieurs morceaux gardés (`seul_morceau`), triangles sous terre sacrifiés en premier (`niveaux`, `enfoui`, modèles 9 à 12).
+- **`tools/blender/post_roches.py`.** `commune` (gris neutre, clarté propre à chaque pierre) ; répétitions du grain rangées dans l'alpha du sommet ; `litage`, `contraste`, `rug` par modèle.
+- **`docs/index.html`, `shaders/roche.gdshader`.** Premier temps d'image mesuré : +14 à +22 % pour 40 rochers de la banque contre 40 de l'Alaska. Causes et corrections : trois lectures du grain par pixel (une seule désormais, dans le dépliage), anisotropie 8 (1, et 2 en xHigh), filtrage des normales d'un seul niveau en High ; ombre portée du niveau inférieur, rangée dans le même tampon d'indices (`customDepthMaterial` lu juste avant l'ombre) ; `renderOrder` -0,5, pour que la roche masque le sol au lieu d'être dessinée après lui. Essai annulé : grain lu sous condition de distance, plus lent.
+- **Mesure finale.** Alaska, High ordinateur, 640 × 360, rendu logiciel, images alternées, médianes : rochers et ombres seuls, 115 ms contre 102, soit +2 % de l'image de 703 ms. Image complète : 533 ms contre 703, grâce à l'ordre de dessin, que les rochers actuels n'ont pas.
+- **Contrôles.** `roches_check.py` : 0 faute ; silhouettes de deux modèles comparées (0,91 au plus, modèles 1 et 4). Pour les lots, la silhouette se juge en centimètres (2,4 au plus en Low) : la part commune tombait à 0,83 pour des galets de 20 cm. `roches_web.js` : quatre niveaux sur sable, neige et herbe, ordinateur et profil téléphone, 0 erreur. `roches.gd` : mêmes douze cas en rendu Mobile, Standard et High sur neige en Compatibilité, aucune erreur de script ni de shader.
+- **`guides/roches.md` (nouveau).** Catalogue, pose, teinte et dépôt par ambiance ; liens dans `AGENTS.md`, `architecture.md`, `tools/blender/README.md`.
+- **Fusion de `main`** (PR 356, plage landaise) : journaux réunis, `roches` rajouté à `window.__derby`. Repassés ensuite : banc web Low et High sur sable, pilote 1 posé à l'essai sur la plage de Pacific Fury en High, aucune erreur.
+- **Limites.** Temps d'image non mesuré sous Godot. Aucune arène n'utilise encore la banque. Tout est en rendu logiciel : ni iPhone ni Mac M1.
+
+## 1er janvier 2027 — Banque de roches : deux modèles pilotes (1 grès en bancs, 5 roche claire éclatée)
+
+Claude Code · `claude/brave-bell-tp7jgx` · base `8df25d2f` · Web et Godot · étape intermédiaire, accord du propriétaire attendu avant les dix autres
+
+- **Avant.** Chaque arène fabrique ses rochers dans son script, à partir d'une boule déformée ; aucune banque commune.
+- **`tools/blender/blend_roches.py` (nouveau).** Forme dense (champ de distance), réduction à quatre niveaux, dépliage, cuisson : `Gres1`, `Clair5`, `Champ`, `reduire`, `deplier`, `niveaux`, `cuire`. **`tools/blender/post_roches.py` (nouveau).** Matières `gres` et `claire`, atlas par famille, `ecrire_glb`, `grain`.
+- **Données.** `docs/roches/` et `assets/roches/`, identiques : `roche_01.glb`, `roche_05.glb`, atlas 1K et 2K, `grain.webp`, `roches.json`. Sources CC0 (Poly Haven) : [Namaqualand Boulder 03](https://polyhaven.com/a/namaqualand_boulder_03) (modèle 5), textures [Cliff Side](https://polyhaven.com/a/cliff_side), [Marble Cliff 03](https://polyhaven.com/a/marble_cliff_03), [Marble Cliff 05](https://polyhaven.com/a/marble_cliff_05), [Rock Boulder Dry](https://polyhaven.com/a/rock_boulder_dry).
+- **Jeux.** `docs/index.html` : bloc `ROC` (`rocQ`, `rocF`, `rocTex`, `rocGeo`, `rocMat`, `roches`), exposé dans `window.__derby`. `scripts/arena/roches.gd` (`Roches`) et `shaders/roche.gdshader` (nouveaux). Aucune arène ne les appelle : rien n'est chargé en partie.
+- **Dépôt au pied.** Bord irrégulier (creux, replats, ondulation) : la première version dessinait une bande droite.
+- **Bancs (nouveaux).** `tools/regression/roches_check.py`, `roches_web.js`, `roches.gd`.
+- **Essais, rendu logiciel.** `roches_check.py` : 0 faute (300, 900, 2 500 et 6 000 triangles, rayon 1,043 fois au plus, silhouette 0,974 au moins). Web High ordinateur : pilote 5 en Alaska, pilote 1 sur la plage landaise de `claude/kind-bell-jmdyqs` (branche non fusionnée, copie locale), aucune erreur. Godot, rendu Compatibilité, Low et xHigh sur sable : aucune erreur de script ni de shader, mêmes formes.
+- **Limites.** Banc Godot surexposé : teintes non comparables au web. Non faits : rendu Mobile de Godot, profil téléphone, temps d'image 40 contre 40, `guides/roches.md`. Non vérifié : iPhone et Mac M1 réels.
 
 ## 1er janvier 2027 — Pacific Fury : barrières, zone militaire, oyats en mottes, et toute la plage landaise sous Godot
 
@@ -532,7 +725,6 @@ Départ `60a5aed` sur `feat/classics-golf-1979`. Relevé manuel sur la planche n
 Le dessin noir et blanc donne une longueur de 1 006 px pour 661 à 662 px d’empattement, soit environ 3 650 mm portés à l'échelle de 2 400 mm. Les pare-chocs affleurent la coque sur ce dessin. Conservation des 3 815 mm et des pare-chocs enveloppants de l’évolution FIA 5731. Pavillon resserré, pare-brise redressé, raccord du hayon, baies et rétroviseurs repris. Pose des insignes arrière sur la surface, feux abaissés de 36 mm, clignotants arrière moins larges, joncs de calandre et bandes de flanc ajustés. Ces choix de forme restent des estimations.
 
 Blender 4.5.18 Linux, `ORTHO=1 PPM=400 SPP=1`, alpha > 127, intersection divisée par union, contours pleins sans antenne, rétros et échappement inclus. Caméras du guide avec profil gauche en miroir de caméra (y = 300) et dessus strictement vertical (0, 0, 10) pour éliminer le décalage d’environ 20 px observé en visée quasi verticale. Mêmes masques pour toutes les passes. Brut à échelle uniforme par empattement ou largeur nominale du dessin (1 610 mm retenus par analogie avec 17647). Recalé par essieux et porte-à-faux 655 / 760 mm en longueur, 1 630 mm en largeur et 1 395 mm en hauteur. Faces centrées sur l’axe, alignées au sol. Les voies de série du modèle restent inchangées.
-
 
 | Vue | Brut 60a5aed | Brut actuel | Recalé 60a5aed | Recalé actuel |
 |---|---:|---:|---:|---:|
@@ -9784,7 +9976,6 @@ Branche `feat/alaska-paddock-personnages`, départ `2c031d57`. Suite du décor f
 | Godot Low | 557 446 → 564 202 | 46 → 46 | 179,4 → 170,9 ms |
 | Godot xHigh | 1 385 783 → 1 404 607 | 60 → 60 | 832,4 → 1384,2 ms |
 
-
 Les mesures Web et Godot proviennent de rendus logiciels synchronisés. Aucun résultat de FPS sur iPhone physique.
 
 ## 1 janvier 2027 — Alaska · Le village d’altitude et la base polaire (Codex)
@@ -9802,7 +9993,6 @@ Branche `feat/alaska-paddock-personnages`, après la refonte du poste du paddock
 | Web xHigh | 1 102 126 → 1 107 403 | 55 → 55 | 3906,0 → 3788,6 ms |
 | Godot Low | 554 048 → 559 931 | 44 → 44 | 252,5 → 257,6 ms |
 | Godot xHigh | 1 385 425 → 1 392 684 | 57 → 57 | 1601,4 → 1562,8 ms |
-
 
 Rendu logiciel sur les deux moteurs. Les mesures dépendent de la charge du serveur et ne valident pas les FPS sur iPhone.
 
@@ -10924,3 +11114,46 @@ Claude Code · `claude/optimistic-tesla-eal2m3` · `0b2cb237` + `8dc434e4` · We
 - Conflit dans `log.md` seul, entrées des deux branches gardées. Aucun autre changement de code.
 - **Vérifié** : `vehicles_meta.gd`, seul `p9` diffère de `main` ; `p9` reconstruit, mêmes triangles, WHEELCLASH 0 ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `vitres_portes.js` et `pilote.gd` (p9, o3) : conformes ; import Godot sans erreur de script.
 - **Non relancé** : les autres bancs, déjà conformes sur ces mêmes paquets.
+
+## 1er janvier 2027 — Banque de pilotes : deux pilotes d'essai (web)
+
+- **Agent, branche, départ** : Claude Code, `claude/dreamy-brown-bb5c3e`, depuis `8df25d2`.
+- **Avant** : un seul pilote de 878 triangles, casque fermé, sans visage.
+- **Demande** : dix pilotes, ramenés à **cinq, dont une femme**, par le propriétaire pendant le travail. Étape en cours : deux pilotes d'essai, à valider avant les trois autres.
+- **Ajouté** : `tools/blender/blend_pilotes.py` (corps MakeHuman CC0, visage, tissu simulé, casque, fiches 1 et 2) ; `tools/blender/post_pilotes.py` (`peint_combi`, `tache`, `harnais`, `cheveux`, `manchette`, `morceaux`, `finit`, `ecrit` : peinture, cuisson, niveaux, fichiers) ; `docs/pilotes/pilotes.js` (`DFPilotes.charge`, `assis`, `pied`, `habille`) ; `docs/pilotes/p01_*.glb` et `p02_*.glb`.
+- **Portée** : web seulement, rien n'appelle encore `pilotes.js` ; `docs/index.html`, `pilote.glb`, `blend_pilote.py` et Godot sont inchangés.
+- **Contrôlé** : assis 14 923 / 4 958 / 1 473 triangles (p01) et 14 943 / 4 991 / 1 496 (p02) ; en pied 40 000 et 15 000 au plus ; fichiers de 0,6 à 2,9 Mo ; normales unitaires ; dépassement de l'ancien pilote : casque 17,8 mm (p01) et 12,2 mm (p02), épaules 18,4 mm et 17,0 mm, pour 20 permis ; vus dans `g1` avec `pilFit`, en rendu logiciel ; `pilote_web.js` sur `g1`, `u7`, `ht` : 0 écart.
+- **À savoir** : le casque est dessiné avant les vitres (`renderOrder` -1), sinon le pare-brise le cache. Le tissu de p02 a été simulé avant les dernières retouches du visage et du cou : une reconstruction sans cache donne un maillage très proche, pas identique.
+- **Reste** : trois pilotes, Godot (chargeur, `assets/pilotes/`), catalogue `guides/pilotes.md` et liens, bancs, 4x4, camion et toit bas, mesures de temps d'image. Chaussures à affiner.
+
+## 1er janvier 2027 — Banque de pilotes : mains, cou et buste repris, quatre pilotes de plus
+
+Claude Code · `claude/dreamy-brown-bb5c3e` · suite de « deux pilotes d'essai (web) »
+
+- **Demande.** Deux pilotes d'essai et choix des trois autres validés, avec une réserve sur les mains, le cou et le buste ; puis un sixième pilote, « Le patron », sculpté à l'œil (aucune photo dans les textures ni dans le dépôt).
+- **`tools/blender/blend_pilotes.py`.** `doigts` : flexion par phalange, doigts serrés, pouce opposé, prise de volant. `debout` : bras et jambes réglés sur la longueur du membre (`tendu`), clavicules. `etoffe`, `col` : tissu serré au cou et aux épaules, col au-dessus du tissu. Nouvelles pièces : `casquette` (visière courte du casque jet), moustache et barbe fournie dans `barbe`, mèches en désordre (`epis`), pièces cousues (`pieces`), cagoule portée (`masque`). Fiches et poses 3 à 6.
+- **`tools/blender/post_pilotes.py`.** `manchette`, `serre_manche` : poignets. `enveloppe`, `serre_env` : épaules et harnais ramenés à moins de 2 cm de `pilote.glb`, qui reste en lecture seule. Visière et calottes soudées avant réduction.
+- **`docs/pilotes/pilotes.js`.** Opacité de la visière propre à chaque pilote (`fume`), pour l'anonyme.
+- **Fichiers.** 24 `.glb`, 40,5 Mo, aucun au-dessus de 3 Mo ; les mêmes dans `assets/pilotes/`.
+- **Contrôles faits.** Assis : 14 906 à 14 946, 4 949 à 4 959 et 1 470 à 1 479 triangles ; casque +9,4 à +19,9 mm, épaules +10,6 à +15,7 mm hors de l'ancien pilote. Vus dans `g1` en rendu logiciel.
+
+## 1er janvier 2027 — La Frondeuse (s5) · Coque étanche, moteur, habitacle, dessous et vue cockpit (Web et Godot)
+
+- **Agent** : Claude Code. **Branche** : `claude/awesome-brown-nv7vyy`. **Départ** : `8df25d2f` (`main`), suite des entrées du 22 décembre 2026. **Portée** : `s5` seul, Web et Godot.
+- **Demande du propriétaire** : aucun trou entre l'habitacle et l'extérieur, le vrai moteur à sa place, l'intérieur propre au modèle, xHigh jusqu'à 200 000 triangles.
+- **Avant** : pas de coque (`etancheite_web.js` : « coque non modelée »), habitacle sommaire (1 132 triangles en Standard), moteur pris dans la caisse, hayon fixe, poste de conduite commun, châssis commun avec carter et arbre à l'avant.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : bloc `T2I-BLOCK-BEGIN` / `T2I-BLOCK-END` (`t2i_coque`, `t2i_haut`, `t2i_joints`, `t2i_demibloc`, `t2i_malle`, `t2i_capot`, `t2i_volet`, `t2i_garnitures`, `t2i_sieges`, `t2i_planche`, `t2i_cadran`, `t2i_volant`, `t2i_console`, `t2i_dessous`, `t2i_divers`, `t2i_pilote`, `t2i_moteur`, `t2i_alleger`, `t2i_habitacle`, `T2I_SPEC`, `T2I_FUS`) ; `t2_moteur` et la cabine sommaire de `t2_x` retirés ; `t2_body` : garniture des passages de roue arrière en « trim.coque ».
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `s5`. **[docs/index.html](docs/index.html)** : `hab:1` et `UBOWN.s5`. **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : `hab`. **[car_extras.gd](scripts/vehicle/car_extras.gd)** : `OWN_UNDER`.
+- **Régénérés** : paquets Standard et xHigh, deux .glb, bloc `s5` de `vehicles_meta.gd`, `hab_s5.glb` et `hab_s5.glb.gz`.
+- **Défauts trouvés et corrigés en route** : jour de 6 mm entre les panneaux du couvercle moteur (feuillures) ; pied d’aileron qui dépassait de 2 à 3 mm dans l’angle du pavillon (languette) ; doublure de capot qui perçait la tôle bossée ; gants dans les branches du volant et la planche ; bas du pilote commun visible sous le creux du dessous (cuvettes de plancher du tunnel au bord du creux, le bassin déborde du longeron des deux côtés) ; rangée de `mur` au-dessus de l'auvent comptée comme habitacle par le banc d'étanchéité.
+- **Défauts vus sur les premières images finales, corrigés** : pilote assis trop bas et trop en avant, visière isolée sous le pavillon (`T2I_FUS` réunissait `plate` et `helmet`, matière sur laquelle les jeux mesurent la tête) ; graduations et chiffres absents (bague de `t2i_cadran` fermée, cadrans enterrés sous le fond du combiné) ; branches du volant trop claires (`t2i_volant`) ; aluminium du moteur presque blanc (matière « t2fonte »).
+- **Triangles** : 28 816 → 39 899 en Standard, 115 060 → 156 375 en xHigh ; 54 objets, 25 matières ; `WHEELCLASH` 0 dans les deux. Vue cockpit 13 632. Au-delà de 150 000 : graduations et chiffres des cadrans, moteur et dessous. Parts en xHigh : habitacle et portes 23 423, moteur 17 626, compartiment avant 8 182, coque et doublures 10 948.
+- **Mesuré** : silhouettes avant et après identiques hors dessous de caisse (IoU 0,9977 au moins, xHigh) ; garde du moteur et du compartiment avant sous les couvercles fermés : 5,7 mm au moins ; surfaces confondues : seulement celles de la caisse d'origine. `veh_mur.py --check` : OK. Étanchéité, tirage 4242 en Standard, `avant`, `tonneau` et `hayon` : OK.
+- **Relecture indépendante, points corrigés** : pneu de secours fermé d'un couvercle noir (`t2i_roue`, anneau ouvert) ; tapis trop brillants, presque blancs (`t2i_divers`, moquette) ; boîte de vitesses visible de dessus (bac à bagages moquetté, `t2i_moteur`, objet `coque`) ; feuillure centrale qui restait en travers du moteur (portée par le hayon) ; écran thermique, sortie et coffret en métal clair distinct de la fonte ; dessous du couvercle moteur en aluminium ; repose-pied posé sur le tablier ; voyants éteints sombres ; rotule au bout de la tringle ; marge de la doublure de hayon.
+- **Paquet final** : 40 012 triangles en Standard, 156 538 en xHigh, 55 objets, 25 matières, `WHEELCLASH` 0 dans les deux. Parts en xHigh : habitacle et portes 23 399, moteur 17 635, compartiment avant 8 276, coque et doublures 11 032. Fiches du menu refaites.
+- **Vérifié sur ce paquet, tout à OK** : `etancheite_web.js` en q=1 et q=3, graines 4242, 1111 et 7777, 78 états sur 78, percé 0 ; `enfoncement` web et Godot ; `mains` web et Godot q=0, 1, 3 ; `miroirs`, `pilote` et `vitres_portes` web et Godot q=1, 3 ; `cockpit_match` et `crush_box` q=0, 1, 3 ; `cockpit_fit` ; `roof_crush` ; `echappement` web et Godot ; `veh_mur.py --check` ; `test_dfv_packages.py` (58 + 58) ; `test_web_vehicle_packages.js` ; VIDE 0 morceau web et Godot en Low et xHigh. Lots web q=0, q=3 et Godot : 0 écart ; sur le paquet précédent, q=3 donnait selon les passes jusqu'à 11 pixels sur 64 000 au bord d'ombres du tablier.
+- **Performance** (Xeon 2,10 GHz, 4 cœurs, rendu logiciel SwiftShader, 8 exemplaires, 1280 × 720, avant puis après) : xHigh 4 588 → 4 615 ms, +0,6 % (moyenne des médianes de 2 passes ; +4,6 % sur le paquet précédent, 3 passes) ; Standard 1 445 → 1 481 ms, +2,5 % (1 passe) ; 193 → 201 et 191 → 199 dessins ; chargement du menu en xHigh 42,5 → 42,0 s ; mémoire 304 → 331 Mo en xHigh. Poids : DFV 275 559 → 410 350 et 894 094 → 1 319 531 octets ; GLB 1 508 800 → 2 217 416 et 4 177 716 → 6 329 320 octets.
+- **Images finales regardées** : six chocs web et Godot en Low et xHigh, vues avant et après, cockpit. Aucun trou vu. [Planche](guides/vehicules/s5-interieur.jpg).
+- **Après fusion de `main` (PR 356 et 357)** : sans conflit ; `mains`, `pilote`, `cockpit_match`, `crush_box` q=1, `enfoncement`, `echappement`, paquets, `veh_mur` et étanchéité q=1 graine 4242 (13 états) rejoués : OK.
+- **Limites** : au plus gros choc arrière, un éclat de la tôle ou de la plaque peut percer la doublure du hayon arraché ; le capot moteur se lève avec le hayon au lieu de s'ouvrir à part ; pièces estimées listées dans [guides/s5.md](guides/s5.md). En Low, le web ne construit pas l'habitacle (code commun, non modifié).
+- **Non vérifié** : vrai GPU, téléphone, partie jouée à la main, recouvrement du plan (caisse inchangée).

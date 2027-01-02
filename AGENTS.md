@@ -106,8 +106,12 @@ En plus du parcours obligatoire, lire les guides correspondant aux domaines touc
 - Utilitaire : en plus, [Utilitaires](guides/agents/utilitaires.md).
 - Old School (1960 à 1970) : en plus, [Old School](guides/oldschool.md).
 - Matériaux véhicule : [Rendu véhicule](tools/blender/prompts/rendu-vehicule.md), [Véhicule de référence](tools/blender/prompts/vehicule-de-reference.md) (peinture et matières), [Commun Blender](tools/blender/prompts/commun.md) si Blender, [Véhicules](guides/agents/vehicules.md) si intégration/export.
+- Pilotes (banque de personnages assis et en pied) : [Pilotes](guides/pilotes.md), [Commun Blender](tools/blender/prompts/commun.md).
 - Dégâts : [Dégâts](guides/agents/degats.md) + [Performances](guides/agents/performances.md), guides de modélisation/export si géométrie ou pivots modifiés, [Véhicule de référence](tools/blender/prompts/vehicule-de-reference.md) pour la coque étanche et le moteur.
 - Décors, arènes, textures, sons, ciels, animations : [Arènes](guides/agents/arenes.md) et modules de [PROMPTS.md](tools/blender/PROMPTS.md), dont [Nouvelle arène](tools/blender/prompts/nouvelle-arene.md) pour les créations.
+- Rochers et pierres, toutes arènes : [Banque de roches](guides/roches.md) (modèles, pose, teinte et dépôt par carte).
+- Herbes, fleurs et plantes, toutes arènes : [Banque d'herbes et semoir](guides/herbes.md) (catalogue, une ligne par zone dans `tools/herbes_plan.py`).
+- Plan d'arène du propriétaire (fichier `poses_<arène>.json`), modification d'une arène ou nouvelle banque d'objets : [Éditeur de plan](guides/editeur.md) (format, données à régénérer, catalogue à compléter).
 - Rendu, FPS, mémoire : [Performances](guides/agents/performances.md) et guide du système concerné.
 - Exports : [Plateformes](guides/agents/plateformes.md).
 

@@ -1,0 +1,22 @@
+{
+"halle":{"nom":"Halle à sheds","famille":"usine","r":24.53,"h":14.91,"dim":[33.13,14.91,36.17],"boite":true,"n":1780,"o":0},
+"halle_haute":{"nom":"Halle haute","famille":"usine","r":15.08,"h":20.2,"dim":[22.57,20.2,20.0],"boite":true,"n":472,"o":1780},
+"entrepot":{"nom":"Entrepôt à quais","famille":"usine","r":26.84,"h":11.59,"dim":[33.12,11.59,42.25],"boite":true,"n":1440,"o":2252},
+"bureaux":{"nom":"Bureaux","famille":"usine","r":14.26,"h":8.59,"dim":[11.12,8.59,26.25],"boite":true,"n":600,"o":3692},
+"voute":{"nom":"Halle voûtée","famille":"usine","r":18.58,"h":13.65,"dim":[28.19,13.65,24.21],"boite":true,"n":612,"o":4292},
+"cheminee":{"nom":"Cheminée, 44 m","famille":"usine","r":2.55,"h":44.0,"dim":[5.11,44.0,5.11],"n":648,"o":4904},
+"cheminee_tole":{"nom":"Cheminée de tôle","famille":"usine","r":7.93,"h":22.35,"dim":[9.08,22.35,13.08],"n":310,"o":5552},
+"silo":{"nom":"Silo","famille":"usine","r":3.41,"h":23.1,"dim":[6.38,23.1,6.54],"n":380,"o":5862},
+"cuve":{"nom":"Cuve","famille":"usine","r":4.95,"h":9.5,"dim":[9.7,9.5,9.2],"n":192,"o":6242},
+"sphere":{"nom":"Sphère de gaz","famille":"usine","r":7.09,"h":14.2,"dim":[12.79,14.2,13.62],"n":612,"o":6434},
+"refroidissement":{"nom":"Tour de refroidissement","famille":"usine","r":14.0,"h":34.8,"dim":[28.0,34.8,28.0],"n":250,"o":7046},
+"chateau_eau":{"nom":"Château d'eau","famille":"usine","r":8.0,"h":36.6,"dim":[16.0,36.6,16.0],"n":274,"o":7296},
+"gazometre":{"nom":"Gazomètre","famille":"usine","r":16.31,"h":24.15,"dim":[32.45,24.15,32.45],"n":912,"o":7570},
+"pylone":{"nom":"Pylône","famille":"usine","r":5.09,"h":34.5,"dim":[7.2,34.5,8.4],"n":102,"o":8482},
+"portique":{"nom":"Portique","famille":"usine","r":16.69,"h":12.35,"dim":[23.2,12.38,24.0],"boite":true,"n":438,"o":8584},
+"conteneur":{"nom":"Conteneur","famille":"usine","r":3.28,"h":2.59,"dim":[6.09,2.59,2.44],"boite":true,"n":40,"o":9022},
+"remorque":{"nom":"Semi-remorque","famille":"usine","r":6.71,"h":3.95,"dim":[13.17,3.95,2.54],"boite":true,"n":216,"o":9062},
+"hangar":{"nom":"Hangar cintré","famille":"base","r":21.02,"h":6.92,"dim":[38.0,7.02,18.0],"boite":true,"n":400,"o":9278},
+"mirador_mil":{"nom":"Mirador militaire","famille":"base","r":3.11,"h":10.7,"dim":[4.49,11.31,4.3],"boite":true,"n":772,"o":9678},
+"camion_mil":{"nom":"Camion bâché","famille":"base","r":4.07,"h":3.1,"dim":[2.49,3.07,7.75],"boite":true,"n":510,"o":10450}
+}

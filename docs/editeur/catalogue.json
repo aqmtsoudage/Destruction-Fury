@@ -1,0 +1,76 @@
+{
+ "version": 1,
+ "familles": [
+  {
+   "type": "roche",
+   "titre": "Roches",
+   "donnees": "../roches/roches.json",
+   "modeles": "../roches/roche_{nn}.glb",
+   "maillage": "n0",
+   "vignettes": "vignettes/roche_{nn}.webp",
+   "groupes": {"gres": "Grès", "claire": "Roche claire", "commune": "Roche commune"},
+   "echelle": [0.7, 1.3],
+   "obstacle_des": 0.5
+  },
+  {
+   "type": "batiment",
+   "titre": "Bâtiments",
+   "donnees": "banque/batiment.json",
+   "maillages": "banque/batiment.bin.gz",
+   "groupes": {"maisons": "Maisons", "immeubles": "Immeubles", "ferme": "Ferme"},
+   "echelle": [0.7, 1.5],
+   "obstacle_des": 0.5,
+   "dehors": true
+  },
+  {
+   "type": "arbre",
+   "titre": "Arbres",
+   "donnees": "banque/arbre.json",
+   "maillages": "banque/arbre.bin.gz",
+   "groupes": {"conifere": "Conifères", "feuillu": "Feuillus", "foret": "Forêt", "haie": "Haies et buissons"},
+   "echelle": [0.5, 1.6],
+   "obstacle_des": 2.5,
+   "dehors": true
+  },
+  {
+   "type": "industrie",
+   "titre": "Industrie",
+   "donnees": "banque/industrie.json",
+   "maillages": "banque/industrie.bin.gz",
+   "groupes": {"usine": "Usine", "base": "Base militaire"},
+   "echelle": [0.7, 1.5],
+   "obstacle_des": 0.5,
+   "dehors": true
+  },
+  {
+   "type": "campement",
+   "titre": "Camp et service",
+   "donnees": "banque/campement.json",
+   "maillages": "banque/campement.bin.gz",
+   "groupes": {"camp": "Camp", "service": "Véhicules garés", "bordure": "Bordures"},
+   "echelle": [0.8, 1.2],
+   "obstacle_des": 0.5,
+   "dehors": true
+  },
+  {
+   "type": "mobilier",
+   "titre": "Mobilier",
+   "donnees": "banque/mobilier.json",
+   "maillages": "banque/mobilier.bin.gz",
+   "groupes": {"rue": "Rue", "chantier": "Chantier", "ferme": "Ferme", "plage": "Plage", "autres": "Autres"},
+   "echelle": [1, 1],
+   "renversable": true
+  },
+  {
+   "type": "herbe",
+   "titre": "Herbes",
+   "donnees": "../herbes/herbes.json",
+   "modeles": "../herbes/{n}.glb",
+   "maillage": "v0l1",
+   "couleur": "#6f7f3c",
+   "groupes": {"herbes": "Herbes et fleurs"},
+   "echelle": [0.6, 1.3],
+   "dehors": true
+  }
+ ]
+}
