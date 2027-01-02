@@ -1,91 +1,107 @@
 # Alaska — suivi des 66 assets
 
-Base : PR #367, révision `6bda727`. Inventaire initial : aucune validation visuelle nouvelle. Les nombres sont les triangles de la représentation éditeur existante, pas un budget de rendu jeu ni un objectif. Matériaux et budgets cibles restent à mesurer. Les défauts indiqués comme hypothèses attendent un rendu réel.
+Inventaire unique des 66 modèles introduits par la PR #367. Les sapins et rochers disposent de leurs propres banques. Les PR #368 et #372 ont ensuite réorganisé la banque commune. Les mêmes identifiants sont proposés dans le catalogue dans chaque arène.
 
-Sources communes : `tools/alaska_build.py`, `tools/gen_alaska.py`, extraction `tools/banque_alaska.py`, catalogue `docs/editeur/catalogue.json` et fichiers `docs/editeur/banque/`. Couleurs de sommets et atlas échantillonné dans l’éditeur ; matériaux jeu à inventorier par modèle. Identifiants, dimensions et poses à conserver. Sapins et rochers exclus.
+- **01** Village d’altitude. Hôtel, onze chalets, chapelle.
+- **02** Base d’expédition. Baraques, antenne, cuves, abri et traîneau.
+- **03** Matériel de secours. Tente, table, caisses, fûts et accessoires.
+- **04** Commissaires. Anatomie, vêtements et poses.
+- **05** Véhicules de secours et motoneiges. Finitions ciblées.
+- **06** Congères, cascade et glace. Vérifier en jeu avant une éventuelle reprise.
+- **07** Contrôle final des 66. Les modèles déjà validés servent de témoins et se conservent.
 
-Lots : 01 village ; 02 base ; 03 secours ; 04 commissaires ; 05 véhicules ; 06 neige et glace ; 07 contrôle final. Les éléments déjà retravaillés restent à vérifier, sans reprise présumée.
+**Sources** : B = `tools/alaska_build.py`, G = `tools/gen_alaska.py`, E = `tools/banque_alaska.py`. V = `tools/alaska_village.py`. La palette lit `docs/editeur/catalogue.json` et les paquets de `docs/editeur/banque/`. « Éd. » compte les triangles dans le volume de l’éditeur. Pour les lots futurs, le budget jeu reste à confirmer à leur ouverture.
 
-| Identifiant — nom | Banque / groupe | Lot | Statut, priorité et prochaine action | Triangles éditeur | Référence |
-|---|---|---|---|---:|---|
-| `refuge_aurores` — Refuge des Aurores | batiment / refuges | 07 | À vérifier · normale · conserver et contrôler cohérence | 17470 | #367 |
-| `trappeur` — Cabane du trappeur | batiment / refuges | 07 | À vérifier · normale · conserver et contrôler cohérence | 2330 | #367 |
-| `peche_rouge` — Abri de pêche rouge | batiment / refuges | 07 | À vérifier · normale · conserver et contrôler cohérence | 1868 | #367 |
-| `peche_bleue` — Abri de pêche bleu | batiment / refuges | 07 | À vérifier · normale · conserver et contrôler cohérence | 1863 | #367 |
-| `hotel_alpin` — Hôtel d’altitude | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 859 | #367 |
-| `chalet_01` — Chalet alpin 01 | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 170 | #367 |
-| `chalet_02` — Chalet alpin 02 | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 282 | #367 |
-| `chalet_03` — Chalet alpin 03 | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 198 | #367 |
-| `chalet_04` — Chalet alpin 04 | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 170 | #367 |
-| `chalet_05` — Chalet alpin 05 | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 282 | #367 |
-| `chalet_06` — Chalet alpin 06 | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 198 | #367 |
-| `chalet_07` — Chalet alpin 07 | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 226 | #367 |
-| `chalet_08` — Chalet alpin 08 | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 282 | #367 |
-| `chalet_09` — Chalet alpin 09 | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 198 | #367 |
-| `chalet_10` — Chalet alpin 10 | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 170 | #367 |
-| `chalet_11` — Chalet alpin 11 | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 198 | #367 |
-| `chapelle` — Chapelle du village | batiment / station | 01 | À reprendre · haute · rendu réel puis architecture | 218 | #367 |
-| `exp_baraque` — Baraque d’expédition | industrie / expedition | 02 | À vérifier · normale · inspecter en jeu | 1200 | #367 |
-| `exp_hangar` — Abri en tôle cintrée | industrie / expedition | 02 | À vérifier · normale · inspecter en jeu | 688 | #367 |
-| `exp_antenne` — Antenne haubanée | industrie / expedition | 02 | À vérifier · normale · inspecter en jeu | 588 | #367 |
-| `exp_cuves` — Cuves sur traverses | industrie / expedition | 02 | À vérifier · normale · inspecter en jeu | 260 | #367 |
-| `exp_meteo` — Abri météo | industrie / expedition | 02 | À vérifier · normale · inspecter en jeu | 166 | #367 |
-| `exp_traineau` — Traîneau d’expédition | industrie / expedition | 02 | À vérifier · normale · inspecter en jeu | 84 | #367 |
-| `deneigeuse` — Chasse-neige | campement / secours | 05 | À vérifier · normale · finitions en jeu | 3454 | #367 |
-| `dameuse` — Dameuse | campement / secours | 05 | À vérifier · normale · finitions en jeu | 4690 | #367 |
-| `liaison` — 4×4 de liaison | campement / secours | 05 | À vérifier · normale · finitions en jeu | 2940 | #367 |
-| `intervention` — 4×4 d’intervention | campement / secours | 05 | À vérifier · normale · finitions en jeu | 2940 | #367 |
-| `motoneige` — Motoneige de secours | campement / secours | 05 | À vérifier · normale · finitions en jeu | 807 | #367 |
-| `motoneige_rouge` — Motoneige rouge | campement / secours | 05 | À vérifier · normale · finitions en jeu | 767 | #367 |
-| `poste` — Tente de secours équipée | campement / poste | 03 | À vérifier · normale · inspecter en jeu | 2816 | #367 |
-| `commissaire1` — Commissaire 1 | campement / poste | 04 | À vérifier · normale · anatomie et pose en jeu | 921 | #349 / #367 |
-| `commissaire2` — Commissaire 2 | campement / poste | 04 | À vérifier · normale · anatomie et pose en jeu | 902 | #349 / #367 |
-| `commissaire3` — Commissaire 3 | campement / poste | 04 | À vérifier · normale · anatomie et pose en jeu | 902 | #349 / #367 |
-| `commissaire4` — Commissaire 4 | campement / poste | 04 | À vérifier · normale · anatomie et pose en jeu | 924 | #349 / #367 |
-| `commissaire5` — Commissaire 5 | campement / poste | 04 | À vérifier · normale · anatomie et pose en jeu | 924 | #349 / #367 |
-| `commissaire6` — Commissaire 6 | campement / poste | 04 | À vérifier · normale · anatomie et pose en jeu | 924 | #349 / #367 |
-| `commissaire7` — Commissaire 7 | campement / poste | 04 | À vérifier · normale · anatomie et pose en jeu | 921 | #349 / #367 |
-| `commissaire8` — Commissaire 8 | campement / poste | 04 | À vérifier · normale · anatomie et pose en jeu | 902 | #349 / #367 |
-| `commissaire9` — Commissaire 9 | campement / poste | 04 | À vérifier · normale · anatomie et pose en jeu | 902 | #349 / #367 |
-| `table_secours` — Table de secours | campement / poste | 03 | À vérifier · normale · inspecter en jeu | 536 | #367 |
-| `caisses_expedition` — Caisses d’expédition | campement / poste | 03 | À vérifier · normale · inspecter en jeu | 144 | #367 |
-| `fut_bleu` — Fût bleu givré | campement / poste | 03 | À vérifier · normale · inspecter en jeu | 87 | #367 |
-| `fut_rouge` — Fût rouge givré | campement / poste | 03 | À vérifier · normale · inspecter en jeu | 87 | #367 |
-| `caisse_neige` — Caisse enneigée | campement / poste | 03 | À vérifier · normale · inspecter en jeu | 48 | #367 |
-| `lisse_pont` — Garde-corps du pont à lanternes | campement / piste | 07 | À vérifier · normale · conserver et contrôler cohérence | 9386 | #367 |
-| `mat_polaire` — Mât à huit projecteurs | campement / piste | 07 | À vérifier · normale · conserver et contrôler cohérence | 590 | #367 |
-| `lanterne` — Lanterne du chemin | campement / piste | 07 | À vérifier · normale · conserver et contrôler cohérence | 232 | #367 |
-| `arche_alaska` — Portail des aurores | campement / piste | 07 | À vérifier · normale · conserver et contrôler cohérence | 6459 | #367 |
-| `toile_rafale` — Panneau Rafale | campement / signal | 07 | À vérifier · normale · conserver et contrôler cohérence | 3862 | #367 |
-| `toile_boulon` — Panneau Boulon | campement / signal | 07 | À vérifier · normale · conserver et contrôler cohérence | 3861 | #367 |
-| `toile_fracas` — Panneau Fracas | campement / signal | 07 | À vérifier · normale · conserver et contrôler cohérence | 3859 | #367 |
-| `toile_klaxon` — Panneau Klaxon | campement / signal | 07 | À vérifier · normale · conserver et contrôler cohérence | 3862 | #367 |
-| `toile_alaska` — Panneau Alaska | campement / signal | 07 | À vérifier · normale · conserver et contrôler cohérence | 3861 | #367 |
-| `toile_depart` — Panneau Départ | campement / signal | 07 | À vérifier · normale · conserver et contrôler cohérence | 3862 | #367 |
-| `drapeau0` — Drapeau 1 | campement / signal | 07 | À vérifier · normale · conserver et contrôler cohérence | 480 | #367 |
-| `drapeau1` — Drapeau 2 | campement / signal | 07 | À vérifier · normale · conserver et contrôler cohérence | 480 | #367 |
-| `drapeau2` — Drapeau 3 | campement / signal | 07 | À vérifier · normale · conserver et contrôler cohérence | 480 | #367 |
-| `drapeau3` — Drapeau 4 | campement / signal | 07 | À vérifier · normale · conserver et contrôler cohérence | 480 | #367 |
-| `congere_ouest` — Neige repoussée | glace / neige | 06 | À vérifier · normale · inspection en jeu avant correction | 912 | #354 / #355 / #367 |
-| `congere_lac` — Congère de rive | glace / neige | 06 | À vérifier · normale · inspection en jeu avant correction | 1032 | #354 / #355 / #367 |
-| `congere_est` — Crête ventée | glace / neige | 06 | À vérifier · normale · inspection en jeu avant correction | 1340 | #354 / #355 / #367 |
-| `cascade_gelee` — Cascade gelée du ravin | glace / glacier | 06 | À vérifier · normale · inspection en jeu avant correction | 4561 | #354 / #355 / #367 |
-| `serac` — Sérac isolé | glace / glacier | 06 | À vérifier · normale · inspection en jeu avant correction | 35 | #354 / #355 / #367 |
-| `front` — Front de glacier | glace / glacier | 06 | À vérifier · normale · inspection en jeu avant correction | 392 | #354 / #355 / #367 |
-| `banquise` — Bloc de banquise | glace / glacier | 06 | À vérifier · normale · inspection en jeu avant correction | 49 | #354 / #355 / #367 |
-| `glacon` — Éclat de glace | glace / glacier | 06 | À vérifier · normale · inspection en jeu avant correction | 56 | #354 / #355 / #367 |
+| Identifiant — nom | Banque / groupe | Lot | Source | Statut, priorité, défaut ou prochaine action | Triangles et matières | PR |
+|---|---|---|---|---|---|---|
+| `refuge_aurores` — Refuge des Aurores | batiment / refuges | 07 | `B.chalet / Refuge` | Validé historiquement · veille · conserver et contrôler en situation | Éd. 17470. Couleurs par sommet et atlas selon le modèle. | #327 / #367 |
+| `trappeur` — Cabane du trappeur | batiment / maisons (GLB, PR #368) | 07 | `batiments_modeles.trappeur (palette), B.small_house (arène)` | Validé historiquement · veille · conserver et contrôler en situation | 114 triangles Low / 442 Standard / 1526 High / 2928 xHigh (GLB). Rondins, moellon, neige. | #364 / #368 / #367 |
+| `peche_rouge` — Abri de pêche rouge | batiment / refuges | 07 | `B.small_house` | Validé historiquement · veille · conserver et contrôler en situation | Éd. 1868. Couleurs par sommet et atlas selon le modèle. | #364 / #367 |
+| `peche_bleue` — Abri de pêche bleu | batiment / refuges | 07 | `B.small_house` | Validé historiquement · veille · conserver et contrôler en situation | Éd. 1863. Couleurs par sommet et atlas selon le modèle. | #364 / #367 |
+| `hotel_alpin` — Hôtel d’altitude | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · galeries et ailes latérales. Contrôles de rendu et de performance du lot. | 1616 Low + 3988 High proche, éd. 5604. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chalet_01` — Chalet alpin 01 | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · rondins. Contrôles de rendu et de performance du lot. | 410 Low + 906 High proche, éd. 1316. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chalet_02` — Chalet alpin 02 | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · galerie. Contrôles de rendu et de performance du lot. | 412 Low + 1034 High proche, éd. 1446. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chalet_03` — Chalet alpin 03 | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · appentis. Contrôles de rendu et de performance du lot. | 496 Low + 1046 High proche, éd. 1542. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chalet_04` — Chalet alpin 04 | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · pignon. Contrôles de rendu et de performance du lot. | 504 Low + 942 High proche, éd. 1446. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chalet_05` — Chalet alpin 05 | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · galerie. Contrôles de rendu et de performance du lot. | 412 Low + 1012 High proche, éd. 1424. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chalet_06` — Chalet alpin 06 | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · rondins. Contrôles de rendu et de performance du lot. | 410 Low + 914 High proche, éd. 1324. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chalet_07` — Chalet alpin 07 | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · appentis. Contrôles de rendu et de performance du lot. | 496 Low + 1010 High proche, éd. 1506. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chalet_08` — Chalet alpin 08 | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · pignon. Contrôles de rendu et de performance du lot. | 504 Low + 966 High proche, éd. 1470. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chalet_09` — Chalet alpin 09 | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · galerie. Contrôles de rendu et de performance du lot. | 412 Low + 972 High proche, éd. 1384. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chalet_10` — Chalet alpin 10 | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · rondins. Contrôles de rendu et de performance du lot. | 410 Low + 866 High proche, éd. 1276. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chalet_11` — Chalet alpin 11 | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · appentis. Contrôles de rendu et de performance du lot. | 496 Low + 968 High proche, éd. 1464. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `chapelle` — Chapelle du village | batiment / station | 01 | `V.modele / B.station / E` | À vérifier · haute · nef, abside, clocher et vitraux. Contrôles de rendu et de performance du lot. | 682 Low + 1110 High proche, éd. 1792. Bois, pierre, métal, neige, vitrages. | #367 / #369 |
+| `exp_baraque` — Baraque d’expédition | industrie / expedition | 02 | `B.old_base` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 1200. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `exp_hangar` — Abri en tôle cintrée | industrie / expedition | 02 | `B.old_base` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 688. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `exp_antenne` — Antenne haubanée | industrie / expedition | 02 | `B.old_base` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 588. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `exp_cuves` — Cuves sur traverses | industrie / expedition | 02 | `B.old_base` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 260. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `exp_meteo` — Abri météo | industrie / expedition | 02 | `B.old_base` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 166. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `exp_traineau` — Traîneau d’expédition | industrie / expedition | 02 | `B.old_base` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 84. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `deneigeuse` — Chasse-neige | campement / secours | 05 | `B.plough` | À vérifier · normale · finitions en jeu ; défaut spécifique à confirmer | Éd. 3454. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `dameuse` — Dameuse | campement / secours | 05 | `B.snowcat` | À vérifier · normale · finitions en jeu ; défaut spécifique à confirmer | Éd. 4690. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `liaison` — 4×4 de liaison | campement / secours | 05 | `B.marshal_car` | À vérifier · normale · finitions en jeu ; défaut spécifique à confirmer | Éd. 2940. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `intervention` — 4×4 d’intervention | campement / secours | 05 | `B.marshal_car` | À vérifier · normale · finitions en jeu ; défaut spécifique à confirmer | Éd. 2940. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `motoneige` — Motoneige de secours | campement / secours | 05 | `B.snowmobile` | À vérifier · normale · finitions en jeu ; défaut spécifique à confirmer | Éd. 807. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `motoneige_rouge` — Motoneige rouge | campement / secours | 05 | `B.snowmobile` | À vérifier · normale · finitions en jeu ; défaut spécifique à confirmer | Éd. 767. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `poste` — Tente de secours équipée | campement / poste | 03 | `B.tent` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 2816. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `commissaire1` — Commissaire 1 | campement / poste | 04 | `B.person` | À vérifier · normale · anatomie et pose en jeu ; défaut spécifique à confirmer | Éd. 921. Couleurs par sommet et atlas selon le modèle. | #349 / #367 |
+| `commissaire2` — Commissaire 2 | campement / poste | 04 | `B.person` | À vérifier · normale · anatomie et pose en jeu ; défaut spécifique à confirmer | Éd. 902. Couleurs par sommet et atlas selon le modèle. | #349 / #367 |
+| `commissaire3` — Commissaire 3 | campement / poste | 04 | `B.person` | À vérifier · normale · anatomie et pose en jeu ; défaut spécifique à confirmer | Éd. 902. Couleurs par sommet et atlas selon le modèle. | #349 / #367 |
+| `commissaire4` — Commissaire 4 | campement / poste | 04 | `B.person` | À vérifier · normale · anatomie et pose en jeu ; défaut spécifique à confirmer | Éd. 924. Couleurs par sommet et atlas selon le modèle. | #349 / #367 |
+| `commissaire5` — Commissaire 5 | campement / poste | 04 | `B.person` | À vérifier · normale · anatomie et pose en jeu ; défaut spécifique à confirmer | Éd. 924. Couleurs par sommet et atlas selon le modèle. | #349 / #367 |
+| `commissaire6` — Commissaire 6 | campement / poste | 04 | `B.person` | À vérifier · normale · anatomie et pose en jeu ; défaut spécifique à confirmer | Éd. 924. Couleurs par sommet et atlas selon le modèle. | #349 / #367 |
+| `commissaire7` — Commissaire 7 | campement / poste | 04 | `B.person` | À vérifier · normale · anatomie et pose en jeu ; défaut spécifique à confirmer | Éd. 921. Couleurs par sommet et atlas selon le modèle. | #349 / #367 |
+| `commissaire8` — Commissaire 8 | campement / poste | 04 | `B.person` | À vérifier · normale · anatomie et pose en jeu ; défaut spécifique à confirmer | Éd. 902. Couleurs par sommet et atlas selon le modèle. | #349 / #367 |
+| `commissaire9` — Commissaire 9 | campement / poste | 04 | `B.person` | À vérifier · normale · anatomie et pose en jeu ; défaut spécifique à confirmer | Éd. 902. Couleurs par sommet et atlas selon le modèle. | #349 / #367 |
+| `table_secours` — Table de secours | campement / poste | 03 | `B.medical_table` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 536. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `caisses_expedition` — Caisses d’expédition | campement / poste | 03 | `B.expedition_crates` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 144. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `fut_bleu` — Fût bleu givré | campement / poste | 03 | `B.supplies` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 87. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `fut_rouge` — Fût rouge givré | campement / poste | 03 | `B.supplies` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 87. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `caisse_neige` — Caisse enneigée | campement / poste | 03 | `B.supplies` | À vérifier · normale · inspecter en jeu ; défaut spécifique à confirmer | Éd. 48. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `lisse_pont` — Garde-corps du pont à lanternes | campement / piste | 07 | `B.bridge` | Validé historiquement · veille · conserver et contrôler en situation | Éd. 9386. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `mat_polaire` — Mât à huit projecteurs | campement / piste | 07 | `B.mast` | Validé historiquement · veille · conserver et contrôler en situation | Éd. 590. Couleurs par sommet et atlas selon le modèle. | #364 / #367 |
+| `lanterne` — Lanterne du chemin | campement / piste | 07 | `B.path_lamp` | Validé historiquement · veille · conserver et contrôler en situation | Éd. 232. Couleurs par sommet et atlas selon le modèle. | #364 / #367 |
+| `arche_alaska` — Portail des aurores | campement / piste | 07 | `B.arch` | Validé historiquement · veille · conserver et contrôler en situation | Éd. 6459. Couleurs par sommet et atlas selon le modèle. | #363 / #367 |
+| `toile_rafale` — Panneau Rafale | campement / signal | 07 | `B.banners` | À vérifier · normale · conserver et contrôler cohérence ; défaut spécifique à confirmer | Éd. 3862. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `toile_boulon` — Panneau Boulon | campement / signal | 07 | `B.banners` | À vérifier · normale · conserver et contrôler cohérence ; défaut spécifique à confirmer | Éd. 3861. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `toile_fracas` — Panneau Fracas | campement / signal | 07 | `B.banners` | À vérifier · normale · conserver et contrôler cohérence ; défaut spécifique à confirmer | Éd. 3859. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `toile_klaxon` — Panneau Klaxon | campement / signal | 07 | `B.banners` | À vérifier · normale · conserver et contrôler cohérence ; défaut spécifique à confirmer | Éd. 3862. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `toile_alaska` — Panneau Alaska | campement / signal | 07 | `B.banners` | À vérifier · normale · conserver et contrôler cohérence ; défaut spécifique à confirmer | Éd. 3861. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `toile_depart` — Panneau Départ | campement / signal | 07 | `B.banners` | À vérifier · normale · conserver et contrôler cohérence ; défaut spécifique à confirmer | Éd. 3862. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `drapeau0` — Drapeau 1 | campement / signal | 07 | `B.flag` | À vérifier · normale · conserver et contrôler cohérence ; défaut spécifique à confirmer | Éd. 480. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `drapeau1` — Drapeau 2 | campement / signal | 07 | `B.flag` | À vérifier · normale · conserver et contrôler cohérence ; défaut spécifique à confirmer | Éd. 480. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `drapeau2` — Drapeau 3 | campement / signal | 07 | `B.flag` | À vérifier · normale · conserver et contrôler cohérence ; défaut spécifique à confirmer | Éd. 480. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `drapeau3` — Drapeau 4 | campement / signal | 07 | `B.flag` | À vérifier · normale · conserver et contrôler cohérence ; défaut spécifique à confirmer | Éd. 480. Couleurs par sommet et atlas selon le modèle. | #367 |
+| `congere_ouest` — Neige repoussée | glace / neige | 06 | `G.peripheral_snow` | À vérifier · normale · inspection en jeu avant correction ; défaut spécifique à confirmer | Éd. 912. Couleurs par sommet et atlas selon le modèle. | #354 / #355 / #367 |
+| `congere_lac` — Congère de rive | glace / neige | 06 | `G.peripheral_snow` | À vérifier · normale · inspection en jeu avant correction ; défaut spécifique à confirmer | Éd. 1032. Couleurs par sommet et atlas selon le modèle. | #354 / #355 / #367 |
+| `congere_est` — Crête ventée | glace / neige | 06 | `G.peripheral_snow` | À vérifier · normale · inspection en jeu avant correction ; défaut spécifique à confirmer | Éd. 1340. Couleurs par sommet et atlas selon le modèle. | #354 / #355 / #367 |
+| `cascade_gelee` — Cascade gelée du ravin | glace / glacier | 06 | `G.icefall` | À vérifier · normale · inspection en jeu avant correction ; défaut spécifique à confirmer | Éd. 4561. Couleurs par sommet et atlas selon le modèle. | #354 / #355 / #367 |
+| `serac` — Sérac isolé | glace / glacier | 06 | `G.calving_front` | À vérifier · normale · inspection en jeu avant correction ; défaut spécifique à confirmer | Éd. 35. Couleurs par sommet et atlas selon le modèle. | #354 / #355 / #367 |
+| `front` — Front de glacier | glace / glacier | 06 | `G.calving_front` | À vérifier · normale · inspection en jeu avant correction ; défaut spécifique à confirmer | Éd. 392. Couleurs par sommet et atlas selon le modèle. | #354 / #355 / #367 |
+| `banquise` — Bloc de banquise | glace / glacier | 06 | `G.thin_ice, extraction E.neige` | À vérifier · normale · inspection en jeu avant correction ; défaut spécifique à confirmer | Éd. 49. Couleurs par sommet et atlas selon le modèle. | #354 / #355 / #367 |
+| `glacon` — Éclat de glace | glace / glacier | 06 | `G.thin_ice, extraction E.neige` | À vérifier · normale · inspection en jeu avant correction ; défaut spécifique à confirmer | Éd. 56. Couleurs par sommet et atlas selon le modèle. | #354 / #355 / #367 |
 
-## Reprise du lot 01
+## Géométrie du village
 
-1. Lire les entrées récentes du journal et les guides actuels. Faire des captures de référence réelles des 13 bâtiments et des vues de piste dans les deux moteurs, en conditions identiques.
-2. Réaliser et critiquer un chalet témoin avant de décliner quatre architectures en onze modèles. Conserver les identifiants `hotel_alpin`, `chalet_01` à `chalet_11` et `chapelle`.
-3. Régénérer les données et la banque selon `guides/editeur.md`, vérifier les lots inchangés et les reflets. Contrôler les plans, les performances et les autres arènes.
-4. Documenter les budgets et matériaux mesurés, les défauts réellement observés et les résultats. Produire la planche à partir de rendus véritables ; ouvrir une PR après validation.
+Le chalet 01 a servi à comparer les ouvertures, la charpente et le contact avec le sol sous deux angles avant de décliner les quatre familles. Les raccords du porche et des pignons, le soubassement et la neige de rive ont été repris. Le village utilise une fiche locale par identifiant. `alaska_village.modele` fournit deux maillages sans pose ni éclairage, puis `station` applique les coordonnées, le cap et l’échelle historiques. L’éditeur utilise les mêmes maillages avant placement.
 
-Aucun rendu, test de performance ou test sur iPhone physique n’a encore été effectué pour ce chantier.
+Les couleurs par sommet reçoivent le grain de bois, de pierre et de neige en High sur ordinateur. Les fenêtres utilisent la matière lumineuse du paysage, sans lumière dynamique supplémentaire. Le volume de base reste dans le lot lointain. Le lot détaillé ajoute au plus un dessin dans les deux moteurs, en High et xHigh sur ordinateur et à moins de 124 m. Les 13 emprises, hauteurs, rayons, pivots et identifiants historiques sont conservés. Les vignettes de la station sont redessinées à partir des triangles chargés dans l’éditeur.
 
-## Essai du chalet 01 — en cours
+## Vérification
 
-Un premier essai non validé dans `station` ajoute bardage, fenêtres sur les faces aveugles et porche à `chalet_01`. [Comparaison de deux angles](alaska/chalet-01-etude.jpg) : rendu Three.js isolé du maillage de la banque, couleurs simplifiées, pas une capture du jeu. Avant : murs et pignons uniformes, faces aveugles, toit régulier. Essai : volume plus lisible, mais pignons et neige encore uniformes ; porche et raccords à affiner. Extraction éditeur 170 → 852 triangles ; impact réel et budget non mesurés. Ne pas décliner cet essai avant validation visuelle et performance.
+[Planche HD des treize bâtiments](alaska/planche-lot-01.jpg). Le jour éclaire les maillages isolés en studio. Les vues de jeu sont prises dans les deux ambiances de l’arène, crépuscule et nuit polaire.
 
-La PR ouverte #368 remanie le catalogue des bâtiments et sépare les 16 modèles Alaska ; intégrer sa version finale sans dupliquer ou écraser ses changements. Les données générées du jeu et de l’éditeur n’ont pas encore été régénérées pour cet essai : la branche est un chantier incomplet, non livrable.
+| Profil logiciel à la caméra de piste | Appels avant → après | Primitives avant → après | Tampons du moteur | Temps par image |
+|---|---:|---:|---:|---:|
+| Godot Low, llvmpipe, 960 × 540 | 56 → 56 | 587 563 → 591 372 | 87 956 702 → 88 208 580 octets | 535 → 515 ms |
+
+Godot : médiane de sept images, deux sessions, charge variable. Textures : 165 640 234 octets dans les deux scènes. Chargement du banc : 45,1 s avant et 34,7 s après. Les écarts de temps n’établissent pas un gain matériel. Le navigateur a vérifié le profil mobile Low et l’éditeur au toucher simulé. L’appareil physique et le rendu natif Godot Mobile restent à vérifier.
+
+```sh
+python3 tools/gen_alaska.py
+python3 tools/gen_banque_editeur.py batiment_alaska
+python3 tools/regression/alaska_village.py <dossier-témoin>
+THREE_JS=/chemin/three.min.js SERIE=1 node tools/regression/editeur_web.js
+```
+
+Le témoin doit contenir `alaska_decor.bin` et la paire `batiment_alaska.json/.bin.gz` de la base `ea0485f`. Le contrôle compare les attributs des triangles du décor hors du village, les modèles voisins de la banque et la parité des deux moteurs. Le test de l’éditeur suit aussi les 66 décors en volume et vérifie leur aller-retour.

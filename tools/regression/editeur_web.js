@@ -127,6 +127,22 @@ print(json.dumps([x.tolist(),z.tolist(),np.asarray(C.height(x,z)).tolist(),G.sol
     await p.click('#bIso'); await p.waitForFunction('isoOn && I && P.every(p => isoGeo(p))', null, { timeout: 30000 });
     ok('Alaska : modèles entiers en volume', await p.evaluate(() => P.every(p => modele(p).n ? isoGeo(p).attributes.position.count === 3 * modele(p).n : isoGeo(p).attributes.position.count > 300)));
     await p.click('#bIso');
+    // Format historique du plan Alaska, avant la reprise de la station.
+    const ancienVillage = await p.evaluate(() => JSON.stringify({
+      version: 1, arene: 'alaska', plan: A.empreinte,
+      objets: ['hotel_alpin', ...Array.from({ length: 11 }, (_, i) =>
+        'chalet_' + String(i + 1).padStart(2, '0')), 'chapelle']
+        .map((modele, i) => ({ type: 'batiment', modele, x: -75 + i * 12,
+          z: -16, cap: .42, echelle: 1.1, obstacle: i % 2 === 0 }))
+    }));
+    await p.click('#importer');
+    await p.fill('#txt', ancienVillage);
+    await p.click('text=Importer le texte');
+    await p.reload();
+    await p.waitForFunction('window.__pret && P.length === 13');
+    const exportVillage = await p.evaluate(() => JSON.parse(texte()).objets);
+    ok('Alaska : ancien plan du village importé, sauvegardé, rechargé puis exporté',
+      JSON.stringify(exportVillage) === JSON.stringify(JSON.parse(ancienVillage).objets));
     await p.context().close();
   }
 

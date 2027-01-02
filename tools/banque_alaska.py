@@ -16,7 +16,7 @@ ATLAS = Path(__file__).resolve().parents[1] / "docs/maps/alaska_atlas.webp"
 
 
 def lots():
-    keys = (*B.Local.KEYS, *B.Machine.KEYS, *B.Refuge.KEYS, *B.BRIDGE_LAYERS, "far_b", "gate_fine")
+    keys = (*B.Local.KEYS, *B.Machine.KEYS, *B.Refuge.KEYS, *B.BRIDGE_LAYERS, "far_b", "gate_fine", "village_detail")
     return {k: G.Mesh() for k in keys} | dict(sprites=[], contacts=[])
 
 
@@ -180,9 +180,7 @@ def ajouter(R, famille, objet, plat):
         cabanes(pose, plat)
         models = []
         B.station(G, lots(), plat, rng, models=models)
-        for i, (use, mesh, scale) in enumerate(models):
-            key, nom = {"hotel": ("hotel_alpin","Hôtel d’altitude"),
-                        "chapelle": ("chapelle","Chapelle du village")}.get(use, ("chalet_%02d"%i,"Chalet alpin %02d"%i))
+        for key, nom, mesh, scale in models:
             pose(key, nom, "station", *mailles({"station":mesh}), echelle=scale)
     elif famille == "industrie":
         models = {}

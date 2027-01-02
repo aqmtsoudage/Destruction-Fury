@@ -1204,7 +1204,7 @@ def main():
     rng = np.random.default_rng(1907)
     chunks, stats = [], {}
     import alaska_build as B                    # constructions (tools/alaska_build.py)
-    M = dict(near=Mesh(), hi=Mesh(), gate_fine=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[], contacts=[])
+    M = dict(near=Mesh(), hi=Mesh(), gate_fine=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), village_detail=Mesh(), sprites=[], contacts=[])
     fleet = ("fleet", "trim", "fine", "micro")
     M.update({key: Mesh() for key in fleet + B.Refuge.LAYERS + B.BRIDGE_LAYERS})
     B.build(sys.modules[__name__], M)
@@ -1242,6 +1242,7 @@ def main():
     calving_front(seracs)
     chunks += split(seracs, FAR, 2, 5, 1)
     chunks += split(spray, FAR, 2, 6, 2)
+    chunks += split(M["village_detail"], FAR, 2, 6, 3)
     stats["cascade"] = (cascade.nv, sum(len(i) for i in cascade.i) // 3)
     stats["cascade détaillée"] = (spray.nv, sum(len(i) for i in spray.i) // 3)
     stats["front glaciaire"] = (seracs.nv, sum(len(i) for i in seracs.i) // 3)

@@ -72,7 +72,7 @@ Dans **Objets**, ouvrir la famille puis le groupe « Alaska ». Les 65 modèles 
 
 Les nouvelles poses commencent en **décor** (`decor: true`). La fiche permet de demander un obstacle. Les plans déjà enregistrés conservent leur choix et les références `trappeur`, `deneigeuse`, `dameuse` et `motoneige`. Pour le portail, laisser le passage libre. Une boîte de collision unique fermerait l’ouverture.
 
-Ces aperçus statiques utilisent les couleurs des maillages et de l’atlas. Le pont fournit son garde-corps à lanternes. Sa chaussée relève du terrain. Les congères représentent trois profils prélevés en périphérie. Leur pose ne modifie ni le relief ni les collisions. La rupture de la glace, les ornières et les effets lumineux restent propres au jeu. Les sapins et rochers restent dans leurs banques.
+Ces aperçus statiques utilisent les couleurs des maillages et de l’atlas. Le pont fournit son garde-corps à lanternes. Sa chaussée relève du terrain. Les congères représentent trois profils prélevés en périphérie. Leur pose ne modifie ni le relief ni les collisions. La rupture de la glace, les ornières et les effets lumineux restent propres au jeu. Les sapins et rochers restent dans leurs banques. Les 13 bâtiments du village partagent leurs volumes avec Web et Godot. Leurs vignettes se redessinent à partir de la suite `batiment_alaska`. Voir le [suivi des décors Alaska](ALASKA_ASSETS.md).
 
 Après une modification des modèles Alaska, actualiser l’atlas avec `python3 tools/gen_alaska.py` puis relancer à la racine du dépôt
 
