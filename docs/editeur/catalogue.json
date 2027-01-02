@@ -15,9 +15,13 @@
   {
    "type": "batiment",
    "titre": "Bâtiments",
-   "donnees": "banque/batiment.json",
-   "maillages": "banque/batiment.bin.gz",
+   "donnees": "../batiments/batiments.json",
+   "liste": "batiments",
+   "modeles": "../batiments/{n}.glb",
+   "maillage": ["g0", "m0"],
+   "vignettes": "../batiments/vignettes/{n}.webp",
    "groupes": {"maisons": "Maisons", "immeubles": "Immeubles", "ferme": "Ferme", "refuges": "Alaska · Refuges et pêche", "station": "Alaska · Station"},
+   "suite": {"donnees": "banque/batiment_alaska.json", "maillages": "banque/batiment_alaska.bin.gz"},
    "echelle": [0.7, 1.5],
    "obstacle_des": 0.5,
    "dehors": true
