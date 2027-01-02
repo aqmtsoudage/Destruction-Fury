@@ -89,7 +89,7 @@ Les couleurs par sommet reçoivent le grain de bois, de pierre et de neige en Hi
 
 ## Vérification
 
-[Planche HD des treize bâtiments](alaska/planche-lot-01.jpg). Le jour éclaire les maillages isolés en studio. Les vues de jeu sont prises dans les deux ambiances de l’arène, crépuscule et nuit polaire.
+[Planche HD des treize bâtiments](alaska/planche-lot-01.jpg). Le jour éclaire les maillages isolés en studio. Les vues de jeu sont prises dans les deux ambiances de l’arène, crépuscule et nuit polaire. Le banc de rendu a aussi chargé la scène Web High et capturé le village la nuit à 960 × 540 sans erreur de page. La capture par caméra libre ne mesure pas un temps d’image. Le test Web xHigh reste non concluant sur SwiftShader.
 
 | Profil logiciel à la caméra de piste | Appels avant → après | Primitives avant → après | Tampons du moteur | Temps par image |
 |---|---:|---:|---:|---:|
