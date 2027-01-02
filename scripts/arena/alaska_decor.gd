@@ -42,6 +42,7 @@ const LIGHT := [{
 var decor: ArenaDecor
 var _cliff_color: Texture2D
 var _ice_depth: Texture2D
+var _bank_tex: Texture2D
 var _far_mats: Array[ShaderMaterial] = []
 var _flakes: ShaderMaterial
 var _add_mats: Array[ShaderMaterial] = []     # lumières ajoutées à l'image (lampes, halos, flocons)
@@ -88,6 +89,8 @@ func _ready() -> void:
 	var lodge: Material = near_mat
 	var bridge: Material = near_mat
 	var detailed := ql >= 2 and not Quality._phone() and not Phone.app()
+	_bank_tex = _detail_map("bank_hd" if detailed else "bank")
+	decor.arena.ground_mat.set_shader_parameter("bank_tex", _bank_tex)
 	if detailed:
 		_ice_depth = _detail_map("depth")
 		decor.arena.ground_mat.set_shader_parameter("ice_depth_map", _ice_depth)
@@ -282,6 +285,7 @@ static func _detail_map(channel: String) -> Texture2D:
 func _far_material(sway: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/alaska_far.gdshader")
+	m.set_shader_parameter("bank_tex", _bank_tex)
 	if _cliff_color:
 		m.set_shader_parameter("cliff_color", _cliff_color)
 		m.set_shader_parameter("scan_rock", true)
