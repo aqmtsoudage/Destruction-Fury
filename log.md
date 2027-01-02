@@ -2,6 +2,34 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Pacific Fury : roches, pins, oyats et pelouse des banques, dune verte qui s'écrase (Web et Godot)
+
+Claude Code · `claude/eloquent-faraday-vx729i` · départ `8286e9b1` · suite de l'entrée « plan des roches et des pins », validée par le propriétaire · Web et Godot
+
+- **Avant.** Enrochement de décor sans collision, pins et buissons dessinés dans `cote_decor.bin`, oyats en mottes, herbe du Stade sur la dune verte, où l'on s'enfonçait comme dans le sable.
+- **Plan (`tools/poses/cote.json`, `tools/cote_plan.py`).** Source unique des deux jeux. 88 roches au pied de l'hôtel et des maisons jumelles (36 dans le premier plan, 2 à 3 fois plus demandé ensuite) : 33 obstacles, 13 lots de pierres en bosses de 4 à 50 cm, le reste en décor. 179 pins de trois formes, forêt de 126 semis sur trois rangs. Fonctions `poses`, `sol`, `fond`, `bosse`, `obstacles`, `sortie`, `check` ; sorties `cote_data.gd` et bloc `COTE` de `docs/index.html`.
+- **Herbes (`tools/cote_herbes.py`, nouveau ; `tools/herbes_plan.py`).** 102 746 plants : oyats, herbe haute, pelouse à 12 touffes par m² (5,5 au premier essai, trop parsemé). Drapeaux 4 et 8 : hauteur fournie, pente acceptée.
+- **Décor (`gen_cote_decor.py`, `cote_base.py`, `cote_ville.py`, `cote_village.py`).** Anciens pins, végétaux et blocs retirés ; `cote_decor.bin` passe de 4,04 à 3,54 Mo.
+- **Web (`docs/index.html`).** Collision au bord de la roche dans Pacific Fury (`PILLARS`) : lue au milieu de la caisse, une voiture qui descendait la pente traversait les roches hautes. `ctBos` (bosses), `ctCap` (sortie du ravin des IA), creux de la dune verte (`GVK`), usure de la pelouse, ordre et distances d'affichage (`HERBES.ord`), forêt triée.
+- **Godot.** `arena.gd` (obstacles, bosses dans le corps des roues seulement), `cote_decor.gd`, `cote_zone.gd` (`way_out`), `ai_driver.gd` (écart au hasard après un blocage), `herbes.gd`, `grass.gd`, `ground_marks.gd`, `car.gd`, `boisement.gd`, shaders `herbes`, `boisement`, `cote_decor_ds`.
+- **Essais annulés.** Collision des bosses avec la caisse (voitures posées sur le ventre) ; maillage de pelouse allégé (plaques visibles) ; carte de pin plus tôt (moins belle) ; deux réglages d'IA (moins bons).
+- **Bancs modifiés.** `cote_zone.gd` et `cote_zone_web.js`, épreuve `pied` : un départ tombé dans une roche est décalé au point libre le plus proche, aucun cas retiré. `cote.gd` : herbes et pins suivent la caméra libre, sinon la photo en pause gardait les versions choisies pour le joueur.
+- **Résultats, dans les deux jeux.** Chocs : 56 obstacles lancés de face, 53 arrêtent au bord, 3 sautés par-dessus par une voiture en vol ; 10 sans élan possible, non essayés. Creux sur la dune verte 26 à 39 mm, contre 144 à 158 sur la plage et le sable sec. Zone militaire, règles et retour : sans écart. Règles d'admission : 39/39 (Web), 38/38 (Godot). Départs : 500 tirages, tous placés ; l'écart « joueur mal réparti » existait déjà (Web 15/15/45/25 avant). Sortie du ravin : Web 105 cas sur 105, Godot 101 à 104. Dix parties d'IA (Web) : 4 blocages de plus de 4 s, dont un près d'une roche, contre 5 sans roches.
+- **Temps d'image, objectif de +3 % non tenu partout.** Rendu logiciel, témoin ancien/ancien bruité (jusqu'à 41 %). High ordinateur : pelouse -1 %, zone +25 %, ravin +24 %, plateau -17 %. Profil téléphone xHigh : pelouse +7 %, zone +13 %, ravin -14 %, plateau +7 %. Appels de dessin réduits dans presque toutes les vues. Le surcoût vient du contenu demandé : forêt, pins, pelouse dense.
+- **Limites.** Pilier (3) : au-dessus de 2,2 m, son chapeau déborde de 34 cm du rayon de collision ; un véhicule haut peut y entrer un peu, rayon laissé tel quel. Rendu Mobile de Godot non vu (Vulkan logiciel bloqué) : vues faites en rendu de compatibilité. Ni iPhone, ni Mac, ni carte graphique réelle. Écrasement de la pelouse compté sur le Web seulement. Dix parties d'IA non faites dans Godot.
+- **Réunion avec `main` (banque de bâtiments, Alaska).** Conflits dans `docs/index.html` et `log.md`, deux côtés gardés. Rejoués après réunion : chargement web sans erreur, retour de la zone militaire (Godot), 500 départs (Web). Planche avant/après : `guides/arenes/cote_roches.jpg`.
+- **Prochaine action.** Essai du propriétaire sur ses appareils, FPS dans les vues de la zone et du ravin, puis sa décision de fusion.
+
+## 2 janvier 2027 — Pacific Fury : plan des roches et des pins, proposition à valider
+
+Claude Code · `claude/eloquent-faraday-vx729i` · départ `a6c07c66` · données seulement, aucun des deux jeux modifié
+
+- **Mission.** Remplacer l'enrochement, les pins et les végétaux de l'arène par les banques ; herbe qui s'écrase sur la dune verte. Emplacements donnés en mots par le propriétaire, traduits en fichier.
+- **`tools/poses/cote.json` (nouveau).** 341 poses : 13 roches obstacles et 21 lots de pierres ou de galets en décor au pied du ravin, 2 roches hors de l'aire ; 21 pins obstacles dans l'aire et 12 dans la zone militaire ; en décor, 28 pins au camp, 8 pins couchés et 110 pins de jardin aux places actuelles ; 126 semis de forêt (modèle 11), dont 90 en ceinture de trois rangs autour de la ville, jusque derrière le camp.
+- **Contrôle.** Fichier importé dans l'éditeur de plan, alertes relues. Trois poses ont leur base hors du sol (6 en -103,3 ; 11 en -106,6 et -99,9) : à enfoncer à la pose. Aucun essai en jeu.
+- **Reste.** Accord du propriétaire, puis lecture du fichier par `cote_plan.py`, pose web, pose Godot, herbes (`ZONES`), contrôles. Le semoir refuse les pentes de plus de 70 % (ravin) et s'arrête à 327 m du centre.
+- **Prochaine action.** Attendre l'accord sur le plan avant toute modification des jeux.
+
 ## 2 janvier 2027 — Banque d'usine : les vingt modèles, Godot, éditeur et bancs
 
 - **Agent / branche / départ :** Claude Code, `claude/awesome-ramanujan-vsqntf`, depuis `71f3fe51`. Suite de « la halle et le pylône, en web ». Portée : **web, Godot, éditeur**. Aucune arène, physique ni règle ne change ; aucune arène n'appelle encore la banque.

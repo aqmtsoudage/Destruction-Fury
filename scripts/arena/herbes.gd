@@ -10,6 +10,7 @@ extends Node3D
 const NOMS := ["oyats", "herbe_haute", "herbe_seche", "pelouse", "mais", "mais_sec", "ble", "coquelicots", "fleurs_champs",
 	"roseaux", "fougeres", "mauvaises_herbes"]
 const DIR := "res://assets/herbes/"
+const PELOUSE := 3             # rang de la pelouse dans NOMS : elle s'use sous les roues (shaders/herbes.gdshader)
 const CELL := 2.0              # cases de la grille de recherche (m)
 
 static var dossier := DIR      # dossier des semis (les bancs d'essai le changent)
@@ -38,11 +39,14 @@ class Plant:
 	var cache := false         # sur un départ ou un objet de ce match
 	var lot: Lot
 	var i := 0
+	var libre := false         # plant du décor, hors du sol peint : hauteur donnée par le semis
+	var n := Vector3.UP        # pelouse : normale du terrain
 
 
 class Lot:
 	var mi: MultiMeshInstance3D
 	var pres: Mesh
+	var serre := false      # pelouse de Pacific Fury
 	var loin: Mesh
 	var c := Vector2.ZERO
 	var r := 0.0
@@ -88,21 +92,25 @@ func _batir(b: PackedByteArray) -> void:
 		var t := b[o + 4]
 		var v := b[o + 5]
 		if not geos.has(t):
-			geos[t] = _modele(NOMS[t])
+			geos[t] = _modele(NOMS[t], t == PELOUSE and arena.kind == Arena.COTE)
 		var e: Dictionary = geos[t]["e"]
 		var haut := float(e["haut"])
 		var s := b[o + 7] / 100.0
-		var m := interdit(x, z, float(e["rayon"]) * s * 0.5, b[o + 8] & 2 != 0)
+		var libre := b[o + 8] & 4 != 0      # plant du décor, hauteur donnée ; 8 : accepte la pente
+		var m := 0 if libre else interdit(x, z, float(e["rayon"]) * s * 0.5, b[o + 8] & 2 != 0, b[o + 8] & 8 != 0)
 		if m > 0:
 			refus[m] = int(refus.get(m, 0)) + 1
 			continue
 		# Plants hauts dans l'enceinte : éclaircis et rabaissés, sauf si la zone les laisse cacher une voiture.
-		if b[o + 8] & 1 == 0 and haut * s >= 0.9 and arena.asdf(x, z) < 0.0:
+		if b[o + 8] & 5 == 0 and haut * s >= 0.9 and arena.asdf(x, z) < 0.0:
 			if (((i + 1) * 2654435761 & 0xFFFFFFFF) >> 8) % 100 < 45:
 				continue
 			s = minf(s, 0.9 / haut)
 		var q := Plant.new()
-		q.p = Vector3(x, arena.height_at(x, z) - 0.03, z)
+		q.p = Vector3(x, ((b[o + 8] >> 4) * 256 + b[o + 9]) / 100.0 if libre else arena.height_at(x, z) - 0.03, z)
+		q.libre = libre
+		if t == PELOUSE and not libre:
+			q.n = Vector3(arena.height_at(x - 0.4, z) - arena.height_at(x + 0.4, z), 0.8, arena.height_at(x, z - 0.4) - arena.height_at(x, z + 0.4)).normalized()
 		q.t = t
 		q.v = v
 		q.s = s
@@ -110,7 +118,9 @@ func _batir(b: PackedByteArray) -> void:
 		q.h = haut * s
 		q.cap = b[o + 6] / 256.0 * TAU
 		plants.append(q)
-		var k := Vector4i(t, v, floori(x / tz), floori(z / tz))
+		# Pacific Fury : plants épars sur toute la côte, grands carrés (même règle que le jeu web).
+		var c0 := tz if arena.kind != Arena.COTE else 10.0 if t == PELOUSE else 64.0
+		var k := Vector4i(t, v, floori(x / c0), floori(z / c0))
 		if not lots.has(k):
 			lots[k] = Lot.new()
 		(lots[k] as Lot).l.append(q)
@@ -124,14 +134,27 @@ func _batir(b: PackedByteArray) -> void:
 
 
 ## Maillages d'une plante : { "m": {v0l0 … v3l4}, "e": {haut, rayon, vent, trans} }. Repris sans les versions réduites que
-## l'import de Godot fabrique : elles troueraient les cartes.
-static func _modele(nom: String) -> Dictionary:
+## l'import de Godot fabrique : elles troueraient les cartes. sans_disque (Pacific Fury) : la touffe vue de dessus, à plat, double le
+## tapis d'herbe du sol ; elle y dessinait des feuilles rondes.
+static func _modele(nom: String, sans_disque := false) -> Dictionary:
 	var out := {}
 	var e := {}
 	var sc: Node = (load(DIR + nom + ".glb") as PackedScene).instantiate()
 	for n: Node in sc.find_children("v?l?", "MeshInstance3D", true, false):
 		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, (n as MeshInstance3D).mesh.surface_get_arrays(0))
+		var ar := (n as MeshInstance3D).mesh.surface_get_arrays(0)
+		if sans_disque:
+			var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+			var i: PackedInt32Array = ar[Mesh.ARRAY_INDEX]
+			var o := PackedInt32Array()
+			for k in range(0, i.size(), 3):
+				var a := v[i[k]].y
+				var b := v[i[k + 1]].y
+				var c := v[i[k + 2]].y
+				if maxf(a, maxf(b, c)) - minf(a, minf(b, c)) > 0.01:
+					o.append_array([i[k], i[k + 1], i[k + 2]])
+			ar[Mesh.ARRAY_INDEX] = o
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
 		out[String(n.name)] = m
 		e = n.get_meta("extras", e)
 	sc.free()
@@ -140,6 +163,7 @@ static func _modele(nom: String) -> Dictionary:
 
 func _lot(lo: Lot, geo: Dictionary, t: int, v: int, lv: int) -> void:
 	lo.pres = geo["m"]["v%dl%d" % [v, lv]]
+	lo.serre = t == PELOUSE and arena.kind == Arena.COTE
 	lo.loin = geo["m"]["v%dl4" % v]
 	lo.n = lo.l.size()
 	var bb := AABB(lo.l[0].p, Vector3.ZERO)
@@ -173,7 +197,14 @@ func _mat(t: int, e: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("sol_col", arena.marks.col_tex)
 	m.set_shader_parameter("g_origin", Vector2(arena.data.origin_x, arena.data.origin_z))
 	m.set_shader_parameter("g_size", Vector2(arena.data.cells_x, arena.data.cells_z))
-	m.set_shader_parameter("clarte", 1.8 if arena.kind == Arena.COTE else 1.0)
+	# Pacific Fury : soleil deux fois plus rasant ; la pelouse, elle, prend le ton du tapis d'herbe du sol.
+	m.set_shader_parameter("clarte", Vector3.ONE if arena.kind != Arena.COTE else Vector3(0.72, 0.63, 0.72) if t == PELOUSE else Vector3.ONE * 1.8)
+	if t == PELOUSE and arena.kind == Arena.COTE:      # pied à la couleur moyenne du tapis d'herbe (HB_TAP du jeu web)
+		m.set_shader_parameter("tapis", Vector4(0.045, 0.072, 0.01, 1.0))
+	if t == PELOUSE and arena.marks.dep_tex:
+		m.set_shader_parameter("use_on", true)
+		m.set_shader_parameter("rut_tex", arena.marks.dep_tex)
+		m.set_shader_parameter("flat_mask", arena.marks.flat_tex)
 	for k: String in ["haut", "vent", "trans"]:
 		m.set_shader_parameter(k, float(e[k]))
 	_mats[t] = m
@@ -191,7 +222,7 @@ static func _atlas(n: String) -> ImageTexture:
 
 
 ## Motif de refus d'un pied d'emprise r (0 : bon), le même que « interdit » du jeu web.
-func interdit(x: float, z: float, r: float, goudron := false) -> int:
+func interdit(x: float, z: float, r: float, goudron := false, pente := false) -> int:
 	if not goudron:
 		for d: Vector2 in [Vector2.ZERO, Vector2(r, 0.0), Vector2(-r, 0.0), Vector2(0.0, r), Vector2(0.0, -r)]:
 			if _tar(x + d.x, z + d.y) > 0.4:
@@ -200,7 +231,7 @@ func interdit(x: float, z: float, r: float, goudron := false) -> int:
 	if (k == Arena.COTE and z - CoteData.shore_z(x) < 3.0) or (k == Arena.MAIS and MaisData.pond_edge(x, z) < 0.4) \
 			or (k == Arena.ALASKA and (AlaskaData.thin_d(x, z) > -0.6 or arena.ice_at(x, z) > 0.5)) or (k == Arena.BOIS and BoisData.water(x, z, arena.height_at(x, z)) > -0.12):
 		return 2
-	if (k == Arena.VOLCAN and _tar(x, z) > 0.35 * 0.85) or Vector2(arena.height_at(x + 0.5, z) - arena.height_at(x - 0.5, z),
+	if (k == Arena.VOLCAN and _tar(x, z) > 0.35 * 0.85) or not pente and Vector2(arena.height_at(x + 0.5, z) - arena.height_at(x - 0.5, z),
 			arena.height_at(x, z + 0.5) - arena.height_at(x, z - 0.5)).length() > 0.7:
 		return 3
 	for o in arena.obstacles:
@@ -265,11 +296,14 @@ func match_neuf(departs: Array[Vector3]) -> void:
 			q.couche = false
 			q.cache = false
 			for g in gene:
-				if Vector2(g.x - q.p.x, g.y - q.p.z).length() < g.z + q.r:
+				if not q.libre and Vector2(g.x - q.p.x, g.y - q.p.z).length() < g.z + q.r:
 					q.cache = true
 					break
-			_poser(q, Basis(Vector3.UP, q.cap).scaled(Vector3.ONE * (0.001 if q.cache else q.s)), 0.0)
-			if not q.cache:
+			var b := Basis(Vector3.UP, q.cap)
+			if q.n != Vector3.UP:
+				b = Basis(Quaternion(Vector3.UP, q.n)) * b
+			_poser(q, b.scaled(Vector3.ONE * (0.001 if q.cache else q.s)), 0.0)
+			if not q.cache and not q.libre and q.t != PELOUSE:
 				sol.append(Vector3(q.p.x, q.p.z, q.r * 1.15))
 	if not departs.is_empty():
 		# Par cases de 3 m : chaque lot de taches ne redessine qu'un petit morceau du sol.
@@ -340,8 +374,9 @@ func _process(_dt: float) -> void:
 		var p := Vector2(cam.global_position.x, cam.global_position.z)
 		for lo in _lots:
 			var d := lo.c.distance_to(p) - lo.r
-			var me := lo.pres if d < (17.0 if _tel else 32.0) else lo.loin
-			var n := ceili(lo.n * (1.0 - 0.75 * smoothstep(35.0, 100.0, d)))
+			# Pelouse serrée de Pacific Fury : maillage complet au pied de la caméra seulement, puis la carte, puis le tapis du sol.
+			var me := lo.pres if d < (2.0 if lo.serre else 17.0 if _tel else 32.0) else lo.loin
+			var n := ceili(lo.n * (1.0 - (0.85 * smoothstep(2.0, 45.0, d) if lo.serre else 0.75 * smoothstep(35.0, 100.0, d))))
 			var mm := lo.mi.multimesh
 			if mm.mesh != me:
 				mm.mesh = me

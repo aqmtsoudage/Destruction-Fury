@@ -1,6 +1,6 @@
 # Banque d'herbes et semoir
 
-Herbes et plantes à semer n'importe où, dans n'importe quelle arène, identiques sur le web et dans Godot. Une arène sans zone ne charge rien. **Aucune arène n'en utilise encore.**
+Herbes et plantes à semer n'importe où, dans n'importe quelle arène, identiques sur le web et dans Godot. Une arène sans zone ne charge rien. Arène utilisatrice : Pacific Fury (oyats, herbe haute sèche, pelouse ; `tools/cote_herbes.py`).
 
 | N° | Vignette | Nom (`clé`) | Hauteur | Densité conseillée | Arènes qui lui vont | Triangles Low / Standard / High / xHigh / loin | Source et licence |
 |---|---|---|---|---|---|---|---|
@@ -59,6 +59,8 @@ Le semoir refuse seul : goudron, eau, glace, roche, forte pente, objets, murs, �
 ## Comment ça marche
 
 - **Semis** : calculé une fois par `herbes_plan.py` (`plan_<arène>.bin`, 10 octets par pied). Les deux jeux écartent les pieds interdits avec les mêmes règles : `interdit` dans `HERBES` (`docs/index.html`) et `Herbes.interdit` (`scripts/arena/herbes.gd`). Changer les deux ensemble.
+- **Drapeaux d'un plant** : 1 peut cacher une voiture, 2 accepte le goudron, 4 hauteur fournie par le semis en centimètres (décor hors de l'aire ou pente raide), 8 accepte la pente. Forme `lieux` : plants calculés par un script d'arène.
+- **Usure de la pelouse** : elle s'écrase et jaunit en trois paliers sous les roues, comme les touffes du Stade et de la Clairière (`user` dans `HERBES`, `use_on` dans le shader Godot).
 - **Matière** : `HERBES` (web) et `shaders/herbes.gdshader`. Pied à la couleur du sol peint, sol assombri dessous, vent par rafales, contre-jour, bords lissés par le MSAA.
 - **Distance** : carrés sautés hors du champ, 4 triangles au loin, densité réduite de 35 à 100 m (loi de `tuftOrd`).
 - **Atlas commun** : 2K sur ordinateur en High et xHigh, 1K sur téléphone et en Standard, 512 en Low. Téléphone : maillage Standard au plus. Albédo sombre (`ALBEDO` de `post_herbes.py`) : le soleil du jeu éclaircit beaucoup.

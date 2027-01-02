@@ -89,6 +89,7 @@ var flat_tex: ImageTexture
 var dome := false
 var snow := false           # Alaska : traces creusées dans la neige, rayures sur la glace
 var cote := false           # Pacific Fury : traces creusées dans le sable
+var _vert := PackedFloat32Array()      # Pacific Fury : dune verte par case, 0 (sable) à 1 (GVK du jeu web)
 var vif := false            # sable à mottes et à grains (Arena.sable_vif) : trace peinte plus claire
 var mire := false           # arènes à boue : mêmes traces creusées
 var terre := false          # sol entièrement en terre nue et humide : ornières franches partout, plus profondes dans la boue
@@ -171,6 +172,10 @@ func setup(p_arena: Arena) -> void:
 	dome = arena.kind == Arena.DOME
 	snow = arena.kind == Arena.ALASKA
 	cote = arena.kind == Arena.COTE
+	if cote:
+		_vert.resize(cw * ch)
+		for i in cw * ch:
+			_vert[i] = CoteData.lawn(i % cw - ox + 0.5, floorf(float(i) / cw) - oz + 0.5)
 	vif = arena.sable_vif()
 	wood = arena.kind == Arena.BOIS
 	mire = arena.kind in [Arena.STADE, Arena.CLAIRIERE, Arena.CASSE, Arena.MAIS, Arena.BOIS]
@@ -212,7 +217,7 @@ func setup(p_arena: Arena) -> void:
 	_cols.resize(MAXS)
 	_prm.resize(MAXS)
 	# Touffes : seulement dans les arènes en herbe, si le réglage Herbe les montre.
-	_flat_on = arena.kind in [Arena.STADE, Arena.CLAIRIERE, Arena.STADE_XL] and Quality.value("gr") > 0
+	_flat_on = arena.kind in [Arena.STADE, Arena.CLAIRIERE, Arena.STADE_XL, Arena.COTE] and Quality.value("gr") > 0
 	flat_img = Image.create(rw, rh, false, Image.FORMAT_L8)
 	flat_tex = ImageTexture.create_from_image(flat_img)
 	_blob_mesh = PlaneMesh.new()
@@ -430,6 +435,8 @@ func _stamp_car(c: Car) -> void:
 			continue
 		if wood and BoisData.no_marks(p.x, p.y, arena.height_at(p.x, p.y)):      # tablier du pont, lit de la rivière
 			continue
+		if cote and CoteData.bosse(p.x, p.y) > 0.05:      # pas de trace sur les pierres
+			continue
 		var ci := clampi(floori(p.y + oz), 0, ch - 1) * cw + clampi(floori(p.x + ox), 0, cw - 1)
 		var m := minf(1.0, arena.data.mud[ci] + churn[ci])
 		var driven := awd or (k < 2 if fwd else k >= 2)
@@ -500,12 +507,14 @@ func _stamp_car(c: Car) -> void:
 				var d0 := float(dep[clampi(floori((q0.y + oz) * dpx), 0, dh - 1) * dw + clampi(floori((q0.x + ox) * dpx), 0, dw - 1)])
 				var inc := (0.0016 + e * 0.0065) * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0) * 1000.0 * (rutk if dome else 1.0)
 				var kr := _sand_k(q) if sand else 1.0
-				var top := SABLE_TOP * kr if sand else COTE_TOP0 + COTE_TOP1 * e
-				var eq := _sand_eq(e, mf) * kr if sand else (COTE_EQ0 + COTE_EQ1 * e) * mf
+				# Dune verte de Pacific Fury : la loi des pelouses du Stade et de la Clairière, fondue au bord du sable.
+				var gv := _vert[_case(q)] if cote else 0.0
+				var top := lerpf(SABLE_TOP * kr, COTE_TOP0 + COTE_TOP1 * e, gv) if sand else COTE_TOP0 + COTE_TOP1 * e
+				var eq := lerpf(_sand_eq(e, mf) * kr, (COTE_EQ0 + COTE_EQ1 * e) * mf, gv) if sand else (COTE_EQ0 + COTE_EQ1 * e) * mf
 				var dc := minf(top, maxf(eq, d0 + maxf(1.0, inc * clampf(ln / 0.25, 0.17, 1.0))))
 				# Talus selon le sol seul (sable frais qui se tient : 39° à 44° ; boue : 17° à 27°) : avec le patinage, qui
 				# change à chaque tampon, la paroi dessinait un chapelet de taches sous le soleil rasant.
-				_dig(pr.x, pr.y, q.x, q.y, dc, c.ww * 0.42, 0.8 + 0.15 * e if sand else 0.3 + 0.2 * e, mv)
+				_dig(pr.x, pr.y, q.x, q.y, dc, c.ww * 0.42, lerpf(0.8 + 0.15 * e, 0.3 + 0.2 * e, gv) if sand else 0.3 + 0.2 * e, mv)
 		if dome:
 			continue
 		if cote:
@@ -513,7 +522,7 @@ func _stamp_car(c: Car) -> void:
 			# meuble. Pas de sillon dans le relief peint : le creux vient de la carte de profondeur.
 			var lc := ww * (0.6 if lost else 1.0)
 			# Sable à grains : la lumière et les mottes dessinent la trace, la peinture ne fait que l'éclaircir à peine.
-			var tc := Vector3(140.0, 118.0, 86.0) if m < 0.35 else Vector3(186.0, 163.0, 124.0) if vif else Vector3(158.0, 136.0, 100.0)
+			var tc := Vector3(86.0, 66.0, 40.0) if _vert[ci] > 0.5 else Vector3(140.0, 118.0, 86.0) if m < 0.35 else Vector3(186.0, 163.0, 124.0) if vif else Vector3(158.0, 136.0, 100.0)
 			_add(seg, Vector4(tc.x / 255.0, tc.y / 255.0, tc.z / 255.0, a), Vector4(lc, 0.0, 0.0, 0.0), lc)
 			continue
 		if not mire:
@@ -537,6 +546,11 @@ func _stamp_car(c: Car) -> void:
 			_flush(rc, _n, true)
 
 
+## Case d'un mètre sous un point.
+func _case(p: Vector2) -> int:
+	return clampi(floori(p.y + oz), 0, ch - 1) * cw + clampi(floori(p.x + ox), 0, cw - 1)
+
+
 ## Sable : 1, et 0 sur la roche de Pacific Fury (sndK du jeu web).
 func _sand_k(p: Vector2) -> float:
 	if dome:
@@ -553,10 +567,11 @@ func _sand_eq(e: float, mf: float) -> float:
 func _sand_sit(c: Car, p: Vector2, u: Vector2, mf: float) -> void:
 	var ci := clampi(floori(p.y + oz), 0, ch - 1) * cw + clampi(floori(p.x + ox), 0, cw - 1)
 	var e := minf(1.0, arena.data.mud[ci] + churn[ci])
-	var q := _sand_eq(e, mf) * _sand_k(p)
-	if q < 1.0 or rut_at(p.x, p.y) * 1000.0 > q - 4.0:
+	var gv := _vert[ci] if cote else 0.0
+	var q := lerpf(_sand_eq(e, mf) * _sand_k(p), (COTE_EQ0 + COTE_EQ1 * e) * mf, gv)
+	if q < 1.0 or cote and CoteData.bosse(p.x, p.y) > 0.05 or rut_at(p.x, p.y) * 1000.0 > q - 4.0:
 		return
-	_dig(p.x - u.x * 0.15, p.y - u.y * 0.15, p.x + u.x * 0.15, p.y + u.y * 0.15, q, c.ww * 0.42, 0.8 + 0.15 * e)
+	_dig(p.x - u.x * 0.15, p.y - u.y * 0.15, p.x + u.x * 0.15, p.y + u.y * 0.15, q, c.ww * 0.42, lerpf(0.8 + 0.15 * e, 0.3 + 0.2 * e, gv))
 
 
 ## Ajoute un trait au lot de la voiture (s : segment ou brûlure, w : largeur pour l'encadrement).

@@ -7,7 +7,8 @@ D'après une photo aérienne du propriétaire (référence d'ambiance, hors dép
 bâtiment reconnaissable. Aucune collision : tout est hors de l'aire. Un seul plan (layout) pour le sol peint et les volumes :
     front de mer : immeubles blancs de 3 à 5 niveaux, place ronde pavée, pelouse, parkings ;
     quartiers    : maisons basses à tuiles orange le long des rues, en modèles répétés (fenêtres calculées au pixel) ;
-    au-delà      : sable nu et buissons, puis la pinède, une nappe de cimes précédée de pins répétés.
+    au-delà      : sable nu et herbes (tools/herbes_plan.py), puis la pinède, une nappe de cimes ; les pins et la forêt qui la
+                   précède viennent de la banque (tools/poses/cote.json).
 Le terrain y est plat (TOWN_Y) : le sol est une dalle texturée par une seule image (SOL), docs/maps/cote_ville.webp.
 En Low, un seul bloc simple porte tous les volumes. Matières propres : 13 façade (fenêtres et volets au pixel, étages comptés
 depuis TOWN_Y), 14 cimes de la pinède, 15 sol peint (r, v = coordonnées dans l'image).
@@ -96,12 +97,12 @@ def layout(D):
                 cars.append((x, z + (STREETS[k][1] / 2 - 1.1) * (1 if r.random() < .5 else -1), math.pi / 2 + math.pi * (r.random() < .5)))
     free = lambda x, z, d: all((x - h[0]) ** 2 + (z - h[1]) ** 2 > d * d for h in houses)
     pines, bushes = [], []                      # x, z, échelle, clarté
-    while len(pines) < 330:                     # lisière
+    while len(pines) < 330:                     # ancienne lisière : tirages gardés pour que les jardins ne bougent pas
         x = r.uniform(-900, 900)
         z = float(front_z(D, x)) + r.uniform(-9, 5) - (r.random() < .18) * r.uniform(0, 45)
         pines.append((x, z, r.uniform(.8, 1.2), r.uniform(165, 255)))
-    n = 0
-    while n < 110:                              # jardins
+    pines, n = [], 0
+    while n < 110:                              # jardins (pins posés par tools/poses/cote.json, leur ombre est peinte ici)
         x, z = r.uniform(-440, 190), r.uniform(170, 425)
         a, b = bounds(z)
         if a - 12 < x < b + 12 and free(x, z, 8.5) and min(abs(z - street_z(k, x)) for k in range(7)) > 5 and min(abs(x - cross_x(j, z)) for j in range(len(CROSS))) > 5:
@@ -296,19 +297,6 @@ def front(D, m, fine, i, x, z, lx, lz, fl, tiles):
         a.box(-lx * .22, H + .9, 1.5, 2.4, 1.4, 2.4, C(150, 152, 152))
 
 
-def pine(D, m):
-    """Pin maritime droit (modèle répété, 13 m) : fût nu, houppier haut et ajouré."""
-    r = np.random.default_rng(9)
-    m.cyl((0, -.4, 0), (.3, 8.4, .2), .2, .12, 5, D.C(112, 84, 66), D.MAT, False)
-    lo, hi = D.C(36, 52, 34), D.C(92, 112, 58)
-    v, f = D.ico(0)
-    for i, (h, q, s) in enumerate([(7.2, 1.7, 1.5), (8.3, 1.8, 1.9), (9.0, 1.5, 1.8), (10.2, 1.1, 1.9), (9.6, 2.0, 1.5), (11.5, .5, 1.6)]):
-        an = i * 2.4
-        d = v * (.8 + .4 * r.random(len(v)))[:, None]
-        p = d * [s, s * .62, s] + [math.cos(an) * q + .3, h, math.sin(an) * q + .2]
-        m.smooth(p, lo + (hi - lo) * D.ss(-.5, .9, d[:, 1])[:, None], f, 0, D.LEAF)
-
-
 def canopy(D):
     """Nappe de cimes : maille de 11 m près de la lisière, de plus en plus large vers l'horizon."""
     def axis(a, b, s, end):
@@ -376,14 +364,4 @@ def build(D):
                 a.box(e * .8, .3, f, .2, .6, .6, D.RUBBER)
         p.inst = [(x, TOWN_Y + .05, z, yaw, 1, 1, 170 + 85 * ((i * 37 % 10) / 10), 1 if i % 2 else 2) for i, (x, z, yaw) in enumerate(lay["cars"]) if (i * 7 // 3) % 3 == t]
         out.append(p)
-    p = D.Mesh(shift=7, kind=1, qmin=1)
-    pine(D, p)
-    p.inst = [(x, TOWN_Y - .3, z, i * 2.4, s, s, c, 1 + (i % 3 == 0)) for i, (x, z, s, c) in enumerate(lay["pines"])]
-    out.append(p)
-    p = D.Mesh(shift=7, kind=1, qmin=1)
-    v, f = D.ico(0)
-    d = v * (.75 + .5 * D.fbm(v[:, 0] * 2 + 7, v[:, 2] * 2 + v[:, 1], 2, 7))[:, None]
-    p.smooth(d * [1, .5, 1] + [0, .2, 0], D.C(64, 78, 44) + (D.C(118, 124, 70) - D.C(64, 78, 44)) * D.ss(-.3, .9, d[:, 1])[:, None], f, 0, D.LEAF)
-    p.inst = [(x, D.gy(x, z), z, i * 1.7, s, s, c, 1 + (i % 2)) for i, (x, z, s, c) in enumerate(lay["bushes"])]
-    out.append(p)
     return out
