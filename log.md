@@ -2,6 +2,15 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Alaska · Cabanes, mâts et reflets du décor complet (#364)
+
+Codex · `feat/banque-alaska` · départ `0363f3f6` · Web et Godot
+
+- Reprise de `d67aff60`. L’atlas de `tools/alaska_build.py` garde la trame des bannières et les trois bardages, avec tirages indépendants. Les tests de `tools/regression/alaska_paddock.js` des deux branches sont réunis, comme les entrées de validation et du journal. Dans `docs/index.html`, `akDecor` demande l’atlas v4 et le décor v17.
+- Reconstruction par `tools/gen_alaska.py` des fichiers `alaska_atlas.webp` et du décor AKD1 dans `docs/maps` et `assets/arenas`. Sur les 29 lots de la base `957fb78b`, 21 sont identiques. Un lot supplémentaire pour la cascade détaillée. Les 17 sapins physiques sont identiques. La liste des instances reprend exactement celle de #364, avec les quatre sapins décoratifs gênants écartés. Aucun changement de plan.
+- Nouvelles bandes `cenv_9_0.jpg` et `cenv_9_1.jpg` dans `docs/tex` et `assets/textures/env`. Même méthode que pour les cabanes, scripts de capture dérivés de `gen_cenv_web.js` et `gen_cenv.gd` hors dépôt, sans voitures ni phares devant la sonde. Contrôle visuel des 24 faces sous Chromium SwiftShader et Godot 4.7.2 Compatibility llvmpipe puis réimport Godot sans erreur.
+- Contrôles réussis sur le résultat réuni avant extraction pour l’éditeur. `alaska_bank.py` (324 sommets), `alaska_paddock.js` (y compris dix halos et quatre mâts), `alaska_sapins.js`, `alaska_falaise.js`, `alaska_glace.js`. Les contrôles de départ et de conduite sont consignés avec la banque.
+
 ## 2 janvier 2027 — Alaska · Portail sur le terrain réuni (#363)
 
 Codex · `feat/banque-alaska` · départ `64d082a0` · Web et Godot
@@ -10216,6 +10225,27 @@ Branche `feat/alaska-arche-panneaux`, démarrée sur `9a6b6ba3`. Reprise du déc
 | Godot xHigh | 1 437 058 → 1 451 214 | 69 | 2 108,7 → 1 999,2 ms | -5,2 % |
 
 Comparaison à pose fixe, `jp` à 8 m/s vers le portail depuis (−79,5, 11,3), cap −1,62 rad, 35 pas. Paires alternées avec lecture synchrone. Les compteurs diffèrent selon les passes propres aux deux moteurs. Web Three.js r128 sur Chromium SwiftShader, Low 384 × 216 en simulation téléphone et xHigh 1 440 × 810. Godot 4.7.2 Compatibilité, OpenGL llvmpipe à 960 × 540. Les médianes proviennent de neuf paires en Low et cinq en xHigh. Des rendus ont partagé la machine pendant les relevés. Les écarts de temps peuvent refléter cette charge. Pas de relevé sur iPhone physique ni sur Godot Mobile avec GPU matériel. Guides arènes, performances et validation mis à jour.
+## 1er janvier 2027 — Alaska · Cabanes isolées et éclairage du chemin (Codex)
+
+Branche `feat/alaska-cabanes-mats` depuis `main` à `0255a403`, après le village d’altitude et la base polaire. Web et Godot.
+
+- Les trois abris avaient les mêmes parois unies, une ouverture pleine et un toit régulier. Dans `tools/alaska_build.py`, `build` appelle `small_house` aux coordonnées d’origine. `hut_roof` fait varier la neige et la rive, `hut_glass` insère des croisées à bords givrés et `hut_gear` distingue le bûcher, le traîneau et les casiers. Porte à écharpe, cheminée maçonnée et pierre au sol chez le trappeur, patins et conduits de poêle pour les deux cabanes du lac. `REG` et `atlas` utilisent trois cases libres pour les lames vieillies.
+- Les vitres des anciennes herses étaient inclinées vers le ciel. Dans `mast` et `floodlight`, cuve et verre partagent désormais un repère orienté vers la piste. Fûts étagés, contreventements, visières givrées, ferrures et gaines. `path_lamp` remplace les trois lanternes du chemin par du verre enserré dans une armature sous chapeau enneigé. Les 51 halos et les nappes restent identiques octet pour octet, sans source supplémentaire.
+- Le contrôle rapproché a révélé quatre sapins décoratifs dans l’emprise du toit et de l’accès du trappeur. `tools/gen_alaska.py`, `main`, écarte les instances de classe 1 dans un rayon de 5,1 m autour de `TRAPPER` après tirage. Les 3 114 autres instances, dont les 17 sapins physiques, sont intactes. Aucune modification du plan. Tous les sommets de construction modifiés restent à au moins 7,33 m hors du contour.
+- `docs/maps/alaska_decor.bin` et `assets/arenas/alaska_decor_data.gd` régénérés, `alaska_atlas.webp` commun dans les deux dossiers, versions de cache dans `docs/index.html`. Les deux bandes de reflets `cenv_9_0.jpg` et `cenv_9_1.jpg` sont régénérées dans `docs/tex` et `assets/textures/env`. Guides `guides/agents/arenes.md`, `performances.md` et `validation.md` complétés.
+- `tools/regression/alaska_paddock.js` contrôle les atlas, la clairière, les dix halos, les vitrages et l’orientation des 32 projecteurs. Tests du paddock, refuge, pont, sapins, glace et falaise réussis. 24 des 29 lots AKD1 restent identiques. Aucun triangle nul supplémentaire après quantification. Départs Alaska sans écart dans les deux moteurs. Web et Godot ont aussi passé les essais de glace fragile et de chute dans le gouffre avec la voiture `jp`. Le parcours Web et les 14 659 points de relief ont été contrôlés, avec un écart maximal de hauteur de 0,113 mm.
+- Comparatifs en partie en poursuite et cockpit, puis six angles d’inspection, au crépuscule et sous les aurores, en Low et xHigh. Mesures de jour à pose figée avec `jp`, un rival, neuf paires alternées en Low et six en xHigh. Les compteurs incluent les passes propres à chaque moteur.
+
+| Profil | Triangles dessinés | Appels de dessin | Temps médian | Écart |
+|---|---:|---:|---:|---:|
+| Web Low | 412 417 → 414 263 | 51 | 1 707,9 → 1 409,1 ms | -17,5 % |
+| Web xHigh | 1 131 491 → 1 133 020 | 58 | 6 578,9 → 5 527,0 ms | -16,0 % |
+| Godot Low | 604 836 → 608 648 | 57 | 695,5 → 636,9 ms | -8,4 % |
+| Godot xHigh | 1 522 673 → 1 529 307 | 72 | 1 782,6 → 1 811,6 ms | 1,6 % |
+
+En poursuite, le nombre d’appels reste constant. En inspection hors piste devant la cabane bleue, le lot d’atlas entre dans le champ Web. On relève un appel supplémentaire dans ce seul cadrage, de 36 à 37 en Low et de 43 à 44 en xHigh au crépuscule.
+
+Rendu logiciel sur processeur partagé et lecture synchrone. Les écarts ne prédisent pas le débit sur appareil. Web SwiftShader en 384 × 216 mobile simulé et 960 × 540 xHigh. Godot 4.7.2 Compatibility sur llvmpipe en fenêtre 960 × 540. Aucun test matériel sur iPhone, Mac M1, GPU dédié ou moteur Godot Mobile. Les rétroviseurs Web sont noirs dans les captures du banc, non vérifiés en conduite normale. Pas de partie en réseau réel. PR #354, #355 et #363 séparées de la base testée. Régénérer les données et reflets après regroupement éventuel des sources.
 
 ## 30 décembre 2026 — Casse auto · Tôle des piles d'épaves, essai web
 
