@@ -4,12 +4,14 @@ extends SceneTree
 ##   xvfb-run -a godot --rendering-driver opengl3 --path . --script tools/regression/batiments.gd -- <qualité 0 à 3> <sortie.png> <vue> [<vue>…]
 ##   (rendu du jeu sur PC : --rendering-method mobile à la place de --rendering-driver opengl3)
 ## Vue : id:cadrage[:option…]. Cadrages : face, quart, pres, dos, haut, loin<m>, rue (douze bâtiments), cour (douze objets
-## d'usine de cour_industrie.json), cinq (cinq copies réglées
+## d'usine de cour_industrie.json), centrale et commerces (idem, leur fichier), cinq (cinq copies réglées
 ## d'elles-mêmes). Options : nuit, neige, sable, usure<0 à 1>, q<niveau>, g<graine>, cap<degrés>.
 ## COL=3 : images par ligne ; LARG=640 : largeur d'une image. « table » à la place des vues : réglages reçus par les douze
-## copies de la rue, à comparer à ceux du jeu web (batiments_web.js … table).
+## copies de la rue et aux objets des trois scènes d'usine, à comparer à ceux du jeu web (batiments_web.js … table).
 
 const RUE := ["maison1", "maison4", "maison2", "maison1", "maison5", "maison3", "maison1", "maison6", "maison3", "maison1", "maison2", "maison5"]
+
+const VUES := {"cour": [Vector3(-6, 1.7, 27), Vector3(3, 6.5, -20)], "centrale": [Vector3(2, 2.2, 62), Vector3(-1, 21, -20)], "commerces": [Vector3(2, 2.2, 36), Vector3(3, 5.5, -10)]}
 
 
 func _initialize() -> void:
@@ -31,9 +33,9 @@ static func rue(cat: Dictionary) -> Dictionary:
 	return r
 
 
-static func cour() -> Dictionary:
+static func cour(nom: String = "cour") -> Dictionary:
 	var r: Dictionary = {}
-	for e: Array in JSON.parse_string(FileAccess.get_file_as_string("res://tools/regression/cour_industrie.json")):
+	for e: Array in JSON.parse_string(FileAccess.get_file_as_string("res://tools/regression/" + nom + "_industrie.json")):
 		if not r.has(e[0]):
 			r[e[0]] = []
 		r[e[0]].append([Transform3D(Basis(Vector3.UP, deg_to_rad(e[3])), Vector3(e[1], 0, e[2])), e[4]])
@@ -57,10 +59,14 @@ func _banc() -> void:
 	var pose := func(id: String, p: Array, o: Dictionary, q: int) -> Node3D: return bat.industrie(id, p, o, q) if usine.has(id) else bat.poser(id, p, o, q)
 	var vues := a.slice(2)
 	if vues[0] == "table":
-		var r := rue(cat)
-		r.merge(cour())
 		var l: Array = []
-		for id: String in r:
+		var tout: Array = []
+		for r: Dictionary in [rue(cat), cour(), cour("centrale"), cour("commerces")]:
+			for id: String in r:
+				tout.append([id, r[id]])
+		for e: Array in tout:
+			var id: String = e[0]
+			var r := {id: e[1]}
 			var n: Node3D = pose.call(id, r[id], {}, ql)
 			var im: Image = ((n.get_child(0) as MultiMeshInstance3D).material_override as ShaderMaterial).get_shader_parameter("copies").get_image()
 			for i in r[id].size():
@@ -121,8 +127,8 @@ func _banc() -> void:
 			var r := rue(cat)
 			for k: String in r:
 				monde.add_child(bat.poser(k, r[k], o, q))
-		elif cad == "cour":
-			var r := cour()
+		elif cad in VUES:
+			var r := cour(cad)
 			for k: String in r:
 				monde.add_child(pose.call(k, r[k], o, q))
 		elif cad == "cinq":
@@ -148,8 +154,8 @@ func _banc() -> void:
 		elif cad.begins_with("loin"):
 			var m := float(cad.substr(4))
 			c = [Vector3(-m * 0.35, 1.5, m * 0.94), Vector3(0, h * 0.45, 0)]
-		elif cad == "cour":
-			c = [Vector3(-6, 1.7, 27), Vector3(3, 6.5, -20)]
+		elif cad in VUES:
+			c = VUES[cad]
 		elif cad == "rue":
 			c = [Vector3(1.5, 1.7, 9), Vector3(-1.5, 2.6, -30)]
 		elif cad == "cinq":

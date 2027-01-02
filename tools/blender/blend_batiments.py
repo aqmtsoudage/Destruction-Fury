@@ -133,6 +133,8 @@ class Bat:
                 l.P[i], l.N[i] = l.P[i] @ R + t, l.N[i] @ R
         for P in {id(q): q for q in [c_[4] for c_ in s.charts[nc:]] + [q[0] for q in s.loin[nl:]]}.values():
             P.o, P.u, P.v, P.n = P.o @ R + t, P.u @ R, P.v @ R, P.n @ R
+            if getattr(P, "rond", None):                                     # axe d'un volume rond : il suit
+                P.rond = tuple((np.array([P.rond[0], 0, P.rond[1]]) @ R + t)[[0, 2]])
 
     # -- planches de masque
     def chart(s, P, x0, y0, x1, y1):

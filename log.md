@@ -2,6 +2,21 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque d'usine : centrales, commerces et fumée
+
+- **Agent / branche / départ :** Claude Code, `claude/awesome-ramanujan-vsqntf`, depuis `e1896a56`. Suite de « les vingt modèles, Godot, éditeur et bancs ». Portée : **web, Godot, éditeur**. Aucune arène, physique ni règle ne change ; aucune arène n'appelle la banque.
+- **Demande du propriétaire :** centrale nucléaire avec aéroréfrigérant fumant, centrale à charbon avec fumée, station essence, zone commerciale, restaurant rapide, magasin.
+- **Avant :** vingt modèles, aucune fumée.
+- **Modèles :** `tools/blender/industrie_commerce.py` (nouveau, chargé par `industrie_modeles.py`) : `reacteur`, `machines`, `chaufferie`, `cheminee_beton`, `convoyeur` (groupe Centrales) ; `station`, `restaurant`, `magasin`, `hypermarche`, `galerie`, `totem` (groupe Commerces). Vingt images d'atlas rangées sous les anciennes : adresses et modèles déjà livrés inchangés, images `menu_*` complétées. `industrie_modeles.py` : clé `fumee` du catalogue. `blend_batiments.py` (`place`) : l'axe d'un volume rond suit le déplacement (version de loin).
+- **Fumée :** `batFum` et option `fumee` / `vent` de `batiments()` dans `docs/index.html` ; `_panache` dans `scripts/arena/batiments.gd` et `shaders/batiment_panache.gdshader`. Allumée d'office sur `refroidissement` et `cheminee_beton`, à la demande sur `cheminee` et `cheminee_tole`. Un dessin par appel. Première version abandonnée : bouffées dans un ordre fixe, une vieille passait devant les neuves et formait une boule ; elles sont maintenant rangées par âge.
+- **Éditeur :** groupes Centrales et Commerces dans `docs/editeur/catalogue.json`.
+- **Bancs :** `centrale_industrie.json`, `commerces_industrie.json`, lus par `batiments_web.js`, `batiments.gd` et `batiments_jeu_web.js` ; cotes des onze modèles dans `batiments_controle.py` ; `editeur_web.js` : plan de 31 objets et six d'Alaska.
+- **Consignes :** `guides/industrie.md`, `guides/editeur.md`, `AGENTS.md`, `architecture.md`.
+- **Sources :** aucun nouveau scan ; enseignes inventées, police Anton du jeu.
+- **Vérifié (rendu logiciel) :** `batiments_controle.py industrie` : 31 modèles, 0 écart, 31,2 Mo (limite 35), pire groupe de six sur téléphone 7,44 Mo, fichiers web et Godot identiques. Placement web et Godot : 37 objets, écart 0. Jeu réel web, scènes centrale et commerces : Low à xHigh, ordinateur et téléphone émulé, « Simples », nuit, sans erreur. Centrale en entier (deux panaches de vapeur et une fumée à l'écran) : +9 % de temps d'image en High ordinateur (695 → 759 ms), +17 % en Standard téléphone (297 → 348 ms), 14 dessins de plus. Treize entrées d'arène en Standard et xHigh : mêmes dessins et triangles avant et après. Bâtiments web identiques à l'octet en Standard et xHigh. `editeur_web.js` : tout est bon. Godot : centrale et commerces jour et nuit, rendus Mobile et Compatibilité.
+- **Limites :** aucun essai sur iPhone, Mac ni carte graphique réelle. Godot essayé sur une copie réduite du projet, pas dans une arène. Aucun export construit. Atlas presque plein.
+- **Prochaine action :** poser des objets dans une arène et appliquer leurs formes `collision`.
+
 ## 2 janvier 2027 — Banque d'usine : les vingt modèles, Godot, éditeur et bancs
 
 - **Agent / branche / départ :** Claude Code, `claude/awesome-ramanujan-vsqntf`, depuis `71f3fe51`. Suite de « la halle et le pylône, en web ». Portée : **web, Godot, éditeur**. Aucune arène, physique ni règle ne change ; aucune arène n'appelle encore la banque.
