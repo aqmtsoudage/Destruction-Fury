@@ -3,8 +3,9 @@ extends Node3D
 ## Pacific Fury, « La côte sauvage » : tout ce qui entoure l'aire de jeu.
 ## - Côte : relief jusqu'à 2 km (plage et dunes qui filent droit, aucune falaise), arche, hôtel de plage et maisons jumelles
 ##   (tools/cote_village.py), ville et pinède (tools/cote_ville.py), base militaire (tools/cote_base.py), ganivelles, bouées,
-##   oyats ; un seul fichier de maillages (assets/arenas/cote_decor_data.gd, tools/gen_cote_decor.py, format CTD1), blocs choisis
+##   un seul fichier de maillages (assets/arenas/cote_decor_data.gd, tools/gen_cote_decor.py, format CTD1), blocs choisis
 ##   selon le niveau graphique, modèles répétés en MultiMesh.
+## - Roches et pins : banques communes, places de tools/poses/cote.json (CoteData). Oyats et herbes : semoir (Herbes).
 ## - Océan : une nappe (shaders/cote_mer.gdshader), sans simulation ni collision ; l'écume suit le vrai bord de l'eau
 ##   grâce à la carte des hauteurs de l'aire, que le sol lit aussi pour son sable mouillé.
 ## Mêmes données et mêmes réglages que coteDecor dans docs/index.html.
@@ -12,9 +13,7 @@ extends Node3D
 var decor: ArenaDecor
 var arena: Arena
 var _mat: ShaderMaterial               # pièces à une face
-var _mat_ds: ShaderMaterial            # toiles et oyats : deux faces
-var _oyats: Array[MultiMesh] = []       # oyats, par carrés de 24 m, et le centre de chaque carré
-var _oyats_c := PackedVector2Array()
+var _mat_ds: ShaderMaterial            # toiles : deux faces
 var barrieres: Array[MultiMesh] = []    # zone militaire : tronçons de barrière, puis leurs panneaux (CoteZone les déplace)
 var _sable: ShaderMaterial              # sable soufflé au ras du sol (High et au-delà)
 var _sea: ShaderMaterial
@@ -44,7 +43,24 @@ func _ready() -> void:
 		m.set_shader_parameter("ville", ville)
 	_build_meshes()
 	_build_sea()
+	_roches_et_pins()
 	set_light(_sun_c, _light_c, _gust)
+
+
+## Roches, pins de l'aire et de ses abords, forêt derrière la ville et jusqu'au camp. Teintes : les trois familles de roche ramenées au
+## même grès beige, plus gris que le sable. Collision et obstacles : Arena._build_rocks. Mêmes réglages que le jeu web.
+func _roches_et_pins() -> void:
+	var dep := Vector3(0.40, 0.30, 0.18)
+	var teintes := {"gres": Vector3(0.84, 1.0, 1.12), "claire": Vector3(1.3, 1.1, 0.8), "commune": Vector3(1.36, 1.14, 0.84)}
+	for n: int in CoteData.ROCHES:
+		var xf: Array[Transform3D] = []
+		for q: Array in CoteData.ROCHES[n]:
+			xf.append(Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3.ONE * float(q[4])), Vector3(q[0], q[1], q[2])))
+		add_child(Roches.poser(n, xf, {"teinte": teintes[Roches.famille(n)], "depot": dep, "dq": 0.45, "pied": 0.75, "hum": 0.25}))
+	var o := {"teinte": Vector3(1.0, 0.98, 0.92), "depot": dep, "pied": 0.8}
+	add_child(Boisement.poser(1, CoteData.PINS, o))
+	o["sol"] = CoteData.fond
+	add_child(Boisement.poser(11, CoteData.FORET, o))
 
 
 ## Matériaux qui affichent le ciel (Weather leur donne ses photos) : l'océan le reflète.
@@ -53,7 +69,7 @@ func sky_materials() -> Array[ShaderMaterial]:
 
 
 ## Lumière reçue par l'eau (Weather) : sun = couleur du soleil sur l'eau,
-## light = éclairement de l'eau, gust = force du vent (toiles et oyats).
+## light = éclairement de l'eau, gust = force du vent (toiles).
 func set_light(sun: Color, light: Color, gust: float) -> void:
 	_sun_c = sun
 	_light_c = light
@@ -173,9 +189,6 @@ func _build_meshes() -> void:
 			tint.append(b.decode_u8(q + 9) / 255.0)
 		if xf.is_empty():
 			continue
-		if b.decode_u8(vo + 13) == 3:
-			_add_oyats(ci, mesh, mat, xf, tint)
-			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -197,50 +210,11 @@ func _build_meshes() -> void:
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
-## Oyats : carrés de 24 m sautés hors du champ, éclaircis au loin (_process). Ordre mélangé : les premières touffes d'un carré le
-## couvrent en entier. Même loi que le jeu web (coteDecor, tuftOrd).
-func _add_oyats(ci: int, mesh: ArrayMesh, mat: Material, xf: Array[Transform3D], tint: PackedFloat32Array) -> void:
-	var cells := {}
-	for i in xf.size():
-		var k := Vector2i(floori(xf[i].origin.x / 24.0), floori(xf[i].origin.z / 24.0))
-		if not cells.has(k):
-			cells[k] = []
-		cells[k].append(i)
-	for k: Vector2i in cells:
-		var ids: Array = cells[k]
-		ids.sort_custom(func(p: int, q: int) -> bool: return fposmod(p * 0.618034, 1.0) < fposmod(q * 0.618034, 1.0))
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = mesh
-		mm.instance_count = ids.size()
-		for i in ids.size():
-			var t := tint[ids[i]]
-			mm.set_instance_transform(i, xf[ids[i]])
-			mm.set_instance_color(i, Color(t, t, t))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "Oyats%d_%d_%d" % [ci, k.x, k.y]
-		mmi.multimesh = mm
-		mmi.material_override = mat
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mmi)
-		_oyats.append(mm)
-		_oyats_c.append(Vector2(k.x * 24.0 + 12.0, k.y * 24.0 + 12.0))
-
-
 func _process(dt: float) -> void:
 	CoteEau.t += dt
 	for m: ShaderMaterial in [_sea, arena.ground_mat, _mat, _mat_ds]:
 		if m:
 			m.set_shader_parameter("mer_t", CoteEau.t)
-	var cam := get_viewport().get_camera_3d()
-	if not cam:
-		return
-	var p := Vector2(cam.global_position.x, cam.global_position.z)
-	for i in _oyats.size():
-		var n := ceili(_oyats[i].instance_count * (1.0 - 0.7 * smoothstep(40.0, 120.0, _oyats_c[i].distance_to(p) - 17.0)))
-		if n != _oyats[i].visible_instance_count:
-			_oyats[i].visible_instance_count = n
 
 
 # ---------------------------------------------------------------- océan

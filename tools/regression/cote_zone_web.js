@@ -68,7 +68,9 @@ const srv = http.createServer((rq, rs) => {
       ok(`IA poussée dedans : ressort (${T.length} cas)`, K.length === 0, `au plus ${Math.max(...T).toFixed(1)} s, moyenne ${(T.reduce((a, v) => a + v, 0) / T.length).toFixed(1)} s ${K.join(' | ')}`);
     } else if (what === 'pied') {
       // au pied du ravin de l'hôtel, entre enrochement et pente : aucune IA n'y reste prise (lot nG sur 3)
-      const T = [], K = []; for (const x of [[-196, -188.4], [-180, -160], [-140, -120, -105]][nG]) for (const z of [-14, -11.5, -9]) for (const h of [.3, 2.88, 6.02, 1.57, -1.57]) { park(); const c = D.cars[2]; put(c, x, z, h); c.hold = false; let t = 0;
+      // départ tombé dans une roche : point libre le plus proche, à la même hauteur de la pente (aucun cas retiré)
+      const libre = (x, z) => { for (let k = 0; k < 60; k++) for (const e of [1, -1]) { const X = x + e * k * .5; if (D.sdf(X, z) < -2 && D.PILLARS.every(q => Math.hypot(q[0] - X, q[1] - z) > (q[3] || .7) + 2.8)) return X; } return x; };
+      const T = [], K = []; for (const x0 of [[-196, -188.4], [-180, -160], [-140, -120, -105]][nG]) for (const z of [-14, -11.5, -9]) for (const h of [.3, 2.88, 6.02, 1.57, -1.57]) { park(); const c = D.cars[2], x = libre(x0, z); put(c, x, z, h); c.hold = false; let t = 0;
         while (t < 1200 && Math.hypot(c.x - x, c.z - z) < 9) { run(1); t++; } T.push(t / 60); if (t >= 1200) K.push(`(${x} ; ${z}) cap ${h} -> (${c.x.toFixed(1)} ; ${c.z.toFixed(1)})`); }
       ok(`IA au pied du ravin : s'en va (${T.length} cas)`, K.length === 0, `au plus ${Math.max(...T).toFixed(1)} s, moyenne ${(T.reduce((a, v) => a + v, 0) / T.length).toFixed(1)} s ${K.join(' | ')}`);
     } else {

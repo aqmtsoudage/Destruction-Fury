@@ -53,9 +53,13 @@
   {
    "type": "industrie",
    "titre": "Industrie",
-   "donnees": "banque/industrie.json",
-   "maillages": "banque/industrie.bin.gz",
-   "groupes": {"usine": "Usine", "base": "Base militaire", "expedition": "Alaska · Base d’expédition"},
+   "donnees": "../industrie/industrie.json",
+   "liste": "industrie",
+   "modeles": "../industrie/{n}.glb",
+   "maillage": ["g0", "m0"],
+   "vignettes": "../industrie/vignettes/{n}.webp",
+   "groupes": {"usine": "Usine", "base": "Base militaire", "energie": "Centrales", "commerce": "Commerces", "expedition": "Alaska · Base d’expédition"},
+   "suite": {"donnees": "banque/industrie_alaska.json", "maillages": "banque/industrie_alaska.bin.gz"},
    "echelle": [0.7, 1.5],
    "obstacle_des": 0.5,
    "dehors": true

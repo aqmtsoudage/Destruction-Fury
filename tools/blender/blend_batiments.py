@@ -133,6 +133,8 @@ class Bat:
                 l.P[i], l.N[i] = l.P[i] @ R + t, l.N[i] @ R
         for P in {id(q): q for q in [c_[4] for c_ in s.charts[nc:]] + [q[0] for q in s.loin[nl:]]}.values():
             P.o, P.u, P.v, P.n = P.o @ R + t, P.u @ R, P.v @ R, P.n @ R
+            if getattr(P, "rond", None):                                     # axe d'un volume rond : il suit
+                P.rond = tuple((np.array([P.rond[0], 0, P.rond[1]]) @ R + t)[[0, 2]])
 
     # -- planches de masque
     def chart(s, P, x0, y0, x1, y1):
@@ -1090,12 +1092,16 @@ def construit(nom):
     e, Q, I, H = releve(G, M, b.loin)
     D.update(le=e, lI=I, lH=H)
     P, No, U, T_, nb = [], [], [], [], 0
-    for (pl, c, d), (x0, y0, x, y) in zip(b.loin, Q):
+    for (pl, c, *_), (x0, y0, x, y) in zip(b.loin, Q):
         q, t = triangule(c)
         h = max(v for _, v in c) - min(v for _, v in c)
         P.append(pl.p(q[:, 0], q[:, 1]))
         No.append(np.tile(pl.n, (len(q), 1)))
-        U.append(np.stack([x + (q[:, 0] - x0) * e, y + (h - (q[:, 1] - y0)) * e], 1) / 512)
+        if getattr(pl, "rond", None):                                       # panneau d'un volume rond : éclairé comme un rond
+            r = (P[-1] - [pl.rond[0], 0, pl.rond[1]]) * [1, 0, 1]
+            k = np.linalg.norm(r, axis=1)
+            No[-1] = np.where((k > .2)[:, None], r / np.maximum(k, 1e-6)[:, None] * math.hypot(pl.n[0], pl.n[2]) + [0, pl.n[1], 0], pl.n)
+        U.append(np.stack([x + (q[:, 0] - x0) * e, y + (h - (q[:, 1] - y0)) * e], 1) / I.shape[0])
         T_.append(t + nb)
         nb += len(q)
     D.update(lP=np.concatenate(P), lN=np.concatenate(No), lU=np.concatenate(U), lT=np.concatenate(T_))

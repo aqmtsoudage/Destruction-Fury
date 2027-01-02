@@ -1,6 +1,6 @@
 # Banque de roches
 
-Douze modèles réutilisables dans toutes les arènes, identiques sur le web et dans Godot. Rien n'est chargé tant qu'une arène n'en demande pas.
+Douze modèles réutilisables dans toutes les arènes, identiques sur le web et dans Godot. Rien n'est chargé tant qu'une arène n'en demande pas. Arène utilisatrice : Pacific Fury (88 roches, `tools/poses/cote.json`).
 
 | N° | Vignette | Nom | Famille | Largeur × hauteur × profondeur (m) | Collision : rayon / hauteur (m) | Triangles Low / Standard / High / xHigh | Source et licence |
 |---|---|---|---|---|---|---|---|
@@ -57,6 +57,7 @@ Points de départ, à ajuster à l'œil dans l'arène :
 |---|---|---|---|---|---|
 | Plage, grès doré | `[.80, .69, .56]` | `[.40, .30, .18]` | .45 | .75 | .25 |
 | Plage, grès gris-beige | `[.62, .84, 1.12]` | `[.40, .30, .18]` | .45 | .75 | .25 |
+| Pacific Fury, à contre-jour : Grès `[.84, 1, 1.12]`, Claire `[1.3, 1.1, .8]`, Commune `[1.36, 1.14, .84]` | selon la famille | `[.40, .30, .18]` | .45 | .75 | .25 |
 | Neige au crépuscule (Alaska) | `[.70, .68, .72]` | `[.245, .29, .40]` | .62 | .90 | 0 |
 | Sous-bois moussu | `[.62, .64, .56]` | `[.07, .10, .022]` | .45 | .70 | .60 |
 | Basalte (volcan), familles Claire et Commune | `[.20, .19, .19]` | `[.05, .045, .042]` | .35 | .70 | 0 |

@@ -112,6 +112,7 @@ En plus du parcours obligatoire, lire les guides correspondant aux domaines touc
 - Rochers et pierres, toutes arènes : [Banque de roches](guides/roches.md) (modèles, pose, teinte et dépôt par carte).
 - Herbes, fleurs et plantes, toutes arènes : [Banque d'herbes et semoir](guides/herbes.md) (catalogue, une ligne par zone dans `tools/herbes_plan.py`).
 - Maisons, immeubles et bâtiments de ferme, toutes arènes : [Banque de bâtiments](guides/batiments.md) (catalogue, style par carte, pose, réglages, contrôles).
+- Usine, base militaire, centrales (nucléaire, charbon) et commerces (station essence, restaurant rapide, magasins), toutes arènes : [Banque d'usine](guides/industrie.md) (catalogue, fumée, réglages par ambiance, pose, contrôles).
 - Arbres et arbustes, toutes arènes : [Banque d'arbres et d'arbustes](guides/boisement.md) (modèles, pose, collision, teinte et dépôt par carte).
 - Plan d'arène du propriétaire (fichier `poses_<arène>.json`), modification d'une arène ou nouvelle banque d'objets : [Éditeur de plan](guides/editeur.md) (format, données à régénérer, catalogue à compléter).
 - Rendu, FPS, mémoire : [Performances](guides/agents/performances.md) et guide du système concerné.

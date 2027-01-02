@@ -10,10 +10,10 @@ Tout est procédural (aucun modèle ni texture extérieurs), à partir du plan u
     épreuve   : arche « Pacific Fury », barrières, ganivelles, oriflammes, bouées, mâts d'éclairage ;
     front de mer : villa, terrasse en planches et résidences, à l'ouest (tools/cote_village.py) ;
     ville et pinède : au nord (tools/cote_ville.py) ;
-    base militaire, clôture à barbelés, enrochement du ravin : tools/cote_base.py ;
+    base militaire, clôture à barbelés : tools/cote_base.py ;
     camp      : tentes techniques, remorques, véhicules d'assistance, postes de secours, de police et de sécurité,
                 mirador, cabanes de sauveteurs, équipiers ;
-    végétal   : mottes d'oyats et brins de la dune verte (instances), buissons, arbres couchés par le vent du large.
+    végétal   : rien ici ; oyats, herbes et pelouse viennent de tools/herbes_plan.py, roches et pins de tools/poses/cote.json.
 
 Sorties :
     docs/maps/cote_decor.bin              jeu web (three.js, coteDecor dans docs/index.html)
@@ -933,175 +933,12 @@ def buoy(m):
     m.box((0, 1.32, 0), (.1, .12, .1), C(255, 170, 60), 0, LAMP)
 
 
-def tuft(m, seed, r=.34, h=.8, blades=8, tint=(WHITE, WHITE)):
-    """Brins de pelouse hors de l'aire (modèle répété), pliés sous le vent ; normales vers le haut (éclairés comme le sol)."""
-    lr = np.random.default_rng(seed)
-    for i in range(blades):
-        an = lr.uniform(0, 2 * np.pi)
-        d = np.array([math.cos(an), 0, math.sin(an)])
-        s = np.array([-d[2], 0, d[0]])
-        b0 = d * lr.uniform(0, r * .5)
-        hh = h * lr.uniform(.6, 1.15)
-        lean = lr.uniform(.12, .42) * hh
-        wd = lr.uniform(.035, .06)
-        mid = b0 + d * lean * .3 + [0, hh * .55, 0]
-        tip = b0 + d * lean + np.array([WIND[0], 0, WIND[1]]) * hh * .22 + [0, hh, 0]
-        v = np.array([b0 - s * wd, b0 + s * wd, mid - s * wd * .7, mid + s * wd * .7, tip])
-        g0, g1 = tint[0] * lr.uniform(.85, 1.15), tint[1] * lr.uniform(.85, 1.15)
-        m.add(v, [0, 1, 0], [g0 * .7, g0 * .7, g0 + (g1 - g0) * .5, g0 + (g1 - g0) * .5, g1], [[0, 1, 2], [1, 3, 2], [2, 3, 4]], [0, 0, .4, .4, 1], LEAF)
-
-
-def motte(m, seed, r, h, blades):
-    """Motte d'oyats (modèle répété) : brins fins, serrés et droits, verts au pied, blonds en pointe ; deux triangles par brin."""
-    lr = np.random.default_rng(seed)
-    for i in range(blades):
-        an, e = lr.uniform(0, 2 * np.pi), math.sqrt(lr.uniform())
-        d = np.array([math.cos(an), 0, math.sin(an)])
-        s = np.array([-d[2], 0, d[0]]) * lr.uniform(.016, .028)
-        b0 = d * r * e * .55
-        hh = h * lr.uniform(.6, 1.12) * (1 - .25 * e)
-        lean = (.06 + .34 * e) * lr.uniform(.6, 1.2) * hh
-        w = np.array([WIND[0], 0, WIND[1]]) * hh
-        mid = b0 + d * lean * .42 + w * .02 + [0, hh * .6, 0]
-        tip = b0 + d * lean * 1.1 + w * .07 + [0, hh, 0]
-        g0 = C(112, 128, 62) * lr.uniform(.8, 1.1)
-        g1 = C(226, 206, 138) * lr.uniform(.82, 1.1)
-        m.add(np.array([b0 - s, b0 + s, mid + s * .8, tip]), [0, 1, 0], [g0 * .6, g0 * .6, g0 + (g1 - g0) * .45, g1], [[0, 1, 2], [0, 2, 3]], [0, 0, .4, 1], LEAF)
-
-
 def crete(h, r):
     """Hauteur au-dessus de la moyenne des environs (carré de 2r + 1 mailles) : positive sur une crête ou un rebord."""
     c = np.pad(np.pad(h, r, mode="edge").cumsum(0).cumsum(1), ((1, 0), (1, 0)))
     n = 2 * r + 1
     return h - (c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]) / n ** 2
 
-
-def oyats(lr):
-    """Oyats (demande du propriétaire, janvier 2027) : des mottes un peu partout sur le sable, bien plus serrées sur les crêtes et
-    sur la pente du ravin. Une motte : une grosse touffe droite d'un mètre environ et ses rejets tout autour. Semis au mètre carré."""
-    tp = [Mesh(shift=8, kind=1, flags=1) for _ in range(3)]
-    motte(tp[0], 11, .42, .68, 16)                     # rejet
-    motte(tp[1], 12, .55, .95, 32)
-    motte(tp[2], 13, .7, 1.12, 38)
-    for ins in (True, False):
-        x0, x1, z0, z1 = (-RX + 1, RX - 1, -RZ + 1, RZ - 1) if ins else (-360, 380, -40, 118)
-        X, Z = np.meshgrid(np.arange(x0, x1, 1.) + .5, np.arange(z0, z1, 1.) + .5)
-        sd, gr = P.sdf(X, Z), fbm(X * .05, Z * .05, 2, 111)
-        if ins:
-            H, t = P.height(X, Z), Z - P.shore_z(X)
-            cr = ss(.12, .55, crete(H, 7)) * ss(20, 30, t)
-            ravin = ss(-14, -11, Z) * ss(4, 2, Z) * ss(-198, -196, X) * ss(-96, -102, X)
-            v = (X - P.BIG[0]) * P.BIG[3] - (Z - P.BIG[1]) * P.BIG[2]
-            d = .016 * ss(14, 28, t) + .28 * cr + .04 * ss(-6.5, -2, sd) * ss(20, 30, t)
-            d *= 1 - .8 * (np.abs(v) < 4) * (np.abs(X - P.BIG[0]) < 56)           # l'axe du saut reste dégagé
-            d = np.maximum(d, .65 * ravin) * (1 - P.cut_k(X, Z)) * (1 - ss(.05, .3, P.lawn(X, Z)))
-            d[(sd > -.8) | (P.block_sd(X, Z) < 1.2) | (P.deck_k(X, Z) > 0)] = 0
-        else:
-            H, gk = land(X, Z)
-            campk = ss(-92, -78, X) * ss(42, 28, X) * ss(73, 77, Z) * ss(121, 112, Z)
-            d = (.010 * (.4 + 1.2 * gr) + .05 * ss(.12, .6, crete(H, 7))) * (1 - gk) * (1 - campk) * ss(-40, -14, Z)
-            d[rect_sd(X, Z) < 1] = 0
-        d = d * (.35 + 1.3 * vn(X * .11, Z * .11, 112))
-        n = 0
-        for j, i in np.argwhere(lr.uniform(size=d.shape) < d):
-            x, z = X[j, i] + lr.uniform(-.5, .5), Z[j, i] + lr.uniform(-.5, .5)
-            if not ins and in_base(x, z):
-                continue
-            q = (0, 1, 1, 2, 0, 2, 3, 2)[n % 8] if ins else (1, 2, 2, 3)[n % 4]
-            k, n = lr.uniform(.8, 1.25), n + 1
-            a0 = lr.uniform(0, 2 * np.pi)
-            for e in range(1 + (2 + n % 2 if ins else n % 2)):
-                r, a = (0, 0) if e == 0 else (k * lr.uniform(.55, 1.1), a0 + e * 2.2 + lr.uniform(-.4, .4))
-                px, pz = x + r * math.cos(a), z + r * math.sin(a)
-                if ins and P.sdf(px, pz) > -.5:
-                    continue
-                y = float(P.height(px, pz)) if ins else float(land(np.float64(px), np.float64(pz))[0])
-                s = k * (1 if e == 0 else lr.uniform(.7, 1))
-                tp[0 if e else 1 + n % 2].inst.append((px, y - .05, pz, lr.uniform(0, 6.28), s, s * lr.uniform(.85, 1.2), lr.uniform(170, 255), min(3, q + (e > 1))))
-        print("  oyats %s : %d mottes" % ("dans l'aire" if ins else "autour", n))
-    return tp
-
-
-def bush(m, o, r, h, seed, col):
-    """Buisson bas, aplati par le vent."""
-    v, f = ico(1)
-    d = v * (.8 + .4 * fbm(v[:, 0] * 2 + seed, v[:, 2] * 2 + v[:, 1], 2, seed))[:, None]
-    p = d * [r, h, r] + [0, h * .45, 0]
-    p[:, 0] += WIND[0] * np.maximum(p[:, 1], 0) * .5
-    p[:, 2] += WIND[1] * np.maximum(p[:, 1], 0) * .5
-    c = col * (.6 + .5 * ss(-.2, 1, d[:, 1]))[:, None] * (.9 + .2 * vn(v[:, 0] * 3 + seed, v[:, 2] * 3, seed))[:, None]
-    m.smooth(p + np.asarray(o), c, f, np.clip(d[:, 1], 0, 1) * .35, LEAF)
-
-
-def tree(m, x, z, h, seed):
-    """Arbre de côte couché par le vent du large : tronc penché, houppier en plateaux."""
-    lr = np.random.default_rng(seed)
-    o = np.array([x, gy(x, z) - .2, z])
-    wv = np.array([WIND[0], 0, WIND[1]])
-    pts = [o]
-    for i in range(1, 5):
-        f = i / 4
-        pts.append(o + [0, h * .62 * f, 0] + wv * h * .42 * f * f + lr.normal(0, .12, 3) * [1, 0, 1])
-    for i in range(4):
-        m.cyl(pts[i], pts[i + 1], .26 * h / 7 * (1 - .18 * i), .26 * h / 7 * (1 - .18 * (i + 1)), 6, C(92, 76, 62) * lr.uniform(.9, 1.05), MAT, False)
-    top = pts[-1]
-    for i in range(5):
-        c = top + wv * h * lr.uniform(-.05, .5) + [0, h * lr.uniform(-.06, .2), 0] + np.cross(wv, [0, 1, 0]) * h * lr.uniform(-.24, .24)
-        v, f = ico(1)
-        d = v * (.75 + .5 * fbm(v[:, 0] * 2 + seed + i, v[:, 2] * 2, 2, seed + i))[:, None]
-        p = d * [h * .3, h * .1, h * .3] + c
-        col = C(52, 74, 44) + (C(96, 112, 60) - C(52, 74, 44)) * ss(-.4, 1, d[:, 1])[:, None]
-        m.smooth(p, col * lr.uniform(.86, 1.08), f, .25 + .25 * np.clip(d[:, 1], 0, 1), LEAF)
-        m.cyl(pts[-2], c - [0, h * .04, 0], .07 * h / 7, .04 * h / 7, 4, C(88, 72, 60), MAT, False)
-
-
-def pine(m, x, z, h, seed):
-    """Pin de côte couché par le vent (High et au-delà) : tronc penché, charpentières visibles, houppier en plateaux
-    faits de touffes serrées, claires dessus, sombres dessous, avec du jour entre elles."""
-    lr = np.random.default_rng(seed)
-    o = np.array([x, gy(x, z) - .2, z])
-    wv = np.array([WIND[0], 0, WIND[1]])
-    sd = np.cross(wv, [0, 1, 0])
-    bark = C(112, 84, 64)
-    r0 = .3 * h / 7
-    pts = [o]
-    for i in range(1, 6):
-        f = i / 5
-        pts.append(o + [0, h * .6 * f, 0] + wv * h * .36 * f ** 1.8 + lr.normal(0, .1, 3) * [1, 0, 1])
-    for i in range(5):
-        m.cyl(pts[i], pts[i + 1], r0 * (1 - .14 * i), r0 * (1 - .14 * (i + 1)), 7, bark * lr.uniform(.88, 1.06), MAT, False)
-    top = pts[-1]
-
-    lo, hi = C(34, 50, 36), C(102, 120, 62)
-
-    def blob(c, r, i, sub, flat):
-        """Masse d'aiguilles : boule bosselée, dessous aplati et sombre, dessus clair."""
-        v, f = ico(sub)
-        d = v * (.7 + .6 * fbm(v[:, 0] * 2.2 + seed + i * 3.1, v[:, 2] * 2.2 + v[:, 1] * 1.3, 2, seed + i))[:, None]
-        d[:, 1] = np.where(d[:, 1] > 0, d[:, 1], d[:, 1] * .5)
-        p = d * [r, r * flat, r] + c
-        col = lo + (hi - lo) * ss(-.35, .8, d[:, 1])[:, None]
-        m.smooth(p, col * lr.uniform(.82, 1.12), f, .22 + .26 * np.clip(d[:, 1], 0, 1), LEAF)
-
-    nb = 4 + seed % 2
-    for b in range(nb):
-        a = (b / (nb - 1) - .5) * 2.1 + lr.uniform(-.2, .2)
-        dh = wv * math.cos(a) + sd * math.sin(a)
-        ln = h * lr.uniform(.26, .4)
-        e = top + dh * ln + [0, h * lr.uniform(.07, .24), 0]
-        mid = top + dh * ln * .5 + [0, h * lr.uniform(.0, .06), 0]
-        m.cyl(top - [0, h * .03, 0], mid, r0 * .36, r0 * .25, 5, bark * .92, MAT, False)
-        m.cyl(mid, e, r0 * .25, r0 * .12, 5, bark * .86, MAT, False)
-        r = h * lr.uniform(.16, .21)
-        blob(e + [0, r * .2, 0], r, b * 11, 1, .6)
-        # Touffes au bord de la masse : la silhouette se découpe, on voit le ciel entre elles.
-        for j in range(7):
-            an = lr.uniform(0, 6.283)
-            off = np.array([math.cos(an), 0, math.sin(an)]) * r * lr.uniform(.7, 1.15) + wv * r * .25 + [0, r * lr.uniform(-.05, .5), 0]
-            blob(e + off, r * lr.uniform(.34, .52), b * 11 + j + 1, 0, .72)
-
-
-# ---------------------------------------------------------------- tour de l'enceinte
 
 def wall_points(step, off=.7):
     """Points le long de l'enceinte (décalés de off m vers l'extérieur) : x, z, cap de la tangente."""
@@ -1187,7 +1024,7 @@ def build():
     chunks += [fst, st, cl, cw]
     chunks += cote_village.build(sys.modules[__name__])       # villa, terrasse et résidences, à l'ouest
     chunks += cote_ville.build(sys.modules[__name__])         # ville et pinède, au nord
-    chunks += cote_base.build(sys.modules[__name__])          # base militaire à l'est, clôture, enrochement du ravin
+    chunks += cote_base.build(sys.modules[__name__])          # base militaire à l'est, clôture
     # --- limite de l'aire : barrières au nord, ganivelles et oriflammes à l'ouest, bouées en mer
     protos = {"bar": Mesh(shift=8, kind=1), "bar_a": Mesh(shift=8, kind=1), "bar_b": Mesh(shift=8, kind=1), "bar_c": Mesh(shift=8, kind=1),
               "gan": Mesh(shift=8, kind=1), "buoy": Mesh(shift=8, kind=1), "man": Mesh(shift=8, kind=1),
@@ -1237,41 +1074,6 @@ def build():
             x, z = lr.uniform(-74, -14), lr.uniform(84, 108)
         protos["man"].inst.append((x, gy(x, z), z, lr.uniform(2.4, 3.9) if i < 14 else lr.uniform(0, 6.28), 1, lr.uniform(.94, 1.06), (255, 190, 235, 160)[i % 4], 0 if i % 2 == 0 else 1))
     chunks += list(protos.values())
-    # --- végétation : oyats en mottes (dans l'aire et sur les dunes), buissons, arbres couchés
-    chunks += oyats(lr)
-    # Dune verte : brins ras et serrés sur la pelouse, dans l'aire et juste derrière les barrières.
-    gp = Mesh(shift=8, kind=1, flags=1, qmin=1)
-    tuft(gp, 21, 1.05, .17, 12, (C(70, 104, 40), C(150, 168, 84)))
-    n = 0
-    while n < 1700:
-        x, z = lr.uniform(90, 200), lr.uniform(-26, 96)
-        ins = P.sdf(x, z) < 0
-        if P.sdf(x, z) < -1.5:                         # dans l'aire : touffes du Stade et de la Clairière (tufMk, ArenaGrass)
-            continue
-        g = float(P.green(x, z)) if ins else float(land(np.float64(x), np.float64(z))[1]) * .6
-        if lr.uniform() > g:
-            continue
-        s = lr.uniform(.8, 1.5)
-        gp.inst.append((x, (float(P.height(x, z)) if ins else gy(x, z)) - .02, z, lr.uniform(0, 6.28), s, s * lr.uniform(.6, 1.25), lr.uniform(175, 255), (1, 2, 2, 3, 3)[n % 5]))
-        n += 1
-    chunks.append(gp)
-    # Arbres : plateaux lisses en Standard, pins détaillés au-delà ; chaque bloc porte aussi les buissons (un seul dessin
-    # par niveau, comme avant). Drapeau 2 : les téléphones gardent les arbres d'origine.
-    veg = Mesh(shift=5, qmin=1)
-    veg_lo, veg_hi = Mesh(shift=5, qmin=1, qmax=1, flags=2), Mesh(shift=5, qmin=2, flags=2)
-    for i in range(260):
-        x, z = lr.uniform(-460, 500), lr.uniform(-10, 116)
-        hh, gk = land(np.float64(x), np.float64(z))
-        if rect_sd(x, z) < 6 or in_base(x, z) or -95 < x < 60 or -320 < x <= -95 and z < 112 or float(gk) > .3 and i % 4:
-            continue
-        r = lr.uniform(.7, 2.2)
-        bush(veg, (x, float(hh) - .15, z), r, r * lr.uniform(.4, .65), 600 + i, C(92, 108, 62) * lr.uniform(.8, 1.15))
-    for i, (x, z, h) in enumerate([(178, 102, 8), (212, 98, 9), (256, 102, 10), (312, 106, 9), (368, 104, 10), (-354, 84, 9), (-398, 98, 10), (-450, 88, 8)]):
-        tree(veg_lo, x, z, h, 700 + i)
-        pine(veg_hi, x, z, h, 700 + i)
-    veg_lo.extend(veg)
-    veg_hi.extend(veg)
-    chunks += [veg_lo, veg_hi]
     out = []
     for c in chunks:
         out += split(c) if c.nv > 60000 else [c]

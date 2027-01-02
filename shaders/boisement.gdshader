@@ -10,6 +10,7 @@ global uniform float df_a2c;       // 1 : découpe répartie sur les échantillo
 uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 ecorce;               // case de l'écorce dans l'atlas
 uniform bool loin = false;         // carte de loin
+uniform bool net = false;          // forêt des lointains : une seule carte à la fois, moitié moins de points à remplir
 uniform bool fin = false;          // High et xHigh : relief de l'écorce, feuilles effacées par la tranche
 uniform vec2 portee = vec2(44.0, 56.0);      // début et fin du passage (m)
 uniform vec3 teinte = vec3(1.0);
@@ -49,7 +50,7 @@ void vertex() {
 	if (loin) {
 		vec2 l = normalize(vec2(dot(vec3(c.x, 0.0, c.z), m[0]), dot(vec3(c.x, 0.0, c.z), m[2])));      // caméra dans le repère de l'arbre
 		float k = step(0.5, COLOR.b), sg = k < 0.5 ? (l.y < 0.0 ? -1.0 : 1.0) : (l.x < 0.0 ? -1.0 : 1.0);
-		float pw = smoothstep(-0.14, 0.14, abs(l.y) - abs(l.x));
+		float pw = net ? step(abs(l.x), abs(l.y)) : smoothstep(-0.14, 0.14, abs(l.y) - abs(l.x));
 		pw = k < 0.5 ? pw : 1.0 - pw;
 		vec3 r = vec3(l.y, 0.0, -l.x), v = vec3(l.x, 0.0, l.y);
 		p = pw * f > 0.004 ? r * p.x * sg + v * p.z * sg + vec3(0.0, p.y, 0.0) : vec3(0.0);

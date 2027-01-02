@@ -83,6 +83,7 @@ var _wp_on := false       # vrai si le but est caché par un îlot
 var dare := 0.8           # Alaska : goût du risque près du ravin et de la glace fragile
 var hz := Vector4.ZERO    # Alaska : danger proche de la cible (_hazard), w = 0 s'il n'y en a pas
 var hz_a := 0.0           # alignement moi, cible, danger (1 : elle est juste entre les deux)
+var biais := 0.0          # Pacific Fury : écart au cap de sortie après un blocage
 var outing := false       # Pacific Fury : en train de s'éloigner de la zone militaire ou du pied du ravin
 var sea_t := 0.0          # Pacific Fury : temps passé dans l'eau
 var push := false         # cible proche et bien placée : on pousse jusqu'au bout
@@ -517,7 +518,8 @@ func think(cars: Array[Car], dt: float) -> void:
 		if o == INF and sea_t > 5.0:
 			o = clampf(_wrap(h), 0.0 if x < -150.0 else -0.9, 0.9)      # dans la mer depuis 5 s : retour au sable sec, en biais du côté où elle pointe déjà
 		if o != INF:
-			var e := _wrap(o - h)
+			biais = move_toward(biais, 0.0, dt * 0.5)
+			var e := _wrap(o + biais - h)
 			var rv := absf(e) > 1.7
 			_cmd(clampf((_wrap(e + PI) if rv else -e) * gain, -1.0, 1.0), 0.0 if rv else 1.0, 1.0 if rv else 0.0, false)
 			bo = 0.0
@@ -527,8 +529,10 @@ func think(cars: Array[Car], dt: float) -> void:
 				stuck = maxf(0.0, stuck - dt * 2.0)
 			if stuck > 1.0:
 				stuck = 0.0
-				un_t = 0.7
+				un_t = randf_range(0.7, 1.7)      # jamais deux fois la même manœuvre entre les roches
 				un_rev = not rv
+				if car.global_position.x < 0.0:
+					biais = randf_range(-1.3, 1.3)      # pris entre des roches : essaie un autre côté, puis revient au cap
 				un_st = -1.0 if randf() < 0.5 else 1.0
 			return
 
