@@ -2,6 +2,14 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque de bâtiments : les immeubles et trois tours
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · suite de l'entrée « les maisons » · Web
+
+- **Ajouté.** front1 à front4 (front de mer), ville1 et ville2 (haussmanniens, toits de zinc, balcons de fonte), ville3 (escalier de secours, réservoir d'eau), ville4 (atelier à verrières). En plus des dix-neuf, avec l'accord du propriétaire : tour1, tour2, tour3, trois silhouettes new-yorkaises d'arrière-plan (1 000 à 2 600 triangles au plus haut niveau).
+- **Testé.** Compris dans les contrôles de l'entrée précédente ; planches web jour et nuit, 0 erreur.
+- **Limites.** Tours faites pour être vues de loin : fenêtres peintes dans l'image, pas en volume.
+
 ## 2 janvier 2027 — Banque de bâtiments : les maisons, et la mécanique commune
 
 Claude Code · `claude/optimistic-mayer-1p0mql` · départ `04c9e01c` · Web · accord du propriétaire sur les deux essais, styles par carte : landais (Pacific Fury), haussmannien (City), vieux New York (Skatepark). Suite de « deux modèles d'essai »
