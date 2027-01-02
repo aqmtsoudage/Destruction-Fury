@@ -3,13 +3,14 @@
 
 Usage : DF_OUT=<dossier de blend_boisement.py> python3 tools/blender/post_boisement.py
 Traite tous les modèles présents dans DF_OUT (l'atlas réunit toute une famille : garder ou refaire les autres modèles).
-Sorties dans docs/boisement/ : arbre_2k|1k|512.webp, arbuste_2k|1k|512.webp, bois_<nn>.glb, boisement.json.
+Sorties dans docs/boisement/ : arbre_2k|1k|512.webp, arbuste_2k|1k|512.webp, bois_<nn>.glb, boisement.json ; les mêmes dans
+assets/boisement/ pour Godot, où les .glb s'appellent bois_<nn>.bin (Godot les lit lui-même, sans les importer).
 Atlas : couleur sans lumière ; alpha = découpe des feuillages, mais hauteur du relief dans les cases d'écorce.
 .glb : par variante un seul tampon de sommets et les nœuds v<variante>n<niveau> (0 à 3) et v<variante>l (vue de loin) qui le lisent ;
 couleur du sommet = données : clarté, souplesse au vent, hasard, matière (0 écorce, 255 feuillage, 128 vue de loin).
 S'arrête avec une erreur si un budget de triangles ou un poids est dépassé.
 """
-import json, math, os, struct, sys
+import json, math, os, shutil, struct, sys
 
 import numpy as np
 from PIL import Image
@@ -21,7 +22,7 @@ from post_herbes import etale
 N, MARGE, PLI = 2048, 4, 8          # PLI : reprise de l'écorce de l'autre bord de la case, en pixels
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 ECORCE = {'arbre': 512, 'arbuste': 256}
-LOIN = {'arbre': 232, 'arbuste': 104}
+LOIN = {'arbre': 196, 'arbuste': 104}
 
 
 def versl(a):
@@ -66,14 +67,14 @@ def atlas(famille, nums, sortie):
     """Range et peint les cases ; rend {(numéro, nom): (x, y, largeur, hauteur)} en fractions de l'atlas, marge déduite."""
     cases, demandes = {}, []
     for n in nums:
-        e = ECORCE[famille]
+        e = B.MODELES[n].get('ecp', ECORCE[famille])
         demandes.append((e, e, n, 'ecorce'))
-        demandes += [(p, p, n, t) for t in B.MODELES[n].get('tuiles', B.TUILES[:3]) for p in [B.MODELES[n].get('px', 256)]]
+        demandes += [(p, p, n, t) for t in B.MODELES[n].get('tuiles', B.TUILES[:3]) for p in [B.MODELES[n].get('px', 192 if n > 2 and famille == 'arbre' and t == 'r1' else 256)]]   # r1 : second rameau, plus petit
         for v in range(B.MODELES[n].get('nv', 3)):
             for a in (0, 1):
                 w, h = Image.open('%s/%02d_loin%d%d.png' % (B.OUT, n, v, a)).size
-                k = (LOIN[famille] - 2 * MARGE) / h
-                demandes.append((round(w * k) + 2 * MARGE, LOIN[famille], n, 'loin%d%d' % (v, a)))
+                k = min((LOIN[famille] - 2 * MARGE) / h, (LOIN[famille] - 2 * MARGE) * .97 / math.sqrt(w * h))   # les couronnes larges prennent la même surface que les autres
+                demandes.append((round(w * k) + 2 * MARGE, round(h * k) + 2 * MARGE, n, 'loin%d%d' % (v, a)))
     R, img, plein = Rangement(), np.zeros((N, N, 4), np.float32), []
     for w, h, n, nom in sorted(demandes, key=lambda d: (-d[1], -d[0], d[2], d[3])):
         x, y = R.place(w, h)
@@ -90,6 +91,18 @@ def atlas(famille, nums, sortie):
             f = '%s/%02d_%s.png' % (B.OUT, n, nom)
             img[y + MARGE:y + h - MARGE, x + MARGE:x + w - MARGE] = charge(f, w - 2 * MARGE, h - 2 * MARGE, kf if nom[0] != 'l' else (1, 1, 1))
             cases[n, nom] = ((x + MARGE) / N, (y + MARGE) / N, (w - 2 * MARGE) / N, (h - 2 * MARGE) / N)
+    # clarté des rameaux, puis de la carte de loin : moyenne et inverse de l'écart (la neige se pose d'après la clarté relative au modèle)
+    for n in nums:
+        cases[n, 'cg'] = []
+        for loin in (False, True):
+            l = []
+            for (m, nom), (x, y, w, h) in [(k, c) for k, c in cases.items() if k[0] == n and k[1] not in ('ecorce', 'cg') and (k[1][:4] == 'loin') == loin]:
+                z = img[round(y * N):round((y + h) * N):2, round(x * N):round((x + w) * N):2]
+                z = z[z[..., 3] > .6]
+                z = (z[:, :3] / z[:, 3:]).clip(0, 1)
+                l.append(z[z[:, 1] - z[:, 0] > .02] @ np.array((.34, .5, .16)))      # feuillage seul
+            l = np.concatenate(l)
+            cases[n, 'cg'] += [round(float(l.mean()), 4), round(1 / float(l.std()), 3)]
     for taille, nom in ((2048, '2k'), (1024, '1k'), (512, '512')):
         k = N // taille
         z = img.reshape(taille, k, taille, k, 4).mean((1, 3))
@@ -180,7 +193,7 @@ def ecrire(num, cases, chemins):
     rc = round(float(np.percentile(np.hypot(ext[:, 0], ext[:, 2]), 98)), 2)
     fiche = dict(nom=M['nom'], famille=M['famille'], r=max(ray) if arbre else rc, h=dims[1], dim=dims, rc=rc, rv=ray if arbre else [0, 0, 0],
                  hv=[round(float(t[:, 1].max()), 2) for t in tout])
-    extra = dict(ec=[round(x, 6) for x in cases[num, 'ecorce']], h=dims[1], vent=M['vent'], creux=M['creux'], tour=M['tour'], revers=M['revers'], loin=M['loin'], trans=M['trans'], gras=M['gras'], pas=pas, arbre=int(arbre), hv=fiche['hv'])
+    extra = dict(ec=[round(x, 6) for x in cases[num, 'ecorce']], cg=cases[num, 'cg'], h=dims[1], vent=M['vent'], creux=M['creux'], tour=M['tour'], revers=M['revers'], loin=M['loin'], trans=M['trans'], gras=M['gras'], luit=M.get('luit', .12), pas=pas, arbre=int(arbre), hv=fiche['hv'], rv=fiche['rv'])
     doc = dict(asset=dict(version='2.0', generator='post_boisement.py'), scene=0, scenes=[dict(nodes=list(range(len(noeuds))), extras=extra)], nodes=noeuds, meshes=meshes,
                extensionsUsed=['KHR_mesh_quantization'], materials=[dict(name=M['famille'], doubleSided=True)], accessors=acc, bufferViews=vues, buffers=[dict(byteLength=len(data))])
     while len(data) % 4:
@@ -189,12 +202,17 @@ def ecrire(num, cases, chemins):
     j = json.dumps(doc, separators=(',', ':')).encode()
     j += b' ' * (-len(j) % 4)
     o = struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(data)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(data), 0x004E4942) + bytes(data)
-    if len(o) >= M.get('poids', 500) * 1000:
+    if len(o) >= M.get('poids', 800) * 1000:
         raise SystemExit('%d : %d octets' % (num, len(o)))
     for c in chemins:
-        open('%s/bois_%02d.glb' % (c, num), 'wb').write(o)
+        open('%s/bois_%02d.%s' % (c, num, 'bin' if 'assets' in c else 'glb'), 'wb').write(o)   # .bin : Godot lit le .glb lui-même, sans l'importer
     # hauteur libre sous la couronne, variante par variante
-    libre = [round(float(np.percentile(Z['v%dn3_P' % v][Z['v%dn3_T' % v] >= 0][:, 1], .2)), 2) for v in range(M.get('nv', 3))]
+    libre = []
+    for v in range(M.get('nv', 3)):
+        q = Z['v%dn3_P' % v][Z['v%dn3_T' % v] >= 0]
+        if num == 5:
+            q = q[(np.hypot(q[:, 0], q[:, 2]) > 1.4) | (q[:, 1] > 1.5)]   # les rejets du tilleul restent contre le tronc
+        libre.append(round(float(np.percentile(q[:, 1], .2)), 2))
     if any(a < b for a, b in zip(libre, M['libre'])):
         raise SystemExit('%d : %s m libres sous la couronne' % (num, libre))
     print('%2d %-14s haut %.2f large %.2f r %s libre %s tri %s %d Ko' % (num, M['nom'], dims[1], max(dims[0], dims[2]), ray, libre, tri, len(o) // 1000))
@@ -205,17 +223,23 @@ def ecrire(num, cases, chemins):
 def main():
     nums = [n for n in B.MODELES if os.path.exists('%s/%02d.npz' % (B.OUT, n))]
     web = os.path.join(RACINE, 'docs', 'boisement')
+    jeu = os.path.join(RACINE, 'assets', 'boisement')
     os.makedirs(web, exist_ok=True)
+    os.makedirs(jeu, exist_ok=True)
     fiches = {}
     for f in ('arbre', 'arbuste'):
         k = [n for n in nums if B.MODELES[n]['famille'] == f]
         if k:
             cases = atlas(f, k, web)
             for n in k:
-                fiches[str(n)] = ecrire(n, cases, [web])
+                fiches[str(n)] = ecrire(n, cases, [web, jeu])
             print(f, [os.path.getsize('%s/%s_%s.webp' % (web, f, t)) // 1000 for t in ('2k', '1k', '512')], 'Ko')
-    with open(os.path.join(web, 'boisement.json'), 'w', encoding='utf-8') as s:
-        json.dump(fiches, s, ensure_ascii=False, separators=(',', ':'))
+    for d in (web, jeu):
+        with open(os.path.join(d, 'boisement.json'), 'w', encoding='utf-8') as s:
+            json.dump(fiches, s, ensure_ascii=False, separators=(',', ':'))
+    for f in ('arbre', 'arbuste'):
+        for z in ('2k', '1k', '512'):
+            shutil.copyfile('%s/%s_%s.webp' % (web, f, z), '%s/%s_%s.webp' % (jeu, f, z))
 
 
 if __name__ == '__main__':

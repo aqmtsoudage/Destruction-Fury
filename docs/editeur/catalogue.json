@@ -23,8 +23,22 @@
    "dehors": true
   },
   {
+   "type": "boisement",
+   "titre": "Arbres et arbustes",
+   "donnees": "../boisement/boisement.json",
+   "modeles": "../boisement/bois_{nn}.glb",
+   "maillage": "v{v}n1",
+   "couleurs": ["#705f4e", "#5f7238"],
+   "groupes": {"arbre": "Arbres", "arbuste": "Arbustes"},
+   "echelle": [0.7, 1.3],
+   "obstacle_des": 5,
+   "plie": "arbuste",
+   "dehors": true
+  },
+  {
    "type": "arbre",
-   "titre": "Arbres",
+   "titre": "Arbres (anciens)",
+   "palette": false,
    "donnees": "banque/arbre.json",
    "maillages": "banque/arbre.bin.gz",
    "groupes": {"conifere": "Conifères", "feuillu": "Feuillus", "foret": "Forêt", "haie": "Haies et buissons"},

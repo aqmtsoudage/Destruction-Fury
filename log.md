@@ -2,6 +2,29 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque d'arbres et d'arbustes : les dix modèles, Godot, éditeur et catalogue
+
+Claude Code · `claude/festive-archimedes-wr4wv8` · départ `4487e82d` · Web, Godot et éditeur · suite de l'entrée « pin à 1 Mo »
+
+- **Décisions du propriétaire.** Pin validé ; sept autres modèles, Godot, éditeur, catalogue et pull request demandés ; plafond porté à 800 Ko par modèle au profit du xHigh sur ordinateur (le pin garde 1 Mo).
+- **Avant.** Banque web de trois modèles ; famille « Arbres » provisoire dans l'éditeur ; rien dans Godot.
+- **`tools/blender/blend_boisement.py`.** Ajout de `chene`, `sequoia`, `tilleul`, `bouleau`, `charme`, `noisetier`, `laurier` (troisième forme : haie de 2 m), de leurs feuilles et de l'écorce calculée du bouleau ; ajonc plus dressé. xHigh : jusqu'à 5 000 triangles par arbre (6 000 pour le séquoia), 3 500 par arbuste.
+- **`tools/blender/post_boisement.py`.** Écrit `docs/boisement/` et `assets/boisement/` (mêmes octets, `.bin`) ; rayons des troncs et reflet dans les `extras`. Atlas des arbres plein : écorce du sapin à 384 pixels au lieu de 512, forme inchangée.
+- **`docs/index.html`, `BSYL`.** `luit`, `troncs`. Ombre : `ombre` lit l'image sans filtrage ; au loin, une seule couche tournée vers le soleil au lieu du feuillage complet. Filtrage oblique 4 réservé au xHigh.
+- **Défaut corrigé.** Tous les modèles partageaient le programme d'ombre du premier chargé, donc son échelle : ombres de mauvaise taille. La clé du programme porte maintenant le modèle.
+- **Godot, nouveau.** `scripts/arena/boisement.gd` (`poser`, `troncs`, `collision`, `passer`, `match_neuf`, `trier`), `shaders/boisement.gdshader`, `shaders/boisement_ombre.gdshader`, `shaders/inc/boisement.gdshaderinc` ; `export_presets.cfg` embarque `assets/boisement/*.bin`.
+- **Éditeur.** Famille `boisement` (groupes Arbres et Arbustes, choix de la forme, champ `variante`) ; ancienne famille `arbre` hors palette, toujours lue.
+- **Bancs.** `boisement_web.js` : `choc`, `cotes`, lots de plusieurs modèles et minimum par lot dans `temps`. `boisement.gd` : `controle`, `vues`, `arene`. `editeur_web.js` : contrôle de la famille.
+- **Consignes.** `guides/boisement.md` et vignettes, `guides/editeur.md`, `guides/agents/architecture.md`, `AGENTS.md`.
+- **Essai annulé.** Passe de découpe préalable du feuillage sur ordinateur : 20,9 % contre 22,0 %, aucun gain net.
+- **Mesuré, rendu logiciel, 60 arbres contre 60 actuels à la Clairière.** Places de la lisière (55 à 75 m) : High +2,2 %, téléphone xHigh +1,4 %. Bosquet serré (14 à 110 m) : +19 % et +9 % ; c'était +43 % et +21 % avant l'allègement de l'ombre.
+- **Neige et sable.** Le dépôt suit la clarté relative au modèle (`cg` dans les `extras`) : avant, les feuillus clairs blanchissaient entièrement de loin et le sapin restait vert.
+- **Testé, web, rendu logiciel.** Low à xHigh et téléphone, sur herbe, sable et neige ; « Simples » en Alaska ; scènes de Pacific Fury, Alaska et Clairière en xHigh : aucune erreur. `choc` : les sept arbres arrêtent la voiture entre 0 et 12 cm de l'écorce, les trois arbustes la laissent passer. `passe` : plié, à moitié redressé, entier au match suivant. Carte de loin contre maillage : luminance à 6 % près. `editeur_web.js` complet, ancien plan compris : tout est bon.
+- **Arènes web inchangées.** Inventaire de la scène au lancement (objets, triangles, exemplaires, ombres), hors voitures, `main` contre la branche : identique dans les douze arènes et la réserve 4. Le nombre de dessins par image varie d'un lancement à l'autre sur `main` même, à cause des voitures : non comparable.
+- **Testé, Godot 4.7.2, rendu logiciel.** `controle` : mêmes tailles et triangles que le web pour les dix modèles. `arene` à la Clairière : huit essais contre un tronc, trois arbustes traversés. Images comparées au web en Mobile et Compatibility. Pinède de Pacific Fury et sapinière d'Alaska en High, en Compatibility, comparées au web : mêmes arbres, mêmes places.
+- **Non vérifié.** iPhone, Mac M1 et PC réels ; passage de niveau et scintillement en roulant ; temps d'image dans Godot ; comparaison chiffrée des arènes Godot (aucun de leurs fichiers n'est modifié).
+- **Limites.** Trame de points visible pendant le passage vers 50 m. Atlas des arbres plein. Aucune arène n'utilise encore la banque.
+
 ## 1er janvier 2027 — Banque d'arbres et d'arbustes : pin à 1 Mo, planche à valider
 
 Claude Code · `claude/festive-archimedes-wr4wv8` · départ `0f1e2539` · Web seulement · suite de l'entrée « houppier du pin plus dense »

@@ -6,7 +6,10 @@
 //           une vue nommée « …_pres » force le maillage proche, « …_loin » la carte de loin
 //   CARTES='[[x,z,échelle,case],…]' : arbres actuels du jeu (treeSet) posés à côté, pour comparer
 //   temps : temps d'image de chaque lot de POSES, un seul visible à la fois, en alternance (TOURS) ; écarts donnés par rapport au premier lot
+//           {lot:k} réunit plusieurs modèles dans le lot k (1, 2…) ; avec CARTES, les arbres actuels du jeu sont le lot 1, et POSES commence au lot 2
 //   passe : une voiture traverse le premier arbuste posé ; il plie, se redresse à moitié, revient entier au match suivant
+//   choc  : voiture lancée à 12 m/s sur chaque plante de POSES : un tronc l'arrête au bord de l'écorce, un arbuste la laisse passer et plie
+//   cotes <fichier> : taille et triangles de chaque nœud, à comparer avec Godot (boisement.gd controle)
 //   banc  : sans arène, en quelques secondes (code repris de docs/index.html) ; l'arène est ignorée, SOL=herbe|sable|neige, SOLEIL='x,y,z'
 // NUIT=1, TEMPS=clear|rain|…, MOB=1 (profil téléphone), QX='{"tx":0}', LARGEUR, CHAMP (degrés), DOCS. Graine 4242. Rendu logiciel.
 const E = process.env, { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
@@ -20,7 +23,7 @@ const srv = http.createServer((rq, rs) => {
   if (!fs.existsSync(f)) { rs.writeHead(404); return rs.end(); }
   rs.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
   if (!f.endsWith('index.html')) return fs.createReadStream(f).pipe(rs);
-  rs.end(fs.readFileSync(f, 'utf8').replace('window.__derby={', 'window.__treeSet=treeSet;window.__derby={').replace('if(QS.fi)PFX();if(FXA)FXA();', 'window.__inf=Object.assign({},renderer.info.render);if(QS.fi)PFX();if(FXA)FXA();')
+  rs.end(fs.readFileSync(f, 'utf8').replace('window.__derby={', 'window.__treeSet=treeSet;window.__PILLARS=PILLARS;window.__derby={').replace('if(QS.fi)PFX();if(FXA)FXA();', 'window.__inf=Object.assign({},renderer.info.render);if(QS.fi)PFX();if(FXA)FXA();')
     .replace('renderer.shadowMap.enabled=true;', m => '{const r0=renderer.render,c0=renderer.compile;renderer.render=function(...a){if(window.__draw||this.getRenderTarget())return r0.apply(this,a)};renderer.compile=function(...a){if(window.__draw)return c0.apply(this,a)}}' + m));
 });
 const SOLS = { herbe: [.30, .36, .17], sable: [.74, .62, .46], neige: [.86, .89, .94] };
@@ -38,6 +41,14 @@ for(const[n,P,o]of ${JSON.stringify(POSES)})s.add(await boisement(n,P.map(q=>[q[
 const cam=new THREE.PerspectiveCamera(${E.CHAMP || 50},innerWidth/innerHeight,.1,700),D0=BSYL.L.map(l=>l.D.clone());
 window.vue=(a,f)=>{BSYL.L.forEach((l,i)=>f?l.D.set(...f):l.D.copy(D0[i]));cam.position.set(a[0],a[1],a[2]);cam.lookAt(a[3],a[4],a[5]);BSYL.ord(cam.position);R.render(s,cam);return[R.info.render.calls,R.info.render.triangles]}})();
 </script>`; };
+if (mode === 'cotes') { // boîtes et triangles de chaque nœud, lus comme le fait BSYL, pour boisement.gd controle ; argument : fichier de sortie
+  const R = {};
+  for (let n = 1; n <= 10; n++) {
+    const b = fs.readFileSync(path.join(root, `boisement/bois_${String(n).padStart(2, '0')}.glb`)), jl = b.readUInt32LE(12), J = JSON.parse(b.toString('utf8', 20, 20 + jl)), o = 28 + jl, k = 1 / J.scenes[0].extras.pas; R[n] = {};
+    for (const d of J.nodes) { const p = J.meshes[d.mesh].primitives[0], i = J.accessors[p.indices], a = J.bufferViews[J.accessors[p.attributes.POSITION].bufferView].byteOffset, m = [1e9, 1e9, 1e9], M = [-1e9, -1e9, -1e9]; for (let q = 0; q < i.count; q++) { const s = b.readUInt16LE(o + J.bufferViews[i.bufferView].byteOffset + q * 2); for (let c = 0; c < 3; c++) { const v = b.readInt16LE(o + a + s * 8 + c * 2) * k; m[c] = Math.min(m[c], v); M[c] = Math.max(M[c], v); } } R[n][d.name] = [...m, ...M, i.count / 3]; }
+  }
+  fs.writeFileSync(process.argv[3], JSON.stringify(R)); process.exit(0);
+}
 (async () => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -75,21 +86,22 @@ window.vue=(a,f)=>{BSYL.L.forEach((l,i)=>f?l.D.set(...f):l.D.copy(D0[i]));cam.po
     window.__fige = () => { let k = 0; for (const c of D.cars) { window.__put(c, -60 + 17 * k++, -36, 0, 0); c.hold = true; } };
     window.__vue = (c, s) => { let l; D.scene.traverse(o => { if (o.isDirectionalLight && (!l || o.intensity > l.intensity)) l = o; }); const a = l.position.x - l.target.position.x, b = l.position.z - l.target.position.z, r = s * c[2] / Math.hypot(a, b); return [c[0] + a * r, c[3], c[1] + b * r, c[0], c[4], c[1]]; };
     window.__cam = c => { window.__hook = window.__fige; if (champ) { D.camera.fov = champ; D.camera.updateProjectionMatrix(); } D.DBG.cam = [c[0], D.hgt(c[0], c[2]) + c[1], c[2], c[3], D.hgt(c[3], c[5]) + c[4], c[5]]; };
-    for (const [n, P, o] of POSES) D.scene.add(await D.boisement(n, P.map(q => [q[0], D.hgt(q[0], q[1]), q[1], q[2] || 0, q[3] || 1, q[4] || 0, q[5] || 1]), o || {}));
-    if (cartes.length) window.__treeSet(cartes.map(c => [c[0], D.hgt(c[0], c[1]), c[1], c[2], c[3], .4]));
-    window.__D0 = D.BSYL.L.map(l => l.D.clone());
+    window.__lots = [];
+    for (const [n, P, o] of POSES) { const g = await D.boisement(n, P.map(q => [q[0], D.hgt(q[0], q[1]), q[1], q[2] || 0, q[3] || 1, q[4] || 0, q[5] || 1]), o || {}); D.scene.add(g); g.__lot = o && o.lot || window.__lots.length + 1; window.__lots.push(g); }
+    if (cartes.length) { const a = new Set(D.scene.children); window.__treeSet(cartes.map(c => [c[0], D.hgt(c[0], c[1]), c[1], c[2], c[3], .4])); for (const g of D.scene.children) if (!a.has(g)) { g.__lot = 1; window.__lots.push(g); } }
+    window.__D0 = D.BSYL ? D.BSYL.L.map(l => l.D.clone()) : []; // absent de la version d'avant la banque (DOCS)
   }, [POSES, +(E.CHAMP || 0), lit(E.CARTES || '[]')]);
   if (mode === 'vues') {
     const V = lit(E.VUES);
     for (const n in V) {
-      await p.evaluate(([c, f, s]) => { window.__cam(s ? window.__vue(c, s) : c); window.__derby.BSYL.L.forEach((l, i) => f ? l.D.set(...f) : l.D.copy(window.__D0[i])); }, [V[n], /_pres$/.test(n) ? [900, 999] : /_loin$/.test(n) ? [.01, .02] : 0, /_contre$/.test(n) ? -1 : /_dos$/.test(n) ? 1 : 0]); await frames(8);
+      await p.evaluate(([c, f, s]) => { window.__cam(s ? window.__vue(c, s) : c); (window.__derby.BSYL || { L: [] }).L.forEach((l, i) => f ? l.D.set(...f) : l.D.copy(window.__D0[i])); }, [V[n], /_pres$/.test(n) ? [900, 999] : /_loin$/.test(n) ? [.01, .02] : 0, /_contre$/.test(n) ? -1 : /_dos$/.test(n) ? 1 : 0]); await frames(8);
       await p.evaluate(() => { const c = document.getElementById('gl'); for (const e of document.querySelectorAll('body *')) if (e !== c && !e.contains(c)) e.style.visibility = 'hidden'; window.__draw = true; }); await frames(3);
       await p.screenshot({ path: `${pre}_${n}.png` });
       console.log(n, 'dessins et triangles', JSON.stringify(await p.evaluate(() => [window.__inf.calls, window.__inf.triangles]))); await p.evaluate(() => { window.__draw = false; });
     }
   }
   if (mode === 'temps') {
-    const V = lit(E.VUES), N = POSES.length, med = l => l.slice().sort((x, y) => x - y)[l.length >> 1];
+    const V = lit(E.VUES), N = await p.evaluate(() => Math.max(...window.__lots.map(g => g.__lot))), med = l => l.slice().sort((x, y) => x - y)[l.length >> 1];
     for (const n in V) {
       const T = [...Array(N + 1)].map(() => []);
       await p.evaluate(c => { window.__cam(c); window.__draw = true; }, V[n]); await frames(4);
@@ -97,12 +109,28 @@ window.vue=(a,f)=>{BSYL.L.forEach((l,i)=>f?l.D.set(...f):l.D.copy(D0[i]));cam.po
         const i = k % 2 ? N - j : j;
         T[i].push(await p.evaluate(async i => {
           const D = window.__derby, g = document.getElementById('gl'), c = g.getContext('webgl2') || g.getContext('webgl'), fin = () => c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, new Uint8Array(4)), att = n => new Promise(r => { const f = window.__frames, w = () => window.__frames >= f + n ? r() : setTimeout(w, 0); w(); });
-          D.BSYL.L.forEach((l, j) => { l.G.visible = j === i - 1; }); await att(2); fin(); const t = performance.now(); await att(3); fin(); return (performance.now() - t) / 3;
+          window.__lots.forEach(g => { g.visible = g.__lot === i; }); await att(2); fin(); const t = performance.now(); await att(3); fin(); return (performance.now() - t) / 3;
         }, i));
       }
+      const bas = T.map(l => Math.min(...l)); console.log(n, 'minimum par lot (le moins bruité)', bas.map(x => x.toFixed(1)).join(' '), '|', bas.slice(1).map(x => ((x / bas[1] - 1) * 100).toFixed(1) + ' %').join(' '));
       const m = T.map(med); console.log(n, 'ms par image, sans arbre', m[0].toFixed(1), '| lots', m.slice(1).map(x => `${x.toFixed(1)} (${((x / m[1] - 1) * 100).toFixed(1)} %)`).join(' '));
       await p.evaluate(() => { window.__draw = false; });
     }
+  }
+  if (mode === 'choc') {
+    const R = await p.evaluate(async POSES => {
+      const D = window.__derby, c = D.player, R = [];
+      for (const [n, P] of POSES) {
+        const L = P.map(q => [q[0], D.hgt(q[0], q[1]), q[1], q[2] || 0, q[3] || 1, q[4] || 0]), T = await D.BSYL.troncs(n, L); window.__PILLARS.push(...T);
+        for (const [i, q] of L.entries()) {
+          const r = T[i] ? T[i][3] : 0, b = D.BSYL.B.find(b => b.x === q[0] && b.z === q[2]); let d = 99, fin = 0, pli = 0, k = 0;
+          await new Promise(ok => { window.__hook = () => { let j = 0; for (const o of D.cars) if (o !== c) { window.__put(o, -60 + 17 * j++, -36, 0, 0); o.hold = true; } if (!k) { window.__put(c, q[0] - 9, q[2], Math.PI / 2, 12); c.hold = false; } D.BSYL.ord({ x: q[0], y: q[1] + 3, z: q[2] + 9 }); d = Math.min(d, Math.hypot(q[0] - c.x, q[2] - c.z)); fin = c.x - q[0]; if (b) pli = Math.max(pli, b.a); if (++k > 110) { window.__hook = null; ok(); } }; });
+          R.push({ n, v: q[5], r, d: +(d - c.hf).toFixed(2), fin: +fin.toFixed(1), pli: +pli.toFixed(2) });
+        }
+      }
+      return R;
+    }, POSES);
+    for (const q of R) ok(`modèle ${q.n} forme ${q.v} : ` + (q.r ? `avant de la voiture à ${q.d} m de l'axe, écorce à ${q.r} m` : `traversé, arrivée ${q.fin} m plus loin, pli ${q.pli}`), q.r ? q.fin < 0 && Math.abs(q.d - q.r) < .45 : q.fin > 2 && q.pli > 1);
   }
   if (mode === 'passe') {
     const etat = () => p.evaluate(() => window.__derby.BSYL.B.map(q => +q.a.toFixed(3)));
