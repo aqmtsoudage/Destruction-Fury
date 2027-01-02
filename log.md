@@ -2,6 +2,75 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque de bâtiments : réunion avec main, essai en jeu, guide
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · fusion de `main` `6bda727c` · Web, éditeur et consignes ; aucune arène ne change. Suite de « pose dans Godot, éditeur de plan »
+
+- **Avant.** `main` avait ajouté seize décors d'Alaska (refuge, abris de pêche, station) aux anciens fichiers `banque/batiment.*`, retirés ici.
+- **Réunion.** Ces seize décors passent dans `docs/editeur/banque/batiment_alaska.*` (`batiments_alaska()` de `tools/gen_banque_editeur.py`), mêmes triangles. L'éditeur les lit en second fichier de la famille (clé `suite` du catalogue) : 38 bâtiments. `trappeur` garde son identifiant et prend le modèle de la banque, dans Maisons, posé en obstacle.
+- **`docs/index.html`, `batMat` : corrigé.** En High et xHigh ordinateur, les vitres lisaient `hemisphereLights[0]`, que le jeu n'a plus (lumières regroupées dans `uLt`) : bâtiments invisibles. `ltH(0)` à la place. Le banc isolé ne pouvait pas le voir.
+- **`tools/regression/batiments_jeu_web.js` (nouveau).** Dans le vrai jeu : rue de douze (erreurs, dessins, temps avec et sans) ; dessins et triangles de chaque arène contre une version de référence.
+- **`tools/regression/editeur_web.js`.** Ancien plan des dix-neuf, hangar ouvert, silo rond, toit plus large que la collision.
+- **Consignes.** `guides/batiments.md` (catalogue, style par carte, pose, réglages, contrôles) ; liens dans `AGENTS.md` et `architecture.md` ; clés `suite`, `liste`, `collision`, `couleurs` dans `guides/editeur.md` ; `docs/licences/patina.txt`.
+- **`batiments`, `Batiments` : corrigé.** En High, l'ombre portée venait du maillage Standard, aux pignons non percés : fenêtres des côtés noires en plein soleil. Maillage percé dès High, dans les deux jeux.
+- **`batiments_web.js`.** Cadrages `gauche` et `droite` ; façade principale et soleil du bon côté pour les vignettes.
+- **Testé, rendu logiciel (SwiftShader), jamais un essai d'iPhone ou de Mac.** Rue de douze en Low, Standard, High, xHigh, téléphone Standard et xHigh, textures « Simples », nuit, au Stade et au Skatepark : aucune erreur, 12 à 15 dessins de plus. Temps d'image au Stade, 640 × 360, médiane de 15 : High ordinateur 1 062 → 1 077 ms (+1,5 %) ; téléphone xHigh 843 → 843 ms. Les douze arènes en High, et Stade, Parking, Champ de maïs et Pacific Fury en téléphone xHigh : mêmes dessins et mêmes triangles que `main`. `batiments_controle.py` : 0 écart. `editeur_web.js` : tout est bon. Godot : banc seul, rendu Compatibilité ; aucun fichier d'arène touché.
+- **Limites.** Aucune vraie carte graphique. Godot pas essayé dans une arène ni en rendu Mobile. En Standard, les fenêtres des pignons sont à fleur du mur. Le Champ de maïs a un décor animé : compte relevé en mouvement, égal des deux côtés.
+
+## 2 janvier 2027 — Banque de bâtiments : pose dans Godot, éditeur de plan
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · suite de l'entrée « la ferme » · Godot et éditeur web ; aucune arène ne change
+
+- **Avant.** Rien à poser dans Godot. L'éditeur montrait des volumes à couleurs unies (`docs/editeur/banque/batiment.*`), et le contour entier, débord de toit compris, servait de collision.
+- **`scripts/arena/batiments.gd`, `shaders/batiment*.gdshader`, `shaders/inc/batiment.gdshaderinc` (nouveaux).** `Batiments.poser()` : mêmes réglages, mêmes calculs et mêmes distances que `batiments()` du jeu web ; trois MultiMesh par modèle et un pour l'ombre, copies hors champ jamais dessinées. `export_presets.cfg` : `batiments.json` ajouté aux exports.
+- **Rendu Compatibilité.** Un MultiMesh sans couleur de copie y met `COLOR` à zéro : murs blancs et creux noirs. Couleur blanche donnée à chaque copie.
+- **`tools/regression/batiments.gd` (nouveau).** Pendant de `batiments_web.js`, mêmes caméras.
+- **`docs/editeur/index.html`.** `boites` : plusieurs rectangles de collision par objet, décalés ou tournés ; `glb` : plusieurs nœuds et couleurs par matière ; `liste` : banque rangée sous une clé. Le toit (trait sombre) et la collision (orange) se lisent séparément.
+- **`docs/editeur/catalogue.json`, `tools/gen_banque_editeur.py`.** La famille pointe vers `docs/batiments/` ; `batiments()`, `de_city()` et `boites()` retirées, avec les deux anciens fichiers.
+- **Testé, rendu logiciel.** Rue de douze : positions, caps, teintes, usure, fenêtres allumées et graines identiques entre web et Godot. `editeur_web.js` complet : tout est bon, avec un ancien plan des 19 bâtiments relu sans perte ni déplacement.
+- **Limites.** Godot essayé en rendu Compatibilité (OpenGL logiciel), pas en rendu Mobile sur une vraie carte. Collisions livrées dans le fichier de données, à appliquer par la mission qui posera un bâtiment.
+
+## 2 janvier 2027 — Banque de bâtiments : la ferme
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · suite de l'entrée « les immeubles » · Web
+
+- **Ajouté.** hangar_bois (charpente visible, un côté ouvert, huit formes de collision : cinq poteaux, trois parois), grange (bois rouge écaillé planche par planche, tôle rouillée), silo_ferme (tôle ondulée, cerclages, échelle, dôme ; collision ronde).
+- **Testé.** Compris dans les contrôles de l'entrée « les maisons » ; on passe entre les poteaux du hangar (5,9 m libres au centre, mesuré par `editeur_web.js`).
+
+## 2 janvier 2027 — Banque de bâtiments : les immeubles et trois tours
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · suite de l'entrée « les maisons » · Web
+
+- **Ajouté.** front1 à front4 (front de mer), ville1 et ville2 (haussmanniens, toits de zinc, balcons de fonte), ville3 (escalier de secours, réservoir d'eau), ville4 (atelier à verrières). En plus des dix-neuf, avec l'accord du propriétaire : tour1, tour2, tour3, trois silhouettes new-yorkaises d'arrière-plan (1 000 à 2 600 triangles au plus haut niveau).
+- **Testé.** Compris dans les contrôles de l'entrée précédente ; planches web jour et nuit, 0 erreur.
+- **Limites.** Tours faites pour être vues de loin : fenêtres peintes dans l'image, pas en volume.
+
+## 2 janvier 2027 — Banque de bâtiments : les maisons, et la mécanique commune
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · départ `04c9e01c` · Web · accord du propriétaire sur les deux essais, styles par carte : landais (Pacific Fury), haussmannien (City), vieux New York (Skatepark). Suite de « deux modèles d'essai »
+
+- **Avant.** Deux modèles sur dix-neuf. En Low, dalles et débords sans dessous : on voyait au travers.
+- **`tools/blender/batiments_modeles.py` (nouveau).** `Corps`, `toiture`, `colombage`, `rondins`, `neige`… et un modèle par bâtiment ; ici maison2 à maison5, cabane, trappeur, maison6. `blend_batiments.py` garde les outils, maison1 et la liste.
+- **`tools/blender/post_batiments.py`.** Réglages de tous les modèles, échelle propre aux tours, écaillage planche par planche, rouille des toits, 1K plus compressé (`leger`), couleurs moyennes pour l'éditeur (`couleurs`), verrou du catalogue quand deux lancements tournent ensemble. `KHR_mesh_quantization` déclarée mais non exigée : Godot 4.7 refuse sinon le fichier.
+- **`docs/index.html`, `batMat`, `batiments`.** Les deux côtés des faces en Low et Standard ; pièces ajourées tramées au loin ; fenêtres allumées plus lumineuses ; graine tirée de la place en millimètres entiers, pour être la même dans Godot.
+- **`tools/regression/batiments_controle.py` (nouveau).** Budgets, poids, dimensions, pivot, pied, collision, trous, faces confondues, échelle des matières, silhouette de loin, poids téléphone, fichiers web et Godot identiques. `batiments_web.js` : rue de douze, cinq réglages, table des réglages, vignettes.
+- **Trouvé par le contrôle, corrigé.** Neige ouverte au faîtage du trappeur et mur arrière noir en Low et Standard ; tableaux de porte qui dépassaient du mur de 3 cm ; retours de fenêtre confondus avec le colombage.
+- **Testé, rendu logiciel.** `batiments_controle.py` : 0 écart sur les 22 ; pire groupe de six sur téléphone 7,84 Mo ; brique 23,3 cm. Planches web de Low à xHigh, jour, nuit, neige : 0 erreur.
+- **Limites.** Dépôt Patina toujours inaccessible (403) : usure écrite d'après les recettes déjà décrites dans le dépôt. Le catalogue nomme aussi les immeubles et la ferme, dont les fichiers arrivent dans les deux commits suivants.
+
+## 1er janvier 2027 — Banque de bâtiments : deux modèles d'essai (maison1, ville3)
+
+Claude Code · `claude/optimistic-mayer-1p0mql` · départ `77221abc` · Web seulement · demandé par le propriétaire, en attente de son accord avant les dix-sept autres
+
+- **Avant.** La famille « Bâtiments » de l'éditeur : volumes à couleurs unies, rien à poser dans une arène.
+- **`tools/blender/blend_batiments.py` (nouveau).** `maison1` et `ville3` en quatre niveaux et une version de loin : murs percés, menuiseries en retrait, tuiles, gouttières, pied à −50 cm ; ombre des creux calculée par Cycles, ombre aux sommets des menuiseries.
+- **`tools/blender/post_batiments.py` (nouveau).** Matières répétables tirées de scans Poly Haven (CC0), atlas commun des menuiseries, masque d'usure par bâtiment, `.glb`, boîte de collision entre 0,6 et 2,5 m, `batiments.json`.
+- **`docs/index.html`, `batiments(id,P,o)` (nouveau).** Pose par copies : cap, échelle, teintes, usure, neige ou sable, fenêtres allumées. Aucune arène ne l'appelle.
+- **`tools/regression/batiments_web.js` (nouveau).** Planche de vues, avec l'ancienne version de la banque (`vieux`).
+- **Corrigé pendant l'essai.** Standard : l'ombre portée venait d'un mur non percé et noircissait les fenêtres. Ombre aux sommets mesurée au coin même, collé au mur : portes noires à l'ombre. Contour clair autour de la peinture écaillée.
+- **Testé, rendu logiciel.** Triangles 150 / 566 / 2 329 / 5 648 et 250 / 1 184 / 4 011 / 7 956 ; de loin 30 et 48 ; `.glb` 405 et 598 Ko ; dimensions à moins de 5 % ; brique 23,4 cm joint compris, assise 7 cm, 36 cm visibles par tuile. Banc en Low, Standard, High et xHigh, jour, nuit, neige et sable : aucune erreur.
+- **Limites.** Données générées (`docs/batiments/`, `assets/batiments/`, 30 Mo chacun) versionnées avant l'accord du propriétaire : à régénérer si le rendu change. Dépôt Patina inaccessible depuis cette machine : usure écrite d'après les recettes déjà décrites dans le dépôt. Pas essayé dans une arène, ni sous Godot, ni en profil téléphone ; temps d'image et fermeture des faces non mesurés.
+
 ## 2 janvier 2027 — Alaska · Banque de l’éditeur et vérifications de la fusion complète
 
 Codex · `feat/banque-alaska` · départ `7907735a` · Web et Godot
