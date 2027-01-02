@@ -110,6 +110,12 @@ print(json.dumps([x.tolist(),z.tolist(),np.asarray(C.height(x,z)).tolist(),G.sol
 
   async function alaska() {
     const p = await ouvre(PC, '?arene=alaska');
+    await p.click('.fams >> text=Bâtiments');
+    await p.waitForFunction(() => {
+      const v = [...document.querySelectorAll('img[src*="/vignettes/station_"], img[src^="vignettes/station_"]')];
+      return v.length === 13 && v.every(i => i.complete && i.naturalWidth > 200);
+    });
+    ok('Alaska : treize vignettes rendues avec profondeur dans Bâtiments', true);
     const polar = await p.evaluate(() => {
       const anciens = ['trappeur', 'deneigeuse', 'dameuse', 'motoneige'];
       for (const f of CATA) for (const [n, m] of Object.entries(f.objets)) {
