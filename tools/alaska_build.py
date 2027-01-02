@@ -839,7 +839,7 @@ def gorge_shelves(G, M):
                     last = section
 
 
-def bridge(G, M):
+def bridge(G, M, *, banks=True):
     """Pont à treillis du torrent. Toute la superstructure tient dans le garde-corps du plan."""
     bx, bz, hw, _ = P.BRIDGE
     x, z0, z1 = P.RAILS[0]
@@ -959,7 +959,8 @@ def bridge(G, M):
     for key, mesh in M.items():
         p, n, c, e, idx = mesh.arrays()
         world[key].add(p + [0, datum, 0], n, c, idx, e)
-    gorge_shelves(G, world)
+    if banks:
+        gorge_shelves(G, world)
 
 
 # Parc de secours. Les quatre couches sont additives ; un seul matériau
@@ -1400,6 +1401,29 @@ def person(G, M, gy, x, z, yaw, jacket, hi=True, arm=0.0):
     L.put(M, x, float(gy(np.array([x]), np.array([z]))[0])-.055, z, yaw, scale)
 
 
+def medical_table(G, L):
+    # Table à pieds métalliques, caisse de matériel et coffre de premiers secours.
+    G.box(L.hi, [.65, .92, .4], [1.25, .085, .75], PLANK*1.1)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            G.cyl(L.hi, [.65+sx*.52, .03, .4+sz*.29], [.65+sx*.52, .90, .4+sz*.29], .025, .025, STEEL, 5, False)
+    G.box(L.hi, [.65, 1.03, .4], [.48, .17, .30], np.array([146., 65, 53]))
+    for dx in (-.185, .185):
+        G.box(L.hi, [.65+dx, 1.104, .4], [.04,.032,.31], DARK)
+    sign(L.panel, "secours", [[.898,.958,.54],[.898,.958,.26],[.898,1.079,.26],[.898,1.079,.54]])
+
+
+def expedition_crates(G, L):
+    for zc in (-1.09, -.12, .89):
+        G.box(L.hi, [-.88,.27,zc], [.76,.53,.78], PLANK)
+        for t in (-.28,.28):
+            G.box(L.hi, [-.88,.292,zc+t], [.777,.57,.055], STEEL*.9)
+    G.box(L.hi, [-.83,.588,.54], [.65,.12,.88], [68,83,74])
+    for step in (0,1):
+        Z = -1.14 + .41*step
+        G.box(L.hi, [-.90,.57,Z], [.54,.10,.25], DARK)
+
+
 def tent(G, M, gy, x, z, yaw):
     """Tente des commissaires, ouverte vers la piste, éclairée de l'intérieur."""
     L = Local(G)
@@ -1466,23 +1490,8 @@ def tent(G, M, gy, x, z, yaw):
     for sx in (-1, 1):
         for rib_z in np.linspace(-d/2+.3, d/2-.3, 5):
             G.cyl(L.hi, [sx*(w/2+.035), .12, rib_z], [sx*(w/2+.075), wh-.12, rib_z+.12], .022, .022, cloth*.72, 5, False)
-    # Table à pieds métalliques, caisse de matériel et coffre de premiers secours.
-    G.box(L.hi, [.65, .92, .4], [1.25, .085, .75], PLANK*1.1)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            G.cyl(L.hi, [.65+sx*.52, .03, .4+sz*.29], [.65+sx*.52, .90, .4+sz*.29], .025, .025, STEEL, 5, False)
-    G.box(L.hi, [.65, 1.03, .4], [.48, .17, .30], np.array([146., 65, 53]))
-    for dx in (-.185, .185):
-        G.box(L.hi, [.65+dx, 1.104, .4], [.04,.032,.31], DARK)
-    sign(L.panel, "secours", [[.898,.958,.54],[.898,.958,.26],[.898,1.079,.26],[.898,1.079,.54]])
-    for zc in (-1.09, -.12, .89):
-        G.box(L.hi, [-.88,.27,zc], [.76,.53,.78], PLANK)
-        for t in (-.28,.28):
-            G.box(L.hi, [-.88,.292,zc+t], [.777,.57,.055], STEEL*.9)
-    G.box(L.hi, [-.83,.588,.54], [.65,.12,.88], [68,83,74])
-    for step in (0,1):
-        Z = -1.14 + .41*step
-        G.box(L.hi, [-.90,.57,Z], [.54,.10,.25], DARK)
+    medical_table(G, L)
+    expedition_crates(G, L)
     G.box(L.lit, [0, wh + .5, 0], [.2, .22, .2], AMBER)
     L.sprites.append([.6, wh + .2, 0, 255, 176, 96, 2.6, 0])
     y = float(gy(np.array([x]), np.array([z]))[0])
@@ -1555,16 +1564,22 @@ def quonset(G, L, r, ln, col, lit_win, rng):
                                [.86,2.71,front+.11],[-.86,2.71,front+.11]])
         L.sprites.append([.1,2.23,front+.55,255,158,76,2.35,0])
 
-def old_base(G, M, gy, rng):
+def old_base(G, M, gy, rng, *, models=None):
     """Ancienne station d'expédition : deux baraques, un pylône radio haubané, des cuves, un abri météo, un traîneau."""
+    def place(name, local, *pose):
+        # L’éditeur utilise les mêmes pièces séparément, avant leur rotation sur la rive.
+        if models is not None:
+            models[name] = local
+        local.put(M, *pose)
+
     x, z = P.BASE
     y = float(gy(np.array([x]), np.array([z]))[0]) - .1
     L = Local(G)
     quonset(G, L, 3.1, 10.5, np.array([122., 62, 52]), True, rng)
-    L.put(M, x, y, z, -1.9)
+    place("baraque", L, x, y, z, -1.9)
     L = Local(G)
     quonset(G, L, 2.5, 7.5, np.array([84., 100, 90]), False, rng)
-    L.put(M, x + 5.5, y, z + 9.5, -2.6)
+    place("hangar", L, x + 5.5, y, z + 9.5, -2.6)
     L = Local(G)
     # Pylône triangulaire. Les câbles les plus fins sont omis en Low.
     feet = np.array([[-.83,0,-.52],[.83,0,-.52],[0,0,.94]])
@@ -1590,7 +1605,7 @@ def old_base(G, M, gy, rng):
         G.box(L.near,[cx,.16,cz],[.65,.32,.51],STONE*.94,a,top=SNOW*.88)
     G.box(L.lit, [0, 19.1, 0], [.2, .24, .2], np.array([236., 60, 44]))
     L.sprites.append([0, 19.1, 0, 255, 60, 40, 1.8, 2])
-    L.put(M, x + 9.0, float(gy(np.array([x + 9.0]), np.array([z - 5.0]))[0]), z - 5.0)
+    place("antenne", L, x + 9.0, float(gy(np.array([x + 9.0]), np.array([z - 5.0]))[0]), z - 5.0)
     L = Local(G)
     for k in (0, 1):
         zc = k * 2.4
@@ -1605,7 +1620,7 @@ def old_base(G, M, gy, rng):
             a,b = np.pi/4+j*np.pi/8,np.pi/4+(j+1)*np.pi/8
             A,B = [1.266+np.sin(a),zc+np.cos(a)],[1.266+np.sin(b),zc+np.cos(b)]
             quad(L.near,[[-1.85,*A],[1.85,*A],[1.85,*B],[-1.85,*B]],SNOW*.92,[0,1,0])
-    L.put(M, x - 6.5, float(gy(np.array([x - 6.5]), np.array([z + 6.0]))[0]), z + 6.0, .5)
+    place("cuves", L, x - 6.5, float(gy(np.array([x - 6.5]), np.array([z + 6.0]))[0]), z + 6.0, .5)
     L = Local(G)
     G.box(L.near, [0,1.69,0],[.87,.79,.80], [134,147,146])
     for yy in (1.39,1.51,1.63,1.75,1.87):
@@ -1618,14 +1633,14 @@ def old_base(G, M, gy, rng):
     for sx in (-1, 1):
         for sz in (-1, 1):
             G.box(L.hi, [sx * .33, .68, sz * .33], [.07, 1.36, .07], PLANK)
-    L.put(M, x - 4.0, float(gy(np.array([x - 4.0]), np.array([z - 7.5]))[0]), z - 7.5, .4)
+    place("meteo", L, x - 4.0, float(gy(np.array([x - 4.0]), np.array([z - 7.5]))[0]), z - 7.5, .4)
     L = Local(G)
     for sx in (-1, 1):
         G.box(L.hi, [sx * .4, .12, 0], [.07, .1, 2.6], PLANK * .8)
     for k in range(4):
         G.box(L.hi, [0, .26, -1.0 + k * .66], [.95, .05, .16], PLANK)
     G.box(L.hi, [0, .5, -.2], [.7, .4, 1.2], np.array([70., 76, 70]), top=SNOW)
-    L.put(M, x - 7.0, float(gy(np.array([x - 7.0]), np.array([z - 2.0]))[0]), z - 2.0, 1.0)
+    place("traineau", L, x - 7.0, float(gy(np.array([x - 7.0]), np.array([z - 2.0]))[0]), z - 2.0, 1.0)
     R = G.rot_y(-1.9)
     f = np.array([0, 0, 9.0]) @ R.T
     fan(G, M["add"], x + f[0], z + f[2], 7.0, [80, 44, 18], gy)
@@ -1889,7 +1904,7 @@ def small_house(G, M, gy, x, z, yaw, w, d, wh, rh, wall, win, style, sprite=2.0,
     fan(G,M["add"],x+f[0],z+f[2],pool,[84,46,18],gy)
 
 
-def station(G, M, gy, rng):
+def station(G, M, gy, rng, *, models=None):
     """Village en trois rangs sur le replat, éclairé par les matières du lointain."""
     sx, _, sz = P.STATION
     face = float(np.arctan2(sz, -sx))
@@ -1984,6 +1999,8 @@ def station(G, M, gy, rng):
         q = site(lx, lz)
         R = G.rot_y(face+bearing)
         p,n,c,e,idx = mesh.arrays()
+        if models is not None:
+            models.append((use, mesh, 1.25))
         village.add(p*1.25 @ R.T + q, n @ R.T, c, idx, e)
         if use == 'hotel':
             f = np.array([w/2+1.2,2.58,0])*1.25 @ R.T + q
@@ -2020,6 +2037,35 @@ def station(G, M, gy, rng):
             fan(G,M["add"], q[0],q[2],7.9,[49,30,15],gy,lift=.17,n=10)
 
 
+def supplies(G, M, gy, x, z, k):
+    """Fût ou caisse isolée du paddock, également disponible dans l’éditeur."""
+    y = float(gy(np.array([x]), np.array([z]))[0])
+    if k < 3:
+        G.cyl(M["hi"], [x, y, z], [x, y + 1.15, z], .38, .38, np.array([70., 84, 100]) if k % 2 else np.array([110., 70, 52]), 7, col_b=SNOW)
+        for yy in (.16, .55, 1.0):
+            G.cyl(M["hi"], [x,y+yy,z], [x,y+yy+.045,z], .39,.39, STEEL, 8, False)
+        G.cyl(M["hi"], [x+.12,y+1.15,z+.08], [x+.12,y+1.18,z+.08], .05,.05, STEEL, 6)
+
+    else:
+        G.box(M["hi"], [x, y + .55, z], [1.3, 1.1, 1.3], PLANK, .4, top=SNOW)
+        for dz in (-.43,.43):
+            G.box(M["hi"], [x, y+.55, z+dz], [1.31,1.12,.08], LOG2, .4)
+        G.box(M["hi"], [x, y+1.13, z], [1.1,.07,1.1], SNOW*.9, .4)
+
+
+MARSHALS = (
+    (-103.4, -6.0, 1.5, [168, 98, 48], False, 1),
+    (-103.6, 3.2, 1.7, [150, 150, 70], False, 0),
+    (-108.5, -28.5, 1.2, [168, 98, 48], True, 0),
+    (-110.6, -33.0, .6, [70, 96, 124], True, 0),
+    (-111.5, 21.5, 2.6, [150, 150, 70], True, 0),
+    (-121.0, -2.5, 1.4, [124, 60, 54], True, 0),
+    (105.2, 3.0, -1.5, [168, 98, 48], False, 1),
+    (103.5, 34.0, -1.6, [150, 150, 70], True, 0),
+    (-104.0, 20.5, 1.3, [70, 96, 124], True, 0),
+)
+
+
 def build(G, M):
     """Remplit M : near (toujours), hi (détails, à partir de Standard), lit (vitres et lampes), add (nappes de lumière
     ajoutées), panel (textes), far_b (lointain), sprites (halos : x, y, z, r, g, b, taille, nature)."""
@@ -2048,27 +2094,14 @@ def build(G, M):
     snowmobile(G, M, gy, -106.2, 4.0, .58, np.array([54., 96, 123]), True)
     snowmobile(G, M, gy, -106.6, 19.5, 2.54, np.array([150., 70, 48]))
     tent(G, M, gy, -113.0, -31.0, 0.0)
-    for k, (x, z, yaw, col, hi, arm) in enumerate([(-103.4, -6.0, 1.5, [168, 98, 48], False, 1), (-103.6, 3.2, 1.7, [150, 150, 70], False, 0), (-108.5, -28.5, 1.2, [168, 98, 48], True, 0),
-                                                   (-110.6, -33.0, .6, [70, 96, 124], True, 0), (-111.5, 21.5, 2.6, [150, 150, 70], True, 0), (-121.0, -2.5, 1.4, [124, 60, 54], True, 0),
-                                                   (105.2, 3.0, -1.5, [168, 98, 48], False, 1), (103.5, 34.0, -1.6, [150, 150, 70], True, 0), (-104.0, 20.5, 1.3, [70, 96, 124], True, 0)]):
+    for x, z, yaw, col, hi, arm in MARSHALS:
         person(G, M, gy, x, z, yaw, np.array(col, np.float64), hi, arm)
     for k, (x, z) in enumerate([(-104.6, 2.5), (-104.6, 21.5), (-118.0, 8.0), (-118.0, 16.0), (-104.4, -18.0), (-104.4, -36.0)]):
         flag(G, M, gy, x, z, "f%d" % (k % 4), 6.6, .4 + k * .7)
     for x, z in ((-108.0, 9.0), (-113.0, 14.5), (-119.0, 12.0)):
         path_lamp(G, M, gy, x, z)
     for k, (x, z) in enumerate([(-109.5, -36.0), (-110.4, -36.6), (-109.8, -37.2), (-116.0, -27.0)]):   # fûts et caisses
-        y = float(gy(np.array([x]), np.array([z]))[0])
-        if k < 3:
-            G.cyl(M["hi"], [x, y, z], [x, y + 1.15, z], .38, .38, np.array([70., 84, 100]) if k % 2 else np.array([110., 70, 52]), 7, col_b=SNOW)
-            for yy in (.16, .55, 1.0):
-                G.cyl(M["hi"], [x,y+yy,z], [x,y+yy+.045,z], .39,.39, STEEL, 8, False)
-            G.cyl(M["hi"], [x+.12,y+1.15,z+.08], [x+.12,y+1.18,z+.08], .05,.05, STEEL, 6)
-
-        else:
-            G.box(M["hi"], [x, y + .55, z], [1.3, 1.1, 1.3], PLANK, .4, top=SNOW)
-            for dz in (-.43,.43):
-                G.box(M["hi"], [x, y+.55, z+dz], [1.31,1.12,.08], LOG2, .4)
-            G.box(M["hi"], [x, y+1.13, z], [1.1,.07,1.1], SNOW*.9, .4)
+        supplies(G, M, gy, x, z, k)
 
     old_base(G, M, gy, rng)
     small_house(G, M, gy, *TRAPPER, .9, 4.2, 5.4, 2.6, 1.7, np.array([92., 70, 54]), AMBER, "trappeur", 2.4, 5.5, 1.2)
