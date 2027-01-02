@@ -105,4 +105,4 @@ python3 tools/regression/alaska_village.py <dossier-témoin>
 THREE_JS=/chemin/three.min.js SERIE=1 node tools/regression/editeur_web.js
 ```
 
-Le témoin doit contenir `alaska_decor.bin` et la paire `batiment_alaska.json/.bin.gz` de la base `ea0485f`. Le contrôle compare les attributs des triangles du décor hors du village, les modèles voisins de la banque et la parité des deux moteurs. Le test de l’éditeur suit aussi les 66 décors en volume et vérifie leur aller-retour.
+Le témoin doit contenir `alaska_decor.bin` et la paire `batiment_alaska.json/.bin.gz` de la base `ea0485f`. Le contrôle compare les attributs des triangles du décor hors du village, les modèles voisins de la banque et la parité des deux moteurs. Le test de l’éditeur suit aussi les 66 décors en volume et vérifie leur aller-retour. Le banc de conduite Web Low sur `jp` vérifie 14 659 points de relief, 8 160 cases, la montée, le ravin et le pont. Écart de relief maximal 0,113 mm, pont franchi en 1,9 s avec 3 cm d’écart et sans perte de vie. Le banc Godot conserve 21 véhicules à transmission intégrale admis, 37 refusés et une grille valide.
