@@ -94,8 +94,9 @@ Les couleurs par sommet reçoivent le grain de bois, de pierre et de neige en Hi
 | Profil logiciel à la caméra de piste | Appels avant → après | Primitives avant → après | Tampons du moteur | Temps par image |
 |---|---:|---:|---:|---:|
 | Godot Low, llvmpipe, 960 × 540 | 56 → 56 | 587 563 → 591 372 | 87 956 702 → 88 208 580 octets | 535 → 515 ms |
+| Web Low mobile, SwiftShader, fenêtre 960 × 540 | 51 → 51 | 405 389 → 409 198 | 1 217 548 → 1 405 013 octets (lot du panorama) | 924 → 989 ms |
 
-Godot : médiane de sept images, deux sessions, charge variable. Textures : 165 640 234 octets dans les deux scènes. Chargement du banc : 45,1 s avant et 34,7 s après. Les écarts de temps n’établissent pas un gain matériel. Le navigateur a vérifié le profil mobile Low et l’éditeur au toucher simulé. L’appareil physique et le rendu natif Godot Mobile restent à vérifier.
+Godot : médiane de sept images, deux sessions, charge variable. Textures : 165 640 234 octets dans les deux scènes. Chargement du banc : 45,1 s avant et 34,7 s après. Les écarts de temps n’établissent pas un gain matériel. Web : sept mesures pour chaque état dans la même scène figée, avec alternance du lot, temps synchronisé par lecture d’un pixel. Les séries se recouvrent et la médiane mesurée augmente de 65 ms. 40 textures Web dans les deux états. Le preset applique sa résolution interne Low d’origine. Le navigateur a vérifié le profil mobile Low et l’éditeur au toucher simulé. L’appareil physique et le rendu natif Godot Mobile restent à vérifier.
 
 ```sh
 python3 tools/gen_alaska.py
