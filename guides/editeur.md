@@ -6,7 +6,7 @@ Le jeu ne la charge jamais, et elle ne change jamais le jeu : elle produit un **
 ## Mode d'emploi
 
 1. Choisir l'arène en haut. Le plan se garde dans le navigateur, arène par arène ; rien n'est envoyé.
-2. **Objets** : choisir une famille, toucher un objet, toucher le plan. Glisser l'objet pour le déplacer ; la poignée orange règle le cap. Sa fiche règle cap, échelle, position, obstacle ou décor.
+2. **Objets** : choisir une famille, toucher un objet, toucher le plan. Glisser l'objet pour le déplacer ; la poignée orange règle le cap. Sa fiche règle cap, échelle, position, obstacle ou décor, et la forme pour un arbre.
    - Cercle ou rectangle orange plein : la collision du jeu. Tirets bleus : décor, on passe au travers. Trait sombre : forme réelle ; pointillé fin : partie enterrée.
    - La voiture repère (4,5 m) sert à juger une taille ; elle n'est pas exportée.
 3. **Tracés** : modifier le contour de l'arène (tirer les points, petits `+` pour en ajouter, **Déformer au hasard**, ou redessiner à main levée) ; dessiner une zone d'herbe, d'eau ou de sable ; reprendre une zone existante pour changer sa forme ou son sol.
@@ -38,7 +38,7 @@ L'éditeur lit une **copie** de chaque arène, `docs/editeur/plans/<arène>.json
 ```
 
 - `version` : 1 sans tracé, 2 avec. L'éditeur relit les deux.
-- `x`, `z` en mètres, repère du jeu. `cap` en radians = `rotation.y` de three.js. `echelle` multiplie aussi le rayon de collision. `modele` : numéro (roches) ou nom (`banque/`).
+- `x`, `z` en mètres, repère du jeu. `cap` en radians = `rotation.y` de three.js. `echelle` multiplie aussi le rayon de collision. `modele` : numéro (roches, arbres) ou nom (`banque/`). `variante` : forme d'un arbre, absente pour la première ; sa collision est celle de son tronc.
 - `contour` : nouvelle limite de l'aire, un seul. `sol` : 0 eau, 1 sable mouillé, 2 ferme, 3 mou, 4 herbe, 5 dur, 6 glace ; les tracés se peignent dans l'ordre.
 - `relief` : `{"type":"relief","dh":2.5,"fondu":6,"courbe":true,"points":[…]}` ajoute `dh` mètres au sol d'origine dans la forme. À la distance d du bord, vers l'intérieur : `dh × u²(3 − 2u)`, avec `u = min(1, d / fondu)` ; rien ne change dehors. Les reliefs se cumulent.
 - `graine` et `fond` : la zone d'origine qui contient `graine` redevient d'abord du sol `fond`, puis la forme est peinte.
@@ -55,9 +55,9 @@ Le fichier reçu se range dans `tools/poses/<arène>.json`. Appliquer un plan : 
       {"type":"vegetation","titre":"Végétation","donnees":"../vegetation/vegetation.json","modeles":"../vegetation/plante_{nn}.glb",
        "maillage":"n0","couleur":"#5f7a3a","groupes":{"arbre":"Arbres"},"echelle":[0.7,1.3],"obstacle_des":2.5,"dehors":true}
 
-  `donnees` : `{identifiant: {nom, famille, r, h, dim:[x,y,z]}}` ; `boite: true` pour une collision rectangulaire. `{nn}` : identifiant sur deux chiffres, `{n}` : tel quel. `maillage` : nœud du niveau le plus léger, ou `*` pour tous. `couleur` : teinte unie, sinon couleurs des sommets. `vignettes` : facultatif, la page dessine les siennes. `obstacle_des` : hauteur à partir de laquelle l'objet est posé en obstacle. `dehors` : se pose aussi hors de l'aire sans alerte. `renversable` : jamais un obstacle.
+  `donnees` : `{identifiant: {nom, famille, r, h, dim:[x,y,z]}}` ; `boite: true` pour une collision rectangulaire. `{nn}` : identifiant sur deux chiffres, `{n}` : tel quel. `maillage` : nœud du niveau le plus léger, ou `*` pour tous. `couleur` : teinte unie, sinon couleurs des sommets. `vignettes` : facultatif, la page dessine les siennes. `obstacle_des` : hauteur à partir de laquelle l'objet est posé en obstacle. `dehors` : se pose aussi hors de l'aire sans alerte. `renversable` : jamais un obstacle. `couleurs` : `[écorce, feuillage]`, pour la banque d'arbres. `{v}` dans `maillage` : numéro de la forme. `plie` : groupe d'objets que les voitures traversent en les pliant, sans alerte. `palette: false` : lisible dans un plan, mais plus proposé.
 - **Objets fabriqués par le code du jeu** (maisons, usine, arbres, camp, mobilier) : `tools/gen_banque_editeur.py` ; une ligne par objet. Le mobilier suit tout seul la table `FURN` du jeu web.
-- **Règle : toute nouvelle banque s'ajoute au catalogue dans la même pull request.** La famille « Arbres » est provisoire : à remplacer par la banque de végétation quand elle sera dans `main`.
+- **Règle : toute nouvelle banque s'ajoute au catalogue dans la même pull request.** Arbres et arbustes viennent de la [banque](boisement.md) (`type` : `boisement`). L'ancienne famille `arbre` est hors palette (`palette: false`) mais reste au catalogue : les plans qui la contiennent s'ouvrent toujours.
 
 ## Contrôle
 
