@@ -14,6 +14,9 @@ void fragment() {
 	float a = textureLod(a_c, (floor(UV * 512.0) + 0.5) / 512.0, 0.0).a * 255.0, vitre = step(a, 199.5);      // opacité : teinte du mur, des volets, ou numéro de fenêtre
 	vec3 b = lineaire(c.rgb), em = vec3(0.0);
 	b *= a > 245.0 ? v_m.rgb : a < 225.0 && a > 205.0 ? v_v.rgb : vec3(1.0);
+#ifdef USINE
+	em = a > 199.5 && a < 207.0 ? b * nuit * 2.6 : em;
+#endif
 	if (vitre > 0.5) {
 		b = min(b, vec3(0.05));
 		float i = floor(a + 0.5), h = hasard(vec2(i, v_d.z * 61.0));

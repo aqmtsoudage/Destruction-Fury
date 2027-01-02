@@ -127,6 +127,7 @@ def lire(nom, k, n=2048):
         a = a[..., :3].mean(2)
     if a.shape[0] != n:
         f = a.shape[0] // n
+        a = a[:f * n] if a.shape[0] - f * n < 8 else a                         # quelques lignes de trop dans certains scans
         assert f * n == a.shape[0], (nom, k, a.shape)
         a = a.reshape(n, f, n, f, -1).mean((1, 3)).squeeze()
     return a
@@ -143,12 +144,12 @@ def ecrit(nom, x, q, aq=70, **k):
         im.save(d / (nom + ".webp"), quality=q, method=6, exact=True, alpha_quality=aq, use_sharp_yuv=True, **k)
 
 
-def ecrit_tailles(nom, C, N, q=(80, 82), aq=70, leger=1):
+def ecrit_tailles(nom, C, N, q=(80, 82), aq=70, leger=1, fort=1):
     """C : couleur et rugosité ; N : pentes, hauteur, ombre. Trois tailles."""
     for t, n in TAILLES:
         while C.shape[0] > n:
             C, N = moitie(C), moitie(N)
-        s = {"2k": 1, "1k": leger, "512": .5 + leger / 2}[t]                   # le 1K part au téléphone : compression plus forte
+        s = {"2k": fort, "1k": leger, "512": .5 + leger / 2}[t]                   # le 1K part au téléphone : compression plus forte
         ecrit(nom + "_c" + t, C, round(q[0] * s), round(aq * s))
         ecrit(nom + "_n" + t, N, round(q[1] * s), round(aq * s))
 
@@ -158,6 +159,9 @@ def ecrit_tailles(nom, C, N, q=(80, 82), aq=70, leger=1):
 def matiere(nom):
     M = MATIERES[nom]
     d, h, n, r, a = (lire(M["scan"], k) for k in "dhnra")
+    if M.get("tuile"):                                                    # petit scan posé plusieurs fois dans une grande image
+        d, h, n, r, a = (np.tile(v[::1], (M["tuile"],) * 2 + (1,) * (v.ndim - 2))[:2048 * M["tuile"]] for v in (d, h, n, r, a))
+        d, h, n, r, a = (v.reshape(2048, M["tuile"], 2048, M["tuile"], -1).mean((1, 3)).squeeze() for v in (d, h, n, r, a))
     c = lin(d)
     # Grandes taches du scan retirées : elles se verraient d'une répétition à l'autre. La variation large vient du masque.
     px = c.shape[0] / M["cote"]
@@ -194,7 +198,7 @@ def matiere(nom):
     C = np.concatenate([srgb(c), r[..., None]], 2)
     N = np.concatenate([p * .5 + .5, h[..., None], a[..., None]], 2)
     print("matière", nom, "couleur", (srgb(c).mean((0, 1)) * 255).round(), "rugosité %.2f" % r.mean(), flush=True)
-    ecrit_tailles(nom, C, N, leger=M.get("leger", .75))
+    ecrit_tailles(nom, C, N, leger=M.get("leger", .75), fort=M.get("fort", 1))
 
 
 def facade(M, c, r, p, h, a):
@@ -807,7 +811,7 @@ def masque(nom, Z):
             sale = np.clip(ss(-.9, 1.5, bz(.10, 3) * .5 + bz(.5, 4) * .6 + .7 * fe + .5 * bas) * REGLAGES[nom]["rouille"], 0, 1) if REGLAGES[nom].get("rouille") else np.clip(ss(.3, 2.0, bz(.16, 3) * .8 + bz(.6, 4) * .8 + 1.1 * bas - .1) * nord + .25 * bas, 0, 1)
         else:
             hp = b + .10 * bz(.5, 5) + .05 * bz(.12, 6)
-            ecl = np.exp(-np.maximum(hp, 0) / .16)                            # éclaboussures au ras du sol
+            ecl = np.exp(-np.maximum(hp, 0) / REGLAGES[nom].get("boue", .16))                            # éclaboussures au ras du sol
             hum = ss(1.05, .15, hp + .22 * bz(.9, 7))                         # remontée d'humidité
             sale = np.clip(.75 * ecl + .42 * hum * (.7 + .3 * bz(.2, 8)), 0, 1)
         tache = np.clip(.5 + .5 * (.27 * bz(1.9, 10) + .20 * bz(.55, 11) + .12 * bz(.14, 12)), 0, 1)
@@ -1001,9 +1005,9 @@ def batiment(nom):
     F, R = LISTE[nom], REGLAGES[nom]
     P = np.concatenate([Z["g3P"], Z["m3P"]])
     lo, hi = P.min(0), P.max(0)
-    c = F.get("collision") or collision(Z)
+    c = [[0, 0, round(F["rond"], 2)]] if F.get("rond") else F.get("collision") or collision(Z)      # un seul nombre : cercle
     print(nom, "triangles", tri, "loin", len(Z["lT"]), "octets", oc, "dimensions", (hi - lo).round(2), flush=True)
-    return {"nom": F["nom"], "famille": F["groupe"], "r": round(F["rond"], 2) if F.get("rond") else round(max(math.hypot(abs(q[0]) + q[2], abs(q[1]) + q[3]) for q in c), 2), "h": round(float(hi[1]), 2),
+    return {"nom": F["nom"], "famille": F["groupe"], "r": round(F["rond"], 2) if F.get("rond") else round(max(math.hypot(abs(q[0]) + q[2], abs(q[1]) + q[-2]) for q in c), 2), "h": round(float(hi[1]), 2),
             "dim": [round(float(hi[0] - lo[0]), 2), round(float(hi[1]), 2), round(float(hi[2] - lo[2]), 2)], "boite": not F.get("rond"), "collision": c,
             "mat": list(R["mat"]), "mur": list(R["mur"]), "volets": list(R["volets"]), "pierre": list(R["pierre"]), "sous": list(R["sous"]), "mousse": list(R.get("mousse", (.12, .115, .075))), "usure": R["usure"], "tri": tri, "loin": len(Z["lT"]), "octets": oc}
 

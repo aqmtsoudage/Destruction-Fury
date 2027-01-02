@@ -2,7 +2,7 @@
 // Usage : THREE_JS=/chemin/three.min.js node batiments_jeu_web.js <épreuve> <arène> <qualité 0-3> [image.jpg]
 //   arene : AVANT=/chemin/index.html (version de référence) ; compte les dessins et les triangles du décor, avant et après : ils doivent être égaux
 //   rue   : pose douze bâtiments ; compte les dessins, relève les erreurs ; TEMPS=n : n images avec et sans, en alternance (médianes) ; image si donnée
-//   usine : comme rue, avec des objets d'usine ; POSES='[["halle",x,z,cap en degrés,{réglages}],…]'
+//   usine : comme rue, avec des objets d'usine ; POSES='[["halle",x,z,cap en degrés,{réglages}],…]', ou POSES=cour : les douze de cour_industrie.json
 // MOB=1 : profil téléphone. QX='{"tx":0}' : réglages forcés (textures « Simples »). NUIT=1. LARGEUR. VUE='[x,haut,z,X,haut,Z]'.
 // Rendu logiciel (SwiftShader) : temps valables en relatif seulement, jamais un essai d'iPhone ou de Mac.
 const E = process.env, { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
@@ -53,7 +53,7 @@ const rue = async ([q, nuit]) => {
     const [x, y] = await Promise.all([ouvre('avant.html'), ouvre('index.html')]), bat = await y.ev(() => BAT.L.length), bon = x.n === y.n && !y.errs.some(e => !/^chargement/.test(e) && !x.errs.includes(e))/* une alerte déjà là avant ne compte pas */ && !bat; if (!bon) { ko++; const [a, c] = [await x.ev(noms), await y.ev(noms)]; console.log([...new Set([...Object.keys(a), ...Object.keys(c)])].filter(k => a[k] !== c[k]).slice(0, 12).map(k => k + ' : ' + (a[k] || 0) + ' → ' + (c[k] || 0)).join('\n')) }
     console.log(`${bon ? 'OK   ' : 'ECART'} arène ${A} q${Q} : dessins,triangles avant ${x.n} après ${y.n} ; bâtiments chargés ${bat}`, [...new Set(y.errs)].join(' | '));
   } else {
-    const p = await ouvre('index.html'), r = await (mode === 'usine' ? p.ev(usine, JSON.parse(E.POSES || '[["halle",0,-20],["pylone",24,-8]]')) : p.ev(rue, [Q]));
+    const p = await ouvre('index.html'), r = await (mode === 'usine' ? p.ev(usine, JSON.parse(E.POSES === 'cour' ? fs.readFileSync(path.join(__dirname, 'cour_industrie.json')) : E.POSES || '[["halle",0,-20],["pylone",24,-8]]')) : p.ev(rue, [Q]));
     const V = JSON.parse(E.VUE || '[-44,1.7,1.5,-5,4,-3]'), img = (avec, n) => p.ev(([V, avec, n]) => { __rue.visible = avec; for (const c of cars) c.root.visible = false; camera.position.set(V[0], hgt(V[0], V[2]) + V[1], V[2]); camera.lookAt(V[3], hgt(V[3], V[5]) + V[4], V[5]); camera.updateMatrixWorld(); const g = renderer.getContext(), px = new Uint8Array(4), T = []; window.__draw = true;
       for (let i = 0; i < n; i++) { renderer.shadowMap.needsUpdate = true; const t = performance.now(); renderer.render(scene, camera); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); T.push(performance.now() - t) } window.__draw = false; return [T, renderer.info.render.calls, renderer.info.render.triangles, g.getError()] }, [V, avec, n]);
     await img(true, 2); await img(false, 1);

@@ -2,6 +2,22 @@
 
 Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
 
+## 2 janvier 2027 — Banque d'usine : les vingt modèles, Godot, éditeur et bancs
+
+- **Agent / branche / départ :** Claude Code, `claude/awesome-ramanujan-vsqntf`, depuis `71f3fe51`. Suite de « la halle et le pylône, en web ». Portée : **web, Godot, éditeur**. Aucune arène, physique ni règle ne change ; aucune arène n'appelle encore la banque.
+- **Décision du propriétaire :** étape halle et pylône validée ; limite de la banque portée à 35 Mo ; fusion demandée.
+- **Avant :** dix-huit objets d'usine de l'éditeur à couleurs unies ; Godot ne lisait pas `assets/industrie`.
+- **Modèles :** `tools/blender/industrie_modeles.py` : dix-huit fonctions de plus, matières `toile`, `tole_soudee`, `beton_brut`, `rouille` ; `_rouiller` (plus de liseré clair autour de la rouille), `revol` (coupe en deux un tour de plus de 60 m). `blend_batiments.py` : normales des cylindres (`rond`). `post_batiments.py` : collision en cercle, pied, coulures d'un modèle rond. Fichiers dans `docs/industrie` et `assets/industrie`, identiques.
+- **`docs/index.html`** (`batMat`, `batTre`, `batInd`) : teintes de la copie sur les treillis de loin, teinte secondaire sur les menuiseries, treillis « plein » (gazomètre).
+- **Godot :** `scripts/arena/batiments.gd` : `Batiments.industrie()`, `catalogue(banque)`, `dossier(banque)`, quatre matières ; blocs `#ifdef USINE` des shaders `batiment*`, `shaders/batiment_treillis.gdshader` (nouveau) ; `export_presets.cfg` : `assets/industrie/industrie.json`.
+- **Éditeur :** `docs/editeur/catalogue.json` lit `docs/industrie` ; les six objets d'Alaska passent dans `banque/industrie_alaska.*` (`industrie_alaska()` de `tools/gen_banque_editeur.py`), mêmes triangles ; `banque/industrie.json` et `.bin.gz` supprimés.
+- **Bancs :** `cour_industrie.json` (douze objets) ; `cour` et `table` dans `batiments_web.js` et `batiments.gd` ; `POSES=cour` dans `batiments_jeu_web.js` ; `batiments_controle.py industrie` : pieds, cercles, 35 Mo ; `editeur_web.js` : ancien plan des vingt objets et des six d'Alaska.
+- **Consignes :** `guides/industrie.md` (nouveau), `AGENTS.md`, `architecture.md`, `guides/editeur.md`, `docs/licences/patina.txt`.
+- **Sources (CC0) :** en plus de l'entrée précédente, Poly Haven `rough_linen`, ambientCG `Rubber004`. Aucun scan brut dans le dépôt.
+- **Vérifié (rendu logiciel) :** `batiments_controle.py industrie` : 0 écart, 25,2 Mo, pire groupe de six 7,3 Mo sur téléphone, 593 Ko au plus par .glb ; `editeur_web.js` : tout est bon, ancien plan retrouvé ; 24 copies de la rue et de la cour : mêmes places, teintes et tirages en web et dans Godot (écart 0). Cour de douze objets dans le vrai jeu, au Stade : Low à xHigh, ordinateur et téléphone, textures « Simples », nuit, sans erreur, 15 à 20 dessins de plus ; temps médian avec et sans, en alternance : 981 et 988 ms (ordinateur High), 742 et 746 ms (téléphone xHigh), soit aucun écart mesurable. Treillis, pas de 20 cm de 20 à 150 m : densité du pylône stable à 3 % près d'une image à l'autre. Bâtiments : six vues web et trois vues Godot identiques à l'octet avant et après. Arènes en Standard : mêmes dessins et mêmes triangles, sauf le Champ de maïs (un maillage animé varie, même en comparant la version à elle-même). Godot : Low, Standard et xHigh, nuit, loin, rendus Compatibilité et Mobile.
+- **Limites :** aucun essai sur iPhone, Mac ni carte graphique réelle. Godot essayé sur une copie réduite du projet (sans sons ni véhicules), pas dans une arène ; son bardage vu de biais montre un léger moiré au rendu logiciel. Aucun export construit.
+- **Prochaine action :** poser des objets dans une arène ; la mission qui le fait applique les formes `collision` d'`industrie.json`.
+
 ## 2 janvier 2027 — Banque d'usine : la halle et le pylône, en web (étape soumise au propriétaire)
 
 - **Agent / branche / départ :** Claude Code, `claude/awesome-ramanujan-vsqntf`, depuis `9fd43f84`. Suite des entrées « Banque de bâtiments ». Portée : **web** ; les fichiers sont aussi déposés dans `assets/industrie`, mais Godot ne les lit pas encore.

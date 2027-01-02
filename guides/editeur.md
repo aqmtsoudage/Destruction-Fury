@@ -56,8 +56,8 @@ Le fichier reçu se range dans `tools/poses/<arène>.json`. Appliquer un plan : 
        "maillage":"n0","couleur":"#5f7a3a","groupes":{"arbre":"Arbres"},"echelle":[0.7,1.3],"obstacle_des":2.5,"dehors":true}
 
   `donnees` : `{identifiant: {nom, famille, r, h, dim:[x,y,z]}}` ; `boite: true` pour une collision rectangulaire. `{nn}` : identifiant sur deux chiffres, `{n}` : tel quel. `maillage` : nœud du niveau le plus léger, ou `*` pour tous. `couleur` : teinte unie, sinon couleurs des sommets. `vignettes` : facultatif, la page dessine les siennes. `obstacle_des` : hauteur à partir de laquelle l'objet est posé en obstacle. `dehors` : se pose aussi hors de l'aire sans alerte. `renversable` : jamais un obstacle. `couleurs` : `[écorce, feuillage]`, pour la banque d'arbres. `{v}` dans `maillage` : numéro de la forme ; `maillage` peut aussi être une liste de nœuds. `liste` : clé du fichier `donnees` où sont rangés les objets. `suite` : second fichier `{donnees, maillages}` de la même famille. Par objet, `collision` : rectangles `[x, z, demi-largeur, demi-profondeur, cap]` à la place de l'emprise entière, et `couleurs` : quatre couleurs par matière (bâtiments). `plie` : groupe d'objets que les voitures traversent en les pliant, sans alerte. `palette: false` : lisible dans un plan, mais plus proposé.
-- **Objets fabriqués par le code du jeu** (usine, arbres, camp, décors d'Alaska, mobilier) : `tools/gen_banque_editeur.py` ; une ligne par objet. Le mobilier suit tout seul la table `FURN` du jeu web.
-- **Règle : toute nouvelle banque s'ajoute au catalogue dans la même pull request.** Maisons, immeubles et ferme viennent de la [banque de bâtiments](batiments.md) ; `banque/batiment_alaska` n'ajoute que le refuge et la station. La cabane du trappeur (`trappeur`) est dans Maisons et se pose en obstacle. Arbres et arbustes viennent de la [banque](boisement.md) (`type` : `boisement`). L'ancienne famille `arbre` est hors palette (`palette: false`) mais reste au catalogue : les plans qui la contiennent s'ouvrent toujours.
+- **Objets fabriqués par le code du jeu** (arbres, camp, décors d'Alaska, mobilier) : `tools/gen_banque_editeur.py` ; une ligne par objet. Le mobilier suit tout seul la table `FURN` du jeu web.
+- **Règle : toute nouvelle banque s'ajoute au catalogue dans la même pull request.** Maisons, immeubles et ferme viennent de la [banque de bâtiments](batiments.md) ; `banque/batiment_alaska` n'ajoute que le refuge et la station. Usine et base militaire viennent de la [banque d'usine](industrie.md) ; `banque/industrie_alaska` n'ajoute que la base d'expédition. Ces objets gardent leurs identifiants : un ancien plan se rouvre au même endroit, avec les nouveaux modèles. La cabane du trappeur (`trappeur`) est dans Maisons et se pose en obstacle. Arbres et arbustes viennent de la [banque](boisement.md) (`type` : `boisement`). L'ancienne famille `arbre` est hors palette (`palette: false`) mais reste au catalogue : les plans qui la contiennent s'ouvrent toujours.
 
 ## Décors d’Alaska
 
@@ -76,7 +76,7 @@ Ces aperçus statiques utilisent les couleurs des maillages et de l’atlas. Le 
 
 Après une modification des modèles Alaska, actualiser l’atlas avec `python3 tools/gen_alaska.py` puis relancer à la racine du dépôt
 
-    python3 tools/gen_banque_editeur.py batiment_alaska industrie campement glace
+    python3 tools/gen_banque_editeur.py batiment_alaska industrie_alaska campement glace
 
 `tools/banque_alaska.py` prélève les pièces avant placement ou les ramène sur un sol plat, échantillonne les enseignes et élimine les triangles aplatis au centimètre. Livrer ensemble chaque paire JSON et BIN.GZ de `docs/editeur/banque/`. Les décalages de triangles changent avec les modèles.
 

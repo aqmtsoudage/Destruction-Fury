@@ -1,10 +1,11 @@
 extends SceneTree
-## Banque de bâtiments (guides/batiments.md), Godot : pendant de batiments_web.js, mêmes caméras, même soleil, mêmes vues.
+## Banques de bâtiments et d'usine (guides/batiments.md, guides/industrie.md), Godot : pendant de batiments_web.js, mêmes caméras, même soleil, mêmes vues.
 ## Usage (affichage virtuel, rendu logiciel) :
 ##   xvfb-run -a godot --rendering-driver opengl3 --path . --script tools/regression/batiments.gd -- <qualité 0 à 3> <sortie.png> <vue> [<vue>…]
 ##   (rendu du jeu sur PC : --rendering-method mobile à la place de --rendering-driver opengl3)
-## Vue : id:cadrage[:option…]. Cadrages : face, quart, pres, dos, haut, loin<m>, rue (douze bâtiments), cinq (cinq copies réglées
-## d'elles-mêmes). Options : nuit, neige, sable, usure<0 à 1>, q<niveau>, g<graine>.
+## Vue : id:cadrage[:option…]. Cadrages : face, quart, pres, dos, haut, loin<m>, rue (douze bâtiments), cour (douze objets
+## d'usine de cour_industrie.json), cinq (cinq copies réglées
+## d'elles-mêmes). Options : nuit, neige, sable, usure<0 à 1>, q<niveau>, g<graine>, cap<degrés>.
 ## COL=3 : images par ligne ; LARG=640 : largeur d'une image. « table » à la place des vues : réglages reçus par les douze
 ## copies de la rue, à comparer à ceux du jeu web (batiments_web.js … table).
 
@@ -30,6 +31,15 @@ static func rue(cat: Dictionary) -> Dictionary:
 	return r
 
 
+static func cour() -> Dictionary:
+	var r: Dictionary = {}
+	for e: Array in JSON.parse_string(FileAccess.get_file_as_string("res://tools/regression/cour_industrie.json")):
+		if not r.has(e[0]):
+			r[e[0]] = []
+		r[e[0]].append([Transform3D(Basis(Vector3.UP, deg_to_rad(e[3])), Vector3(e[1], 0, e[2])), e[4]])
+	return r
+
+
 ## Réglages de démonstration : les mêmes que dans batiments_web.js.
 static func variete(i: int) -> Dictionary:
 	return [{}, {"mur": Vector3(0.70, 0.50, 0.33), "volets": Vector3(0.05, 0.16, 0.20), "usure": 0.8}, {"mur": Vector3(0.74, 0.73, 0.70), "volets": Vector3(0.17, 0.035, 0.025), "usure": 0.2},
@@ -41,13 +51,17 @@ func _banc() -> void:
 	var a := OS.get_cmdline_user_args()
 	var ql := int(a[0])
 	var bat: GDScript = load("res://scripts/arena/batiments.gd")
-	var cat: Dictionary = bat.catalogue()["batiments"]
+	var cat: Dictionary = bat.catalogue()["batiments"].duplicate()
+	var usine: Dictionary = bat.catalogue("industrie")["industrie"]
+	cat.merge(usine)
+	var pose := func(id: String, p: Array, o: Dictionary, q: int) -> Node3D: return bat.industrie(id, p, o, q) if usine.has(id) else bat.poser(id, p, o, q)
 	var vues := a.slice(2)
 	if vues[0] == "table":
 		var r := rue(cat)
+		r.merge(cour())
 		var l: Array = []
 		for id: String in r:
-			var n: Node3D = bat.poser(id, r[id], {}, ql)
+			var n: Node3D = pose.call(id, r[id], {}, ql)
 			var im: Image = ((n.get_child(0) as MultiMeshInstance3D).material_override as ShaderMaterial).get_shader_parameter("copies").get_image()
 			for i in r[id].size():
 				var t: Transform3D = r[id][i][0]
@@ -79,6 +93,7 @@ func _banc() -> void:
 		var sable := op.has("sable")
 		var q := ql
 		var o := {}
+		var cap := 0.0
 		if neige:
 			o = {"depot": Vector3(0.72, 0.77, 0.85), "dq": 0.8, "pied": 0.8}
 		if sable:
@@ -86,6 +101,8 @@ func _banc() -> void:
 		for e in op.slice(2):
 			if e.begins_with("usure"):
 				o["usure"] = float(e.substr(5))
+			elif e.begins_with("cap"):
+				cap = deg_to_rad(float(e.substr(3)))
 			elif e.begins_with("q"):
 				q = int(e.substr(1))
 			elif e.begins_with("g"):
@@ -104,13 +121,17 @@ func _banc() -> void:
 			var r := rue(cat)
 			for k: String in r:
 				monde.add_child(bat.poser(k, r[k], o, q))
+		elif cad == "cour":
+			var r := cour()
+			for k: String in r:
+				monde.add_child(pose.call(k, r[k], o, q))
 		elif cad == "cinq":
 			var p: Array = []
 			for k in 5:
 				p.append([Transform3D(Basis.IDENTITY, Vector3((k - 2) * (d["dim"][0] + 3.0), 0, 0)), variete(k)])
-			monde.add_child(bat.poser(id, p, o, q))
+			monde.add_child(pose.call(id, p, o, q))
 		else:
-			monde.add_child(bat.poser(id, [Transform3D.IDENTITY], o, q))
+			monde.add_child(pose.call(id, [Transform3D(Basis(Vector3.UP, cap), Vector3.ZERO)], o, q))
 		var w: float = d["dim"][0]
 		var h: float = d["dim"][1]
 		var z: float = d["dim"][2]
@@ -127,6 +148,8 @@ func _banc() -> void:
 		elif cad.begins_with("loin"):
 			var m := float(cad.substr(4))
 			c = [Vector3(-m * 0.35, 1.5, m * 0.94), Vector3(0, h * 0.45, 0)]
+		elif cad == "cour":
+			c = [Vector3(-6, 1.7, 27), Vector3(3, 6.5, -20)]
 		elif cad == "rue":
 			c = [Vector3(1.5, 1.7, 9), Vector3(-1.5, 2.6, -30)]
 		elif cad == "cinq":

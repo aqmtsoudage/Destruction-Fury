@@ -8434,7 +8434,7 @@ b=mix(b*mix(vec3(1.),vec3(.86,.72,.58),a*.7),c,e);bX=mix(mix(bX,.7,a*.5),max(r.a
 vec3 sk=ltH(0).skyColor,e=mix(ltH(0).groundColor,mix(sk*1.35,sk*.75,smoothstep(0.,.75,y)),smoothstep(-s,s,y-.02));reflectedLight.indirectSpecular+=e*F*bO*(1.-bG)*(1.-.6*bX*(1.-bMe));}
 #endif
 `;
-function batMat(lot,q,u,ind){if(lot==='treillis')return batTre(u);const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:lot==='loin'||q<2?2:0}),hq=q>1,nm=q>0;
+function batMat(lot,q,u,ind,D){if(lot==='treillis')return batTre(u,D);const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:lot==='loin'||q<2?2:0}),hq=q>1,nm=q>0;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aK;attribute vec4 aB,aM,aV,aD;varying vec4 vBu,vB,vBm,vBv,vBd;varying float vBf;uniform vec2 uBf;').replace('#include <begin_vertex>',`#include <begin_vertex>
 vBu=vec4(uv,aK);vB=aB;vBm=aM;vBv=aV;
@@ -8494,6 +8494,7 @@ vec4 k=sans?vec4(1.,0.,.6*exp(-max(vBd.w,0.)/.35),.12+.76*(.62*bNo(vBu.xy*1.7+vB
 bRou(b,k,u,ro,n.b,vBu.xy/2.2+vBd.z*3.);ru=bX;`);
   r('roughnessFactor=mix(clamp(ru+.1*k.g*u,.3,1.),.95,d);','bMe*=1.-d;bF0=b*1.2;bX=roughnessFactor=mix(clamp(ru+.1*k.g*u,.2,1.),.95,d);diffuseColor.rgb*=1.-.88*bMe;');
  }else if(lot==='menu'){
+  r('mix(vec3(1.),vBv.rgb,','mix(vec3(1.),vB.y>.994&&vB.y<.998?vBm.rgb:vBv.rgb,');
   r('g=step(.8,n.a)','g=step(.85,n.a),la=step(.62,n.a)*(1.-g)*step(vB.y,.002)/* lampe : sans numéro ; sinon le bord filtré des vitres brillerait */');
   r('roughnessFactor=c.a;',`bX=c.a;bMe=(1.-smoothstep(.06,.14,n.a))*(1.-smoothstep(.48,.62,c.a))*.85;if(g<.5&&la<.5){vec2 P=vBu.xy*9.;bRou(b,vec4(1.,0.,.5*exp(-max(vBd.w,0.)/.3),.12+.7*(.6*bNo(P*2.1+vB.y*99.+vBd.z*31.)+.4*bNo(P*9.))),u*.9,.85,.5,P/2.2);}roughnessFactor=bX;
 totalEmissiveRadiance+=bL(c.rgb)*la*uBn*(bL(c.rgb).r>.4&&c.g<.3?4.:2.6);/* feu rouge de balisage */`);
@@ -8501,11 +8502,13 @@ totalEmissiveRadiance+=bL(c.rgb)*la*uBn*(bL(c.rgb).r>.4&&c.g<.3?4.:2.6);/* feu r
  }else r('bG=step(a,199.5);','bG=step(a,199.5);if(a>199.5&&a<207.)totalEmissiveRadiance+=bL(c.rgb)*uBn*2.6;');
  return c}
 /* treillis de loin : l'opacité de l'image est la part du pixel couverte ; mêlée au fond, la densité ne change pas avec la distance et rien ne clignote */
-function batTre(u){const m=new THREE.MeshStandardMaterial({roughness:.62,metalness:0,side:2,transparent:true,depthWrite:false});
- m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aK;attribute vec4 aB,aM,aV,aD;varying vec2 vBu;varying vec3 vBm;varying float vBf;uniform vec2 uBf;').replace('#include <begin_vertex>',`#include <begin_vertex>
-vBu=uv;vBm=aM.rgb;vBf=clamp((distance(cameraPosition,(modelMatrix*instanceMatrix)[3].xyz)-uBf.x)*uBf.y+.5,0.,1.);`);
+function batTre(u,D){/* plein : le treillis entoure un volume, tracé d'abord et qui cache ce qui est derrière lui */const v=k=>({value:new THREE.Vector3(...D[k])});u={...u,uT0:v('mur'),uT1:v('volets')};const m=new THREE.MeshStandardMaterial({roughness:.62,metalness:0,side:2,transparent:true,depthWrite:!!D.plein});
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aK;attribute vec4 aB,aM,aV,aD;varying vec2 vBu;varying vec3 vBm,vBv;varying float vBf;uniform vec2 uBf;').replace('#include <begin_vertex>',`#include <begin_vertex>
+vBu=uv;vBm=aM.rgb;vBv=aV.rgb;vBf=clamp((distance(cameraPosition,(modelMatrix*instanceMatrix)[3].xyz)-uBf.x)*uBf.y+.5,0.,1.);`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying vec2 vBu;varying vec3 vBm;varying float vBf;uniform sampler2D uAc;uniform float uBn;vec3 bL(vec3 c){return c*(c*(c*.305306011+.682171111)+.012522878);}`).replace('#include <map_fragment>',`vec4 c=texture2D(uAc,vBu);float bA=min(c.a*1.2,1.)*vBf;if(bA<.004)discard;vec3 b=bL(c.rgb);float ro=smoothstep(.10,.30,b.r-2.5*b.g);totalEmissiveRadiance+=b*ro*uBn*4.;diffuseColor=vec4(b*mix(vBm,vec3(1.),ro),bA);`)};
+varying vec2 vBu;varying vec3 vBm,vBv;varying float vBf;uniform sampler2D uAc;uniform vec3 uT0,uT1;uniform float uBn;
+/* teintes cuites par défaut dans l'image, échangées contre celles de la copie là où la couleur leur ressemble */vec3 bEch(vec3 b){vec3 n=normalize(b+1e-4);return mix(mix(b,b*vBv/uT1,smoothstep(.975,.992,dot(n,normalize(uT1)))),b*vBm/uT0,smoothstep(.975,.992,dot(n,normalize(uT0))));}
+vec3 bL(vec3 c){return c*(c*(c*.305306011+.682171111)+.012522878);}`).replace('#include <map_fragment>',`vec4 c=texture2D(uAc,vBu);float bA=min(c.a*1.2,1.)*vBf;if(bA<.004)discard;vec3 b=bL(c.rgb);float ro=smoothstep(.10,.30,b.r-2.5*b.g);totalEmissiveRadiance+=b*ro*uBn*4.;diffuseColor=vec4(mix(bEch(b),b,ro),bA);`)};
  m.customProgramCacheKey=()=>'bat_treillis';return m}
 /* banque d'usine : même appel et mêmes réglages (mur : teinte principale, volets : teinte secondaire) */
 const industrie=(id,P,o={})=>batiments(id,P,{...o,banque:'industrie'});
@@ -8513,7 +8516,7 @@ function batiments(id,P,o={}){const bq=o.banque||'batiments',ind=bq!=='batiments
  return Promise.all([...F.slice(0,3).map(f=>batTex(f+'_c'+z,1,dos(f))),...F.slice(0,3).map(f=>n?batTex(f+'_n'+z,1,dos(f)):null),batTex('menu_c'+z,0,bq),batTex('menu_n'+z,0,bq),batTex(id+'_m'+(q>1?'1k':'512'),0,bq),batTex(id+'_l',0,bq),...(ind?[batTex('rouille_c'+z,1,bq),batTex(F[3]+'_c'+z,1,dos(F[3])),n?batTex(F[3]+'_n'+z,1,dos(F[3])):null]:[])]).then(t=>{
  const M=J.matieres,V=a=>({value:a}),p=M[F[0]].piece,nuit=o.nuit||BAT.nuit,W=D.dist?D.dist[q]:(3+.9*D.h)*[3.2,4.2,5.6,7][q],uBd=V(new THREE.Vector3(...(o.depot||[.6,.66,.76]))),bf=V(new THREE.Vector2(W,MOB?1e3:.2)),com={uBd,uBn:nuit,uBf:bf,...(ind?{uRc:V(t[10]),uDc:V(t[11]),uDn:V(t[12]),uMq:V(1/M[F[3]].cote),uMe:V(new THREE.Vector4(...F.map(f=>M[f].metal))),uRo:V(new THREE.Vector4(...F.map(f=>M[f].rouille)))}:{})},G=new THREE.Group(),E=new THREE.Object3D();
  const mat={gros:batMat('gros',q,{...com,uAc:V(t[0]),uBc:V(t[1]),uTc:V(t[2]),uAn:V(t[3]),uBnn:V(t[4]),uTn:V(t[5]),uK:V(t[8]),uM0:V(new THREE.Vector4(M[F[0]].jeu,p[2],p[3]||0,p[4]||0)),uP0:V(new THREE.Vector4(p[0]?1/p[0]:0,p[1]?1/p[1]:0,0,0)),uM12:V(new THREE.Vector3(...F.slice(0,3).map(f=>1/M[f].cote))),uTb:V(new THREE.Vector3(...D.pierre)),uSo:V(new THREE.Vector4(...D.sous,M[F[0]].ecaille)),uMo:V(new THREE.Vector3(...D.mousse)),uFa:V(M[F[0]].facade)},ind),
-  menu:batMat('menu',q,{...com,uAc:V(t[6]),uAn:V(t[7]),uI:V(J.interieurs.map(r=>new THREE.Vector4(...r)))},ind),loin:batMat(D.treillis?'treillis':'loin',q,{...com,uAc:V(t[9])},ind)};
+  menu:batMat('menu',q,{...com,uAc:V(t[6]),uAn:V(t[7]),uI:V(J.interieurs.map(r=>new THREE.Vector4(...r)))},ind),loin:batMat(D.treillis?'treillis':'loin',q,{...com,uAc:V(t[9])},ind,D)};
  /* gros : uv en millimètres */mat.gros.onBeforeCompile=(f=>sh=>{f(sh);sh.vertexShader=sh.vertexShader.replace('vBu=vec4(uv,aK)','vBu=vec4(uv*.001,aK)')})(mat.gros.onBeforeCompile);
  const R=P.map((a,i)=>{const s=a[4]||1,r={...o,...a[5]},g=r.graine==null?bat01(Math.round(a[0]*1e3)*.37+Math.round(a[2]*1e3)*.73+i*110):r.graine;E.position.set(a[0],a[1],a[2]);E.rotation.y=a[3]||0;E.scale.setScalar(K.p*s);E.updateMatrix();
   return{M:E.matrix.clone(),d:[...(r.mur||D.mur),r.usure==null?D.usure:r.usure,...(r.volets||D.volets),r.allume==null?.25:r.allume,r.dq||0,r.pied||0,g,0],c:new THREE.Sphere(new THREE.Vector3(a[0],a[1]+D.h*s/2,a[2]),Math.hypot(D.dim[0],D.h,D.dim[2])/2*s),p:E.position.clone()}});

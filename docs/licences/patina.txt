@@ -37,6 +37,12 @@ tools/blender/post_batiments.py et dans les shaders de la banque de bâtiments. 
 assets/batiments/. Le dépôt de Patina n'était pas joignable pendant ce travail : ces recettes viennent de leurs réécritures
 déjà présentes dans tools/. Même règle : rien n'est copié, et patina/mesh/blender_worker (GPL) n'est pas utilisé.
 
+Repris et modifié aussi pour la banque d'usine : les mêmes idées « peeling_paint » et « scaling_rust » (rouille vraie qui perce
+sous la peinture et le zinc, aux boulons, aux soudures et aux points bas), « stained_concrete » (coulures du béton coffré) et
+« old_brick_wall » (suie en tête de cheminée), réécrites dans tools/blender/industrie_modeles.py, docs/index.html et
+shaders/inc/batiment.gdshaderinc. Dans : les images de docs/industrie/ et assets/industrie/. Même règle : rien n'est copié, et
+patina/mesh/blender_worker (GPL) n'est pas utilisé.
+
 
                                  Apache License
                            Version 2.0, January 2004

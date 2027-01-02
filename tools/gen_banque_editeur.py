@@ -9,7 +9,7 @@ Le jeu ne lit jamais ces fichiers. Chaque objet est construit par la fonction qu
 sur un sol plat : rien n'est redessiné ici. Le mobilier renversable vient de la table FURN du jeu web : un objet ajouté à FURN entre
 dans la banque au passage suivant.
 
-Ajouter un objet : une ligne dans la fonction de sa famille (industrie, arbres, campement, glace), puis relancer.
+Ajouter un objet : une ligne dans la fonction de sa famille (arbres, campement, glace), puis relancer.
 Les objets polaires sont réunis dans banque_alaska.py (voir guides/editeur.md).
 Ajouter une famille : une fonction rendant {identifiant: objet()}, son nom dans FAMILLES, et son entrée dans docs/editeur/catalogue.json.
 Une banque de fichiers .glb (comme les roches) n'a pas besoin de ce script : son entrée au catalogue suffit (guides/editeur.md).
@@ -116,49 +116,9 @@ def batiments_alaska():
     return R
 
 
-def industrie():
-    """Zone industrielle du Parking et base militaire de Pacific Fury."""
-    import gen_zone_indus as Z
-    a, R = atlas("docs/tex/zone_indus_c.webp", 512), {}
-
-    def fait(k, nom, fn, boite=True):
-        for l in (Z.OCC, Z.FOOT, Z.LAMPS, Z.PLAN):
-            l.clear()
-        Z.MESHES.clear()
-        Z.sector("E")
-        fn()
-        m = Z.M
-        v, uv, t, i = np.array(m.P), np.array(m.UV), np.array(m.T), np.array(m.I).reshape(-1, 3)
-        c = a(*uv[i].mean(1).T)
-        g = c[:, 3] > 100                                                # grillages : laissés de côté
-        R[k] = objet(nom, "usine", v[i][g], srgb((c[g, :3] / 255) ** 2.2 * t[i][g].mean(1)), boite=boite)
-    fait("halle", "Halle à sheds", lambda: Z.hall(0, 32, -18, 18, 11.0, "clad_a", "up_a", n=4, rise=3.8, big_door=0.0, low=(-14., -8., 8., 14.), high=(-14., -8., 8., 14.)))
-    fait("halle_haute", "Halle haute", lambda: Z.high_bay(0, 22, -10, 10, 17.0, "clad_b", "up_b"))
-    fait("entrepot", "Entrepôt à quais", lambda: Z.warehouse(0, 30, -21, 21, 9.6, "clad_c", "up_c", doors=(-16., -8., 0., 8., 16.)))
-    fait("bureaux", "Bureaux", lambda: Z.offices(0, 10, -13, 13, 6.8))
-    fait("voute", "Halle voûtée", lambda: Z.vault_hall(0, 28, -12, 12, 7.0, 5.0, "clad_a", "up_a"))
-    fait("cheminee", "Cheminée, 44 m", lambda: Z.chimney(0, 0, 44.0), False)
-    fait("cheminee_tole", "Cheminée de tôle", lambda: Z.stack(0, 0, 22.0), False)
-    fait("silo", "Silo", lambda: Z.silo(0, 0, 22.0), False)
-    fait("cuve", "Cuve", lambda: Z.tank(0, 0), False)
-    fait("sphere", "Sphère de gaz", lambda: Z.sphere(0, 0), False)
-    fait("refroidissement", "Tour de refroidissement", lambda: Z.cooling_tower(0, 0), False)
-    fait("chateau_eau", "Château d'eau", lambda: Z.water_tower(0, 0), False)
-    fait("gazometre", "Gazomètre", lambda: Z.gasholder(0, 0), False)
-    fait("pylone", "Pylône", lambda: Z.pylon(0, 0), False)
-    fait("portique", "Portique", lambda: Z.gantry(0, 20, 0, -12, 12))
-    fait("conteneur", "Conteneur", lambda: Z.container(0, 0))
-    fait("remorque", "Semi-remorque", lambda: Z.trailer(0, 0))
-    K = _cote()
-    import cote_base as B
-    for k, nom, fn, b in (("hangar", "Hangar cintré", lambda m: B.hangar(K, m, 0, 0, 30, 9, K.C(112, 116, 88)), True), ("mirador_mil", "Mirador militaire", lambda m: B.tower(K, m, 0, 0, 8), True),
-                          ("camion_mil", "Camion bâché", lambda m: B.truck(K, m, 0, 0, 0), True)):
-        m = K.Mesh(flags=0)
-        fn(m)
-        t, c = de_cote(m)
-        t = t - [0, B.P.BASE[4] if k != "mirador_mil" else 0, 0]
-        R[k] = objet(nom, "base", t, c, boite=b)
-    return polaires("industrie", R)
+def industrie_alaska():
+    """Base d'expédition : la suite de la famille Industrie, dont les vingt modèles sont dans docs/industrie/ (guides/industrie.md)."""
+    return polaires("industrie", {})
 
 
 def arbres():
@@ -298,7 +258,7 @@ def glace():
     return polaires("glace", {})
 
 
-FAMILLES = dict(mobilier=mobilier, batiment_alaska=batiments_alaska, industrie=industrie, arbre=arbres, campement=campement, glace=glace)
+FAMILLES = dict(mobilier=mobilier, batiment_alaska=batiments_alaska, industrie_alaska=industrie_alaska, arbre=arbres, campement=campement, glace=glace)
 
 
 def planche(nom, R, d):

@@ -26,7 +26,11 @@ COTES = dict(maison1=(13, 5.3, 9.5), maison2=(13.5, 5.3, 12.3), maison3=(11, 8.3
              ville2=(13.3, 18.8, 14.1), ville3=(16.1, 16.7, 12.4), ville4=(16.3, 11.6, 13), hangar_bois=(22, 6.1, 10.4), grange=(19, 9.1, 13.4), silo_ferme=(10.7, 24.1, 10.4))
 BUDGETS = {"maisons": (150, 600, 2500, 6000), "immeubles": (250, 1200, 5000, 12000), "ferme": (150, 700, 3000, 7000)}
 # banque d'usine : cotes et budgets de chaque objet
-INDUSTRIE = dict(halle=((33.1, 14.9, 36.2), 0), pylone=((7.2, 34.5, 8.4), 1))
+INDUSTRIE = dict(halle=((33.1, 14.9, 36.2), 0), pylone=((7.2, 34.5, 8.4), 1), halle_haute=((22.6, 20.2, 20), 0), entrepot=((33.1, 11.6, 42.3), 0), bureaux=((11.1, 8.6, 26.3), 0),
+                 voute=((28.2, 13.7, 24.2), 0), cheminee=((5.1, 44, 5.1), 1), cheminee_tole=((9.1, 22.4, 13.1), 1), silo=((6.4, 23.1, 6.5), 1), cuve=((9.7, 9.5, 9.2), 1), sphere=((12.8, 14.2, 13.6), 1),
+                 refroidissement=((28, 34.8, 28), 1), chateau_eau=((16, 36.6, 16), 1), gazometre=((32.5, 24.2, 32.5), 1), portique=((23.2, 12.4, 24), 1), conteneur=((6.1, 2.6, 2.4), 3),
+                 remorque=((13.2, 4, 2.5), 2), hangar=((38, 7, 18), 0), mirador_mil=((4.5, 11.3, 4.3), 1), camion_mil=((2.5, 3.1, 7.8), 2))
+AU_SOL = ("conteneur", "remorque", "camion_mil")                              # posés sur le sol : pas de pied enterré
 BUDGETS_I = ((200, 900, 3500, 8000), (200, 800, 3000, 7000), (150, 600, 2500, 5000), (50, 200, 800, 2000))
 COTES.update({k: v[0] for k, v in INDUSTRIE.items()})
 BUDGETS.update({k: BUDGETS_I[v[1]] for k, v in INDUSTRIE.items()})
@@ -124,12 +128,12 @@ def controle(nom):
     dit((np.abs(ec) <= 5).all(), "dimensions %s, écart %s %%" % (dim.round(2), ec.round(1)))
     dit(np.abs(lo + hi)[[0, 2]].max() / 2 < .35, "pivot décalé de %s" % ((lo + hi)[[0, 2]] / 2).round(2))
     for l in "g0", "g1", "g2", "g3", "l":
-        q = R[l][0][:, 1].min()
+        q = R[l][0][:, 1].min() if l == "l" or nom not in AU_SOL else min(R[l][0][:, 1].min(), R["m" + l[1]][0][:, 1].min())      # roues : lot « menu »
         if l != "l" and nom == "cabane" or nom == "cabane":                   # pilotis : dans le lot « gros » aussi, la boîte de loin s'arrête au plancher
             q = min(q, R["g3"][0][:, 1].min())
-        dit(q < -.45, "%s : pied à %.2f m" % (l, q))
+        dit(q < -.45 if nom not in AU_SOL else -.01 < q < .10, "%s : pied à %.2f m" % (l, q))
     for c in D["collision"]:
-        dit(abs(c[0]) + c[2] <= dim[0] / 2 + .35 and abs(c[1]) + c[3] <= dim[2] / 2 + .35, "collision hors emprise %s" % c)
+        dit(abs(c[0]) + c[2] <= dim[0] / 2 + .35 and abs(c[1]) + c[min(3, len(c) - 1)] <= dim[2] / 2 + .35, "collision hors emprise %s" % c)
     vues = [(0, .02, 1), (0, .02, -1), (1, .02, 0), (-1, .02, 0), (0, 1, .01)] + [(a, .45, b) for a in (1, -1) for b in (.8, -.8)] + [(a, -.12, b) for a in (1, -1) for b in (.7, -.7)]
     pire, conf, sil, ref = (0, ""), (0, ""), [], []
     for l in ("0", "1", "2", "3", "l"):
@@ -170,7 +174,8 @@ def controle(nom):
         if k.any():
             o = np.argsort(s[k])
             x = s[k][o][np.searchsorted(np.cumsum(a[k][o]), a[k].sum() / 2)]      # médiane pondérée par la surface
-            dit(.93 < x < 1.07 or m == "rondin",                              # rondins : la matière est posée à plat, le bois est rond
+            j = .10 if not D["boite"] else .07                                 # fût : un nombre entier d'images par tour, sans couture
+            dit(1 - j < x < 1 + j or m == "rondin",                           # rondins : la matière est posée à plat, le bois est rond
                  "échelle de %s : %.2f" % (m, x))
     for f in sorted(WEB.glob(nom + "*")):
         g = GODOT / f.name
@@ -178,32 +183,37 @@ def controle(nom):
     return nom, tri, len(R["l"][4]), oc, dim.round(2).tolist(), ec.round(1).tolist(), pire, conf, E
 
 
-def poids_telephone(cat):
-    """Pire groupe de six bâtiments différents : .glb, masque 512, loin, matières et menuiseries en 1K."""
+def poids_telephone(cat, bq="batiments"):
+    """Pire groupe de six modèles différents : .glb, masque 512, loin, matières et menuiseries en 1K."""
     from itertools import combinations
-    t = lambda n: (WEB / n).stat().st_size
-    b = {k: t(k + ".glb") + t(k + "_m512.webp") + t(k + "_l.webp") for k in cat["batiments"]}
-    m = {k: t(k + "_c1k.webp") + t(k + "_n1k.webp") for k in cat["matieres"]}
-    fixe = t("menu_c1k.webp") + t("menu_n1k.webp") + t("batiments.json")
-    return max((fixe + sum(b[k] for k in g) + sum(m[x] for x in {x for k in g for x in cat["batiments"][k]["mat"]}), g) for g in combinations(b, 6))
+    t = lambda n, d=bq: (RACINE / "docs" / d / n).stat().st_size
+    b = {k: t(k + ".glb") + t(k + "_m512.webp") + t(k + "_l.webp") for k in cat[bq]}
+    m = {k: t(k + "_c1k.webp", v.get("dossier", bq)) + t(k + "_n1k.webp", v.get("dossier", bq)) for k, v in cat["matieres"].items() if k != "rouille"}
+    fixe = t("menu_c1k.webp") + t("menu_n1k.webp") + t(bq + ".json") + (t("rouille_c1k.webp") if bq == "industrie" else 0)
+    return max((fixe + sum(b[k] for k in g) + sum(m[x] for x in {x for k in g for x in cat[bq][k]["mat"]}), g) for g in combinations(b, 6))
 
 
 if __name__ == "__main__":
-    cat = json.loads((WEB / "batiments.json").read_text())
+    bq = "industrie" if sys.argv[1:] == ["industrie"] else "batiments"
+    WEB, GODOT = RACINE / "docs" / bq, RACINE / "assets" / bq
+    cat = json.loads((WEB / (bq + ".json")).read_text())
     noms = list(INDUSTRIE) if sys.argv[1:] == ["industrie"] else sys.argv[1:] or list(cat["batiments"])
     faux = 0
     with Pool(4) as p:
         for nom, tri, l, oc, dim, ec, pire, conf, E in p.imap(controle, noms, 1):
             print("%-12s %s loin %d, %d Ko, %s m (écart %s %%), dos %.2f %%, confondues %.2f %% %s" % (nom, tri, l, oc / 1024, dim, ec, pire[0] * 100, conf[0] * 100, "" if not E else "ÉCARTS : " + " ; ".join(E)), flush=True)
             faux += len(E)
-    if not sys.argv[1:]:
-        o, g = poids_telephone(cat)
+    if sys.argv[1:] in ([], ["industrie"]):
+        o, g = poids_telephone(cat, bq)
         ok = o < 8e6
         faux += not ok
         print("téléphone, pire groupe de six : %.2f Mo (%s)%s" % (o / 1e6, ", ".join(g), "" if ok else " TROP"))
-        for m, v in (("brique", "%.1f cm de long, %.1f cm avec le joint en hauteur" % (cat["matieres"]["brique"]["piece"][0] * 100, cat["matieres"]["brique"]["piece"][1] * 100)),):
+        for m, v in () if bq == "industrie" else (("brique", "%.1f cm de long, %.1f cm avec le joint en hauteur" % (cat["matieres"]["brique"]["piece"][0] * 100, cat["matieres"]["brique"]["piece"][1] * 100)),):
             print(m, ":", v)
-        com = [f.name for f in WEB.iterdir() if f.is_file() and (GODOT / f.name).exists() is False or (GODOT / f.name).read_bytes() != f.read_bytes()]
+        o = sum(f.stat().st_size for f in WEB.rglob("*") if f.is_file())
+        faux += bq == "industrie" and o > 35e6                                # limite du propriétaire
+        print("banque complète : %.1f Mo" % (o / 1e6))
+        com = [f.name for f in WEB.iterdir() if f.is_file() and not ((GODOT / f.name).exists() and (GODOT / f.name).read_bytes() == f.read_bytes())]
         faux += len(com)
         print("fichiers différents entre web et Godot :", com or "aucun")
     print("ÉCARTS", faux)

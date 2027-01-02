@@ -1095,6 +1095,10 @@ def construit(nom):
         h = max(v for _, v in c) - min(v for _, v in c)
         P.append(pl.p(q[:, 0], q[:, 1]))
         No.append(np.tile(pl.n, (len(q), 1)))
+        if getattr(pl, "rond", None):                                       # panneau d'un volume rond : éclairé comme un rond
+            r = (P[-1] - [pl.rond[0], 0, pl.rond[1]]) * [1, 0, 1]
+            k = np.linalg.norm(r, axis=1)
+            No[-1] = np.where((k > .2)[:, None], r / np.maximum(k, 1e-6)[:, None] * math.hypot(pl.n[0], pl.n[2]) + [0, pl.n[1], 0], pl.n)
         U.append(np.stack([x + (q[:, 0] - x0) * e, y + (h - (q[:, 1] - y0)) * e], 1) / I.shape[0])
         T_.append(t + nb)
         nb += len(q)
